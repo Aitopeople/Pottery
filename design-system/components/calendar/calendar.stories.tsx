@@ -4,7 +4,7 @@ import { ko } from "react-day-picker/locale";
 import { Calendar } from "@/components/ui/calendar";
 import { sample } from "@/lib/sample";
 
-// English by default; the Korean preview shows the Korean locale.
+// The page's language by default; the Korean preview shows the Korean locale.
 const locale = sample({ en: undefined, ko });
 
 function Single({ disabled = false } = {}) {

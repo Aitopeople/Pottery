@@ -29,7 +29,7 @@ describe("neon", () => {
     const ring = node("r", ShapeRing, {}, { visible: false });
     const a = planTree([ring, node("n", Neon, { shape: "r" })], env);
     expect(a.passes).toHaveLength(1);
-    expect(planTree([ring, node("n", Neon, { shape: "r", color: "--color-graphic-2", width: 0, glow: 40, flicker: 0 })], env).key).toBe(a.key);
+    expect(planTree([ring, node("n", Neon, { shape: "r", color: "--color-glow-2", width: 0, glow: 40, flicker: 0 })], env).key).toBe(a.key);
   });
 
   it("draws nothing without a shape (its distance is 1e5)", () => {

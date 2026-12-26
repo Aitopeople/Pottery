@@ -33,7 +33,8 @@ function onMove(e: PointerEvent): void {
   for (const s of subscribers) s();
 }
 
-function onLeave(e: PointerEvent | MouseEvent): void {
+function onLeave(e: PointerEvent | MouseEvent | Event): void {
+  if ("pointerType" in e && e.pointerType === "touch") return;
   // `relatedTarget` null on the document means the pointer left the window.
   if ((e as MouseEvent).relatedTarget) return;
   state.inside = false;
@@ -46,6 +47,8 @@ export function subscribePointer(onChange: () => void): () => void {
   subscribers.add(onChange);
   if (!attached && typeof window !== "undefined") {
     window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointercancel", onLeave, { passive: true });
+    window.addEventListener("blur", onLeave);
     document.documentElement.addEventListener("pointerleave", onLeave, { passive: true });
     attached = true;
   }
@@ -53,6 +56,9 @@ export function subscribePointer(onChange: () => void): () => void {
     subscribers.delete(onChange);
     if (attached && subscribers.size === 0) {
       window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointercancel", onLeave);
+      window.removeEventListener("blur", onLeave);
+      state.inside = false;
       document.documentElement.removeEventListener("pointerleave", onLeave);
       attached = false;
     }
@@ -97,12 +103,4 @@ export class Smoothed2 {
     this.x = x;
     this.y = y;
   }
-}
-
-/** Reset for tests. */
-export function resetPointerForTests(): void {
-  state.x = 0;
-  state.y = 0;
-  state.inside = false;
-  state.version = 0;
 }

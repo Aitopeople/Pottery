@@ -32,6 +32,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Switch",
+        "en": ["instant setting", "turn a setting on", "immediate toggle", "immediate setting"],
+        "ko": ["즉시 적용 설정", "설정 켜기 끄기", "설정 즉시 변경"],
+        "when": {"en": "Change a setting immediately. Consider Checkbox for choices submitted together.", "ko": "설정 하나를 즉시 적용한다. 모아서 제출할 선택은 Checkbox를 검토한다."}
+      }
+    ],
     "exports": [
       "Switch"
     ],

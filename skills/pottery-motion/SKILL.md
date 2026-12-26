@@ -1,6 +1,6 @@
 ---
 name: pottery-motion
-description: Use when adding, changing or reviewing a transition or animation in a Pottery project, or deciding whether something should move at all. Decides by frequency and purpose, builds with the motion tokens, and checks slowed down and with reduced motion.
+description: Use when designing or testing Pottery transitions, gestures, animation and pause behavior.
 user-invocable: false
 metadata:
   pottery-kind: knowledge
@@ -9,38 +9,31 @@ metadata:
 
 # Motion
 
-> Motion has to earn its place: it shows where something came from or confirms what a person did, or it is left out.
+> Match motion to purpose, frequency and user preference.
 
-Design-system components already move the way their spec's Motion section describes. This skill is for motion you add around them, and for deciding whether to add any. That reduced motion is required is `pottery-a11y`'s rule (A7); this skill says how to meet it.
+Components already move as their spec says. This is for motion you add around them.
 
 ## Rules
 
-- **M1** Decide by frequency first. What a person does hundreds of times a day (typing, moving through a list with the keyboard, selecting a row, toggling a filter) gets no motion, or `duration-instant` feedback at most.
-- **M2** Give every motion one job: orient (something enters or leaves), confirm (a press), or keep continuity (something already on screen moves to a new place). Motion with no job is decoration: leave it out.
-- **M3** Durations and easings are the tokens, picked by what moves, as their descriptions say: `duration-instant` for direct feedback, `duration-fast` for small popups, `duration-normal` for panels that resize or move, `duration-slow` for large surfaces and never longer. `ease-out` for entering, leaving and feedback; `ease-in-out` for something moving on screen; `ease-in` almost never. Leaving takes a shorter duration than entering.
-- **M4** Animate opacity, scale and translate. Width, height, top, left and margin move the layout around them. Name the properties, as in `transition-[opacity,scale]` (Drift `transition-all`). One exception adds a tilt: a decorative card on a marketing surface may tilt toward the pointer (`pottery-immersive` I1 says which surfaces those are), for a fine pointer only and off under reduced motion; text and controls do not tilt.
-- **M5** Enter and leave with Base UI's `data-starting-style` and `data-ending-style` and the motion tokens: `scale-(--motion-scale-enter)` to grow in (never from 0), `translate-y-(--motion-offset-enter)` from the anchor's side, `--motion-slide` for a whole surface sliding, `scale-(--motion-scale-press)` while pressed.
-- **M6** Reduced motion lives in the tokens: under `prefers-reduced-motion`, or `data-motion="reduce"` on an ancestor, the scale, offset and slide tokens stop moving things. Write movement with the tokens and it follows; do not write your own reduced-motion media query.
-- **M7** When `project.packages.motion` in `pottery info` is not null and the code already animates with it, do it the way that code does, with durations and easings that match the tokens (`pottery find --value` turns a number into the token). Do not animate one element with both.
+- **M1** Keep repeated typing, navigation and selection immediate.
+- **M2** Use motion to orient, confirm, connect states, explain or express character per `pottery-direction` D6.
+- **M3** Prefer duration and easing tokens suited to scale, from `duration-instant` feedback to `duration-slow` large surfaces. For custom timing see `pottery` P4.
+- **M4** Name animated properties explicitly and prefer opacity and transforms to avoid layout churn.
+- **M5** Enter and leave with Base UI's `data-starting-style` and `data-ending-style` and the motion tokens: `scale-(--motion-scale-enter)` (never from 0), `translate-y-(--motion-offset-enter)`, `--motion-slide` for a whole surface, `scale-(--motion-scale-press)` while pressed.
+- **M6** Verify reduced motion even with tokens. Guard custom keyframes with `motion-safe:` or `motion-reduce:animate-none` and respect preference changes in scripted motion.
+- **M7** When the code already animates with the package in `project.packages.motion`, do it that way, with durations that match the tokens. Do not animate one element with both.
 - **M8** Never wait for an animation with a timer. React to Base UI's open state or to `transitionend` and `animationend`.
-- **M9** An animation that runs two seconds or longer, or loops, is rare, and the person can pause or skip it; a loading indicator that stops when loading ends is the exception. Interface motion stays within `duration-slow`.
-- **M10** Compare hover with press under reduced motion. When scale stops, keep a visible cue such as a fill or inset ring. Check selected, busy and disabled controls separately. In forced colors, check the system outline without relying on shadows.
+- **M9** The person can pause or skip an animation that loops or runs two seconds or longer, except a loading indicator. Never loop a duplicate of an interactive item. Decoration that follows the pointer uses `useFinePointerPosition`.
+- **M10** Under reduced motion a press keeps a visible cue, such as a fill or inset ring.
+- **M11** Interrupt a transition with Escape, the opposite action or a second drag, in normal and reduced motion. Expect one committed result per completed intent, no stale overlay, and focus on a live control with the person's input kept.
+- **M12** An input-driven effect stops drawing when it settles, and a changed system preference never resumes motion the person paused.
 
 ## Check it
 
-Watch it at 10% speed (DevTools, Animations panel) from start to end: no jump, no flash of the final state, nothing that moves the layout around it. Then look at the `motion:reduce` screenshots from `pottery verify`: the element is there and nothing slid or grew into place.
+Watch it at 10% speed: no jump, no flash of the final state, nothing that moves the layout around it. In the `motion:reduce` screenshots the element is there and nothing slid into place.
 
 ## Before you finish
 
 | Look for | Fix |
 | --- | --- |
-| `transition-all` | The properties that change (M4) |
-| `duration-[`, `ease-[`, a number of `ms` or `cubic-bezier(` in a class, style or CSS | The duration or easing token (M3) |
-| A transition on `width`, `height`, `top`, `left` or `margin` | Opacity, scale or translate, or no motion (M4) |
-| A pointer tilt (`rotateX(`, `rotateY(`, `perspective(`) on an app screen, on touch, under reduced motion, or on text and controls | Remove it; only a decorative marketing card tilts, for a fine pointer (M4) |
-| `scale-0` or `scale-[0` | `scale-(--motion-scale-enter)` (M5) |
-| `@media (prefers-reduced-motion` or `motion-reduce:` | Delete it; use the tokens (M6) |
-| `setTimeout` whose delay matches an animation | Base UI state or `transitionend` (M8) |
-| An `animate-` class or transition on something used on every keystroke or row | Delete it (M1) |
-| A looping animation, or one of 2s or more, with no pause or skip | Add the control, or shorten it (M9) |
-| The new motion not watched slowed down, or no `motion:reduce` screenshot looked at | Do both (Check it) |
+| Motion never watched slowed down, interrupted or reduced | Do all three (M11) |

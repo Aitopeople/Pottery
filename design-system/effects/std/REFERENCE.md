@@ -29,7 +29,6 @@ These chunks are all an effect's GLSL may call. Name a chunk id (`noise.fbm`) in
 | [`noise.voronoi`](#noisevoronoi) | Cellular (Worley) noise over the 3×3 neighbouring cells: | 13.6× |
 | [`pattern.idwPoints`](#patternidwpoints) | Inverse-distance-weighted color points: | 3.3× |
 | [`pattern.ribbon`](#patternribbon) | Sine ribbons and curtains: | 1.4× |
-| [`pattern.polarRays`](#patternpolarrays) | Light rays from a point: | 2.2× |
 | [`pattern.metaball`](#patternmetaball) | Metaball kernels (1 − d²/r²)³: | 5.2× |
 | [`pattern.triWarp`](#patterntriwarp) | Repeated trigonometric warp: | 4.6× |
 | [`pattern.hashCells`](#patternhashcells) | Hashed cells over a 3×3 neighbourhood: | 11.9× |
@@ -515,14 +514,14 @@ vec4 effect(Ctx c) {
 
 **Common mistakes**
 
-- Nesting two `noise_warp1` calls to get more swirl: that is `noise_warp2`, and it is T2 only.
+- Nesting two `noise_warp1` calls to get more swirl: that is `noise_warp2`, and it belongs in a T2 field.
 - Computing extra fbm for color: reuse `q` instead, it costs nothing.
 
 **Source**: Domain warping after Inigo Quilez, "Domain Warping" (iquilezles.org/articles/warp), including the offset (5.2, 1.3).
 
 ### `noise.warp2`
 
-Two levels of domain warping: the deep, folded look of ink in water. 5 fbm calls, so only in a T2 field rendered at 0.5×.
+Two levels of domain warping: the deep, folded look of ink in water. 5 fbm calls, so keep it to a T2 field rendered at 0.5×.
 
 **Declares**
 
@@ -542,7 +541,7 @@ float noise_warp2(vec2 p, float amount, int octaves, out vec2 q, out vec2 r)
 
 **Cost**: 47.2× (220.4 ms). 5 fbm calls (25 value-noise calls at 5 octaves).
 
-**Tier**: T2 only: call it in the low-resolution field of an effect declared T2, never at full resolution.
+**Tier**: T2: call it in the low-resolution field of an effect declared T2. At full resolution it costs about three times as much, and the compiler warns.
 
 **Depends on**: [`noise.fbm`](#noisefbm)
 
@@ -558,7 +557,7 @@ vec4 effect(Ctx c) {
 
 **Common mistakes**
 
-- Using it in a T1 effect at full resolution: on SwiftShader it alone takes several times the T1 budget (see Cost). Declare the effect T2.
+- Using it in a T1 effect at full resolution: on a weak integrated GPU it alone takes 5 to 9 ms of T1's 3.2. The compiler warns; declare the effect T2.
 - Adding grain or fine detail inside the field: it is upscaled and blurs. Put grain in a full-resolution pointwise layer above.
 
 **Source**: Two-level domain warping after Inigo Quilez, "Domain Warping" (iquilezles.org/articles/warp), including the offsets.
@@ -692,46 +691,6 @@ vec4 effect(Ctx c) {
 
 - Measuring the vertical distance only: the ribbon gets thin on steep slopes. This chunk divides by the slope already; do not undo it.
 - Stacking more than 4 ribbons per layer: each is a sin and a cos per pixel; use a loop bounded at 8 and keep the count low.
-
-### `pattern.polarRays`
-
-Light rays from a point: two angular waves beat against each other so the rays look uneven. Multiply by a radial falloff for god rays.
-
-**Declares**
-
-```glsl
-float pattern_polarRays(vec2 p, vec2 origin, float count, float sharpness, float phase)
-```
-
-| Parameter | Range | Meaning |
-| --- | --- | --- |
-| `p, origin` | any | The point and the light's position, in one space. |
-| `count` | 2–40 | Rays around the circle; rounded down so there is no seam. |
-| `sharpness` | 1–16 | Higher makes thinner rays. |
-| `phase` | radians | Turns the rays; animate slowly. |
-
-**Returns** (0–1): Ray intensity by angle only.
-
-**Cost**: 2.2× (10.4 ms). One atan, two cos, one pow.
-
-**Depends on**: nothing
-
-**Example** (`generator`)
-
-```glsl
-vec4 effect(Ctx c) {
-  vec2 p = coord_aspect(c.uv, c.aspect);
-  vec2 o = vec2(0.0, 0.6);
-  float rays = pattern_polarRays(p, o, 14.0, 4.0, c.time * 0.3);
-  float fall = exp(-2.5 * length(p - o));
-  return vec4(vec3(1.0, 0.9, 0.7) * rays * fall, 1.0);
-}
-```
-
-**Common mistakes**
-
-- Leaving out the radial falloff: rays then reach the corners at full strength and look like a pinwheel.
-- Adding rays with alpha-over: light adds. Use `blend="add"` or `screen`, in linear RGB.
 
 ### `pattern.metaball`
 
@@ -1532,8 +1491,8 @@ vec3 finish_applyGrain(vec3 linear, float grain, float amount)
 
 | Parameter | Range | Meaning |
 | --- | --- | --- |
-| `px` | device px | `gl_FragCoord.xy`, so grain stays at pixel scale. |
-| `size` | 1–4 | Grain cell size in device pixels. |
+| `px` | CSS px | `gl_FragCoord.xy / c.pixelRatio`, so grain keeps its size at any resolution. |
+| `size` | 1–4 | Grain cell size in CSS px. |
 | `seed` | whole numbers | Changes the pattern; `floor(c.time * 24.0)` animates it. |
 | `amount` | 0–0.15 | Strength; 0.04–0.08 reads as film. |
 
@@ -1547,7 +1506,7 @@ vec3 finish_applyGrain(vec3 linear, float grain, float amount)
 
 ```glsl
 vec4 effect(Ctx c, vec4 below) {
-  float g = finish_grain(gl_FragCoord.xy, 1.5, floor(c.time * 24.0) + c.seed);
+  float g = finish_grain(gl_FragCoord.xy / c.pixelRatio, 1.5, floor(c.time * 24.0) + c.seed);
   return vec4(finish_applyGrain(below.rgb, g, 0.06), below.a);
 }
 ```
@@ -1582,7 +1541,7 @@ float finish_bayer(vec2 px, int size)
 
 ```glsl
 vec4 effect(Ctx c, vec4 below) {
-  vec2 cell = floor(gl_FragCoord.xy / 3.0);
+  vec2 cell = floor(gl_FragCoord.xy / max(1.0, floor(3.0 * c.pixelRatio + 0.5)));
   float lum = dot(color_linearToSrgb(below.rgb), vec3(0.2126, 0.7152, 0.0722));
   float on = step(finish_bayer(cell, 8), lum);
   return vec4(mix(vec3(0.02, 0.02, 0.05), vec3(0.6, 1.0, 0.7), on), 1.0);
@@ -1592,7 +1551,7 @@ vec4 effect(Ctx c, vec4 below) {
 **Common mistakes**
 
 - Comparing with linear luminance: the pattern then looks too dark. Compare in sRGB (perceptual) terms.
-- Using CSS px for chunky pixels on a 2× screen: cells become half as big as intended. Use device px (`gl_FragCoord`).
+- Dividing `gl_FragCoord` by a fixed size: on a 2× screen the cells are half as big as intended. Multiply the size by `c.pixelRatio` and round it to whole pixels.
 
 **Source**: Ordered dithering after Bryce Bayer, "An optimum method for two-level rendition of continuous-tone pictures" (1973).
 
@@ -1949,7 +1908,6 @@ vec4 effect(Ctx c, sampler2D below) {
 | `pattern_idwPoint` | [`pattern.idwPoints`](#patternidwpoints) |
 | `pattern_metaball` | [`pattern.metaball`](#patternmetaball) |
 | `pattern_metaballs` | [`pattern.metaball`](#patternmetaball) |
-| `pattern_polarRays` | [`pattern.polarRays`](#patternpolarrays) |
 | `pattern_ribbon` | [`pattern.ribbon`](#patternribbon) |
 | `pattern_sineDist` | [`pattern.curveGlow`](#patterncurveglow) |
 | `pattern_triWarp` | [`pattern.triWarp`](#patterntriwarp) |

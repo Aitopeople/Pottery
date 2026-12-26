@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as util from "../util.js";
 import { removeTemp, temp, write } from "../../test/template-system.js";
+import { restoreInstall, installRecovery } from "./recovery.js";
 import { resolveConfig } from "../config.js";
 import { installComponents, planInstall } from "./install.js";
 import { readLock } from "./lock.js";
@@ -19,7 +20,7 @@ function fixture() {
   const config = resolveConfig(root, { system: { source: temp("pottery-registry-") } });
   const dir = config.components.registry;
   const path = (file: string) => join(root, file);
-  function publish(version: "0.5.1" | "0.5.5") {
+  function publish(version: "0.5.1" | "0.5.5" | "0.5.6") {
     const entry = (name: string) => ({ name, implementations: { "base-ui": "experimental" } });
     write(join(dir, "index.json"), JSON.stringify({ version, items: [entry("card")], templates: templates.map(name => ({ ...entry(name), kind: "template" })) }));
     const item = (name: string, files: object[]) => write(join(dir, "v" + version, "base-ui", name + ".json"), JSON.stringify({
@@ -43,6 +44,46 @@ const snapshot = (root: string) => readdirSync(root, { recursive: true, encoding
 });
 
 describe("read-only installation plan", () => {
+  it("recovers the latest of two distinct updates and preserves theme edits and unrelated files", () => {
+    const { config, publish, path } = fixture();
+    const install = () => installComponents(config, ["card"]);
+    install();
+    publish("0.5.5");
+    install();
+    const read = (name: string) => readFileSync(path(name), "utf8");
+    const files = [card, story, base, ".pottery/base/" + story, "pottery.lock"];
+    const v2 = files.map(read);
+    write(path("pottery/theme.json"), "// custom light and dark");
+    publish("0.5.6");
+    install();
+    const latest = installRecovery(config.root)!;
+    install();
+    expect(installRecovery(config.root)?.id).toBe(latest.id);
+    restoreInstall(config.root, latest.id);
+    expect(files.map(read)).toEqual(v2);
+    expect(read("pottery/theme.json")).toBe("// custom light and dark");
+  });
+
+  it("guards the reviewed files, mirror and caller sites on apply", () => {
+    const { config, path, publish } = fixture();
+    const names = ["card"];
+    const preview = () => planInstall(config, names).revision;
+    const apply = (revision: string) => installComponents(config, names, { expect: revision });
+    apply(preview());
+    const stale = preview();
+    const old = readFileSync(path(base), "utf8");
+    write(path(base), "// changed mirror");
+    expect(() => apply(stale)).toThrow();
+    expect(readFileSync(path(base), "utf8")).toBe("// changed mirror");
+    write(path(base), old);
+    publish("0.5.5");
+    const first = preview();
+    write(path("src/caller.tsx"), 'import { Card } from "@/components/ui/card"; export const App = () => <Card />;');
+    expect(() => apply(first)).toThrow();
+    apply(preview());
+    expect(readFileSync(path(card), "utf8")).toContain("variant");
+  });
+
   it("preserves an edited 0.5.1 Card, its companion and lock when two 0.5.5 templates require it", () => {
     const { config, path, publish } = fixture();
     installComponents(config, ["card"]);
@@ -61,7 +102,12 @@ describe("read-only installation plan", () => {
       ],
     });
     expect(installComponents(config, templates)).toEqual(plan.result);
-    expect(readLock(config.root)?.components["kanban-board"].preview?.page).toBe("src/pages/kanban-board.tsx");
+    // Neither template can load if the retained module no longer exports Card.
+    for (const name of templates) {
+      expect(plan.items.find(i => i.name === name)?.hold).toContain("Card");
+      expect(readLock(config.root)?.components[name]).toBeUndefined();
+      expect(existsSync(path("src/pages/" + name + ".tsx"))).toBe(false);
+    }
     expect(readLock(config.root)?.components.card.version).toBe("0.5.1");
     expect(readFileSync(path(card), "utf8")).toBe("// team edit");
     expect(readFileSync(path(story), "utf8")).toBe("// 0.5.1");
@@ -94,6 +140,7 @@ describe("read-only installation plan", () => {
     publish("0.5.5");
     const plan = planInstall(config, templates);
     const upgrade = plan.items[2].files[1].upgrade!;
+    for (const name of templates) expect(plan.items.find(i => i.name === name)?.hold).toContain("Card.variant");
     expect(upgrade.resolution).toBe("manual");
     expect(upgrade.comparisons).toMatchObject([
       { from: "original", to: "local", api: { added: ["Card.dense"] } },

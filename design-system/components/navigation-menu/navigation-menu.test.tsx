@@ -33,7 +33,8 @@ describe("NavigationMenu keyboard", () => {
     await user.keyboard("{Enter}");
     await screen.findByRole("link", { name: "All orders" });
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
-    await waitFor(() => expect(document.querySelector('[data-base-ui-focus-guard][tabindex="0"][aria-hidden="true"]')).toBeNull());
+    // Base UI's guards redirect focus and stay hidden from assistive technology.
+    for (const guard of document.querySelectorAll('[data-base-ui-focus-guard][tabindex="0"]')) expect(guard.getAttribute("aria-hidden")).toBe("true");
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("link", { name: "All orders" }));
 

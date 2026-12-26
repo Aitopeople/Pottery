@@ -1,0 +1,19 @@
+[
+  { "id": "row-detail", "ko": "표에서 행을 펼쳐 상세 내역 보기", "en": "expand a row to inspect order details", "expected": ["data-table"] },
+  { "id": "sort-table", "ko": "열 제목으로 표를 정렬하고 싶어요", "en": "sort a table by the order total", "expected": ["data-table"] },
+  { "id": "remove-filter", "ko": "적용한 필터를 하나씩 지우기", "en": "remove one of the active filters", "expected": ["filter-bar"] },
+  { "id": "custom-tags", "ko": "없는 태그를 직접 입력해서 추가", "en": "enter several custom tags from scratch", "expected": ["tags-input"] },
+  { "id": "pick-many", "ko": "선택지를 검색해서 여러 항목을 고르기", "en": "search options and select multiple people", "expected": ["combobox"] },
+  { "id": "range", "ko": "시작일과 종료일을 한 번에 정하기", "en": "set start and end dates for a trip", "expected": ["date-range-picker"] },
+  { "id": "privacy", "ko": "화면에서 민감 정보를 숨기기", "en": "hide sensitive information until requested", "expected": ["masked-value"] },
+  { "id": "delete", "ko": "삭제하기 전에 사용자 확인 받기", "en": "confirm deletion of a saved draft", "expected": ["alert-dialog"] },
+  { "id": "reorder", "ko": "드래그해서 목록의 항목 순서 변경하기", "en": "reorder items by dragging a handle", "expected": ["drag-drop"] },
+  { "id": "attachment", "ko": "첨부할 파일을 끌어 놓는 영역", "en": "drop files here to attach them", "expected": ["file-upload"] },
+  { "id": "card-footer", "ko": "카드마다 하단 버튼 위치를 맞추기", "en": "align the footers of several cards", "expected": ["card"] },
+  { "id": "step", "ko": "버튼으로 숫자를 하나씩 올리고 내리기", "en": "increment a number with plus and minus buttons", "expected": ["number-field"] },
+  { "id": "notice", "ko": "사용자에게 알림 보여주기", "en": "show the user a notification", "expected": ["alert", "toast"] },
+  { "id": "choose", "ko": "목록에 있는 항목 하나를 고르려면", "en": "choose one item from a list", "expected": ["select", "combobox", "radio-group"] },
+  { "id": "day", "ko": "예약할 날짜 고르기", "en": "choose the day of a booking", "expected": ["date-picker", "calendar"] },
+  { "id": "astronomy", "ko": "목성의 공전 주기", "en": "orbital period of Jupiter", "expected": [] },
+  { "id": "chemistry", "ko": "에탄올의 분자량", "en": "molecular mass of ethanol", "expected": [] }
+]

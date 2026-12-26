@@ -1,3 +1,5 @@
+import { josa } from "./josa.ts";
+
 export const en = {
   title: "Components",
   defaultValue: "Default",
@@ -111,7 +113,7 @@ export const ko: typeof en = {
   sharedNote: "적용하면 이 토큰을 쓰는 모든 화면이 함께 바뀝니다.",
   source: "값의 출처",
   fixed: "고정값",
-  pin: value => `${value}로 고정`,
+  pin: value => `${josa(value, "으로/로")} 고정`,
   restore: "기본 정의 복원",
   active: "현재",
   original: "기본 정의",

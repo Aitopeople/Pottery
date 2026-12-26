@@ -2,6 +2,10 @@
 
 Shows the path from the top of the product to the current page.
 
+## Caller decisions
+
+Choose the hierarchy, current location and destinations. Use Tabs for peer views.
+
 ## Usage
 
 - Use on pages three or more levels deep, so people can go back up one or more levels.
@@ -13,6 +17,10 @@ Shows the path from the top of the product to the current page.
 
 None. Pass BreadcrumbItem children; Breadcrumb draws the separators between them.
 
+## Narrow screens
+
+Preserve the current location and access to ancestors when collapsing intermediate levels.
+
 ## States
 
 - `default` — ancestor pages as links, the current page last → `Default`
@@ -23,8 +31,8 @@ None. Pass BreadcrumbItem children; Breadcrumb draws the separators between them
 ## Accessibility
 
 - Role: a `<nav>` landmark around an `<ol>`. The `/` separators are `aria-hidden` list items, so screen readers count only the pages.
-- Name: the `<nav>` is labelled "Breadcrumb" by default.
-- Built-in text: the "Breadcrumb" name is English by default; pass `aria-label` in your product's language to change it, e.g. `aria-label="경로"`.
+- Name: the `<nav>` is labelled "Breadcrumb" by default, "현재 위치" in Korean.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language (the landmark's name, "Breadcrumb"). Pass `aria-label` to change it.
 - Keyboard: `Tab` moves through the links; `Enter` follows one. BreadcrumbPage is plain text and takes no focus.
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only, with `radius.sm` corners.
 - Breadcrumb puts a separator between every child, so pass only BreadcrumbItem elements (conditionals that render `null` are dropped).

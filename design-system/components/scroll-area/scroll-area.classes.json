@@ -1,6 +1,6 @@
 {
-  "root": "relative overflow-hidden",
-  "viewport": "size-full overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
-  "scrollbar": "flex w-[0.5rem] justify-center rounded-max p-px opacity-0 transition-opacity data-hovering:opacity-100 data-scrolling:opacity-100",
+  "root": "relative grid min-h-0 grid-rows-[minmax(0,1fr)] grid-cols-[minmax(0,1fr)] overflow-hidden",
+  "viewport": "min-h-0 min-w-0 overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
+  "scrollbar": "flex w-[0.5rem] justify-center rounded-max p-px opacity-0 transition-opacity data-hovering:opacity-100 data-scrolling:opacity-100 data-[orientation=horizontal]:h-[0.5rem] data-[orientation=horizontal]:w-auto data-[orientation=horizontal]:justify-start",
   "thumb": "w-full rounded-max bg-line-strong"
 }

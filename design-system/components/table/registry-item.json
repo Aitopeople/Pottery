@@ -27,6 +27,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Table",
+        "en": ["simple table", "read only table", "static table", "display tabular data"],
+        "ko": ["일반 표", "읽기 전용 표", "기본 표", "정적 표", "표 읽기"],
+        "when": {"en": "Compose native rows and cells. DataTable manages repeatable column interaction.", "ko": "기본 행과 셀을 직접 구성한다. 반복되는 열 조작에는 DataTable을 쓴다."}
+      }
+    ],
     "exports": [
       "Table",
       "TableHeader",
@@ -46,16 +54,21 @@
       "text.body-sm",
       "component.table-cell.padding",
       "component.table-head.padding-x",
-      "spacing.control-md",
+      "spacing.control-lg",
       "spacing.sm",
-      "color.surface.subtle",
+      "spacing.lg",
+      "color.surface.muted",
       "color.primary.subtle",
       "color.fg.subtle",
       "color.fg.default",
-      "font-weight.medium",
       "color.focus",
       "radius.sm",
-      "text.table-header"
+      "text.table-header",
+      "spacing.touch",
+      "spacing.2xs",
+      "font-weight.semibold",
+      "radius.md",
+      "color.surface.default"
     ],
     "client": true
   }

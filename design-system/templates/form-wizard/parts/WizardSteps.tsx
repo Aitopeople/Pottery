@@ -1,4 +1,5 @@
 import { Stepper, type StepperStep } from "@/components/ui/stepper";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { stepperLabels } from "./words";
 
 export interface WizardStepsProps {
@@ -18,6 +19,7 @@ export interface WizardStepsProps {
  * chosen is the page's: it puts focus on the step's heading.
  */
 export function WizardSteps({ titles, current, needsAttention = [], onSelect }: WizardStepsProps) {
+  const f = useFormat();
   const steps: StepperStep[] = titles.map((label, i) => (needsAttention.includes(i) ? { label, state: "error" } : label));
-  return <Stepper steps={steps} current={current} onStepSelect={onSelect} labels={stepperLabels()} />;
+  return <Stepper steps={steps} current={current} onStepSelect={onSelect} labels={stepperLabels(f)} />;
 }

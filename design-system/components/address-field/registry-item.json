@@ -1,14 +1,15 @@
 {
   "name": "address-field",
   "title": "Address field",
-  "description": "An address in three steps with no provider built in: search, pick a result, type the detail",
+  "description": "Address search and selection using the caller’s provider, with optional detail entry and retry",
   "i18n": {
     "ko": {
-      "description": "공급자를 내장하지 않은 3단계 주소 입력. 검색하고, 결과를 고르고, 상세 주소를 입력한다"
+      "description": "제품의 공급자와 연결하는 주소 검색과 선택. 재시도를 지원하고 필요하면 상세 주소를 입력받는다"
     }
   },
   "registryDependencies": [
     "utils",
+    "pottery-provider",
     "button",
     "field",
     "input"
@@ -31,6 +32,14 @@
     "maturity": {
       "base-ui": "experimental"
     },
+    "roles": [
+      {
+        "export": "AddressField",
+        "en": ["address lookup", "postal code search", "pick an address"],
+        "ko": ["주소 찾기", "우편번호 검색", "주소 선택"],
+        "when": {"en": "Connect a search provider and decide whether a second line is needed. Check retry after a failed lookup.", "ko": "검색 공급자와 상세 주소 입력 여부는 제품이 정한다. 검색 중 대기와 재시도를 확인한다."}
+      }
+    ],
     "exports": [
       "AddressField"
     ],
@@ -47,8 +56,10 @@
       "spacing.2xs",
       "spacing.3xs",
       "spacing.sm",
+      "spacing.touch",
       "spacing.xs",
       "text.body-sm",
+      "text.caption",
       "text.label-sm",
       "transition-duration.instant"
     ],

@@ -4,7 +4,7 @@
  * something changes. Everything that can fail ends on the poster; the page keeps working.
  */
 
-import { BindingSet, propOptions, propRange, readScroll, registerScene, revealValue, sceneProgress, type BoundValue } from "./bindings";
+import { BindingSet, propOptions, propRange, readScroll, registerScene, revealValue, readScene, onSceneLayout, type BoundValue } from "./bindings";
 import { FrameClock, type FrameTick, type Scheduler, browserScheduler } from "./clock";
 import {
   ContextPolicy,
@@ -18,12 +18,12 @@ import {
   type ContextClient,
   type ProgramEntry,
 } from "./context";
-import { Governor } from "./governor";
+import { Governor, MIN_SCALE } from "./governor";
 import * as peers from "./peers";
 import type { CompileEnv, CtxValues, FrameInfo, LayerNode, Oklab, PassSpec, Plan, Tier } from "./peers";
 import { DEFAULT_TAU_MS, Smoothed2, isFinePointer, pointerSample, subscribePointer } from "./pointer";
-import { registerProbe, stillRequest, type CanvasState, type ProbeCanvas, type ProbeError, type StillPoint, type StillRequest } from "./probe";
-import { PixelBudget, desiredPixels, dprCap, observeSize, pageBudget, passSize, renderSize, type MeasuredSize, type RenderSize } from "./sizing";
+import { registerProbe, stillRequest, type CanvasState, type ProbeCanvas, type PreviewFrame, type ProbeError, type StillPoint, type StillRequest } from "./probe";
+import { DETAIL_MAX_SIDE, DPR_EDGES, PixelBudget, cappedRatio, desiredPixels, detailBudget, dprCap, fitRatio, observeSize, pageBudget, passSize, sizeAt, type MeasuredSize, type RenderSize } from "./sizing";
 import { PingPong, createNoiseTexture, createTarget, deleteTarget, enableFloatTargets, updateMipmaps, type Target } from "./textures";
 import { cached as cachedPreprocess } from "./preprocess";
 import type { PreprocessTexture } from "../types";
@@ -85,6 +85,8 @@ export interface EffectHandle {
 const policy = new ContextPolicy();
 const programs = new ProgramCache();
 const budget = new PixelBudget(() => pageBudget(deviceEnv()));
+/** What canvases with edges may take together above their base size. */
+const detail = new PixelBudget(() => detailBudget(deviceEnv()));
 let nextCanvas = 1;
 
 function deviceEnv(): { coarse: boolean; saveData: boolean } {
@@ -145,6 +147,7 @@ interface PreState {
   textures: Record<string, PreprocessTexture> | null;
   /** A key's textures are being made. */
   waiting: boolean;
+  failed?: boolean;
 }
 
 interface PassRuntime {
@@ -189,7 +192,7 @@ class EffectMount implements ContextClient, EffectHandle {
   private cacheDirty = true;
 
   private readonly clock: FrameClock;
-  private governor = new Governor(false);
+  private readonly governor = new Governor();
   private readonly bindings: BindingSet;
   private readonly losses = new LossTracker();
   private gaveUp = false;
@@ -205,15 +208,31 @@ class EffectMount implements ContextClient, EffectHandle {
 
   private measured: MeasuredSize | null = null;
   private size: RenderSize = { width: 0, height: 0, pixelRatio: 0 };
+  /** What the soft passes draw at: the canvas's size, or the base when edges take the canvas above it. */
+  private softSize: RenderSize = this.size;
+  /** The share of the resolution the canvas asked for that the pixel budgets leave it. */
   private budgetScale = 1;
   private sizeDirty = true;
   private rect = { left: 0, top: 0, width: 1, height: 1 };
 
   private reduced = false;
+  private forced = matches("(forced-colors: active)");
+  private previewPoster = false;
+  private previewStill = false;
+  private submitted: ProbeCanvas["rendered"] = null;
+  private draws = 0;
+
+  private get posterOnly(): boolean {
+    return this.forced || this.previewPoster;
+  }
+
+  private requestContext(): void {
+    if (!this.posterOnly && this.near && !this.gl && !this.gaveUp && !this.compileFailed && !pageFailure()) policy.request(this);
+  }
   private dark = false;
   private fine = false;
   private reducedTransparency = false;
-  private readonly still: StillRequest | null;
+  private still: StillRequest | null;
   private stillFrame = 0;
   private introElapsedMs = 0;
   private readonly pointer = new Smoothed2(-1, -1);
@@ -239,15 +258,15 @@ class EffectMount implements ContextClient, EffectHandle {
   private stillTiming: { frame: number[]; baseline: number[]; sync: number[] } | null = null;
   private baselinePass: BaselinePass | null = null;
   private baselineWaits = 0;
-  private fence: { sync: WebGLSync; start: number } | null = null;
+  /** The frame being timed: when its draw began, when it was submitted, and when it was last seen unfinished. */
+  private fence: { sync: WebGLSync; start: number; sent: number; seen: number } | null = null;
   private readonly probeEntry: ProbeCanvas;
   private cleanups: (() => void)[] = [];
   private uses = { pointer: false, scroll: false };
+  private readonly container: HTMLElement;
 
-  constructor(
-    private readonly container: HTMLElement,
-    options: MountOptions,
-  ) {
+  constructor(container: HTMLElement, options: MountOptions) {
+    this.container = container;
     this.id = options.id ?? `effect-${nextCanvas++}`;
     this.host = options.host ?? container;
     // verify maps a probe entry to its element through this attribute.
@@ -266,8 +285,8 @@ class EffectMount implements ContextClient, EffectHandle {
     this.probeEntry = this.makeProbeEntry();
     this.applyTiming();
     this.watch();
-    if (!webgl2Available()) markPageFailure("no-webgl2");
-    this.setState(pageFailure() ? "unavailable" : "poster");
+    if (!this.posterOnly && !webgl2Available()) markPageFailure("no-webgl2");
+    this.setState(!this.posterOnly && pageFailure() ? "unavailable" : "poster");
     if (this.still) {
       // verify: render once, wherever the canvas is.
       this.near = true;
@@ -275,7 +294,7 @@ class EffectMount implements ContextClient, EffectHandle {
       this.clock.set({ still: true, onScreen: true });
       this.clock.seek(this.still.frame);
     }
-    if (!pageFailure() && this.near) policy.request(this);
+    this.requestContext();
   }
 
   get state(): CanvasState {
@@ -301,7 +320,7 @@ class EffectMount implements ContextClient, EffectHandle {
       this.compileFailed = false;
       this.failure = null;
       this.setState("poster");
-      if (this.near && !pageFailure() && !this.gaveUp) policy.request(this);
+      this.requestContext();
     }
     // New props may move or change a preprocessed source (a new pad, a new anchor).
     if (this.active) this.runPreprocess();
@@ -310,6 +329,7 @@ class EffectMount implements ContextClient, EffectHandle {
 
   setPaused(paused: boolean): void {
     this.clock.set({ paused });
+    if (!paused) this.clock.invalidate();
     if (this._state === "live" || this._state === "paused") this.setState(paused ? "paused" : "live");
   }
 
@@ -320,6 +340,8 @@ class EffectMount implements ContextClient, EffectHandle {
     this.clock.destroy();
     for (const c of this.cleanups) c();
     this.cleanups = [];
+    this.pointerOff?.();
+    this.sceneOff?.();
     policy.release(this);
     this.releaseGL(true);
   }
@@ -378,7 +400,7 @@ class EffectMount implements ContextClient, EffectHandle {
       return;
     }
     this.replan();
-    this.clock.set({ ready: true });
+    this.clock.set({ ready: !!this.gl });
   }
 
   private env(): CompileEnv {
@@ -401,12 +423,13 @@ class EffectMount implements ContextClient, EffectHandle {
       if (!this.active) this.fail("compile", error instanceof peers.EffectCompileError ? probeError(error) : null);
       return;
     }
-    // Keep the governor's history across re-plans (a parent re-render is a re-plan); a new tier may switch it.
-    const governed = plan.tier === "T2" || plan.tier === "T3";
-    if (this.governor.enabled !== governed) this.governor = new Governor(governed);
-    this.clock.setContinuous(plan.animated);
+    this.clock.setContinuous(this.autonomous(plan));
     this.applyRates(plan);
     if (this.active && this.active.plan.key === plan.key) {
+      if (this.pending) {
+        this.releasePlan(this.pending);
+        this.pending = null;
+      }
       this.active.plan = plan;
       this.active.passes.forEach((p, i) => (p.spec = plan.passes[i]));
       this.writeAttributes(plan);
@@ -467,14 +490,29 @@ class EffectMount implements ContextClient, EffectHandle {
     this.sizeDirty = true;
     this.cacheDirty = true;
     this.runPreprocess();
-    this.settleState();
   }
 
-  /** live, still or paused once a plan is active; a still waits for its preprocess textures ("compiling"). */
+  private autonomous(plan: Plan): boolean {
+    return plan.activity ? plan.activity.time || this.bindings.kinds.has("time") : plan.animated;
+  }
+
+  private textureFailed(): boolean {
+    for (const s of this.pre.values()) if (s.failed) return true;
+    return false;
+  }
+
+  /** Keep DOM sources and the poster visible until a complete frame has actually been submitted. */
   private settleState(): void {
-    if (!this.active) return;
-    if (this.still && this.preWaiting()) this.setState("compiling");
-    else this.setState(this.still ? "still" : this.clock.gates.paused ? "paused" : "live");
+    if (!this.active || this.destroyed) return;
+    const failed = this.textureFailed();
+    const waiting = this.preWaiting();
+    this.clock.setContinuous(!failed && !waiting && this.autonomous(this.active.plan));
+    if (failed) this.setState("unavailable");
+    else if (waiting || !this.submitted) {
+      if (this._state !== "compiling") this.setState("compiling");
+    }
+    this.markLive();
+    this.clock.invalidate();
   }
 
   // ---- preprocess -------------------------------------------------------------------------------------
@@ -507,14 +545,17 @@ class EffectMount implements ContextClient, EffectHandle {
         this.reportError(error);
         m = null;
       }
+      if (state.element !== m?.element) state.element?.removeAttribute("data-effect-live");
       state.extra = m?.extra;
       state.element = m?.element ?? null;
       const key = spec.textures.length && spec.make ? m?.key : undefined;
+      if (!key) state.failed = !!spec.textures.length && !!spec.make;
       if (key === state.key) {
         if (state.textures && !this.preGl.has(`${node.id}:${spec.textures[0]}`)) this.uploadPre(node.id, state.textures);
         continue;
       }
       state.key = key;
+      state.failed = !key && !!spec.textures.length && !!spec.make;
       state.textures = null;
       this.deletePreGl(node.id);
       if (!key || !m) {
@@ -523,28 +564,27 @@ class EffectMount implements ContextClient, EffectHandle {
       }
       state.waiting = true;
       const s = state;
-      cachedPreprocess(key, () => spec.make!(input, m!))
+      cachedPreprocess(key, async () => spec.make!(input, m!))
         .then((textures) => {
-          if (this.destroyed || s.key !== key) return;
+          if (this.destroyed || this.pre.get(node.id) !== s || s.key !== key) return;
+          if (spec.textures.some((name) => !textures[name])) throw new Error("Missing effect texture");
           s.textures = textures;
           s.waiting = false;
           this.uploadPre(node.id, textures);
           this.cacheDirty = true;
-          if (this._state === "compiling") this.settleState();
-          this.markLive();
-          this.clock.invalidate();
+          this.settleState();
         })
         .catch((error: unknown) => {
-          if (s.key !== key) return;
+          if (this.destroyed || this.pre.get(node.id) !== s || s.key !== key) return;
           s.waiting = false;
+          s.failed = true;
+          s.textures = null;
           this.reportError(error);
-          if (this._state === "compiling") this.settleState();
-          this.clock.invalidate();
+          this.settleState();
         });
     }
-    this.markLive();
     this.cacheDirty = true;
-    this.clock.invalidate();
+    this.settleState();
   }
 
   private uploadPre(layer: string, textures: Record<string, PreprocessTexture>): void {
@@ -617,27 +657,28 @@ class EffectMount implements ContextClient, EffectHandle {
     if (this.pending) this.pollPending(tick.now);
     if (!this.active) return this.pending !== null;
     if (!tick.draw) return this.pending !== null;
-    // A still is drawn once its preprocess textures are in; their arrival asks for the frame.
-    if (this.still && this.preWaiting()) return this.pending !== null;
+
+    if (this.preWaiting() || this.textureFailed()) return this.pending !== null;
     const start = performance.now();
     if (!this.clock.gates.paused) this.introElapsedMs += tick.dt;
     const path = this.stillPath();
     const settling = path ? this.replayStill(gl, tick, path) : this.draw(gl, tick);
     // Not before the canvas has a size: draw() returns at once then, and the timing would be of nothing drawn.
-    if (this.still && !this.stillMeasured && this.size.width > 0) {
+    if (this.still && !this.previewStill && !this.stillMeasured && this.size.width > 0) {
       this.measureStill(gl, tick);
       // The timed draws stepped the layers' state again; what stays on screen is the replay, whatever ran before it.
       if (path) this.replayStill(gl, tick, path);
     }
     if (!this.fence && !this.still) {
       const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
       if (sync) {
-        this.fence = { sync, start };
+        const sent = performance.now();
+        this.fence = { sync, start, sent, seen: sent };
         this.fenceTimer = setTimeout(this.pollFence, 0);
       }
-      gl.flush();
     }
-    if (this.still || this.clock.gates.paused) return this.pending !== null;
+    if (this.still || this.clock.gates.paused || this.reduced) return this.pending !== null;
     return settling || this.pending !== null;
   };
 
@@ -646,7 +687,8 @@ class EffectMount implements ContextClient, EffectHandle {
   /**
    * Frame time is CPU + GPU: from the start of the frame to its fence signalling. WebGL cannot wait on a fence,
    * so it is polled on short timers (a few ms apart) rather than on the next rAF, which would round every frame
-   * up to the display interval.
+   * up to the display interval. A busy page delays the polls: the GPU is only known to have worked until the last
+   * one that saw the frame unfinished, so that is all the governor holds against it.
    */
   private readonly pollFence = (): void => {
     this.fenceTimer = null;
@@ -659,13 +701,16 @@ class EffectMount implements ContextClient, EffectHandle {
     const gl = this.gl!;
     const f = this.fence;
     if (!f) return true;
-    if (gl.getSyncParameter(f.sync, gl.SYNC_STATUS) !== gl.SIGNALED) return false;
+    if (gl.getSyncParameter(f.sync, gl.SYNC_STATUS) !== gl.SIGNALED) {
+      f.seen = now;
+      return false;
+    }
     gl.deleteSync(f.sync);
     this.fence = null;
     const ms = Math.max(0, now - f.start);
     this.frameTimes.push(ms);
     if (this.frameTimes.length > FRAME_SAMPLES) this.frameTimes.shift();
-    if (this.governor.record(ms)) {
+    if (this.governor.record(f.seen - f.sent, ms, 1000 / this.clock.fps)) {
       this.sizeDirty = true;
       this.clock.invalidate();
     }
@@ -717,7 +762,7 @@ class EffectMount implements ContextClient, EffectHandle {
       if (this.reduced) return 1;
       if (this.still) return this.still.progress;
       const id = scene ?? this.scene ?? `canvas:${this.id}`;
-      return sceneProgress(id, scrollRead.y) ?? 0;
+      return readScene(id, scrollRead.y)?.progress ?? 0;
     };
     const pointerTarget = this.pointerUv();
     // Paused: the canvas keeps its frame, so nothing eases on.
@@ -756,21 +801,25 @@ class EffectMount implements ContextClient, EffectHandle {
       time: this.clock.time,
       seed: this.seed,
       reveal: revealValue(this.introElapsedMs, held),
-      progress: this.scene || this.still ? progressOf() : 0,
+      progress: this.scene || this.sceneOff || this.still || this.reduced ? progressOf() : 0,
       pointer: this.pointerKnown ? [this.pointer.x, this.pointer.y] : [-1, -1],
       dark: this.dark ? 1 : 0,
       pixelRatio: this.size.pixelRatio,
       renderRes: [this.size.width, this.size.height],
     };
-    if (!held && ctx.reveal < 1) settling = true;
-    this.runCpu(ctx, tick);
+    if ((active.plan.activity?.reveal ?? true) && ctx.reveal < 1) settling = true;
+    this.runCpu(ctx, { ...tick, dt }, () => { settling = true; });
     const sources = this.sources(ctx);
+    const soft = this.softSize;
+    const softSources = soft === this.size ? sources : { ...sources, ctx: { ...ctx, pixelRatio: soft.pixelRatio, renderRes: [soft.width, soft.height] as [number, number] } };
 
     gl.bindVertexArray(this.vao);
     gl.disable(gl.BLEND);
     for (const pass of active.passes) {
       const spec = pass.spec;
-      const reusable = spec.cacheable && spec.target !== "screen" && !this.cacheDirty && pass.cached && !this.dynamic(spec);
+      // The compiler checks the actual reads and the whole upstream tree. A fixed-layout uniform
+      // block also carries unused clock fields. Only legacy hand-built plans need the field check.
+      const reusable = spec.cacheable && spec.target !== "screen" && !this.cacheDirty && pass.cached && (active.plan.activity !== undefined || !this.dynamic(spec));
       if (reusable) continue;
       const target = spec.target === "screen" ? null : this.target(spec, active.history.has(spec.id));
       const out = target instanceof PingPong ? target.write : target;
@@ -778,7 +827,7 @@ class EffectMount implements ContextClient, EffectHandle {
       gl.bindFramebuffer(gl.FRAMEBUFFER, out ? out.framebuffer : null);
       gl.viewport(0, 0, w, h);
       gl.useProgram(pass.entry.program);
-      pass.block?.upload(sources);
+      pass.block?.upload(this.isSoft(spec) ? softSources : sources);
       let unit = 0;
       spec.inputs.forEach((input, i) => {
         const tex = this.inputTexture(input.from);
@@ -799,7 +848,10 @@ class EffectMount implements ContextClient, EffectHandle {
     for (const t of this.targets.values()) if (t instanceof PingPong) t.swap();
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     this.cacheDirty = false;
+    this.submitted = { time: this.clock.elapsedMs, progress: ctx.progress, count: ++this.draws, reduced: this.reduced };
+    if (this._state === "compiling") this.setState(this.still ? "still" : this.clock.gates.paused ? "paused" : "live");
     if (this.canvas && this.canvas.style.opacity !== "1") this.canvas.style.opacity = "1";
+    window.__POTTERY_EFFECTS__?.onDraw?.(this.probeEntry);
     return settling;
   }
 
@@ -814,13 +866,18 @@ class EffectMount implements ContextClient, EffectHandle {
     });
   }
 
+  /** A texture that needs no more than the base size: nothing with edges in it, or a field that is scaled down anyway. */
+  private isSoft(spec: PassSpec): boolean {
+    return spec.target !== "screen" && (!spec.edges || spec.scale < 1);
+  }
+
   private target(spec: PassSpec, history: boolean): Target | PingPong {
     const gl = this.gl!;
     let t = this.targets.get(spec.id);
     if (t) return t;
     const fmt = spec.target === "screen" ? null : spec.target;
     const format = fmt?.format === "rgba16f" && this.floatTargets ? "rgba16f" : "rgba8";
-    const [w, h] = passSize(this.size, spec.scale);
+    const [w, h] = passSize(this.isSoft(spec) ? this.softSize : this.size, spec.scale);
     const make = () => createTarget(gl, w, h, format, fmt?.mipmaps ?? false);
     t = history ? new PingPong(make(), make()) : make();
     this.targets.set(spec.id, t);
@@ -852,10 +909,11 @@ class EffectMount implements ContextClient, EffectHandle {
     if (this.active) for (const p of this.active.passes) p.cached = false;
   }
 
-  private runCpu(ctx: CtxValues, tick: FrameTick): void {
+  private runCpu(ctx: CtxValues, tick: FrameTick, requestFrame: () => void): void {
     this.extras.clear();
     const self = this;
     const frame: FrameInfo = {
+      requestFrame,
       time: ctx.time,
       frame: this.clock.elapsedMs,
       dt: tick.dt,
@@ -935,13 +993,26 @@ class EffectMount implements ContextClient, EffectHandle {
     this.sizeDirty = false;
     const m = this.measured;
     if (!m || !this.canvas) return;
-    const cap = dprCap(this.nodes);
-    this.budgetScale = budget.set(this, desiredPixels(m, cap), (scale) => {
-      this.budgetScale = scale;
+    const plan = this.active?.plan;
+    const changed = () => {
       this.sizeDirty = true;
       this.clock.invalidate();
-    });
-    const next = renderSize(m, { cap, budgetScale: this.budgetScale, governorScale: this.governor.scale });
+    };
+    const cap = dprCap(this.nodes);
+    const base = fitRatio(m, cap, budget.set(this, desiredPixels(m, cap), changed));
+    let full = base;
+    if (drawsEdges(plan))
+      full = Math.max(base, fitRatio(m, DPR_EDGES, detail.set(this, desiredPixels(m, DPR_EDGES), changed), DETAIL_MAX_SIDE));
+    else detail.remove(this);
+    this.governor.limit(plan?.tier === "T2" || plan?.tier === "T3" ? MIN_SCALE : 1, base > 0 ? full / base : 1);
+    this.budgetScale = full / cappedRatio(m, full > base ? DPR_EDGES : cap);
+    const next = sizeAt(m, base * this.governor.scale);
+    const soft = this.governor.scale > 1 ? sizeAt(m, base) : next;
+    if (soft.width !== this.softSize.width || soft.height !== this.softSize.height) {
+      this.disposeTargets();
+      this.cacheDirty = true;
+    }
+    this.softSize = soft;
     if (next.width !== this.size.width || next.height !== this.size.height) {
       this.canvas.width = next.width;
       this.canvas.height = next.height;
@@ -972,6 +1043,7 @@ class EffectMount implements ContextClient, EffectHandle {
     if (!this.fine || this.reduced || !this.uses.pointer) return null;
     const s = pointerSample();
     if (!s.inside || s.version === 0) return null;
+    if (s.x < this.rect.left || s.x > this.rect.left + this.rect.width || s.y < this.rect.top || s.y > this.rect.top + this.rect.height) return null;
     return [(s.x - this.rect.left) / this.rect.width, 1 - (s.y - this.rect.top) / this.rect.height];
   }
 
@@ -993,7 +1065,7 @@ class EffectMount implements ContextClient, EffectHandle {
       io("0px", (hit) => this.clock.set({ onScreen: hit }));
       io(NEAR_MARGIN, (hit) => {
         this.near = hit;
-        if (hit && !this.gl && !this.gaveUp && !this.compileFailed && !pageFailure()) policy.request(this);
+        if (hit && !this.gl) this.requestContext();
         else policy.changed(this);
       });
       io(FAR_MARGIN, (hit) => {
@@ -1017,8 +1089,13 @@ class EffectMount implements ContextClient, EffectHandle {
       const reduced = readReduced(el);
       if (reduced === this.reduced && this.clock.gates.reduced === reduced) return;
       this.reduced = reduced;
+      if (reduced) {
+        this.cpuState.clear();
+        this.disposeTargets();
+      }
       this.clock.set({ reduced });
-      if (reduced && !this.still) this.clock.seek(this.stillFrame);
+      if (reduced && !this.still && !this.clock.gates.paused) this.clock.seek(this.stillFrame);
+      else this.clock.invalidate();
       this.applyRates(this.active?.plan ?? this.pending?.plan ?? null);
       this.notify();
     };
@@ -1032,6 +1109,7 @@ class EffectMount implements ContextClient, EffectHandle {
       this.fine = isFinePointer();
       this.applyRates(this.active?.plan ?? this.pending?.plan ?? null);
       budget.update();
+      detail.update();
     };
     const transparency = () => {
       const next = matches("(prefers-reduced-transparency: reduce)");
@@ -1041,6 +1119,15 @@ class EffectMount implements ContextClient, EffectHandle {
       else delete this.host.dataset.reducedTransparency;
       if (this.gl) this.replan();
     };
+    mq("(forced-colors: active)", () => {
+      this.forced = matches("(forced-colors: active)");
+      if (this.posterOnly) {
+        policy.release(this);
+        this.releaseGL(true);
+        this.setState("poster");
+      } else if (pageFailure() || this.gaveUp || this.compileFailed) this.setState("unavailable");
+      else this.requestContext();
+    });
     motion();
     theme();
     pointerKind();
@@ -1069,11 +1156,17 @@ class EffectMount implements ContextClient, EffectHandle {
         if (this.active && this.pre.size) this.runPreprocess();
       });
     }
+    this.cleanups.push(onSceneLayout((id) => {
+      if (this.uses.scroll && !this.clock.gates.paused && (id === this.scene || id === `canvas:${this.id}` || this.bindings.scenes.includes(id))) this.clock.invalidate();
+    }));
     // Scroll: only invalidates; the frame reads scrollY once. The canvas's own rect is re-measured here,
     // outside the frame loop, for the pointer's uv.
     on(window, "scroll", () => {
-      if (this.uses.pointer && this.fine) this.measureRect();
-      if (this.uses.scroll) this.clock.invalidate();
+      if (this.uses.pointer && this.fine) {
+        this.measureRect();
+        if (!this.clock.gates.paused && (this.pointerKnown || this.pointerUv())) this.clock.invalidate();
+      }
+      if (this.uses.scroll && !this.clock.gates.paused) this.clock.invalidate();
     }, { passive: true });
     const entry = this.probeEntry;
     this.cleanups.push(
@@ -1082,6 +1175,7 @@ class EffectMount implements ContextClient, EffectHandle {
         get contexts() {
           return entry.contexts;
         },
+        preview: (frame) => this.preview(frame),
         loseContext: () => this.simulateLoss(),
         restoreContext: () => this.restoreLoss(),
       }),
@@ -1092,36 +1186,64 @@ class EffectMount implements ContextClient, EffectHandle {
   private applyRates(plan: Plan | null): void {
     const fields = plan ? plan.passes.flatMap((p) => p.block.fields) : [];
     const ctxUses = (name: string) => fields.some((f) => f.source.kind === "ctx" && f.source.field === name);
-    const live = this.bindings.liveKinds({ reduced: this.reduced || this.still !== null, fine: this.fine });
-    const usesPointer = ctxUses("pointer") || this.bindings.kinds.has("pointer");
-    const usesScroll = ctxUses("progress") || this.bindings.kinds.has("scroll") || this.bindings.kinds.has("scroll-velocity");
-    this.setUses(usesPointer, usesScroll);
-    const fast = (live.has("pointer") || (ctxUses("pointer") && this.fine && !this.reduced)) || live.has("scroll") || live.has("scroll-velocity") || (ctxUses("progress") && !this.reduced);
+
+    const usesPointer = (plan?.activity?.pointer ?? ctxUses("pointer")) || this.bindings.kinds.has("pointer");
+    const readsProgress = plan?.activity?.progress ?? ctxUses("progress");
+    const usesScroll = readsProgress || this.bindings.kinds.has("scroll") || this.bindings.kinds.has("scroll-velocity");
+    const interactive = !this.reduced && !this.still;
+    this.setUses(interactive && this.fine && usesPointer, interactive && usesScroll, readsProgress);
+    const fast = interactive && ((usesPointer && this.fine) || usesScroll);
     this.clock.setFps(fast ? 60 : 30);
   }
 
   private pointerOff: (() => void) | null = null;
   private sceneOff: (() => void) | null = null;
 
-  private setUses(pointer: boolean, scroll: boolean): void {
+  private setUses(pointer: boolean, scroll: boolean, readsProgress: boolean): void {
     this.uses = { pointer, scroll };
     if (pointer && !this.pointerOff) {
       this.pointerOff = subscribePointer(() => {
-        if (!this.clock.gates.paused) this.clock.invalidate();
+        // One last frame clears the previous position. Ignore movement elsewhere on the page.
+        if (!this.clock.gates.paused && (this.pointerKnown || this.pointerUv())) this.clock.invalidate();
       });
-      this.cleanups.push(() => this.pointerOff?.());
     } else if (!pointer && this.pointerOff) {
       this.pointerOff();
       this.pointerOff = null;
     }
-    // A scroll binding without a scene follows the canvas through the viewport.
-    const needsOwn = scroll && !this.scene && this.bindings.scenes.some((s) => s === undefined);
+    // Ctx.progress and unnamed scroll bindings share the same pass through the viewport.
+    const needsOwn = scroll && !this.scene && (readsProgress || this.bindings.scenes.some((s) => s === undefined));
     if (needsOwn && !this.sceneOff) {
       this.sceneOff = registerScene(`canvas:${this.id}`, this.container, "pass");
-      this.cleanups.push(() => this.sceneOff?.());
     } else if (!needsOwn && this.sceneOff) {
       this.sceneOff();
       this.sceneOff = null;
+    }
+  }
+
+  /** Preview controls never clear a user's pause or run verify's synchronous timing passes. */
+  private preview({ mode, time, progress }: PreviewFrame): void {
+    if (this.destroyed || this.still && !this.previewStill) return;
+    this.previewPoster = mode === "poster";
+    this.previewStill = mode === "still";
+    this.still = this.previewStill ? { frame: time, progress, pointer: null } : null;
+    this.clock.set({ still: this.previewStill });
+    if (this.posterOnly) {
+      policy.release(this);
+      this.releaseGL(true);
+      this.setState("poster");
+      return;
+    }
+    this.requestContext();
+    this.applyRates(this.active?.plan ?? null);
+    this.cpuState.clear();
+    this.pointerKnown = false;
+    this.introElapsedMs = time;
+    this.disposeTargets();
+    this.sizeDirty = this.cacheDirty = true;
+    this.clock.seek(this.reduced && !this.previewStill ? this.stillFrame : time);
+    if (this.active) {
+      this.setState("compiling");
+      this.settleState();
     }
   }
 
@@ -1130,7 +1252,7 @@ class EffectMount implements ContextClient, EffectHandle {
     this.stillFrame = t.frame;
     this.clock.offsetMs = t.offset;
     if (this.still) this.clock.seek(this.still.frame);
-    else if (this.reduced) this.clock.seek(this.stillFrame);
+    else if (this.reduced && !this.clock.gates.paused) this.clock.seek(this.stillFrame);
     this.host.dataset.tier = highestTier(this.nodes);
   }
 
@@ -1298,7 +1420,7 @@ class EffectMount implements ContextClient, EffectHandle {
     this.fence = null;
     if (this.fenceTimer !== null) clearTimeout(this.fenceTimer);
     this.fenceTimer = null;
-    this.size = { width: 0, height: 0, pixelRatio: 0 };
+    this.size = this.softSize = { width: 0, height: 0, pixelRatio: 0 };
     if (this.canvas) this.canvas.style.opacity = "0";
   }
 
@@ -1308,6 +1430,7 @@ class EffectMount implements ContextClient, EffectHandle {
     const canvas = this.canvas;
     this.clock.set({ ready: false });
     budget.remove(this);
+    detail.remove(this);
     if (gl && !gl.isContextLost()) {
       if (this.active) this.releasePlan(this.active);
       if (this.pending) this.releasePlan(this.pending);
@@ -1366,6 +1489,7 @@ class EffectMount implements ContextClient, EffectHandle {
 
   private setState(state: CanvasState): void {
     this._state = state;
+    if (state !== "live" && state !== "paused" && state !== "still") this.submitted = null;
     this.host.dataset.state = state;
     this.markLive();
     if (this.canvas && state !== "live" && state !== "still" && state !== "paused") this.canvas.style.opacity = "0";
@@ -1406,7 +1530,7 @@ class EffectMount implements ContextClient, EffectHandle {
         return self.active?.plan.cost ?? 0;
       },
       get renderScale() {
-        return Math.round(self.budgetScale * self.governor.scale * 1000) / 1000;
+        return Math.round(self.budgetScale * self.governor.share * 1000) / 1000;
       },
       get pixels() {
         return self.canvas ? self.canvas.width * self.canvas.height : 0;
@@ -1420,6 +1544,15 @@ class EffectMount implements ContextClient, EffectHandle {
       get frameMs() {
         if (self.frameTimes.length === 0) return null;
         return Math.round((self.frameTimes.reduce((a, b) => a + b, 0) / self.frameTimes.length) * 10) / 10;
+      },
+      get rendered() {
+        return self.submitted;
+      },
+      get throttle() {
+        return { governor: self.governor.share, budget: self.budgetScale };
+      },
+      get edges() {
+        return drawsEdges(self.active?.plan);
       },
       get timing() {
         return self.stillTiming;
@@ -1444,7 +1577,13 @@ class EffectMount implements ContextClient, EffectHandle {
           visible: node.common.visible !== false,
         }));
       },
+      get warnings() {
+        return (self.active?.plan.warnings ?? []).filter((w) => w.cost).map(({ layer, effect, line, column, message }) => ({ layer, effect, line, column, message }));
+      },
       get reason() {
+        if (self.forced) return "forced-colors";
+        if (self.previewPoster) return "preview";
+        if (self.textureFailed()) return "texture";
         if (self._state !== "unavailable") return null;
         return self.failure?.reason ?? pageFailure();
       },
@@ -1454,6 +1593,9 @@ class EffectMount implements ContextClient, EffectHandle {
     };
   }
 }
+
+/** What it puts on the screen has edges: it renders at the screen's own pixels when the budget allows. */
+const drawsEdges = (plan: Plan | undefined): boolean => !!plan?.passes.some((p) => p.edges && p.target === "screen");
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 

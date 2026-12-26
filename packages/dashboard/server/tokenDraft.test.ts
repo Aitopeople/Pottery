@@ -31,6 +31,22 @@ it("accepts zero padding, referenced dimensions and compact controls, and resets
   expect(() => tokenDraft(source, {}, { space: { unit: 0 } })).toThrow();
 });
 
+it("edits a size that follows the window as a range or as one size", () => {
+  const range = "clamp(2rem, 1rem + 4vw, 56px)";
+  const draft = tokenDraft(source, { "text.display-xl": range, "spacing.section": "96px" });
+  expect(draft.set.semantic.find(t => t.path === "text.display-xl")?.light).toBe(range);
+  for (const bad of ["clamp(4rem, 4vw, 2rem)", "clamp(1rem, 2rem)", "clamp(1rem, calc(1px), 2rem)"]) {
+    expect(() => tokenDraft(source, { "text.display-xl": bad })).toThrow("text.display-xl");
+  }
+  expect(() => tokenDraft(source, { "text.body-md": range })).toThrow("text.body-md");
+});
+
+it("edits the spacing of titles in em, tighter or wider", () => {
+  const draft = tokenDraft(source, { "tracking.display": "-0.04em" });
+  expect(draft.set.semantic.find(t => t.path === "tracking.display")?.light).toBe("-0.04em");
+  for (const bad of ["-4px", "-0.9em", "tight"]) expect(() => tokenDraft(source, { "tracking.display": bad })).toThrow("tracking.display");
+});
+
 it("keeps legacy layers readable and prevents new editor overrides", () => {
   const overrides = { "layer.menu": "12" };
   expect(tokenDraft({ ...source, overrides }, { "spacing.touch": "44px" }).overrides).toMatchObject(overrides);

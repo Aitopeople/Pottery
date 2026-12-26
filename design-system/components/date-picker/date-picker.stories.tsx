@@ -10,7 +10,16 @@ export default {
   args: { locale: sample({ en: undefined, ko }), placeholder: sample({ en: "Due date", ko: "마감일" }), "aria-label": sample({ en: "Due date", ko: "마감일" }), className: "max-w-[14rem]" },
 };
 
-export const Default = {};
+export const Default = {
+  keyboardFlow: () => {
+    const trigger = { role: "button", name: sample({ en: "Due date", ko: "마감일" }) };
+    return [
+      { press: "Tab" }, { expectFocus: { ...trigger, expanded: false } },
+      { press: "Enter" }, { waitFor: { role: "grid", name: /.+/ } },
+      { press: "Escape" }, { expectFocus: { ...trigger, expanded: false } },
+    ];
+  },
+};
 export const WithValue = { args: { defaultValue: new Date(2026, 11, 9) } };
 export const Open = { tags: ["reflow"], args: { defaultOpen: true, defaultValue: new Date(2026, 11, 9) } };
 export const FocusVisible = { args: { autoFocus: true } };

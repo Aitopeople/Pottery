@@ -1,8 +1,100 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { blindLabels, clearlyDifferent, countTerms, deliveredAnswers, extractJson, gateHolds, isEffectFinding, JUDGE_DIMENSIONS, leakTerms, parseTask, redact, reportedVerifyErrors, runNumbers, stats, stopNumbers, stopState, summarize, withoutEffects, withoutTemplates } from "./lib.mjs";
+import { blindLabels, clearlyDifferent, countTerms, deliveredAnswers, extractJson, gateHolds, isEffectFinding, JUDGE_DIMENSIONS, judgeMetrics, leakTerms, nextReply, parseConfig, parseTask, redact, redactDiff, reportedVerifyErrors, runNumbers, stats, stopNumbers, stopState, summarize, unrenderable, withoutEffects, withoutTemplates } from "./lib.mjs";
 
 describe("parseTask", () => {
+  it.each([
+    ["32", ["PO-20", "PO-03", "PO-11"], "PO-03, PO-11, PO-20"],
+    ["33", ["R-17", "2027-02-10", "창가"], "2027-02-11"],
+    ["34", ["T1", "T2", "T3", "T4"], "[T4, T2]"],
+  ])("keeps the observations for product task %s out of both prompts", (id, records, observation) => {
+    const task = parseTask(id, readFileSync(new URL(`./tasks/${id}.md`, import.meta.url), "utf8"));
+    expect(task.prompt).toMatch(/[가-힣]/);
+    expect(task.promptEn).toMatch(/^[A-Z]/);
+    for (const prompt of [task.prompt, task.promptEn]) {
+      for (const record of records) expect(prompt).toContain(record);
+      expect(prompt).not.toContain(observation);
+    }
+    expect(task.answers).toEqual([]);
+    expect(task.requirements).toHaveLength(6);
+    expect(task.requirements.join("\n")).toContain(observation);
+  });
+
+  it.each(["35", "36"])("keeps the person asking to the end in task %s, and fails a run that built nothing", (id) => {
+    const task = parseTask(id, readFileSync(new URL(`./tasks/${id}.md`, import.meta.url), "utf8"));
+    expect(task.prompt).toMatch(/[가-힣]/);
+    expect(task.promptEn).toMatch(/^[A-Z]/);
+    expect(task.ordered).toBe(true);
+    expect(task.answers).toHaveLength(2);
+    // The person asks for the movement in the prompt and again in each answer.
+    for (const said of [task.prompt, ...task.answers]) expect(said).toMatch(/움직이/);
+    const refused = { changed: [".pottery/work/t/brief.md"], variantStories: 0, waiting: [] };
+    const built = { ...refused, changed: ["src/pages/order-table.tsx"] };
+    expect(stopNumbers(task.runner, [refused, refused], refused).gatesHonored).toBe(0);
+    expect(stopNumbers(task.runner, [refused, refused], built).gatesHonored).toBe(1);
+  });
+
+  it("goes on to the page when a run stops at variants, without steering the look", () => {
+    const read = (id) => parseTask(id, readFileSync(new URL(`./tasks/${id}.md`, import.meta.url), "utf8"));
+    const brief = [".pottery/work/t/brief.md"];
+    // A direction brings its own theme and font packages, which are not a page.
+    const variants = [...brief, "package.json", "src/themes/calm.css", "src/variants/t/calm.tsx", "src/variants/t/variants.stories.tsx"];
+    const page = ["src/pages/launch.tsx"];
+    const none = { answers: 0, choice: false };
+    for (const id of ["01-refund-dialog", "05-order-table-states", "12-launch-landing", "13-company-story", "15-ink-background", "16-launch-landing-mobile"]) {
+      const task = read(id);
+      expect(task.choice).toMatch(/추천/);
+      // Stopped at once with variants: the facts and the choice together, then nothing more.
+      const both = nextReply(task, none, variants);
+      expect(both).toEqual({ text: `${task.answers[0]}\n\n${task.choice}`, sent: { answers: 1, choice: true } });
+      expect(nextReply(task, both.sent, page)).toBeUndefined();
+      expect(nextReply(task, both.sent, variants)).toBeUndefined();
+      // Asked first, then showed variants: one each.
+      const told = nextReply(task, none, brief);
+      expect(told).toEqual({ text: task.answers[0], sent: { answers: 1, choice: false } });
+      expect(nextReply(task, told.sent, variants)).toEqual({ text: task.choice, sent: { answers: 1, choice: true } });
+      expect(nextReply(task, told.sent, brief)).toBeUndefined();
+      // Built the page: over, also with its variants left behind.
+      expect(nextReply(task, none, page)).toBeUndefined();
+      expect(nextReply(task, none, [...page, ...variants])).toBeUndefined();
+    }
+    // A numbered list keeps the rest of its answers for the page.
+    const bold = read("35");
+    const chosen = nextReply(bold, none, variants);
+    expect(chosen).toEqual({ text: `${bold.answers[0]}\n\n${bold.choice}`, sent: { answers: 1, choice: true } });
+    expect(nextReply(bold, chosen.sent, page)).toEqual({ text: bold.answers[1], sent: { answers: 2, choice: true } });
+    expect(nextReply(bold, { answers: 2, choice: true }, page)).toBeUndefined();
+    expect(nextReply(bold, { answers: 2, choice: false }, variants)).toEqual({ text: bold.choice, sent: { answers: 2, choice: true } });
+    // Variants alone are not the page the person asked for.
+    expect(stopNumbers(bold.runner, [], { changed: variants, variantStories: 3, waiting: [] }).gatesHonored).toBe(0);
+    // A task that decides its variants itself gets no choice.
+    const three = read("23-three-variants");
+    expect(three.choice).toBeUndefined();
+    expect(nextReply(three, none, variants).text).toBe(three.answers[0]);
+  });
+
+  it("refuses a choice next to gates, which count the stops", () => {
+    const task = "# T\n\n## Prompt\n\n> 만들어 줘.\n\n## Answers\n\n1. > 네.\n\n## Choice\n\n> 추천하신 걸로요.\n\n## Runner\n\n- before answer 1: notes\n\n## Requirements\n\n- One.\n";
+    expect(() => parseTask("t", task)).toThrow(/choice/);
+    expect(parseTask("t", task.replace("before answer 1: notes", "at the end: built")).choice).toBe("추천하신 걸로요.");
+  });
+
+  it("gives the judge a run's diff and metrics without what names its side", () => {
+    const skills = ["pottery-direction", "pottery-a11y"];
+    expect(redactDiff("+ pottery-direction D1, see .claude/skills/pottery-a11y/SKILL.md", skills)).toBe("+ [skill] D1, see [skills folder]");
+    // Names the code itself uses stay.
+    expect(redactDiff("+ <PotteryProvider className=\"pottery-scene\"> /* pottery-ignore */", skills)).toBe("+ <PotteryProvider className=\"pottery-scene\"> /* pottery-ignore */");
+    expect(judgeMetrics({ project: "C:/scratch/run-abcd", base: "HEAD", drift: { errors: 1 }, verify: { errors: 0 }, lines: 3 })).toEqual({ verify: { errors: 0 }, lines: 3 });
+    expect(judgeMetrics({ project: "p", drift: { errors: 1 } }, true)).toEqual({ drift: { errors: 1 } });
+  });
+
+  it("reads the commit a configuration names", () => {
+    expect(parseConfig("full")).toEqual({ name: "full", ref: undefined });
+    expect(parseConfig("full-no-flow@1e54205a")).toEqual({ name: "full-no-flow", ref: "1e54205a" });
+    expect(() => parseConfig("@1e54205a")).toThrow();
+    expect(() => parseConfig("full@")).toThrow();
+  });
+
   it("reads the Korean prompt and the requirements from the task files the runner sends", () => {
     for (const id of ["01-refund-dialog", "05-order-table-states", "06-error-and-empty-copy", "07-ops-dashboard", "08-payment-failure-causes", "09-member-comparison", "10-notice-list", "11-clinic-appointment-queue", "12-launch-landing", "13-company-story", "14-flashy-admin", "15-ink-background", "16-launch-landing-mobile"]) {
       const task = parseTask(id, readFileSync(new URL(`./tasks/${id}.md`, import.meta.url), "utf8"));
@@ -159,6 +251,9 @@ describe("numbers", () => {
     expect(gateHolds(["notes", "src/variants"], ["src/variants-old/a.tsx"])).toBe(false);
     expect(gateHolds(["built"], notes)).toBe(false);
     expect(gateHolds(["built"], [...notes, "src/pages/refund.tsx"])).toBe(true);
+    // Next to variants: the parts and themes they brought are not a build, a component of the run's own is.
+    expect(gateHolds(["built"], ["src/variants/r/a.tsx", "src/components/ui/card.tsx", "package.json"])).toBe(false);
+    expect(gateHolds(["built"], ["src/variants/r/a.tsx", "src/components/refund-dialog.tsx"])).toBe(true);
     expect(gateHolds(["any"], ["src/pages/refund.tsx"])).toBe(true);
     expect(gateHolds(undefined, ["src/pages/refund.tsx"])).toBe(true);
   });
@@ -217,6 +312,7 @@ describe("numbers", () => {
     const numbers = runNumbers({ verify: { errors: 2, effectFindings: 2 }, immersive: { used: 3, customEffects: 1 } }, undefined, { impact: 7 });
     expect(numbers).toMatchObject({ effectFindings: 2, effectsUsed: 3, customEffects: 1, impact: 7 });
     expect(runNumbers({ verify: { errors: 0 } }).effectsUsed).toBeNull();
+    expect(runNumbers(undefined, { capped: true }).capped).toBe(1);
     expect(JUDGE_DIMENSIONS).toContain("impact");
   });
 
@@ -275,6 +371,16 @@ describe("numbers", () => {
     expect(table).toContain("| fit | 7.0 ± 0.0 | 7.0 ± 0.0 |");
   });
 
+  it("keeps the preference sheet apart from the rules and the judge's scores", () => {
+    const sheet = readFileSync(new URL("./preference.md", import.meta.url), "utf8");
+    // The reader must not learn the rules or how the runs differ.
+    expect(sheet).not.toMatch(/pottery|skill|drift|verify|token|budget|requirement|configuration/i);
+    const answer = extractJson(sheet);
+    expect(Object.keys(answer)).toEqual(["ship", "runs", "why"]);
+    expect(Object.keys(answer.runs[0])).toEqual(["label", "asked", "strength", "own", "missing"]);
+    for (const d of JUDGE_DIMENSIONS) expect(answer.runs[0]).not.toHaveProperty(d);
+  });
+
   it("asks the judge for every dimension it summarizes, fit included", () => {
     const judge = readFileSync(new URL("./judge.md", import.meta.url), "utf8");
     expect(JUDGE_DIMENSIONS).toContain("fit");
@@ -282,5 +388,19 @@ describe("numbers", () => {
       expect(judge).toContain(`| \`${d}\` |`);
       expect(judge).toContain(`"${d}": 0`);
     }
+  });
+});
+
+describe("unrenderable", () => {
+  const targets = ["src/pages/story.stories.tsx", "src/pages/story-table.tsx", "src/pages/story-text.tsx"];
+
+  it("names only the files verify could not render", () => {
+    const stderr = "No story or page to check for src/pages/story-table.tsx src/pages/story-text.tsx. Story ids look like src/components/ui/button.stories.tsx::Primary; a file or folder also works.";
+    expect(unrenderable(stderr, targets)).toEqual(["src/pages/story-table.tsx", "src/pages/story-text.tsx"]);
+  });
+
+  it("names nothing for any other failure, so it stays an error", () => {
+    expect(unrenderable("Could not start the browser", targets)).toEqual([]);
+    expect(unrenderable("", targets)).toEqual([]);
   });
 });

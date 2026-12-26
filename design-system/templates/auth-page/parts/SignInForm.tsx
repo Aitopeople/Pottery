@@ -2,6 +2,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { PasswordField } from "@/components/ui/password-field";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { formClass, FormFeedback, IdentifierField, useAuthRequest, useIdentifier } from "./FormFeedback";
 import { formWords } from "./formWords";
 import type { AuthContent, AuthServices } from "./types";
@@ -14,7 +15,8 @@ interface SignInFormProps {
 }
 
 export function SignInForm({ content, signIn, onSuccess, onNeedsCode }: SignInFormProps) {
-  const words = formWords();
+  const f = useFormat();
+  const words = formWords(f);
   const identifier = useIdentifier();
   const request = useAuthRequest();
   const passwordRef = React.useRef<HTMLInputElement>(null);

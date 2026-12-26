@@ -1,12 +1,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { loadDriftRules, severityOf } from "../drift/rules.js";
+import { applyRuleOverrides, loadDriftRules, severityOf } from "../drift/rules.js";
 import type { RuleId, Severity, TokenCategory } from "../drift/types.js";
 import { loadCatalog, readRegistryIndexIfBuilt, type PotteryContext } from "../find/catalog.js";
 import { HIDDEN_NAMESPACES, NAMESPACE_USAGE, tokenTemplate } from "../find/usage.js";
 import type { Locale } from "../i18n/index.js";
 import { componentStatus } from "../registry/lock.js";
 import { generateTokens } from "../tokens/generate.js";
+import { readPageThemes } from "../tokens/page-themes.js";
 import { readProjectTokens } from "../tokens/project.js";
 import { readJson, toPosix } from "../util.js";
 import { skillStatus, type SkillSource } from "../skills/install.js";
@@ -40,6 +41,8 @@ export interface PotteryInfo {
     globalCss: string;
     previewSetup: string | null;
     drift: { include: string[] };
+    /** Globs of the pages Drift checks as marketing pages (`surfaces.marketing`), when the project lists any. */
+    surfaces?: { marketing: string[] };
     /** Languages story sample text is written in (`sample({ en, ko })`), when the utils item is installed. */
     locales?: Locale[];
   } | null;
@@ -107,6 +110,8 @@ export interface PotteryInfo {
     /** Token categories Drift requires tokens for, with their level and the CSS properties in each. */
     tokenRequired: { category: TokenCategory; severity: Severity; properties: string[] }[];
     severity: Record<RuleId, Severity>;
+    /** Rules whose level the product's config changed, each with its reason. Left out when there are none. */
+    overrides?: { rule: RuleId; from: Severity; to: Severity; reason: string }[];
     /** Raw elements that have a design-system component to use instead. */
     rawHtml: string[];
     /** Commands to run before finishing work. */
@@ -177,20 +182,36 @@ function parseJsonc(text: string): unknown {
   return JSON.parse(stripped.replace(/,(\s*[}\]])/g, "$1"));
 }
 
+/**
+ * What `@/` stands for when the tsconfig maps it somewhere other than src (an app without a src folder), else null.
+ * Installed files go under src and import each other as `@/…`, so there they would not resolve.
+ */
+export function aliasOutsideSrc(root: string): string | null {
+  const found = pathAlias(root, "@/components/ui");
+  if (!found) return null;
+  const targets = found.targets.map((t) => toPosix(join(found.baseUrl, t)));
+  return targets.includes("src/*") ? null : (targets[0] ?? null);
+}
+
 /** The `paths` entry whose pattern covers `alias` (`@/*` for `@/components/ui`), from tsconfig.json or tsconfig.app.json. */
 export function pathAliasFor(root: string, alias: string): Record<string, string[]> | null {
+  const found = pathAlias(root, alias);
+  return found && { [found.pattern]: found.targets };
+}
+
+function pathAlias(root: string, alias: string): { pattern: string; targets: string[]; baseUrl: string } | null {
   for (const name of ["tsconfig.json", "tsconfig.app.json"]) {
     const file = join(root, name);
     if (!existsSync(file)) continue;
-    let paths: Record<string, string[]> | undefined;
+    let options: { baseUrl?: string; paths?: Record<string, string[]> } | undefined;
     try {
-      paths = (parseJsonc(readFileSync(file, "utf8")) as { compilerOptions?: { paths?: Record<string, string[]> } }).compilerOptions?.paths;
+      options = (parseJsonc(readFileSync(file, "utf8")) as { compilerOptions?: typeof options }).compilerOptions;
     } catch {
       continue;
     }
-    for (const [pattern, targets] of Object.entries(paths ?? {})) {
+    for (const [pattern, targets] of Object.entries(options?.paths ?? {})) {
       const prefix = pattern.replace(/\*$/, "");
-      if (pattern.endsWith("*") ? alias.startsWith(prefix) : alias === pattern) return { [pattern]: targets };
+      if (pattern.endsWith("*") ? alias.startsWith(prefix) : alias === pattern) return { pattern, targets, baseUrl: options?.baseUrl ?? "." };
     }
   }
   return null;
@@ -201,7 +222,7 @@ export async function collectInfo(context: PotteryContext, options: InfoOptions)
   const { config, systemDir } = context;
   const tokenSet = generateTokens(readProjectTokens(systemDir, config));
   const catalog = loadCatalog(context, tokenSet, { specs: false });
-  const rules = await loadDriftRules(systemDir);
+  const rules = applyRuleOverrides(await loadDriftRules(systemDir), config?.drift.rules);
   const systemPkg = existsSync(join(systemDir, "package.json")) ? readJson<{ name?: string; version?: string }>(join(systemDir, "package.json")) : {};
   const index = readRegistryIndexIfBuilt(context.registryDir);
   const posix = (p: string) => toPosix(relative(context.root, p)) || ".";
@@ -254,6 +275,7 @@ export async function collectInfo(context: PotteryContext, options: InfoOptions)
           globalCss: config.styles.global,
           previewSetup: config.preview.setup ?? null,
           drift: { include: config.drift.include },
+          ...(config.surfaces.marketing.length ? { surfaces: config.surfaces } : {}),
           ...(utilsFiles.some((f) => f.endsWith("/sample.ts")) ? { locales: ["en", "ko"] as Locale[] } : {}),
         }
       : null,
@@ -335,8 +357,9 @@ export async function collectInfo(context: PotteryContext, options: InfoOptions)
     rules: {
       tokenRequired: [...byCategory].map(([category, properties]) => ({ category, severity: severityOf(rules, "hardcoded", category), properties })),
       severity: rules.severity,
+      ...(rules.overrides.length ? { overrides: rules.overrides } : {}),
       rawHtml: [...rules.rawHtml],
-      verify: context.inSystem ? ["pottery tokens build", "pottery registry build", "pottery maturity"] : ["pottery check"],
+      verify: context.inSystem ? ["pottery tokens build", "pottery registry build", "pottery maturity"] : ["pottery check", ...(readPageThemes(context.root).length ? ["pottery tokens check"] : [])],
     },
     copy: {
       ko: copy.ko,

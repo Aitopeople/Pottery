@@ -1,7 +1,12 @@
-import { sample } from "@/lib/sample";
-import { content, longRows, noMatch, sampleFailures } from "./content";
+import { createFormat } from "@/lib/format";
+import { contentIn, longRowsIn, noMatch, sampleFailuresIn } from "./content";
 import { QueuePage } from "./page";
 import { sampleQueue } from "./parts/sampleQueue";
+
+const f = createFormat();
+const content = contentIn(f);
+const longRows = longRowsIn(f);
+const sampleFailures = sampleFailuresIn(f);
 
 export default {
   title: "Templates/Queue page",
@@ -21,9 +26,11 @@ const nextFirst = query(next.value)[0] ?? "";
 const forward = content.moves.find((m) => m.from.includes(content.defaultStatus) && !m.reason) ?? content.moves[0];
 const withReason = content.moves.find((m) => m.from.includes(content.defaultStatus) && m.reason);
 
-const select = (id: string) => ({ click: { role: "checkbox", name: sample({ en: `Select ${id}`, ko: `${id} 선택` }) } });
-const actionsFor = (id: string) => sample({ en: `Actions for ${id}`, ko: `${id} 작업` });
-const tryAgain = { waitFor: { role: "button", name: sample({ en: "Try again", ko: "다시 시도" }) } };
+const select = (id: string) => ({ click: { role: "checkbox", name: f.text({ en: `Select ${id}`, ko: `${id} 선택` }) } });
+const jump = () => ({ role: "button", name: f.text({ en: "Jump to results", ko: "목록 바로가기" }) });
+const dateToggle = () => ({ role: "button", name: f.text({ en: "Date and IDs", ko: "기간·번호" }) });
+const actionsFor = (id: string) => f.text({ en: `Actions for ${id}`, ko: `${id} 작업` });
+const tryAgain = { waitFor: { role: "button", name: f.text({ en: "Try again", ko: "다시 시도" }) } };
 // A name that must match the whole text. The text is escaped: under lang:pseudo it comes back bracketed
 // ("[Šéárçh]"), which would otherwise read as a character class.
 const exactly = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
@@ -34,11 +41,16 @@ export const Default = {
   keyboardFlow: () => {
     const first = select(front[0]).click;
     return [
-      ...Array.from({ length: 4 }, () => ({ press: "Tab" })),
-      { expectFocus: { role: "button", name: sample({ en: "Date and IDs", ko: "기간·번호" }) } },
-      ...Array.from({ length: 7 }, () => ({ press: "Tab" })),
-      { expectFocus: first }, { press: "Space" }, { expectFocus: first },
-      { press: "Space" }, { expectFocus: first },
+      { press: "Tab" }, { expectFocus: jump() },
+      { press: "Tab" }, { press: "Tab" }, { press: "Tab" }, { expectFocus: { role: "searchbox", name: content.text.keyword.label } },
+      { press: "Tab" }, { expectFocus: { ...dateToggle(), expanded: false } },
+      { press: "Tab" }, { expectFocus: { role: "button", name: f.text({ en: "Search", ko: "검색" }) } },
+      { press: "Tab" }, { expectFocus: { role: "button", name: f.text({ en: "Reset", ko: "초기화" }) } },
+      { press: "Tab" }, { press: "Tab" }, { press: "Tab" },
+      { expectFocus: { role: "checkbox", name: f.text({ en: "Select all on this page", ko: "이 페이지 전체 선택" }), checked: false } },
+      { press: "Tab" }, { press: "Tab" }, { expectFocus: { ...first, checked: false } },
+      { press: "Space" }, { expectFocus: { ...first, checked: true } },
+      { press: "Space" }, { expectFocus: { ...first, checked: false } },
     ];
   },
 };
@@ -66,6 +78,10 @@ export const LongText = { args: { content: { ...content, rows: [...longRows, ...
 
 /** Another stage opened: its own rows, and the moves that stage allows. */
 export const SwitchStage = {
+  keyboardFlow: () => [
+    { press: "Tab" }, { expectFocus: jump() },
+    { press: "Enter" }, { expectFocus: { ...select(front[0]).click, checked: false } },
+  ],
   flow: () => [
     { click: { role: "tab", name: next.label } },
     { waitFor: { role: "button", name: actionsFor(nextFirst) } },
@@ -76,24 +92,25 @@ export const SwitchStage = {
 export const SearchByNumbers = {
   args: { defaultSearchExpanded: true },
   keyboardFlow: () => {
-    const toggle = { role: "button", name: sample({ en: "Date and IDs", ko: "기간·번호" }) };
+    const toggle = dateToggle();
     return [
+      { press: "Tab" }, { expectFocus: jump() },
       { press: "Tab" }, { press: "Tab" }, { press: "Tab" }, { expectFocus: { role: "searchbox", name: content.text.keyword.label } },
-      { press: "Tab" }, { expectFocus: toggle }, { press: "Enter" },
-      { press: "Tab" }, { expectFocus: { role: "button", name: sample({ en: "Search", ko: "검색" }) } },
-      { press: "Shift+Tab" }, { expectFocus: toggle }, { press: "Enter" }, { expectFocus: toggle },
+      { press: "Tab" }, { expectFocus: { ...toggle, expanded: true } }, { press: "Enter" },
+      { press: "Tab" }, { expectFocus: { role: "button", name: f.text({ en: "Search", ko: "검색" }) } },
+      { press: "Shift+Tab" }, { expectFocus: { ...toggle, expanded: false } }, { press: "Enter" }, { expectFocus: { ...toggle, expanded: true } },
     ];
   },
   flow: () => [
     { fill: { label: content.text.ids.label, value: `${passing[0]}, ${passing[1]}` } },
-    { click: { role: "button", name: exactly(sample({ en: "Search", ko: "검색" })) } },
+    { click: { role: "button", name: exactly(f.text({ en: "Search", ko: "검색" })) } },
     { waitFor: { role: "button", name: actionsFor(passing[0]) } },
   ],
 };
 
 /** Two requests moved on: they leave the stage, and the page says where they went. */
 export const BulkMoved = {
-  flow: () => [select(passing[0]), select(passing[1]), { click: { role: "button", name: forward.label(2) } }, { waitFor: { role: "button", name: sample({ en: "Dismiss", ko: "닫기" }) } }],
+  flow: () => [select(passing[0]), select(passing[1]), { click: { role: "button", name: forward.label(2) } }, { waitFor: { role: "button", name: f.text({ en: "Dismiss", ko: "닫기" }) } }],
 };
 
 /** Some moved and one could not: the page names it with the server's reason and keeps it selected for Try again. */
@@ -108,16 +125,16 @@ export const TwoPageRetry = front.length >= 2 && forward ? {
     pageSize: 1,
     onMove: async (ids: string[]) => ({
       moved: ids.slice(0, 1),
-      failed: ids.slice(1).map(id => ({ id, reason: sample({ en: "Temporarily unavailable", ko: "일시적으로 처리할 수 없어요" }) })),
+      failed: ids.slice(1).map(id => ({ id, reason: f.text({ en: "Temporarily unavailable", ko: "일시적으로 처리할 수 없어요" }) })),
     }),
   },
   flow: () => [
     select(front[0]),
-    { click: { role: "button", name: sample({ en: undefined, ko: "다음 페이지" }) ?? "Next page" } },
+    { click: { role: "button", name: f.text({ en: undefined, ko: "다음 페이지" }) ?? "Next page" } },
     select(front[1]),
     { click: { role: "button", name: forward.label(2) } }, tryAgain,
     { click: tryAgain.waitFor },
-    { waitFor: { role: "button", name: sample({ en: "Dismiss", ko: "닫기" }) } },
+    { waitFor: { role: "button", name: f.text({ en: "Dismiss", ko: "닫기" }) } },
   ],
 } : {};
 
@@ -139,16 +156,16 @@ export const MoveWithReason = {
 /** Export: which rows and columns. In Korean, personal data also asks why and sets a file password. */
 export const ExportFile = {
   flow: () => [
-    { click: { role: "button", name: sample({ en: "Export", ko: "엑셀 다운로드" }) } },
-    { waitFor: { role: "radio", name: sample({ en: "All search results", ko: "검색 결과 전체" }) } },
+    { click: { role: "button", name: f.text({ en: "Export", ko: "엑셀 다운로드" }) } },
+    { waitFor: { role: "radio", name: f.text({ en: "All search results", ko: "검색 결과 전체" }) } },
   ],
 };
 
 /** An import where some rows failed: how many went in, how many did not, and the failed rows to download and fix. */
 export const ImportReport = {
-  args: { importFile: new File(["tracking\n"], sample({ en: "pickup-tracking", ko: "회수송장_일괄등록" }) + ".xlsx") },
+  args: { importFile: new File(["tracking\n"], f.text({ en: "pickup-tracking", ko: "회수송장_일괄등록" }) + ".xlsx") },
   flow: () => [
-    { click: { role: "button", name: sample({ en: "Import file", ko: "파일 가져오기" }) } },
-    { waitFor: { role: "button", name: sample({ en: "Download failed rows", ko: "실패한 행 내려받기" }) } },
+    { click: { role: "button", name: f.text({ en: "Import file", ko: "파일 가져오기" }) } },
+    { waitFor: { role: "button", name: f.text({ en: "Download failed rows", ko: "실패한 행 내려받기" }) } },
   ],
 };

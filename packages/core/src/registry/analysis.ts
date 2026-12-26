@@ -1,5 +1,15 @@
 import { parse } from "@babel/parser";
-import { parserPlugins } from "../drift/tsx.js";
+
+/**
+ * `.ts` files must not get the `jsx` plugin: `<T>value` is a type assertion there, and with JSX enabled
+ * Babel reads it as an unterminated element and the whole file fails to parse.
+ */
+export function parserPlugins(file: string): ("jsx" | "typescript")[] {
+  if (/\.[cm]?ts$/i.test(file)) return ["typescript"];
+  if (/\.[cm]?js$/i.test(file)) return ["jsx"];
+  if (/\.jsx$/i.test(file)) return ["jsx"];
+  return ["jsx", "typescript"];
+}
 
 export type Node = { type: string; loc?: { start: { line: number } }; [key: string]: any };
 

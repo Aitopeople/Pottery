@@ -1,10 +1,15 @@
 import * as React from "react";
-import { formatCompact, formatLocale, formatMoney, type FormatLocale } from "@/lib/format";
+import { useLabels, useLocale } from "@/components/ui/pottery-provider";
+import { formatCompact, formatLocale, formatMoney, formatNumber, numberGroups, type FormatLocale } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const defaultLabels = { noChange: "No change", vsPrevious: "vs previous", missing: "No data" };
+const text = {
+  en: { noChange: "No change", vsPrevious: "vs previous", missing: "No data" },
+  ko: { noChange: "변화 없음", vsPrevious: "이전 대비", missing: "값 없음" },
+};
 
 export type StatFormat = "number" | "compact" | "currency" | "percent";
+type StatFormatter = (value: number, locale: FormatLocale) => string;
 
 export interface StatFormatOptions {
   /** For `currency`. Defaults to KRW. */
@@ -13,23 +18,22 @@ export interface StatFormatOptions {
   locale?: FormatLocale;
 }
 
-const tag = (locale: FormatLocale) => (locale === "ko" ? "ko-KR" : "en-US");
-
 /**
  * A Stat's number as it is shown: `number` "1,204", `compact` "1.2만" / "12K", `currency` "48,200,000원" /
  * "₩48,200,000", `percent` "2.4%" (the value is in percentage points).
  */
-export function formatStatValue(value: number, format: StatFormat = "number", options: StatFormatOptions = {}): string {
+export function formatStatValue(value: number, format: StatFormat | StatFormatter = "number", options: StatFormatOptions = {}): string {
   const locale = formatLocale(options.locale);
+  if (typeof format === "function") return format(value, locale);
   switch (format) {
     case "currency":
       return formatMoney(value, { currency: options.currency, locale });
     case "compact":
       return formatCompact(value, locale);
     case "percent":
-      return `${new Intl.NumberFormat(tag(locale), { maximumFractionDigits: 1 }).format(value)}%`;
+      return `${formatNumber(value, locale, { maximumFractionDigits: 1 })}%`;
     default:
-      return new Intl.NumberFormat(tag(locale)).format(value);
+      return formatNumber(value, locale);
   }
 }
 
@@ -46,12 +50,13 @@ export interface StatChange {
  * The change from `previous` to `value`, or null when either is missing. A difference that the format rounds
  * to zero is `flat`, so floating-point noise never shows as "+0".
  */
-export function statChange(value: number | null | undefined, previous: number | null | undefined, options: StatFormatOptions & { format?: StatFormat; goodWhen?: "up" | "down" | "neutral" } = {}): StatChange | null {
+export function statChange(value: number | null | undefined, previous: number | null | undefined, options: StatFormatOptions & { format?: StatFormat | StatFormatter; goodWhen?: "up" | "down" | "neutral" } = {}): StatChange | null {
   if (value == null || previous == null) return null;
   const { format = "number", goodWhen = "up" } = options;
   const locale = formatLocale(options.locale);
   const diff = value - previous;
-  const amount = (n: number) => (format === "percent" ? `${new Intl.NumberFormat(tag(locale), { maximumFractionDigits: 1 }).format(n)}${locale === "ko" ? "%p" : " pp"}` : formatStatValue(n, format, { ...options, locale }));
+  if (!Number.isFinite(diff)) return null;
+  const amount = (n: number) => (format === "percent" ? `${formatNumber(n, locale, { maximumFractionDigits: 1 })}${locale === "ko" ? "%p" : " pp"}` : formatStatValue(n, format, { ...options, locale }));
   const written = amount(Math.abs(diff));
   if (diff === 0 || written === amount(0)) return { direction: "flat", tone: "neutral", text: written };
   const direction = diff > 0 ? "up" : "down";
@@ -63,8 +68,8 @@ export interface StatProps extends Omit<React.ComponentProps<"div">, "children">
   label: React.ReactNode;
   /** A raw number, or null when it is missing (shown as a dash). Never a formatted string. */
   value: number | null;
-  /** How the number is written, through @/lib/format. `percent` takes percentage points: 2.4 is 2.4%. */
-  format?: StatFormat;
+  /** A built-in format or a function for the value and unsigned difference, including its unit. */
+  format?: StatFormat | StatFormatter;
   /** For `currency`. Defaults to KRW. */
   currency?: string;
   /** The same measure for the period before, in the same unit. Without it no change is shown. */
@@ -73,29 +78,38 @@ export interface StatProps extends Omit<React.ComponentProps<"div">, "children">
   goodWhen?: "up" | "down" | "neutral";
   /** One short line under the number. */
   hint?: React.ReactNode;
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
-  labels?: Partial<typeof defaultLabels>;
+  /** The language to write in; the PotteryProvider's or the page's by default. */
+  locale?: FormatLocale;
+  /** Built-in text, in the current language. Pass only the entries to change. */
+  labels?: Partial<(typeof text)["en"]>;
 }
 
 const TONE = { good: "text-success-fg", bad: "text-danger-fg", neutral: "text-fg-subtle" } as const;
 
+function valueLines(text: string) {
+  return numberGroups(text).map((part, i) => (
+    <React.Fragment key={i}>{i > 0 && <wbr />}{part}</React.Fragment>
+  ));
+}
+
 /** One headline number: label, value, the change from the period before and a hint. */
-export function Stat({ label, value, format = "number", currency, previous, goodWhen = "up", hint, labels, className, ...props }: StatProps) {
-  const l = { ...defaultLabels, ...labels };
-  const change = statChange(value, previous, { format, currency, goodWhen });
+export function Stat({ label, value, format = "number", currency, previous, goodWhen = "up", hint, locale: localeProp, labels, className, ...props }: StatProps) {
+  const locale = useLocale(localeProp);
+  const l = useLabels(text, labels, locale);
+  const change = statChange(value, previous, { format, currency, goodWhen, locale });
   return (
     <div data-slot="stat" data-direction={change?.direction} data-tone={change?.tone} className={cn("flex min-w-0 flex-col gap-(--stat-gap)", className)} {...props}>
       <span data-slot="stat-label" className="text-label-sm font-medium wrap-anywhere text-fg-subtle">
         {label}
       </span>
-      <span data-slot="stat-value" className="text-numeric font-semibold tracking-tight wrap-anywhere break-keep text-fg tabular-nums">
-        {value == null ? (
+      <span data-slot="stat-value" className="text-numeric font-semibold wrap-anywhere break-keep text-fg tabular-nums">
+        {value == null || !Number.isFinite(value) ? (
           <>
             <span aria-hidden>—</span>
             <span className="sr-only">{l.missing}</span>
           </>
         ) : (
-          formatStatValue(value, format, { currency }).replace(/^([−+\-])/u, "$1\u2060")
+          valueLines(formatStatValue(value, format, { currency, locale }).replace(/^([−+\-])/u, "$1\u2060"))
         )}
       </span>
       {change != null && (
@@ -105,7 +119,7 @@ export function Stat({ label, value, format = "number", currency, previous, good
           ) : (
             <>
               {/* A word joiner keeps the sign on the amount's line: "+" and "₩" may otherwise break apart. */}
-              {l.vsPrevious} <span className={TONE[change.tone]}>{`${change.text.slice(0, 1)}\u2060${change.text.slice(1)}`}</span>
+              {l.vsPrevious} <span className={TONE[change.tone]}>{valueLines(`${change.text.slice(0, 1)}\u2060${change.text.slice(1)}`)}</span>
             </>
           )}
         </span>
@@ -124,11 +138,24 @@ export interface StatGroupProps extends React.ComponentProps<"section"> {
   label: string;
 }
 
-/** A strip of up to six Stats. It lays them out; a page never sizes them. */
+/** Named group of related measures. The grid fits the available space in caller order. */
 export function StatGroup({ label, className, children, ...props }: StatGroupProps) {
   return (
-    <section data-slot="stat-group" aria-label={label} className={cn("grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-lg", className)} {...props}>
-      {children}
+    <section data-slot="stat-group" aria-label={label} className={cn("min-w-0 flow-root", className)} {...props}>
+      {/* An outer row gap would also reserve space for absent change and hint tracks in a subgrid.
+          Put the gap before each strip and cancel the first one inside this section.
+          Avoid end margins beside missing tracks on the first WebKit layout. */}
+      <div data-slot="stat-grid" className={cn(
+        "grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-x-lg",
+        "has-[>[data-slot=stat]]:-mt-lg [&>[data-slot=stat]]:mt-lg",
+        "[&>[data-slot=stat]]:row-span-4 [&>[data-slot=stat]]:grid [&>[data-slot=stat]]:grid-cols-1",
+        "[&>[data-slot=stat]]:grid-rows-subgrid [&>[data-slot=stat]]:gap-y-0",
+        "[&>[data-slot=stat]>:not(:first-child)]:mt-(--stat-gap)",
+        "[&>[data-slot=stat]>[data-slot=stat-change]]:row-start-3",
+        "[&>[data-slot=stat]>[data-slot=stat-hint]]:row-start-4",
+      )}>
+        {children}
+      </div>
     </section>
   );
 }

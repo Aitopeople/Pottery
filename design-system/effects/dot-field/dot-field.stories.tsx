@@ -1,5 +1,5 @@
+import { ScrollStudy, StudyCanvas } from "@/lib/effects/showcase";
 import type { ReactNode } from "react";
-import { EffectCanvas } from "@/lib/effects";
 import { sample } from "@/lib/sample";
 import { DotField } from "./dot-field";
 
@@ -18,17 +18,16 @@ const copy = {
 
 /**
  * A hero on the page's own background: the dots fill the section and part around a fine pointer. Behind the copy
- * a radial scrim (`from-scrim`, the scrim token) fades the dots out: without it, light dots under the body text measured
- * 4.3:1 in the dark theme.
+ * an opaque surface follows the actual bounds of the text, even after wrapping or text zoom.
  */
 const Hero = () => (
   <section className="relative isolate flex min-h-[28rem] w-full flex-col items-center justify-center overflow-hidden rounded-xl bg-surface px-lg py-2xl">
-    <EffectCanvas className="absolute inset-0 -z-10">
+    <StudyCanvas className="absolute inset-0 -z-10">
       <DotField />
-    </EffectCanvas>
-    <div className="flex max-w-(--container-sm) flex-col items-center gap-md bg-radial from-scrim from-40% to-transparent to-75% px-2xl py-xl text-center">
-      <h1 className="text-display-md font-semibold text-fg">{copy.title}</h1>
-      <p className="text-body-lg text-fg">{copy.body}</p>
+    </StudyCanvas>
+    <div className="flex max-w-(--container-sm) flex-col items-center gap-md relative isolate rounded-xl bg-surface px-lg py-xl text-center before:pointer-events-none before:absolute before:-inset-sm before:-z-10 before:rounded-xl before:bg-surface">
+      <h1 className="text-display-md text-balance break-keep [overflow-wrap:anywhere] font-semibold text-fg">{copy.title}</h1>
+      <p className="text-body-lg text-pretty break-keep [overflow-wrap:anywhere] text-fg">{copy.body}</p>
     </div>
   </section>
 );
@@ -46,7 +45,7 @@ export const ReducedMotion = {
 
 const Panel = (props: { children: ReactNode }) => (
   <div className="relative h-[20rem] w-full overflow-hidden rounded-xl bg-surface">
-    <EffectCanvas className="absolute inset-0">{props.children}</EffectCanvas>
+    <StudyCanvas className="absolute inset-0">{props.children}</StudyCanvas>
   </div>
 );
 
@@ -98,8 +97,10 @@ export const GrowOnIntro = {
 /** The wave rises as the canvas passes through the viewport. */
 export const ScrollBound = {
   render: () => (
-    <Panel>
-      <DotField wave={{ bind: "scroll", to: [0, 1] }} />
-    </Panel>
+    <ScrollStudy>
+      <Panel>
+        <DotField wave={{ bind: "scroll", to: [0, 1] }} />
+      </Panel>
+    </ScrollStudy>
   ),
 };

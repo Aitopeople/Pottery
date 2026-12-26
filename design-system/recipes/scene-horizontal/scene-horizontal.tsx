@@ -7,9 +7,11 @@ import { cn } from "@/lib/utils";
  * so the track's travel (`-100% + 100cqw`) is the stage's width, not the viewport's with its scrollbar.
  */
 const STYLES = `[data-slot="scroll-scene"] [data-horizontal-stage] { container-type: inline-size; }
+[data-slot="scroll-scene"][data-layout="scene"] [data-horizontal-track] { min-width: 100cqw; }
 [data-slot="scroll-scene"][data-layout="list"] [data-horizontal-track] { width: auto; }
 [data-slot="scroll-scene"][data-layout="list"] [data-horizontal-track] > ul { flex-wrap: wrap; }
-[data-horizontal-item] { width: min(80cqw, 20rem); }`;
+[data-horizontal-track]:dir(rtl) { --to-x: max(0px, 100% - 100cqw) !important; }
+[data-horizontal-item] { width: min(80cqw, 20rem); overflow-wrap: anywhere; }`;
 
 export interface SceneHorizontalProps extends Omit<React.ComponentProps<"div">, "id" | "children" | "title"> {
   /** The scene's id. */
@@ -45,7 +47,8 @@ export function SceneHorizontal({ id, title, children, length = "300vh", classNa
     const stage = track?.closest<HTMLElement>('[data-horizontal-stage]');
     if (!item || !track || !stage || e.currentTarget.dataset.layout !== "scene" || !isKeyboardFocus(e.target)) return;
     // Layout read in the focus event, once: the item's box in the track, the track's and the stage's widths.
-    scrollToSceneProgress(e.currentTarget, itemProgress(item.offsetLeft, item.offsetWidth, track.scrollWidth, stage.clientWidth));
+    const left = getComputedStyle(track).direction === "rtl" ? track.scrollWidth - item.offsetLeft - item.offsetWidth : item.offsetLeft;
+    scrollToSceneProgress(e.currentTarget, itemProgress(left, item.offsetWidth, track.scrollWidth, stage.clientWidth));
   };
   return (
     <ScrollScene id={id} length={length} onFocus={handleFocus} className={className} {...props}>

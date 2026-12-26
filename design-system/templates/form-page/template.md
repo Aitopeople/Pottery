@@ -12,10 +12,10 @@ What do I enter to create or change a record?
 
 - A setup task with several steps and a final review: `form-wizard`.
 - Settings kept in place, where saving leaves people on the same values: `settings-page`.
-- Onboarding or checkout: `PageShell` alone with a Stepper; each step is its own small form with its own send.
+- Onboarding or checkout: no template, just a Stepper; each step is its own small form with its own send.
 - Reading one record's state and what happens next: `detail-page`; it links to this page for "Edit".
 - Changing many records at once (a price change for a whole category): `list-page` with bulk actions.
-- One or two fields, such as a rename: `PageShell` with a Dialog, or an inline edit on the record's page.
+- One or two fields, such as a rename: no template, just a Dialog, or an inline edit on the record's page.
 
 ## Frame
 
@@ -35,11 +35,11 @@ Use `PageShell width="lg"`. Section headings sit beside fields when space permit
 | --- | --- | --- | --- |
 | `FormSection` | Required | One group of related fields: a Fieldset with a legend and an optional one-line description | Groups give a long form a structure people can scan, and screen readers name the group when focus enters it |
 | `FormFields` | Required | One section's Fields from the content's definitions: label, control, help, and the error under each | Every Field follows the same rules (a visible label, optional ones marked, the error tied to its control, a link target for the summary) without being rewritten |
-| `SaveBar` (from `settings-page`) | Required | The page's one primary button, its sending state, and Cancel after it | One send for the whole record. It is never disabled for an incomplete form; pressing it shows what is missing |
-| `SaveError` (from `settings-page`) | Required | That sending failed, that the input is still there, and to try again | A failed send must not look like success or lose what was typed |
+| `SaveBar` (shared) | Required | The page's one primary button, its sending state, and Cancel after it | One send for the whole record. It is never disabled for an incomplete form; pressing it shows what is missing |
+| `SaveError` (shared) | Required | That sending failed, that the input is still there, and to try again | A failed send must not look like success or lose what was typed |
 | `DiscardChanges` | Required | A confirm when Cancel would throw away typed changes, with Keep editing first | A long form is expensive to type again; leaving with nothing changed asks nothing |
-| `SettingsLoading` (from `settings-page`) | Optional | The real legends with Skeleton fields while the record loads | Editing keeps the form's shape until the record arrives; a create-only page drops it |
-| `ListError` (from `list-page`) | Optional | What failed to load and Try again | Without the record the form would show blanks that overwrite it on save; a create-only page drops it |
+| `SettingsLoading` (shared) | Optional | The real legends with Skeleton fields while the record loads | Editing keeps the form's shape until the record arrives; a create-only page drops it |
+| `ListError` (shared) | Optional | What failed to load and Try again | Without the record the form would show blanks that overwrite it on save; a create-only page drops it |
 | `PostalAddress` | Example | A postal address found through the product's search (`AddressField`), here the return address a Korean store gives per product | Shows how a regional field plugs in with the product's provider; it renders only in the Korean example, and a page with no address deletes it |
 
 ## Context
@@ -54,7 +54,7 @@ Use `PageShell width="lg"`. Section headings sit beside fields when space permit
 
 ## Composition
 
-- **Adapt `content.ts`, not the parts.** The sections, every field with its rules and messages, the new record's values and the page's words are in `content.ts`; the page and `FormFields` only render them. A rule or message the brief does not give is asked about or marked as an assumption, never kept from the example.
+- **Adapt `content.ts`, not the parts.** The sections, every field with its rules and messages, the new record's values and the page's words are in `content.ts`; the page and `FormFields` only render them. A rule or message the brief does not give is asked about or marked as an assumption, never kept from the example. `contentIn(f)` writes it in the reader's language; a product with one language can write plain strings.
 - **One form for both making and changing a record.** The page is in edit mode when it gets a `record`; the title, the button and the toast change with it, the fields do not. Two pages drift apart.
 - **One primary button, at the end, named for what it does** ("Register product", "Save changes"), and Cancel after it as a secondary button. Never a second send.
 - **A section is two to six related Fields under a legend of two or three words.** Order sections the way people think of the record: what it is first, then its numbers, then when and where. A field the record cannot exist without comes before its options.

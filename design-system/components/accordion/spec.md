@@ -2,6 +2,10 @@
 
 A list of sections whose headings expand and collapse their content.
 
+## Caller decisions
+
+Name each section and decide whether several may stay open. Use Collapsible for one optional region.
+
 ## Usage
 
 - Use for content people scan and expand only as needed, such as FAQs or optional settings groups.
@@ -13,6 +17,10 @@ A list of sections whose headings expand and collapse their content.
 
 - `single` — the default: opening one item closes the open one → `Default`
 - `multiple` — `multiple` on Accordion; several items can be open at once
+
+## Narrow screens
+
+Wrap a long trigger without shrinking its indicator. Check focus after the tallest section closes.
 
 ## States
 

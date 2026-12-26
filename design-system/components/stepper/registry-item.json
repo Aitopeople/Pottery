@@ -8,7 +8,8 @@
     }
   },
   "registryDependencies": [
-    "utils"
+    "utils",
+    "pottery-provider"
   ],
   "files": [
     {
@@ -27,6 +28,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Stepper",
+        "en": ["multi step workflow", "current step"],
+        "ko": ["다단계 작업", "현재 단계 표시"],
+        "when": {"en": "Show the current step in a sequence. Use Timeline to review past events.", "ko": "순서가 있는 작업에서 현재 단계를 표시한다. 완료된 사건을 읽는 경우에는 Timeline을 쓴다."}
+      }
+    ],
     "exports": [
       "Stepper"
     ],

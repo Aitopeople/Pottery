@@ -33,7 +33,8 @@ describe("pointer-stir", () => {
     expect(cpu(props, frame(), state)).toMatchObject({ count: 0 });
     cpu(props, frame({ pointer: [0.1, 0.5] }), state);
     const out = cpu(props, frame({ pointer: [0.3, 0.5] }), state) as { count: number; points: number[][] };
-    expect(out.count).toBe(2);
+    expect(out.count).toBe(7);
+    expect(out.points.slice(0, 7).map(([x]) => x)).toEqual([120, 100, 88, 76, 64, 52, 40]);
     expect(out.points[0]).toEqual([120, 100, 0, 0]);
     expect(out.points).toHaveLength(16);
   });

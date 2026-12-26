@@ -1,7 +1,7 @@
 {
-  "root": "w-full data-disabled:opacity-50",
-  "control": "flex h-control-sm w-full touch-none items-center select-none",
-  "track": "relative h-(--slider-track-height) w-full rounded-max bg-surface-muted forced-colors:outline-1",
-  "indicator": "rounded-max bg-primary forced-colors:border-y-2",
+  "root": "w-full data-disabled:opacity-50 data-[orientation=vertical]:flex data-[orientation=vertical]:min-h-[8rem] data-[orientation=vertical]:w-fit",
+  "control": "flex h-control-sm w-full touch-none items-center select-none data-[orientation=vertical]:h-auto data-[orientation=vertical]:w-control-sm data-[orientation=vertical]:justify-center",
+  "track": "relative h-(--slider-track-height) w-full rounded-max bg-surface-muted forced-colors:outline-1 data-[orientation=vertical]:h-auto data-[orientation=vertical]:w-(--slider-track-height) data-[orientation=vertical]:self-stretch",
+  "indicator": "rounded-max bg-primary forced-colors:border-y-2 forced-colors:data-[orientation=vertical]:border-x-2 forced-colors:data-[orientation=vertical]:border-y-0",
   "thumb": "size-(--slider-thumb-size) rounded-max border-2 border-primary bg-surface shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
 }

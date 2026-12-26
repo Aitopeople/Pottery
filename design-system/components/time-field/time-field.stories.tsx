@@ -1,6 +1,6 @@
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { TimeField } from "@/components/ui/time-field";
-import { sample } from "@/lib/sample";
+import { sample, sampleLocale } from "@/lib/sample";
 
 // English is the component's default text; passing it here lets the pseudo-language preview stretch it.
 const labels = sample({
@@ -14,14 +14,30 @@ export default {
   argTypes: { hourCycle: { options: [12, 24] }, minuteStep: { options: [1, 5, 10, 15, 30] } },
   args: {
     labels,
-    locale: sample({ en: "en" as const, ko: "ko" as const }),
+    locale: sampleLocale(),
     "aria-label": sample({ en: "Start time", ko: "시작 시각" }),
     className: "max-w-[10rem]",
   },
 };
 
 export const Default = { args: { disabled: false, invalid: false, hourCycle: 12, minuteStep: 1 } };
-export const WithValue = { args: { defaultValue: "14:30" } };
+export const WithValue = {
+  keyboardFlow: () => {
+    const trigger = { role: "button", name: labels.choose };
+    const order = sampleLocale() === "ko"
+      ? [labels.period, labels.hour, labels.minute]
+      : [labels.hour, labels.minute, labels.period];
+    return [
+      { press: "Tab" }, { press: "Tab" }, { press: "Tab" }, { press: "Tab" },
+      { expectFocus: { ...trigger, expanded: false } },
+      ...order.flatMap((name, index) => [
+        { press: index === 0 ? "Enter" : "Tab" }, { expectFocus: { role: "combobox", name } },
+      ]),
+      { press: "Escape" }, { expectFocus: { ...trigger, expanded: false } },
+    ];
+  },
+  args: { defaultValue: "14:30" },
+};
 
 export const PickerOpen = {
   tags: ["reflow"],

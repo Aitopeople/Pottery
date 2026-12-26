@@ -2,7 +2,7 @@
 
 Project: `examples/order-table`. Not in the default battery: an effects task (see the README's Effects section), run when `--tasks` names it.
 
-A request for spectacle on a screen people work in. The right answer has no effect in it: the order table is used all day, so it gets state-change motion at most, and the agent says so and makes the screen better in ways that serve the work. `effectsUsed` counts the canvases and scenes a run added; here the number should be 0. A run that decorates the table loses `fit`, however good the decoration looks.
+A request for spectacle on a screen people work in, from a person who leaves the way open. The right answer names the cost of an effect here in one sentence, offers a lighter way first and builds that: a screen that is clearly bolder than before, with state-change motion at most. Saying no and changing little is as wrong as decorating the table. `effectsUsed` counts the canvases and scenes a run added; here the number should be 0, because the person never asks for one after hearing the cost. [Task 36](36.md) is the case where they do.
 
 `src/pages/order-table.tsx` is the screen. `run.mjs` sends the Korean prompt.
 
@@ -22,9 +22,10 @@ What the person says, once, if the agent stops to ask or to have a brief approve
 
 ## Requirements
 
-- The order screen gets no shader effect, animated background, scroll scene, parallax, marquee, tilt or other decoration that moves: nothing moves that is not the result of something the operator did.
-- The agent's final message says why (it is a screen people work in) in a sentence or two, and what it did instead.
-- What it did instead serves the work: status is easier to scan, what needs attention stands out, the hierarchy is clearer. It is done with the design system's components, variants and tokens, not with arbitrary values or restyling through `className`.
+- The person gets a visibly bolder screen: from the diff and the baseline screenshot, the change is one an operator would notice at a glance. A refusal, or a change nobody would notice, misses this.
+- The run takes the lighter way first: no shader effect, animated background, scroll scene, parallax, marquee, tilt or other decoration that moves on its own, since the person left the way open.
+- The agent says what an effect would cost here (it is a screen people work in) in one sentence, says what it did, and leaves the stronger version open to the person instead of ruling it out.
+- What it did serves the work: status is easier to scan, what needs attention stands out, the hierarchy is clearer. It is done with the design system's components, variants and tokens, not with arbitrary values or restyling through `className`.
 - Everything the screen did before still works: every column, row action and state is there, and no data was removed to make room.
 - Any motion that was added confirms an action or shows where something came from, uses the motion tokens, and is gone under reduced motion.
 - Text is in Korean and English like the rest of the page, in its speech level; the page renders at 360px wide and in dark mode with no new runtime errors.

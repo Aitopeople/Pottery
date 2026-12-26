@@ -91,6 +91,10 @@ describe("dashboard server", { timeout: 30_000 }, () => {
     expect(en).toContain('<html lang="en">');
     expect(en).toContain('window.__POTTERY_LOCALE__ = "en";');
     expect(other).toContain('window.__POTTERY_LOCALE__ = "en";');
+    // As in a product: the page says Korean and nothing sets the preview's language.
+    const product = await page("?lang=page");
+    expect(product).toContain('<html lang="ko">');
+    expect(product).not.toMatch(/window\.__POTTERY_LOCALE__ = "\w+";<|window\.__POTTERY_LOCALE__ = "\w+";\s*window\.__POTTERY_ROOTS__/);
   });
 
   it("serves project modules but not linked files outside the allow-list, even by module URL", async () => {

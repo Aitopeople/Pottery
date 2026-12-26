@@ -1,17 +1,28 @@
 # Select
 
+id 또는 aria-labelledby로 이름을 연결하고 aria-describedby로 도움말을 연결한다. option.description은 부연 설명이다. 이름만으로도 각 항목을 구분한다.
+
 팝업으로 열리는 목록에서 값 하나를 고른다.
+
+## 사용자가 정하는 내용
+
+선택지 문구와 값, 순서, 사용 가능 여부, 초기 선택을 정한다. 선택 해제와 연관 값의 처리 방식을 결정한다.
 
 ## 사용
 
 - 선택지가 5개 이상이거나 화면 공간이 좁을 때 쓴다. 4개 이하는 RadioGroup을 검토한다.
 - 목록이 길어서 검색해야 찾을 수 있으면 Combobox를 쓴다. 목록에 없는 값도 받아야 하면 Autocomplete를 쓴다.
+- `name`을 주면 고른 값이 폼과 함께 제출되고, `required`를 주면 고르기 전에는 제출을 막는다.
 - 모바일 중심 화면이나 아주 긴 단순 목록에는 플랫폼 기본 선택기를 띄우는 NativeSelect가 맞다.
 - placeholder는 지시문이 아니라 고르는 대상의 이름("주문 상태")으로 쓴다.
 
 ## 변형
 
 `size`로 트리거 최소 높이(sm, md, lg)를 고른다. 긴 값은 줄을 바꿔 표시한다.
+
+## 좁은 화면
+
+닫힌 상태에서도 선택값을 식별할 수 있게 한다. 가장자리에서 열고 가장 긴 선택지와 마지막 선택지, 키보드 복귀를 확인한다.
 
 ## 상태
 
@@ -20,7 +31,7 @@
 - `open` — 팝업에 선택지가 펼쳐지고 고른 항목에 체크가 붙는다. 비활성 선택지를 포함한다 → `Open`
 - `focus-visible` — 키보드로 포커스했을 때의 포커스 링 → `FocusVisible`
 - `disabled` — `disabled` prop. `data-disabled`가 붙고 불투명도 50%, 포커스할 수 없다
-- `invalid` — invalid인 Field 안에서 트리거 테두리가 `color.danger.fg`가 된다(`data-invalid`) → `Invalid`
+- `invalid` — invalid인 Field 안이거나(`data-invalid`) `aria-invalid`를 주면 트리거 테두리가 `color.danger.fg`가 된다. 고대비 모드에서는 점선이 된다 → `Invalid`
 - hover는 트리거를 `color.surface.subtle`로, 가리킨 선택지를 `color.surface.muted`로 칠한다. 포인터 상호작용이라 스토리가 없다.
 
 ## 모션
@@ -34,7 +45,7 @@
 - 키보드: `Tab`으로 트리거에 포커스한다. `Enter`, `Space`, `ArrowDown`, `ArrowUp`으로 목록을 연다. 목록 안에서는 `ArrowDown`/`ArrowUp`으로 하이라이트를 옮기고, `Home`/`End`로 처음이나 끝 선택지로 가며, 글자를 치면 그 글자로 시작하는 다음 선택지로 간다. `Enter`나 `Space`로 하이라이트한 선택지를 고르고 목록을 닫는다. `Escape`는 값을 바꾸지 않고 닫는다. 비활성 선택지는 하이라이트되지만 고를 수 없다.
 - 포커스: `:focus-visible`에서만 `color.focus` 링, 두께 2px. 열면 포커스가 목록 안의 고른 선택지로 가고, 닫으면 트리거로 돌아온다.
 - 이름: `aria-label`을 주거나 FieldLabel이 있는 Field 안에 둔다. placeholder는 레이블이 아니다.
-- 내장 문구: `placeholder` 기본값은 "Select"다. 제품 언어로 넘긴다. 예: `placeholder="주문 상태"`
+- 내장 문구: PotteryProvider나 페이지의 언어에 따라 한국어나 영어로 쓴다("선택"). 바꿀 항목만 `placeholder`로 넘긴다.
 
 ## 간격
 

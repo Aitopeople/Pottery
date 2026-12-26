@@ -33,15 +33,15 @@ async function bundleRuntime(): Promise<string> {
   const vitePath = createRequire(require.resolve("vitest/package.json")).resolve("vite");
   const vite = (await import(pathToFileURL(vitePath).href)) as { build(config: object): Promise<unknown> };
   const dir = mkdtempSync(join(tmpdir(), "pottery-cards-"));
-  const entry = join(dir, "entry.ts");
-  const mount = join(runtimeDir, "runtime/mount.ts").replace(/\\/g, "/");
-  const define = join(runtimeDir, "define.ts").replace(/\\/g, "/");
-  writeFileSync(
-    entry,
-    `import { mountEffect } from ${JSON.stringify(mount)};\nimport { defineEffect } from ${JSON.stringify(define)};\n` +
-      `(window as any).mountEffect = mountEffect;\n(window as any).defineEffect = defineEffect;\n`,
-  );
   try {
+    const entry = join(dir, "entry.ts");
+    const mount = join(runtimeDir, "runtime/mount.ts").replace(/\\/g, "/");
+    const define = join(runtimeDir, "define.ts").replace(/\\/g, "/");
+    writeFileSync(
+      entry,
+      `import { mountEffect } from ${JSON.stringify(mount)};\nimport { defineEffect } from ${JSON.stringify(define)};\n` +
+        `(window as any).mountEffect = mountEffect;\n(window as any).defineEffect = defineEffect;\n`,
+    );
     const out = await vite.build({
       configFile: false,
       logLevel: "silent",
@@ -62,8 +62,8 @@ const TOKENS = {
     "--color-primary": "oklch(0.55 0.2 265)",
     "--color-info": "oklch(0.62 0.15 220)",
     "--color-warning": "oklch(0.75 0.16 75)",
-    "--color-graphic-1": "oklch(0.7 0.17 160)",
-    "--color-graphic-2": "oklch(0.6 0.22 330)",
+    "--color-glow-1": "oklch(0.7 0.17 160)",
+    "--color-glow-2": "oklch(0.6 0.22 330)",
     "--color-surface": "#ffffff",
     "--color-surface-inverse": "oklch(0.2 0.03 265)",
     "--color-fg": "oklch(0.22 0.02 265)",
@@ -73,8 +73,8 @@ const TOKENS = {
     "--color-primary": "oklch(0.7 0.17 265)",
     "--color-info": "oklch(0.75 0.13 220)",
     "--color-warning": "oklch(0.82 0.15 80)",
-    "--color-graphic-1": "oklch(0.78 0.15 160)",
-    "--color-graphic-2": "oklch(0.7 0.2 330)",
+    "--color-glow-1": "oklch(0.78 0.15 160)",
+    "--color-glow-2": "oklch(0.7 0.2 330)",
     "--color-surface": "oklch(0.18 0.02 265)",
     "--color-surface-inverse": "oklch(0.95 0.01 265)",
     "--color-fg": "oklch(0.95 0.01 265)",
@@ -110,10 +110,8 @@ describe.runIf(chromiumInstalled())("technique card sketches in a browser", () =
 
   beforeAll(async () => {
     const { chromium } = require("playwright") as typeof import("playwright");
-    [browser, script] = await Promise.all([
-      chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }),
-      bundleRuntime(),
-    ]);
+    script = await bundleRuntime();
+    browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   }, 120_000);
 
   afterAll(async () => {

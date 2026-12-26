@@ -2,6 +2,10 @@
 
 An input for fixed-length codes such as verification codes, with one box per character.
 
+## Caller decisions
+
+Set code length, allowed characters, verification and expiry handling. Use Input for variable length text.
+
 ## Usage
 
 - Use for one-time codes and PINs of a known length (4–8 characters). Pasting is supported, so don't force people to enter each slot separately.
@@ -13,6 +17,10 @@ An input for fixed-length codes such as verification codes, with one box per cha
 
 - `length` — the number of slots; 6 by default, 4 for short codes → `FourDigits`
 - `mask` — `mask` prop; slots render as password inputs so typed characters are hidden → `Masked`
+
+## Narrow screens
+
+Check all positions and the active slot at enlarged text size. Preserve leading zeros during paste and replacement.
 
 ## States
 
@@ -29,7 +37,7 @@ An input for fixed-length codes such as verification codes, with one box per cha
 - Keyboard: the field is one `Tab` stop that lands on the first empty slot. Typing fills a slot and moves to the next; `Backspace` clears and moves back; `ArrowLeft` and `ArrowRight` move between slots; `Home` and `End` go to the first and last slot. Pasting fills the slots from the focused one.
 - Focus: `color.focus` ring, 2px wide and inset by 1px so it covers the slot border, on `:focus-visible`.
 - Name: label it with `<label htmlFor>` pointing at the `id` you give InputOTP (the first slot gets that `id`), or with FieldLabel inside a Field. Base UI ignores `aria-label` on the first slot, and an `aria-label` on InputOTP names only the group. The other slots are named by position ("Digit 2", …).
-- Built-in text: the slot names are English by default (`Digit 2`, …); pass `labels` with only the entries to change, for example `` labels={{ slot: (n) => `${n}번째 자리` }} ``.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language (the slot names, "Digit 2"). Pass `labels` with only the entries to change.
 
 ## Spacing
 

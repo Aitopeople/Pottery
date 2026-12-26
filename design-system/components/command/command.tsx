@@ -1,19 +1,21 @@
 import * as React from "react";
 import { Command as Cmdk, useCommandState } from "cmdk";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { useLabels } from "@/components/ui/pottery-provider";
 import { cn, isComposing } from "@/lib/utils";
 
 const defaultLabels = { list: "Suggestions" };
+const allLabels = { en: defaultLabels, ko: { list: "검색 결과" } };
 const LabelsContext = React.createContext(defaultLabels);
 
 export interface CommandProps extends React.ComponentProps<typeof Cmdk> {
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
 }
 
 export function Command({ className, labels, onKeyDown, ...props }: CommandProps) {
   return (
-    <LabelsContext.Provider value={{ ...defaultLabels, ...labels }}>
+    <LabelsContext.Provider value={useLabels(allLabels, labels)}>
       <Cmdk
         data-slot="command"
         className={cn("flex w-full flex-col overflow-hidden rounded-lg border border-line bg-surface text-fg", className)}
@@ -29,6 +31,36 @@ export function Command({ className, labels, onKeyDown, ...props }: CommandProps
   );
 }
 
+/**
+ * Holds the text back from the search while an IME composition is open: "ㄱ" and "기" match nothing on the
+ * way to "김". Android keyboards keep even plain text in one long composition, so there every change searches.
+ */
+function ComposingInput({ value, onChange, onCompositionStart, onCompositionEnd, ...props }: React.ComponentProps<"input">) {
+  const composing = React.useRef(false);
+  const [draft, setDraft] = React.useState<string>();
+  return (
+    <input
+      {...props}
+      value={draft ?? value}
+      onChange={(event) => {
+        if (composing.current) setDraft(event.target.value);
+        else onChange?.(event);
+      }}
+      onCompositionStart={(event) => {
+        composing.current = !/android/i.test(navigator.userAgent);
+        onCompositionStart?.(event);
+      }}
+      onCompositionEnd={(event) => {
+        onCompositionEnd?.(event);
+        if (!composing.current) return;
+        composing.current = false;
+        setDraft(undefined);
+        onChange?.(event as unknown as React.ChangeEvent<HTMLInputElement>);
+      }}
+    />
+  );
+}
+
 export function CommandInput({ className, onKeyDown, ...props }: React.ComponentProps<typeof Cmdk.Input>) {
   return (
     <Cmdk.Input
@@ -41,7 +73,10 @@ export function CommandInput({ className, onKeyDown, ...props }: React.Component
         className,
       )}
       {...props}
-    />
+      asChild
+    >
+      <ComposingInput />
+    </Cmdk.Input>
   );
 }
 
@@ -86,11 +121,15 @@ export function CommandSeparator({ className, alwaysRender, ...props }: React.Co
  */
 export function useCommandShortcut(onOpen: () => void, key = "k") {
   const latest = React.useRef(onOpen);
-  latest.current = onOpen;
+  React.useLayoutEffect(() => {
+    latest.current = onOpen;
+  });
   React.useEffect(() => {
     const mac = /mac|iphone|ipad/i.test(navigator.platform);
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== key || e.altKey || e.shiftKey || (mac ? !e.metaKey || e.ctrlKey : !e.ctrlKey || e.metaKey)) return;
+      // A Korean layout can report "ㅏ" for K: go by the key's place, but only when it typed no Latin character.
+      const pressed = e.key.toLowerCase() === key || (!/^[ -~]$/.test(e.key) && e.code === "Key" + key.toUpperCase());
+      if (!pressed || e.altKey || e.shiftKey || (mac ? !e.metaKey || e.ctrlKey : !e.ctrlKey || e.metaKey)) return;
       if (e.target instanceof Element && e.target.closest("[cmdk-root]")) return; // already in a palette
       e.preventDefault(); // the browser's own Ctrl+K focuses its search bar
       latest.current();

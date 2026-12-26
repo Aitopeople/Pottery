@@ -2,6 +2,10 @@
 
 A number input with decrement and increment buttons on either side.
 
+## Caller decisions
+
+Set range, step, unit and rounding policy. Use Input for identifiers with meaningful leading zeros.
+
 ## Usage
 
 - Use for small-range integers such as quantities. For large numbers such as amounts, use Input with inputMode="numeric".
@@ -12,6 +16,10 @@ A number input with decrement and increment buttons on either side.
 ## Variants
 
 None. There is one size (`spacing.control-md` high); `className` goes on the frame around the buttons and the input.
+
+## Narrow screens
+
+Check negative and long localized values between both buttons. Keep the sign, unit and limits accessible.
 
 ## States
 
@@ -27,7 +35,7 @@ None. There is one size (`spacing.control-md` high); `className` goes on the fra
 - Keyboard: `Tab` focuses the input; the stepper buttons are not in the tab order. `ArrowUp` and `ArrowDown` change the value by `step`, by `largeStep` (10) with `Shift` and by `smallStep` (0.1) with `Alt`. `Home` and `End` jump to `min` and `max` when they are set. Digits can be typed directly.
 - Focus: `color.focus` ring, 2px wide and inset by 1px over the frame border, on `:focus-within` (it also shows after a click into the input).
 - Name: give NumberField an `aria-label` that matches the visible label. The stepper buttons are named "Decrease" and "Increase" by default.
-- Built-in text: English by default (`Decrease`, `Increase`); pass `labels` with only the entries to change, e.g. `labels={{ decrement: "줄이기", increment: "늘리기" }}`.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Decrease", "Increase", and "Number field", the role screen readers say). Pass `labels` with only the entries to change.
 - The − and + signs are inline SVG hidden from screen readers; the buttons are named only by `labels`.
 
 ## Spacing

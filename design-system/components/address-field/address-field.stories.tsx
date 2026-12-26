@@ -74,7 +74,7 @@ const fails = () => Promise.reject(new Error("Address service timed out"));
 
 const blank: AddressValue = { postcode: "", address: "", detail: "" };
 
-function Demo({ initial = blank, onSearch = finds, ...props }: { initial?: AddressValue; onSearch?: (q: string) => Promise<AddressResult[]> } & Partial<React.ComponentProps<typeof AddressField>>) {
+function Demo({ initial = blank, onSearch = finds, ...props }: { initial?: AddressValue } & Partial<React.ComponentProps<typeof AddressField>>) {
   const [value, setValue] = React.useState(initial);
   return (
     <div className="max-w-[32rem]">
@@ -176,6 +176,29 @@ export const Picked = {
     { click: { role: "button", name: searchButton() } },
     { click: { role: "button", name: sample({ en: "1450 Market Street, San Francisco, CA", ko: "서울특별시 강남구 테헤란로 152" }) } },
   ],
+};
+
+/** A location search can finish at selection, even if the provider has no postcode. */
+export const SelectionOnly = {
+  tags: ["reflow"],
+  render: () => (
+    <Demo
+      label={sample({ en: "Meeting point", ko: "만날 장소" })}
+      labels={{ ...labels(), searchHint: sample({ en: "Street or building", ko: "도로명 또는 건물명" }) }}
+      detail="hidden"
+      onSearch={async () => [{ address: addresses()[0].address }]}
+    />
+  ),
+  flow: Picked.flow,
+  keyboardFlow: () => [
+    { press: "Tab" }, { press: "1" }, { press: "Enter" }, { waitFor: { role: "list", name: labels().resultsList } },
+    { press: "ArrowDown" }, { press: "Enter" }, { expectFocus: { role: "button", name: labels().change } },
+    { press: "Enter" }, { expectFocus: { role: "searchbox", name: searchFor() } },
+  ],
+};
+
+export const OptionalDetail = {
+  render: () => <Demo required detail="optional" initial={picked()} />,
 };
 
 /** A complete address: the picked address, then the detail typed after it. */

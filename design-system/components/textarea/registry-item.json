@@ -7,6 +7,9 @@
       "description": "여러 줄 텍스트 입력"
     }
   },
+  "dependencies": [
+    "@base-ui/react"
+  ],
   "registryDependencies": [
     "utils"
   ],
@@ -27,6 +30,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Textarea",
+        "en": ["multiline text", "long text entry", "multiline input"],
+        "ko": ["여러 줄 입력", "긴 글 입력", "줄바꿈 입력", "여러 줄 텍스트"],
+        "when": {"en": "Accept text with line breaks. Use Input for one line.", "ko": "줄바꿈을 포함한 내용을 입력한다. 한 줄이면 Input을 쓴다."}
+      }
+    ],
     "exports": [
       "Textarea"
     ],
@@ -45,6 +56,7 @@
       "text.body-sm",
       "color.surface.subtle",
       "text.entry"
-    ]
+    ],
+    "client": true
   }
 }

@@ -2,6 +2,10 @@
 
 Groups tools for the same target in a bar that the keyboard treats as a single stop.
 
+## Caller decisions
+
+Define the command order, groups and enabled actions. Use separate form fields for unrelated inputs.
+
 ## Usage
 
 - Use for a set of tools that act on the same target, such as bulk actions on selected rows or formatting in an editor.
@@ -15,6 +19,10 @@ Groups tools for the same target in a bar that the keyboard treats as a single s
 - `vertical` — `orientation="vertical"`: tools stack in a column, ToolbarSeparator runs across, and `↑`/`↓` move between tools → `Vertical`
 
 Group related tools with ToolbarGroup and split groups with ToolbarSeparator.
+
+## Narrow screens
+
+Wrap or move lower-priority actions into an accessible overflow menu. Preserve the focused action, accessible name and order across resize.
 
 ## States
 

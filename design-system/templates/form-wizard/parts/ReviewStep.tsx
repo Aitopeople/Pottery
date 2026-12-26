@@ -2,7 +2,7 @@ import { useId } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
-import { sample } from "@/lib/sample";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { editLabel, refusedTitle } from "./words";
 
 /** One step's values as the review reads them. */
@@ -29,13 +29,14 @@ export interface ReviewStepProps {
  * words, so people see which value and which step before they go there.
  */
 export function ReviewStep({ sections, onEdit, outcome, unplaced = [], disabled }: ReviewStepProps) {
+  const f = useFormat();
   const refusedId = useId();
   const headingId = useId();
   return (
     <div className="flex flex-col gap-lg">
       {unplaced.length > 0 && (
         <Alert tone="danger" aria-labelledby={refusedId}>
-          <AlertTitle id={refusedId}>{refusedTitle()}</AlertTitle>
+          <AlertTitle id={refusedId}>{refusedTitle(f)}</AlertTitle>
           {unplaced.map((message) => (
             <AlertDescription key={message}>{message}</AlertDescription>
           ))}
@@ -47,16 +48,16 @@ export function ReviewStep({ sections, onEdit, outcome, unplaced = [], disabled 
             <h3 id={`${headingId}-${index}`} className="text-body-md font-semibold text-fg">
               {section.title}
             </h3>
-            <Button variant="secondary" size="sm" aria-label={editLabel(section.title)} disabled={disabled} focusableWhenDisabled onClick={() => onEdit(index)}>
-              {sample({ en: "Edit", ko: "수정" })}
+            <Button variant="secondary" size="sm" aria-label={editLabel(f, section.title)} disabled={disabled} focusableWhenDisabled onClick={() => onEdit(index)}>
+              {f.text({ en: "Edit", ko: "수정" })}
             </Button>
           </div>
-          <DescriptionList labels={sample({ en: { empty: "Not given" }, ko: { empty: "입력하지 않음" } })}>
+          <DescriptionList labels={f.text({ en: { empty: "Not given" }, ko: { empty: "입력하지 않음" } })}>
             {section.items.map((item) => (
               <DescriptionItem key={item.name} term={item.label}>
                 {item.error ? (
                   <>
-                    {item.value || <span className="text-fg-subtle">{sample({ en: "Not given", ko: "입력하지 않음" })}</span>}
+                    {item.value || <span className="text-fg-subtle">{f.text({ en: "Not given", ko: "입력하지 않음" })}</span>}
                     <span className="mt-3xs block text-label-sm font-medium text-danger-fg">{item.error}</span>
                   </>
                 ) : (

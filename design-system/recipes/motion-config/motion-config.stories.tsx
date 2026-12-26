@@ -20,7 +20,7 @@ function Demo(props: { motion?: "reduce" }) {
   const ref = React.useRef<HTMLDivElement>(null);
   const [end, setEnd] = React.useState(false);
   return (
-    <div ref={ref} data-motion={props.motion} className="flex w-full max-w-md flex-col gap-md">
+    <div ref={ref} data-motion={props.motion} className="flex w-full max-w-(--container-md) flex-col gap-md">
       <PotteryMotionConfig scope={ref} transition={spring.gentle}>
         <div className="flex rounded-lg bg-surface-subtle p-xs" style={{ justifyContent: end ? "flex-end" : "flex-start" }}>
           <motion.div layout className="rounded-md bg-primary px-md py-sm text-body-sm font-medium text-on-primary">
@@ -40,6 +40,10 @@ export const Default = { render: () => <Demo /> };
 /** Pressing the button moves the card; with the keyboard, Tab to the button and press Enter. */
 export const Keyboard = {
   render: () => <Demo />,
+  keyboardFlow: () => [
+    { press: "Tab" }, { expectFocus: { role: "button", name: move() } },
+    { press: "Enter" }, { expectFocus: { role: "button", name: move() } },
+  ],
   flow: () => [{ press: "Tab" }, { press: "Enter" }],
 };
 

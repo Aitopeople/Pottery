@@ -16,7 +16,22 @@ export default { title: "Data Display/Chart", component: ChartContainer };
 
 export const Bars = {
   render: () => (
-    <ChartContainer aria-label={sample({ en: "Visitors by weekday", ko: "요일별 방문자 수" })} className="max-w-[28rem]">
+    <ChartContainer
+      aria-label={sample({ en: "Visitors by weekday", ko: "요일별 방문자 수" })}
+      className="max-w-[28rem]"
+      alternative={{
+        label: sample({ en: "Daily visitor counts", ko: "요일별 방문자 수 보기" }),
+        content: (
+          <dl className="flex flex-col gap-xs">
+            {data.map(({ day, visitors }) => (
+              <div className="flex flex-wrap justify-between gap-xs" key={day}>
+                <dt>{day}</dt><dd>{visitors}</dd>
+              </div>
+            ))}
+          </dl>
+        ),
+      }}
+    >
       <BarChart data={data} margin={{ top: 16, right: 12, bottom: 8, left: 4 }}>
         <CartesianGrid vertical={false} />
         <XAxis dataKey="day" tickLine={false} axisLine={false} />
@@ -44,7 +59,7 @@ function SalesComparison() {
     { key: "refunds", label: sample({ en: "Refunds", ko: "환불" }), color: chartColors[1], dash: "6 4" },
   ] as const;
   return (
-    <div className="flex min-w-0 max-w-(--container-md) flex-col gap-sm text-body-sm">
+    <div className="@container/sales flex min-w-0 max-w-(--container-md) flex-col gap-sm text-body-sm">
       <h2 className="text-heading-sm font-semibold wrap-anywhere">{comparison()}</h2>
       <ul className="flex flex-wrap gap-md">
         {series.map(line => (
@@ -56,10 +71,10 @@ function SalesComparison() {
           </li>
         ))}
       </ul>
-      <ChartContainer aria-label={comparison()} className="px-xs">
-        <LineChart data={rows} accessibilityLayer aria-label={comparison()} margin={{ right: 16, top: 8, bottom: 8 }}>
+      <ChartContainer aria-label={comparison()} className="px-xs @max-[16rem]/sales:[&_.recharts-xAxis-tick-labels>g:nth-child(even)]:hidden">
+        <LineChart data={rows} accessibilityLayer aria-label={comparison()} margin={{ right: 30, top: 8, bottom: 8 }}>
           <CartesianGrid vertical={false} />
-          <XAxis dataKey="month" tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={16} />
+          <XAxis dataKey="month" tickLine={false} axisLine={false} interval={0} tickMargin={20} height={56} />
           <YAxis tickFormatter={n => formatCompact(n)} width="auto" axisLine={false} tickLine={false} />
           <Tooltip filterNull={false} isAnimationActive={false} content={({ active, label }) => {
             const row = rows.find(r => r.month === label);

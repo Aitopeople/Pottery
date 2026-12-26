@@ -1,9 +1,6 @@
 import * as React from "react";
-import { useReducedMotionPreference } from "@/lib/motion";
+import { useFinePointerPosition } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-
-/** Only a pointer that hovers and aims finely tilts the card: on touch it stays flat. */
-const FINE_POINTER = "(hover: hover) and (pointer: fine)";
 
 /**
  * Only the picture turns, at most `--motion-tilt` degrees on each axis: the side under the pointer recedes.
@@ -29,72 +26,17 @@ export type TiltCardProps = React.ComponentProps<"div">;
  */
 export function TiltCard({ className, ...props }: TiltCardProps) {
   const ref = React.useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotionPreference(ref);
-  React.useEffect(() => {
-    const card = ref.current;
-    if (!card || reduced || typeof window.matchMedia !== "function") return;
-    const query = window.matchMedia(FINE_POINTER);
-    const lifetime = new AbortController();
-    let pointer: AbortController | null = null;
-
-    const flatten = () => {
+  useFinePointerPosition(ref, (card, point) => {
+    if (!point) {
       delete card.dataset.tilting;
       card.style.removeProperty("--tilt-x");
       card.style.removeProperty("--tilt-y");
-    };
-    // Listeners exist only while the device has a fine pointer and motion is not reduced; one abort removes them.
-    const listen = () => {
-      pointer?.abort();
-      pointer = null;
-      flatten();
-      if (!query.matches) return;
-      pointer = new AbortController();
-      const { signal } = pointer;
-      let box: DOMRect | null = null;
-      let x = 0;
-      let y = 0;
-      let frame = 0;
-      const write = () => {
-        frame = 0;
-        card.style.setProperty("--tilt-x", x.toFixed(3));
-        card.style.setProperty("--tilt-y", y.toFixed(3));
-      };
-      // The box is measured as the pointer enters, before the card turns, and reused while it moves.
-      card.addEventListener("pointerenter", () => (box = card.getBoundingClientRect()), { signal, passive: true });
-      card.addEventListener(
-        "pointermove",
-        (event) => {
-          if (event.pointerType === "touch") return;
-          box ??= card.getBoundingClientRect();
-          if (!box.width || !box.height) return;
-          x = Math.max(-1, Math.min(1, ((event.clientX - box.left) / box.width) * 2 - 1));
-          y = Math.max(-1, Math.min(1, ((event.clientY - box.top) / box.height) * 2 - 1));
-          card.dataset.tilting = "";
-          if (!frame) frame = requestAnimationFrame(write);
-        },
-        { signal, passive: true },
-      );
-      card.addEventListener(
-        "pointerleave",
-        () => {
-          box = null;
-          cancelAnimationFrame(frame);
-          frame = 0;
-          flatten();
-        },
-        { signal, passive: true },
-      );
-      signal.addEventListener("abort", () => cancelAnimationFrame(frame));
-    };
-
-    listen();
-    query.addEventListener?.("change", listen, { signal: lifetime.signal });
-    return () => {
-      lifetime.abort();
-      pointer?.abort();
-      flatten();
-    };
-  }, [reduced]);
+      return;
+    }
+    card.dataset.tilting = "";
+    card.style.setProperty("--tilt-x", (2 * point.x / point.width - 1).toFixed(3));
+    card.style.setProperty("--tilt-y", (2 * point.y / point.height - 1).toFixed(3));
+  });
 
   return (
     <>

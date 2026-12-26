@@ -40,6 +40,15 @@ describe("the skill's catalog", () => {
     }
   });
 
+  it("explains conditional controls and names all the clock inputs in both languages", () => {
+    const en = renderCatalog("en", catalog);
+    const ko = renderCatalog("ko", catalog);
+    expect(en).toContain("shown when `mode` = `directional`");
+    expect(ko).toContain("`mode` = `directional`일 때 표시");
+    expect(en).toContain("Set all of `speed`, `twinkle` to 0");
+    expect(ko).toContain("`speed`, `twinkle` 값을 모두 0으로");
+  });
+
   it("says the same things in Korean", () => {
     const [en, ko] = (["en", "ko"] as const).map((lang) => renderCatalog(lang, catalog));
     const shape = (text: string) => text.split("\n").map((l) => (l.startsWith("#### ") || l.startsWith("- `") ? l.split(":")[0] : l.startsWith("| `") ? l.split("|")[1] : "")).filter(Boolean);

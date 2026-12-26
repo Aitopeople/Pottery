@@ -1,12 +1,16 @@
 import type { ComponentType } from "react";
 import { ToastProvider } from "@/components/ui/toast";
-import { sample } from "@/lib/sample";
-import { content, samples } from "./content";
+import { createFormat } from "@/lib/format";
+import { contentIn, samplesIn } from "./content";
 import { SettingsPage, type SaveSettings } from "./page";
+
+const f = createFormat();
+const content = contentIn(f);
+const samples = samplesIn(f);
 
 /** The app's ToastProvider, which the saved notice needs. A product wraps the app in it once. */
 const withToasts = (Story: ComponentType) => (
-  <ToastProvider labels={sample({ en: undefined, ko: { close: "닫기", viewport: "알림" } })}>
+  <ToastProvider>
     <Story />
   </ToastProvider>
 );
@@ -20,8 +24,8 @@ const saves: Record<"ok" | "never" | "fails" | "refuses", SaveSettings> = {
 };
 
 // The flows find fields by their labels in content, so they still work when content.ts is rewritten.
-const labelOf = (name: string) => content.sections.flatMap((s) => s.fields).find((f) => f.name === name)?.label ?? name;
-const saveChanges = sample({ en: "Save changes", ko: "변경 사항 저장" });
+const labelOf = (name: string) => content.sections.flatMap((s) => s.fields).find((field) => field.name === name)?.label ?? name;
+const saveChanges = f.text({ en: "Save changes", ko: "변경 사항 저장" });
 
 export default {
   title: "Templates/Settings page",
@@ -52,7 +56,7 @@ export const Pending = {
   flow: () => [
     { fill: { label: labelOf(samples.changed.name), value: samples.changed.value } },
     { click: { role: "button", name: saveChanges } },
-    { waitFor: { role: "button", name: sample({ en: "Saving…", ko: "저장하는 중…" }) } },
+    { waitFor: { role: "button", name: f.text({ en: "Saving…", ko: "저장하는 중…" }) } },
   ],
 };
 
@@ -62,7 +66,7 @@ export const SaveFailed = {
   flow: () => [
     { fill: { label: labelOf(samples.changed.name), value: samples.changed.value } },
     { click: { role: "button", name: saveChanges } },
-    { waitFor: { role: "alert", name: sample({ en: "Couldn't save your changes", ko: "변경 사항을 저장하지 못했어요" }) } },
+    { waitFor: { role: "alert", name: f.text({ en: "Couldn't save your changes", ko: "변경 사항을 저장하지 못했어요" }) } },
   ],
 };
 
@@ -79,6 +83,6 @@ export const ServerFieldError = {
 export const Saved = {
   flow: () => [
     { click: { role: "button", name: saveChanges } },
-    { waitFor: { role: "dialog", name: sample({ en: "Saved your settings", ko: "설정을 저장했어요" }) } },
+    { waitFor: { role: "dialog", name: f.text({ en: "Saved your settings", ko: "설정을 저장했어요" }) } },
   ],
 };

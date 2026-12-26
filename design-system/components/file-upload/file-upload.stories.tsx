@@ -38,6 +38,7 @@ const attached = [
 ];
 
 export const WithFiles = { tags: ["reflow"], args: { defaultFiles: attached } };
+export const Disabled = { args: { disabled: true, defaultFiles: attached.slice(0, 1) } };
 export const FocusVisible = { args: { autoFocus: true } };
 
 /** Picks a file over the limit on mount, the way a person would through the file dialog. */

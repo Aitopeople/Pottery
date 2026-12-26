@@ -4,9 +4,8 @@ import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { HStack, VStack } from "@/components/ui/stack";
-import { formatDateTime } from "@/lib/format";
-import { sample } from "@/lib/sample";
 import type { InboxMessage, InboxPageProps, ReadSaveState } from "./types";
 
 export function MessageDetail({ message, save, onBack, onChange, onOpenResource }: {
@@ -16,6 +15,7 @@ export function MessageDetail({ message, save, onBack, onChange, onOpenResource 
   onChange: (read: boolean) => Promise<void>;
   onOpenResource?: InboxPageProps["onOpenResource"];
 }) {
+  const f = useFormat();
   const [expanded, setExpanded] = useState(false);
   const { read, resource } = message;
   const pending = save === "pending";
@@ -25,18 +25,18 @@ export function MessageDetail({ message, save, onBack, onChange, onOpenResource 
       <HStack wrap justify="between" gap="sm">
         <Button variant="ghost" onClick={onBack} autoFocus>
           <ArrowLeft aria-hidden size={16} />
-          {sample({ en: "Back to messages", ko: "목록으로 돌아가기" })}
+          {f.text({ en: "Back to messages", ko: "목록으로 돌아가기" })}
         </Button>
         <Button variant="secondary" onClick={() => onChange(!read)} disabled={pending} focusableWhenDisabled>
           {read ? <Mail aria-hidden size={16} /> : <MailOpen aria-hidden size={16} />}
-          {pending ? sample({ en: "Saving…", ko: "저장 중…" }) : read
-            ? sample({ en: "Mark as unread", ko: "안 읽음으로 표시" })
-            : sample({ en: "Mark as read", ko: "읽음으로 표시" })}
+          {pending ? f.text({ en: "Saving…", ko: "저장 중…" }) : read
+            ? f.text({ en: "Mark as unread", ko: "안 읽음으로 표시" })
+            : f.text({ en: "Mark as read", ko: "읽음으로 표시" })}
         </Button>
       </HStack>
       {save === "failed" && (
         <Alert tone="danger">
-          <AlertTitle>{sample({ en: "Couldn't save the read status. Try marking the message again.", ko: "읽음 상태를 저장하지 못했어요. 위 버튼을 다시 눌러 주세요." })}</AlertTitle>
+          <AlertTitle>{f.text({ en: "Couldn't save the read status. Try marking the message again.", ko: "읽음 상태를 저장하지 못했어요. 위 버튼을 다시 눌러 주세요." })}</AlertTitle>
         </Alert>
       )}
       <Card variant="flat">
@@ -47,7 +47,7 @@ export function MessageDetail({ message, save, onBack, onChange, onOpenResource 
           <Avatar decorative name={message.sender} />
           <VStack gap="3xs" className="min-w-0">
             <p className="text-body-sm font-medium wrap-anywhere">{message.sender}</p>
-            <time className="text-label-sm text-fg-subtle" dateTime={message.receivedAt}>{formatDateTime(new Date(message.receivedAt))}</time>
+            <time className="text-label-sm text-fg-subtle" dateTime={message.receivedAt}>{f.dateTime(new Date(message.receivedAt))}</time>
           </VStack>
         </HStack>
         <CardContent>
@@ -63,7 +63,7 @@ export function MessageDetail({ message, save, onBack, onChange, onOpenResource 
           </VStack>
         )}
       </Card>
-      <span role="status" className="sr-only">{read ? sample({ en: "Read", ko: "읽음" }) : sample({ en: "Unread", ko: "안 읽음" })}</span>
+      <span role="status" className="sr-only">{read ? f.text({ en: "Read", ko: "읽음" }) : f.text({ en: "Unread", ko: "안 읽음" })}</span>
     </VStack>
   );
 }

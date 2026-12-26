@@ -8,12 +8,12 @@
     }
   },
   "dependencies": ["lucide-react"],
-  "registryDependencies": ["page-shell", "button", "stack", "description-list", "utils"],
+  "registryDependencies": ["page-shell", "button", "stack", "description-list", "pottery-provider", "utils"],
   "files": [
     { "path": "page.tsx", "target": "status-page.tsx", "type": "registry:page" },
     { "path": "content.ts", "target": "status-page/content.ts", "type": "registry:component" },
     { "path": "parts/types.ts", "target": "status-page/parts/types.ts", "type": "registry:component" },
-    { "path": "parts/StatusActions.tsx", "target": "status-page/parts/StatusActions.tsx", "type": "registry:component" },
+    { "path": "../shared/parts/StatusActions.tsx", "target": "shared/parts/StatusActions.tsx", "type": "registry:component" },
     { "path": "parts/StatusReference.tsx", "target": "status-page/parts/StatusReference.tsx", "type": "registry:component" },
     { "path": "parts/MaintenanceWindow.tsx", "target": "status-page/parts/MaintenanceWindow.tsx", "type": "registry:component" },
     { "path": "page.stories.tsx", "target": "status-page.stories.tsx", "type": "registry:example" }

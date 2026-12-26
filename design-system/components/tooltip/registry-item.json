@@ -32,6 +32,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Tooltip",
+        "en": ["icon hint", "short hint", "hover help"],
+        "ko": ["아이콘 설명", "짧은 힌트", "올리면 설명"],
+        "when": {"en": "Show a brief hint on hover or focus. Use Popover when the content needs interaction.", "ko": "가리키거나 초점을 두면 짧은 설명을 보인다. 추가 조작이 필요하면 Popover를 쓴다."}
+      }
+    ],
     "exports": [
       "Tooltip"
     ],

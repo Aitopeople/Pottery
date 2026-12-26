@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Dialog as Base } from "@base-ui/react/dialog";
-import { cn } from "@/lib/utils";
+import { cn, revealPanelFocus } from "@/lib/utils";
+import { RegionPortal } from "@/lib/region-portal";
 
 type WithClass<T> = Omit<T, "className"> & { className?: string };
 
@@ -10,12 +11,16 @@ export const SheetClose = Base.Close;
 
 export function SheetContent({ side = "right", className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>> & { side?: "left" | "right" }) {
   return (
-    <Base.Portal>
+    <RegionPortal of={Base.Portal}>
       <Base.Backdrop className="cn-backdrop" />
-      <Base.Popup data-slot="sheet" className={cn("cn-popup", side === "left" ? "cn-left" : "cn-right", className)} {...props}>
+      <Base.Popup data-slot="sheet" className={cn("cn-popup", side === "left" ? "cn-left" : "cn-right", className)} {...props}
+        onFocusCapture={event => {
+          revealPanelFocus(event);
+          props.onFocusCapture?.(event);
+        }}>
         {children}
       </Base.Popup>
-    </Base.Portal>
+    </RegionPortal>
   );
 }
 

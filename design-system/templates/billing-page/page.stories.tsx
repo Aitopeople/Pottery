@@ -1,7 +1,7 @@
 import { useRef, type ComponentType } from "react";
 import { ToastProvider } from "@/components/ui/toast";
-import { sample } from "@/lib/sample";
-import { content, sampleNow, samples } from "./content";
+import { createFormat } from "@/lib/format";
+import { contentIn, sampleNow, samplesIn } from "./content";
 import { BillingPage } from "./page";
 import { addDays, direction, WARN_AT } from "./parts/rules";
 import type { BillingContent, BillingServices, UsageMeasure } from "./parts/types";
@@ -10,7 +10,6 @@ import {
   changePlanLabel,
   chooseLabel,
   downloadLabel,
-  money,
   overTitle,
   paymentFailedTitle,
   paymentRecoveredToast,
@@ -23,9 +22,13 @@ import {
   switchLabel,
 } from "./parts/words";
 
+const f = createFormat();
+const content = contentIn(f);
+const samples = samplesIn(f);
+
 /** The app's ToastProvider, which the notices that a change is done need. A product wraps the app in it once. */
 const withToasts = (Story: ComponentType) => (
-  <ToastProvider labels={sample({ en: undefined, ko: { close: "닫기", viewport: "알림" } })}>
+  <ToastProvider>
     <Story />
   </ToastProvider>
 );
@@ -66,16 +69,16 @@ const usageWith = (used: (limit: number) => number): UsageMeasure[] => content.u
 const failedInvoices = content.invoices.map((inv, i) => (i === 0 ? { ...inv, status: "failed" as const } : inv));
 const failed = failedInvoices[0];
 const failedContent = with_({ invoices: failedInvoices });
-const payFlow = [{ click: { role: "button", name: retryLabel() } }];
+const payFlow = [{ click: { role: "button", name: retryLabel(f) } }];
 
 /** The plan one step up from the current one, and the confirm it asks for. */
 const options = content.plans?.options ?? [];
 const up = options.find((o) => o.id !== content.plan.id && direction(content.plan, o) === "up") ?? options.find((o) => o.id !== content.plan.id)!;
 const upWhen = direction(content.plan, up) === "up" ? content.plans?.upgrade : content.plans?.downgrade;
 const toChange = [
-  { click: { role: "button", name: changePlanLabel() } },
-  { click: { role: "button", name: exactly(chooseLabel(up.name)) } },
-  { click: { role: "button", name: exactly(switchLabel(up.name)) } },
+  { click: { role: "button", name: changePlanLabel(f) } },
+  { click: { role: "button", name: exactly(chooseLabel(f, up.name)) } },
+  { click: { role: "button", name: exactly(switchLabel(f, up.name)) } },
 ];
 
 /** A paid plan, ordinary use, the card, and invoices all paid. */
@@ -98,7 +101,7 @@ export const NearLimit = {
 /** A measure past its limit: a notice and the meter say what happens now (billed per unit, or blocked). */
 export const OverLimit = {
   args: { content: with_({ usage: usageWith((limit) => limit + Math.ceil(limit * 0.045)) }) },
-  flow: () => [{ waitFor: { role: "alert", name: overTitle(counted.label) } }],
+  flow: () => [{ waitFor: { role: "alert", name: overTitle(f, counted.label) } }],
 };
 
 /** A measure with no limit on this plan: its amount in words, no meter. */
@@ -107,25 +110,25 @@ export const Unlimited = { args: { content: with_({ plan: samples.unlimited.plan
 /** The last payment failed: what happens and by when, the failed row, Retry payment and Change payment method (flow). */
 export const PaymentFailed = {
   args: { content: failedContent },
-  flow: () => [{ waitFor: { role: "alert", name: paymentFailedTitle(money(failed.amount, content.currency.code)) } }],
+  flow: () => [{ waitFor: { role: "alert", name: paymentFailedTitle(f, f.money(failed.amount, content.currency.code)) } }],
 };
 
 /** Paying again takes a while: the button says so (flow). */
 export const PaymentRetrying = {
   args: { content: failedContent, retryPayment: never },
-  flow: () => [...payFlow, { waitFor: { role: "button", name: retryingLabel() } }],
+  flow: () => [...payFlow, { waitFor: { role: "button", name: retryingLabel(f) } }],
 };
 
 /** Paying again failed again: the notice says nothing was charged and what to do (flow). */
 export const PaymentRetryFailed = {
   args: { content: failedContent, retryPayment: fails },
-  flow: () => [...payFlow, { waitFor: { role: "alert", name: retryFailedTitle() } }],
+  flow: () => [...payFlow, { waitFor: { role: "alert", name: retryFailedTitle(f) } }],
 };
 
 /** Paid: the notice goes, the row says Paid, and a toast says how much (flow). */
 export const PaymentRecovered = {
   args: { content: failedContent },
-  flow: () => [...payFlow, { waitFor: { role: "dialog", name: paymentRecoveredToast(money(failed.amount, content.currency.code)) } }],
+  flow: () => [...payFlow, { waitFor: { role: "dialog", name: paymentRecoveredToast(f, f.money(failed.amount, content.currency.code)) } }],
 };
 
 /** Canceled at the end of the period: until when it can be used, what happens after, and the way to keep it. */
@@ -140,7 +143,7 @@ export const NoInvoices = { args: { content: with_({ invoices: [] }) } };
 export const ManyInvoices = { args: { content: with_({ invoices: samples.manyInvoices }) } };
 
 const invoice = content.invoices[0];
-const download = () => ({ click: { role: "button", name: downloadLabel(invoice.number) } });
+const download = () => ({ click: { role: "button", name: downloadLabel(f, invoice.number) } });
 export const DownloadPending = invoice ? {
   args: { onDownloadInvoice: never },
   flow: () => [download()],
@@ -182,14 +185,15 @@ export const LongText = { args: { content: with_({ plan: samples.longest.plan, i
 /** Changing the plan: the plans, a confirm that says what changes and when, then a toast (flow). */
 export const ChangePlan = {
   keyboardFlow: () => {
-    const choice = { role: "button", name: exactly(chooseLabel(up.name)) };
+    const choice = { role: "button", name: exactly(chooseLabel(f, up.name)) };
     const choices = options.filter(option => option.id !== content.plan.id);
     return [
-      { press: "Tab" }, { expectFocus: { role: "button", name: changePlanLabel() } }, { press: "Enter" },
-      { expectFocus: { role: "heading", name: sectionTitles().plans } },
+      { press: "Tab" }, { expectFocus: { role: "button", name: f.text({ en: "Jump to invoices", ko: "청구서 바로가기" }) } },
+      { press: "Tab" }, { expectFocus: { role: "button", name: changePlanLabel(f) } }, { press: "Enter" },
+      { expectFocus: { role: "heading", name: sectionTitles(f).plans } },
       ...Array.from({ length: choices.indexOf(up) + 2 }, () => ({ press: "Tab" })),
       { expectFocus: choice }, { press: "Enter" },
-      { expectFocus: { role: "button", name: sample({ en: "Go back", ko: "돌아가기" }) } },
+      { expectFocus: { role: "button", name: f.text({ en: "Go back", ko: "돌아가기" }) } },
       { press: "Escape" }, { expectFocus: choice },
     ];
   },
@@ -198,7 +202,7 @@ export const ChangePlan = {
     {
       waitFor: {
         role: "dialog",
-        name: upWhen === "next-period" && content.plan.next ? scheduledToast(up.name, content.plan.next.at) : switchedToast(up.name),
+        name: upWhen === "next-period" && content.plan.next ? scheduledToast(f, up.name, content.plan.next.at) : switchedToast(f, up.name),
       },
     },
   ],
@@ -207,5 +211,5 @@ export const ChangePlan = {
 /** The change could not be made: the dialog says the plan stays, and the same button tries again (flow). */
 export const ChangePlanFailed = {
   args: { changePlan: fails },
-  flow: () => [...toChange, { waitFor: { role: "alert", name: changeFailedTitle(content.plan.name) } }],
+  flow: () => [...toChange, { waitFor: { role: "alert", name: changeFailedTitle(f, content.plan.name) } }],
 };

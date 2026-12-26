@@ -4,8 +4,8 @@
  * writes the files; a test fails when they are out of date.
  */
 import { COST_BASELINE_MS } from "./costs";
+import { DOCS, type Text } from "./docs";
 import { CHUNK_IDS, STD, chunkSymbols, type ChunkId } from "./index";
-import type { Text } from "./glsl";
 
 type Lang = keyof Text;
 
@@ -73,6 +73,7 @@ export const RANGE_KO: Record<string, string> = {
   "signed distance": "부호 거리",
   pixels: "픽셀",
   "device px": "장치 px",
+  "CSS px": "CSS px",
   distances: "거리",
   centered: "가운데가 원점",
   "whole numbers": "정수",
@@ -115,7 +116,7 @@ const range = (r: string, lang: Lang) => (lang === "ko" ? (RANGE_KO[r] ?? r) : r
 const anchor = (id: ChunkId) => id.replace(".", "").toLowerCase();
 
 function costLine(id: ChunkId, lang: Lang): string {
-  const { ms, relative, ops } = STD[id].doc.cost;
+  const { ms, relative, ops } = DOCS[id].cost;
   return lang === "ko" ? `${relative}× (${ms}ms). ${ops.ko}.` : `${relative}× (${ms} ms). ${ops.en}.`;
 }
 
@@ -130,7 +131,8 @@ const SIGNATURE: Record<string, string> = {
 };
 
 function chunkSection(id: ChunkId, lang: Lang): string {
-  const { doc, deps } = STD[id];
+  const doc = DOCS[id];
+  const { deps } = STD[id];
   const out: string[] = [`### \`${id}\``, "", doc.summary[lang], ""];
   out.push(`**${LABELS.declares[lang]}**`, "", "```glsl", ...doc.signatures, "```", "");
   if (doc.params.length) {
@@ -155,9 +157,9 @@ export function renderReference(lang: Lang, baselineMs = COST_BASELINE_MS): stri
   out.push(`## ${LABELS.contents[lang]}`, "", `| ${LABELS.chunk[lang]} | ${LABELS.what[lang]} | ${LABELS.cost[lang]} |`, "| --- | --- | ---: |");
   for (const id of CHUNK_IDS) {
     // The first sentence, or two when the first is only a label ("Tone mapping.").
-    const sentences = STD[id].doc.summary[lang].split(/(?<=[.:])\s/);
+    const sentences = DOCS[id].summary[lang].split(/(?<=[.:])\s/);
     const first = sentences[0].length < 24 && sentences[1] ? `${sentences[0]} ${sentences[1]}` : sentences[0];
-    out.push(`| [\`${id}\`](#${anchor(id)}) | ${cell(first)} | ${STD[id].doc.cost.relative}× |`);
+    out.push(`| [\`${id}\`](#${anchor(id)}) | ${cell(first)} | ${DOCS[id].cost.relative}× |`);
   }
   out.push("");
   for (const group of groups) {

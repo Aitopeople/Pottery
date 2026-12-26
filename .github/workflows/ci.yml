@@ -43,6 +43,27 @@ jobs:
         working-directory: design-system
         run: node ../packages/cli/dist/index.js maturity
 
+      # One job must actually launch a browser. The other combinations still exercise
+      # the optional peer installation and the full suite for the host platform.
+      - name: Install and start Chromium for the rendered checks
+        if: matrix.os == 'ubuntu-latest' && matrix.node == '26'
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm exec node --input-type=module -e 'import { chromium } from "playwright"; const browser = await chromium.launch(); await browser.close()'
+
+      - name: Check the four packed artifacts
+        if: matrix.os == 'ubuntu-latest' && matrix.node == '26'
+        run: |
+          pnpm --filter "./packages/*" --filter ./design-system pack --pack-destination "$RUNNER_TEMP/packs"
+          pnpm exec node .github/scripts/check-packed.mjs "$RUNNER_TEMP/packs"
+
+      # What a product gets: today's Vite and Next.js templates, the packed CLI and every item it can install.
+      - name: Build new Vite and Next.js apps with the packed artifacts
+        if: matrix.os == 'ubuntu-latest' && matrix.node == '26'
+        run: node .github/scripts/check-new-app.mjs "$RUNNER_TEMP/packs" "$RUNNER_TEMP/new-apps"
+
       - run: pnpm typecheck
+      # React's own rules over the components, effects, recipes and templates that products copy.
+      - run: pnpm lint
       # Includes the design system's component tests: axe on every story (light and dark) and keyboard tests.
       - run: pnpm test:all

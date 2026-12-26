@@ -27,13 +27,13 @@ async function bundleRuntime(): Promise<string> {
   const vitePath = createRequire(require.resolve("vitest/package.json")).resolve("vite");
   const vite = (await import(pathToFileURL(vitePath).href)) as { build(config: object): Promise<unknown> };
   const dir = mkdtempSync(join(tmpdir(), "pottery-still-"));
-  const entry = join(dir, "entry.ts");
-  writeFileSync(
-    entry,
-    `import { mountEffect } from "${runtimeDir}/runtime/mount.ts";\nimport { defineEffect } from "${runtimeDir}/define.ts";\n` +
-      `(window as any).mountEffect = mountEffect;\n(window as any).defineEffect = defineEffect;\n`,
-  );
   try {
+    const entry = join(dir, "entry.ts");
+    writeFileSync(
+      entry,
+      `import { mountEffect } from "${runtimeDir}/runtime/mount.ts";\nimport { defineEffect } from "${runtimeDir}/define.ts";\n` +
+        `(window as any).mountEffect = mountEffect;\n(window as any).defineEffect = defineEffect;\n`,
+    );
     const out = await vite.build({
       configFile: false,
       logLevel: "silent",
@@ -65,11 +65,81 @@ describe.runIf(chromiumInstalled())("a still with a pointer", { timeout: 120_000
 
   beforeAll(async () => {
     const { chromium } = require("playwright") as typeof import("playwright");
-    [browser, script] = await Promise.all([chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), bundleRuntime()]);
+    script = await bundleRuntime();
+    browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   }, 120_000);
   afterAll(async () => {
     await browser?.close();
   }, 30_000);
+
+  it("sleeps outside the canvas, wakes on input, then clears on cancel and ignores reduced input", async () => {
+    const page = await browser.newPage({ viewport: { width: 480, height: 320 } });
+    try {
+      await page.setContent('<body style="margin:0"><div id="fx" style="position:relative;width:200px;height:100px"></div>');
+      await page.addScriptTag({ content: script });
+      await page.evaluate(() => {
+        const w = window as unknown as { defineEffect(spec: object): object; mountEffect(el: HTMLElement, options: object): unknown };
+        const effect = w.defineEffect({
+          name: "pointer-test", kind: "generator", tier: "T1", description: { en: "test", ko: "검사" },
+          glsl: "vec4 effect(Ctx c) { return vec4(c.pointer, 0.5, 1.0); }",
+        });
+        w.mountEffect(document.getElementById("fx")!, {
+          nodes: [{ id: "test", effect, props: {}, common: { blend: "normal", opacity: 1, visible: true } }],
+        });
+      });
+      const idle = () => page.waitForFunction(() => {
+        const c = window.__POTTERY_EFFECTS__!.canvases[0];
+        return c.state === "live" && c.idle;
+      }, null, { timeout: 5000 });
+      const count = () => page.evaluate(() => window.__POTTERY_EFFECTS__!.canvases[0].rendered!.count);
+      await idle();
+      const start = await count();
+      await page.mouse.move(400, 240);
+      await page.mouse.move(300, 240, { steps: 4 });
+      expect(await count()).toBe(start);
+      await page.mouse.move(90, 50);
+      await idle();
+      const entered = await count();
+      expect(entered).toBeGreaterThan(start);
+      await page.evaluate(() => window.dispatchEvent(new PointerEvent("pointercancel", { pointerType: "mouse" })));
+      await idle();
+      expect(await count()).toBeGreaterThan(entered);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.waitForFunction(() => window.__POTTERY_EFFECTS__!.canvases[0].rendered?.reduced);
+      await idle();
+      const held = await count();
+      await page.mouse.move(10, 10, { steps: 5 });
+      expect(await count()).toBe(held);
+    } finally {
+      await page.close();
+    }
+  });
+
+  it("hands the compiler's cost warnings to the probe, and draws the effect all the same", async () => {
+    const page = await browser.newPage({ viewport: { width: 480, height: 320 } });
+    try {
+      await page.setContent('<body style="margin:0"><div id="fx" style="position:relative;width:200px;height:100px"></div>');
+      await page.addScriptTag({ content: script });
+      const probe = (steps: number) => page.evaluate(async (steps) => {
+        const w = window as unknown as { defineEffect(spec: object): object; mountEffect(el: HTMLElement, options: object): { destroy(): void } };
+        const effect = w.defineEffect({
+          name: "long-loop", kind: "generator", tier: "T1", description: { en: "test", ko: "검사" },
+          glsl: `vec4 effect(Ctx c) {\n  float s = 0.0;\n  for (int i = 0; i < ${steps}; i++) s += 0.01;\n  return vec4(vec3(s), 1.0);\n}`,
+        });
+        const handle = w.mountEffect(document.getElementById("fx")!, { nodes: [{ id: "test", effect, props: {}, common: { blend: "normal", opacity: 1, visible: true } }] });
+        const canvas = () => window.__POTTERY_EFFECTS__!.canvases[0];
+        for (let i = 0; i < 300 && !canvas()?.rendered?.count; i++) await new Promise((r) => requestAnimationFrame(r));
+        const { state, warnings } = canvas();
+        const read = { state, warnings: [...warnings!] };
+        handle.destroy();
+        return read;
+      }, steps);
+      expect(await probe(24)).toEqual({ state: "live", warnings: [] });
+      expect(await probe(30)).toEqual({ state: "live", warnings: [{ layer: "test", effect: "long-loop", line: 3, column: 3, message: expect.stringContaining("30 steps; a T1 effect is meant to stay within 24") }] });
+    } finally {
+      await page.close();
+    }
+  });
 
   /** Mount `scene` as the still `request`, read the red channel at `at`, and optionally ask for the same still again. */
   async function shoot(scene: Scene, request: StillInput, at: [number, number][], opts: { reduce?: boolean; context?: BrowserContextOptions; redraw?: boolean } = {}): Promise<Shot> {

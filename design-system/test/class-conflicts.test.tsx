@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { renderStory, storyModules, storyNames } from "./stories.tsx";
 
 /**
- * `cn` joins classes without merging them, so two utilities that set the same CSS property under the
+ * `cn` merges layout classes only, so two other utilities that set the same CSS property under the
  * same variants (`text-fg` and `text-fg-subtle`, `p-md` and `p-sm`) leave the winner to Tailwind's
  * stylesheet order, not to the order in the class string. This check renders every story and fails on
  * any element that carries such a pair. Refinements that are not conflicts (`p-md` with `px-sm`) pass.
@@ -11,6 +11,7 @@ import { renderStory, storyModules, storyNames } from "./stories.tsx";
 
 const TEXT_SIZES = new Set(Object.keys(definitions.text));
 const TEXT_ALIGN = new Set(["left", "center", "right", "start", "end", "justify"]);
+const TEXT_WRAP = new Set(["wrap", "nowrap", "balance", "pretty"]);
 const FONT_WEIGHTS = new Set(["thin", "extralight", "light", "normal", "medium", "semibold", "bold", "extrabold", "black"]);
 const DISPLAY = new Set(["block", "inline-block", "inline", "flex", "inline-flex", "grid", "inline-grid", "contents", "hidden", "table"]);
 const EXACT_PREFIXES = ["p", "px", "py", "pt", "pr", "pb", "pl", "m", "mx", "my", "mt", "mr", "mb", "ml", "w", "h", "size", "min-w", "max-w", "min-h", "max-h", "gap", "gap-x", "gap-y", "rounded", "opacity", "z", "bg", "shadow", "items", "justify"];
@@ -35,6 +36,7 @@ function group(utility: string): string | undefined {
     const rest = utility.slice(5);
     if (TEXT_SIZES.has(rest)) return "font-size";
     if (TEXT_ALIGN.has(rest)) return "text-align";
+    if (TEXT_WRAP.has(rest)) return "text-wrap";
     return "text-color";
   }
   if (utility.startsWith("font-") && FONT_WEIGHTS.has(utility.slice(5))) return "font-weight";
@@ -68,6 +70,8 @@ describe("class conflicts", () => {
     expect(conflicts("text-fg text-fg-subtle")).toEqual(["text-fg ↔ text-fg-subtle"]);
     expect(conflicts("text-body-sm text-fg")).toEqual([]);
     expect(conflicts("text-numeric text-fg")).toEqual([]);
+    expect(conflicts("text-balance text-fg text-label-sm text-center")).toEqual([]);
+    expect(conflicts("text-balance text-pretty")).toEqual(["text-balance ↔ text-pretty"]);
     expect(conflicts("text-numeric text-page-title")).toHaveLength(1);
     expect(conflicts("p-md px-sm")).toEqual([]);
     expect(conflicts("w-[18rem] p-md w-auto")).toEqual(["w-[18rem] ↔ w-auto"]);

@@ -2,6 +2,10 @@
 
 Shows where the user is in a task split into steps. Added with MUI and Ant Design as references.
 
+## Caller decisions
+
+Choose step names, order, completion criteria and whether earlier steps can be revisited. Use Tabs for independent views.
+
 ## Usage
 
 - Use for tasks with 3–5 steps that happen in order, such as an order's fulfilment or a setup flow.
@@ -13,6 +17,10 @@ Shows where the user is in a task split into steps. Added with MUI and Ant Desig
 ## Variants
 
 Steps form a vertical list below the sm container width, with each name beside its circle. From sm up the list runs horizontally and names wrap within their step.
+
+## Narrow screens
+
+Keep the current step and its name visible. Check the longest completed and upcoming names with enlarged text.
 
 ## States
 
@@ -34,6 +42,7 @@ Steps form a vertical list below the sm container width, with each name beside i
 - Keyboard: none without `onStepSelect`; Stepper then holds no focusable elements. With it, Tab moves through the steps before `current` in order, and Enter or Space calls `onStepSelect` with that step's index. Each is a native `<button>` named by its step ("Completed, Business details").
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only, with `radius.sm` corners. Moving focus after a step is chosen is the page's: Stepper does not move it.
 - State is not shown by color alone: complete steps swap the number for a check mark, upcoming names use a lighter text color, and an `error` step shows an exclamation mark and says so in words.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Completed", "Needs attention"). Pass `labels` with only the entries to change.
 
 ## Spacing
 

@@ -10,22 +10,21 @@ Skills for coding agents working in a project that uses [Pottery](https://github
 | [`pottery-copy`](pottery-copy/SKILL.md) | knowledge | Writing or reviewing the words in the UI, in Korean and English |
 | [`pottery-immersive`](pottery-immersive/SKILL.md) | knowledge | A page should impress or tell a story: shader effects, scroll scenes and pointer responses, within the page budget |
 | [`pottery-shape`](pottery-shape/SKILL.md) | procedure | Turning a problem or feature request into a brief, before building |
-| [`pottery-variants`](pottery-variants/SKILL.md) | procedure | Choosing between layouts or interactions when the brief leaves a design question open |
+| [`pottery-direction`](pottery-direction/SKILL.md) | knowledge | Choosing the composition of a new page or reconsidering a layout before selecting templates or effects |
+| [`pottery-variants`](pottery-variants/SKILL.md) | procedure | The user wants to choose: between whole first screens, or between layouts or interactions once the direction is set |
 | [`pottery-build`](pottery-build/SKILL.md) | procedure | Turning an approved brief, Figma frame, image or description into a screen |
 | [`pottery-extend`](pottery-extend/SKILL.md) | procedure | Deciding how to fill a gap in the design system, from a one-off to a shared component |
 | [`pottery-states`](pottery-states/SKILL.md) | procedure | Designing every state off the normal path, each as a story |
 | [`pottery-review`](pottery-review/SKILL.md) | procedure | Reviewing UI changes before they are shown or merged |
 | [`pottery-flow`](pottery-flow/SKILL.md) | procedure | Handling open decisions, multi-step workflows, shared changes and consequential actions through independent review |
 
-For an approved label or layout edit, use `pottery` and check the affected screen directly. For a defined single-page feature, use `pottery-build` and cover its states. Resolve missing business rules together before editing. Reuse checks only when inputs, targets and conditions still match.
-
-For an end-to-end request, `pottery-flow` records progress in `.pottery/work/<task>/flow.md`. You approve the brief, choose among variants when there is an open design question, and decide what to do with the final review. A concrete request can go straight to build and states, then to review.
+Start with [pottery](pottery/SKILL.md#start-here). For a local edit, check the changed screen directly. For a new page, use [direction](pottery-direction/SKILL.md) before picking parts. For a multi-step task, [flow](pottery-flow/SKILL.md) identifies the current stage. Open the relevant procedure as you reach it.
 
 Each skill has a Korean copy (`SKILL.ko.md`) for people; agents read `SKILL.md`.
 
 ## Install
 
-In a Pottery project, `pottery init` installs them into `.claude/skills`, and `pottery skills update` keeps them in step with the CLI. For another agent, `pottery skills add --dir <its skills folder>`, or:
+In a Pottery project, `pottery init` installs them into `.claude/skills`, and `pottery skills update` keeps them in step with the CLI. To inspect changes first, run `pottery skills update --dry-run --json`. Check `skipped` for team edits, `removed` for obsolete files and `installed` for missing or updated files. Previewing `pottery skills add --dry-run --hook` also leaves settings untouched. For another agent, use `pottery skills add --dir <its skills folder>`, or
 
 ```bash
 npx skills add Aitopeople/Pottery

@@ -40,7 +40,7 @@ const Section = (props: { title: string; body: string; link: string }) => (
     <div className="flex flex-col items-center gap-sm rounded-lg bg-surface p-xl text-center shadow-md">
       <h2 className="text-display-md text-fg">{props.title}</h2>
       <p className="text-body-lg text-fg-subtle">{props.body}</p>
-      <a href="#more" className="text-body-md text-primary underline">
+      <a tabIndex={0} href="#more" className="text-body-md text-primary underline">
         {props.link}
       </a>
     </div>
@@ -84,6 +84,10 @@ export const Scrolled = {
 /** Tab from the first section's link to the next: native focus scrolling, nothing in the way. */
 export const Keyboard = {
   render: () => <Scene effect />,
+  keyboardFlow: () => [
+    { press: "Tab" }, { expectFocus: { role: "link", name: sample({ en: "Day plans", ko: "낮 요금제" }) } },
+    { press: "Tab" }, { expectFocus: { role: "link", name: sample({ en: "Night plans", ko: "밤 요금제" }) } },
+  ],
   flow: () => [{ press: "Tab" }, { press: "Tab" }],
 };
 

@@ -1,5 +1,5 @@
+import { ScrollStudy, StudyCanvas } from "@/lib/effects/showcase";
 import type { ReactNode } from "react";
-import { EffectCanvas } from "@/lib/effects";
 import { ShapeCircle } from "@/components/ui/effects/shape-circle";
 import { SvgMask } from "@/components/ui/effects/svg-mask";
 import { TextMask } from "@/components/ui/effects/text-mask";
@@ -24,7 +24,7 @@ const Logo = () => (
 
 const Stage = (props: { children: ReactNode; content: ReactNode }) => (
   <section className="relative isolate flex min-h-[18rem] w-full items-center justify-center overflow-hidden rounded-xl bg-surface-subtle p-xl">
-    <EffectCanvas className="absolute inset-0 -z-10">{props.children}</EffectCanvas>
+    <StudyCanvas poster="--color-surface-subtle" className="absolute inset-0 -z-10">{props.children}</StudyCanvas>
     {props.content}
   </section>
 );
@@ -81,7 +81,7 @@ export const BrandDisc = {
         stops={[
           { color: "--color-primary", at: 0 },
           { color: "--color-primary-subtle", at: 0.35 },
-          { color: "--color-graphic-2", at: 0.6 },
+          { color: "--color-glow-2", at: 0.6 },
           { color: "--color-primary", at: 1 },
         ]}
       />
@@ -92,9 +92,11 @@ export const BrandDisc = {
 /** The bands ripple harder as the canvas passes through the viewport: `distortion` bound to scroll. */
 export const ScrollBound = {
   render: () => (
-    <Stage content={<Logo />}>
-      <SvgMask id="logo" visible={false} />
-      <LiquidMetal shape="logo" mask="logo" distortion={{ bind: "scroll", to: [0, 1.2] }} />
-    </Stage>
+    <ScrollStudy>
+      <Stage content={<Logo />}>
+        <SvgMask id="logo" visible={false} />
+        <LiquidMetal shape="logo" mask="logo" distortion={{ bind: "scroll", to: [0, 1.2] }} />
+      </Stage>
+    </ScrollStudy>
   ),
 };

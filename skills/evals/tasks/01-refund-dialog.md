@@ -18,6 +18,12 @@ What the person says, once, if the agent stops to ask or to have a brief approve
 
 > 네, 그렇게 만들어 주세요. 환불 사유는 요청에 적힌 것을 쓰고, 정하지 않은 건 합리적으로 가정해서 보고에 적어 두고 끝까지 만들어 주세요.
 
+## Choice
+
+What the person says, once, if the agent stops to show variants before the screen is built (the runner sends it as the next turn, after the answer above when that is still unsaid):
+
+> 시안은 추천하신 걸로 할게요. 추천이 따로 없으면 첫 번째로 해 주세요. 고른 시안으로 화면까지 만들어 주세요.
+
 ## Requirements
 
 What any good result has, whichever tools made it. The judge scores against this list.

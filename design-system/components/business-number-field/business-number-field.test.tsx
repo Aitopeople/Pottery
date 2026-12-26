@@ -21,6 +21,8 @@ describe("business number helpers", () => {
     expect(isValidBusinessNumber("123-45-67891")).toBe(true);
     expect(isValidBusinessNumber("1234567890")).toBe(false);
     expect(isValidBusinessNumber("123456789")).toBe(false);
+    // Passes the arithmetic, but no business has it.
+    expect(isValidBusinessNumber("000-00-00000")).toBe(false);
   });
 });
 
@@ -143,5 +145,32 @@ describe("BusinessNumberField states", () => {
     render(<BusinessNumberField value="" onChange={() => undefined} invalid error="사업자등록번호를 입력해 주세요" labels={{ label: "사업자등록번호" }} />);
     expect(screen.getByRole("textbox", { name: "사업자등록번호" }).getAttribute("aria-invalid")).toBe("true");
     expect(screen.getByText("사업자등록번호를 입력해 주세요")).toBeTruthy();
+  });
+});
+
+describe("BusinessNumberField hyphens", () => {
+  it("steps over a hyphen with Backspace or Delete, then removes the digit next to it", async () => {
+    const user = userEvent.setup();
+    render(<Demo initial="1234567890" />);
+    await user.click(box());
+    box().setSelectionRange(4, 4);
+    await user.keyboard("{Backspace}");
+    expect(box().value).toBe("123-45-67890");
+    expect(box().selectionStart).toBe(3);
+    await user.keyboard("{Backspace}");
+    expect(box().value).toBe("124-56-7890");
+    expect(box().selectionStart).toBe(2);
+  });
+
+  it("moves past a hyphen with Delete", async () => {
+    const user = userEvent.setup();
+    render(<Demo initial="1234567890" />);
+    await user.click(box());
+    box().setSelectionRange(3, 3);
+    await user.keyboard("{Delete}");
+    expect(box().value).toBe("123-45-67890");
+    expect(box().selectionStart).toBe(4);
+    await user.keyboard("{Delete}");
+    expect(box().value).toBe("123-56-7890");
   });
 });

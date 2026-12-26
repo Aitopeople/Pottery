@@ -14,7 +14,7 @@ Where can I find a project, document or task across my workspace?
 
 ## Frame
 
-Separate repeated matches by icon, title and spacing.
+Separate repeated matches by icon, title and spacing. When the field or list is narrower than 14rem, hide its decorative icons to leave room for text.
 
 `PageShell` keeps the query and type buttons above a single list. Counts reflect the query across all types, even when one type is selected.
 
@@ -29,12 +29,14 @@ Separate repeated matches by icon, title and spacing.
 | Context | content.ts | Example here | Required |
 | --- | --- | --- | --- |
 | Scope | `title` | Search workspace | yes |
-| Search label | `placeholder` | Search all types | yes |
+| Search hint | `placeholder` | Search | yes |
+| Search label, defaults to the hint | `searchLabel` | Search all types | no |
 | Result types | `kinds` | Projects, documents and tasks | yes |
 | Ordered records | `records` | Design week and related material | yes |
 
 ## Composition
 
+- Adapt `content.ts`. `contentIn(f)` writes it in the reader's language; a product with one language can write plain strings.
 - Use a nonempty unique type ID and a stable ID within each type. Supply only records the user may read. All words must occur somewhere in the title, path or summary.
 - Pass `onOpen(record)` for navigation. The host then owns focus on return. Without it the dialog closes back to the trigger.
 - For shareable, non-sensitive searches, enable `syncUrl` to replace `q` and `kind` in the current history entry. Leave it off for private queries or when a router manages those keys.

@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { useState } from "react";
 import { mergeTableQuery, parseTableQuery, serializeTableQuery, useTableQuery, type TableQueryState } from "@/lib/table-query";
 
 type Filters = { from?: string; to?: string; ids: string[]; status?: string };
@@ -185,5 +186,52 @@ describe("useTableQuery", () => {
     const { result } = renderHook(() => useTableQuery({ page: 1, pageSize: 20, sort: null, tab: "requested", filters: {} }, { sync: "url" }));
     act(() => result.current.setFilters({ from: "2026-12-01", to: "2026-12-07", ids: ["A", "B"] }));
     expect(window.location.search).toBe("?from=2026-12-01&to=2026-12-07&ids=A&ids=B");
+  });
+});
+
+describe("useTableQuery with the app's router", () => {
+  /** A client-side router: it keeps its own copy of the address, and answers a tick later when told to. */
+  function setup(first: string, late = false) {
+    const goes: string[] = [];
+    const pending: (() => void)[] = [];
+    const view = renderHook(() => {
+      const [search, setSearch] = useState(first);
+      const go = (next: string) => {
+        goes.push(next);
+        if (late) pending.push(() => setSearch(next));
+        else setSearch(next);
+      };
+      return { q: useTableQuery<Filters>(defaults, { sync: "url", router: { search, replace: go } }), search, link: setSearch };
+    });
+    return { ...view, goes, settle: () => act(() => pending.splice(0).forEach((run) => run())) };
+  }
+
+  it("shows the list a link points at, and keeps the link's own parameters when the page turns", () => {
+    const { result } = setup("?utm=mail");
+    act(() => result.current.link("?utm=mail&ids=R-1"));
+    expect(result.current.q.state.filters.ids).toEqual(["R-1"]);
+    act(() => result.current.q.setPage(2));
+    expect(result.current.search).toBe("?utm=mail&page=2&ids=R-1");
+    act(() => result.current.link("?utm=mail"));
+    expect(result.current.q.state).toEqual(defaults);
+  });
+
+  it("writes through the router only, once per change, and not at all for a change that came from it", () => {
+    goTo("?other=1");
+    const { result, goes } = setup("");
+    act(() => result.current.link("?tab=done"));
+    expect(goes).toEqual([]);
+    act(() => result.current.q.setPage(3));
+    expect(goes).toEqual(["?page=3&tab=done"]);
+    expect(window.location.search).toBe("?other=1");
+  });
+
+  it("does not go back to an older state when the router answers late", () => {
+    const { result, settle } = setup("", true);
+    act(() => result.current.q.setPage(2));
+    act(() => result.current.q.setPage(3));
+    settle();
+    expect(result.current.q.state.page).toBe(3);
+    expect(result.current.search).toBe("?page=3");
   });
 });

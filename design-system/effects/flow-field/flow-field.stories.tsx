@@ -1,5 +1,5 @@
+import { ScrollStudy, StudyCanvas } from "@/lib/effects/showcase";
 import type { ReactNode } from "react";
-import { EffectCanvas } from "@/lib/effects";
 import { sample } from "@/lib/sample";
 import { FlowField } from "./flow-field";
 
@@ -22,12 +22,12 @@ const copy = {
  */
 const Hero = () => (
   <section className="relative isolate flex min-h-[28rem] w-full items-center justify-center overflow-hidden rounded-xl px-lg py-3xl">
-    <EffectCanvas className="absolute inset-0 -z-10">
+    <StudyCanvas className="absolute inset-0 -z-10">
       <FlowField />
-    </EffectCanvas>
+    </StudyCanvas>
     <div className="flex max-w-(--container-sm) flex-col items-center gap-md text-center">
-      <h1 className="text-display-md font-semibold text-fg">{copy.title}</h1>
-      <p className="text-body-lg text-fg">{copy.body}</p>
+      <h1 className="text-display-md text-balance break-keep [overflow-wrap:anywhere] font-semibold text-fg">{copy.title}</h1>
+      <p className="text-body-lg text-pretty break-keep [overflow-wrap:anywhere] text-fg">{copy.body}</p>
     </div>
   </section>
 );
@@ -45,7 +45,7 @@ export const ReducedMotion = {
 
 const Panel = (props: { children: ReactNode }) => (
   <div className="relative h-[20rem] w-full overflow-hidden rounded-xl">
-    <EffectCanvas className="absolute inset-0">{props.children}</EffectCanvas>
+    <StudyCanvas className="absolute inset-0">{props.children}</StudyCanvas>
   </div>
 );
 
@@ -65,9 +65,9 @@ export const OneLevel = {
 export const VividHero = {
   render: () => (
     <section className="relative isolate flex min-h-[28rem] w-full items-center justify-center overflow-hidden rounded-xl px-lg py-3xl">
-      <EffectCanvas className="absolute inset-0 -z-10">
+      <StudyCanvas className="absolute inset-0 -z-10">
         <FlowField colors={["--color-decor-1-soft", "--color-primary", "--color-decor-2", "--color-primary-hover"]} />
-      </EffectCanvas>
+      </StudyCanvas>
       <div className="flex max-w-(--container-sm) flex-col items-center gap-md rounded-lg bg-scrim px-xl py-lg text-center">
         <h1 className="text-display-md font-semibold text-fg">{copy.title}</h1>
         <p className="text-body-lg text-fg">{copy.body}</p>
@@ -97,8 +97,10 @@ export const Marble = {
 /** The folds tighten as the canvas passes through the viewport. */
 export const ScrollBound = {
   render: () => (
-    <Panel>
-      <FlowField warp={{ bind: "scroll", to: [0.3, 2.6] }} />
-    </Panel>
+    <ScrollStudy>
+      <Panel>
+        <FlowField warp={{ bind: "scroll", to: [0.3, 2.6] }} />
+      </Panel>
+    </ScrollStudy>
   ),
 };

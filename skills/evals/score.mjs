@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
-import { countTerms, isEffectFinding, leakTerms } from "./lib.mjs";
+import { countTerms, isEffectFinding, leakTerms, unrenderable } from "./lib.mjs";
 
 const args = process.argv.slice(2);
 const root = resolve(args.find((a) => !a.startsWith("--")) ?? ".");
@@ -35,7 +35,7 @@ const pottery = (...rest) => {
     throw error;
   }
 };
-const git = (...rest) => execFileSync("git", rest, { cwd: root, encoding: "utf8" });
+const git = (...rest) => execFileSync("git", ["-c", "core.quotepath=false", ...rest], { cwd: root, encoding: "utf8" });
 
 const everyTouched = [...new Set([...git("diff", "--name-only", "--relative", base).split(/\r?\n/), ...git("ls-files", "--others", "--exclude-standard").split(/\r?\n/)])].map((f) => f.trim()).filter(Boolean);
 const touched = everyTouched.filter((f) => !f.startsWith(".pottery/") && !f.startsWith(".claude/"));
@@ -121,7 +121,7 @@ if (lock) {
 // Effects and scenes in what the run wrote: canvases and scroll scenes in its own files, the marketing
 // recipes it installed, and the effects it wrote itself (a file that calls defineEffect and is not an
 // untouched installed copy; `pottery add effect <name> --as <new>` copies are the run's own code).
-// `used` is what an app screen should have none of.
+// `used` is what an app screen should have none of, unless the person asked for it knowing the cost.
 function recipeSurface(name) {
   const system = lock?.registry?.source ? join(root, lock.registry.source, "..") : null;
   const indexFile = lock?.registry?.source ? join(root, lock.registry.source, "index.json") : null;
@@ -199,18 +199,27 @@ if (withVerify) {
       if (isStory(rel) && !untouchedCopy(rel)) targets.add(rel);
     }
   }
-  const text = targets.size ? pottery("verify", ...targets, "--format", "json") : "";
-  if (!targets.size) potteryStderr = "No story or page to check";
+  // verify refuses the whole list when one file has nothing to render, such as a page's helper module.
+  let text = "";
+  const skipped = [];
+  for (;;) {
+    text = targets.size ? pottery("verify", ...targets, "--format", "json") : "";
+    if (!targets.size) potteryStderr = "No story or page to check";
+    const without = text ? [] : unrenderable(potteryStderr, [...targets]);
+    if (!without.length) break;
+    for (const file of without) targets.delete(file);
+    skipped.push(...without);
+  }
   try {
     const result = JSON.parse(text);
     // Findings by kind over every run, and how many of them are about effects and scenes.
     const byKind = {};
     for (const run of result.runs ?? []) for (const f of run.findings ?? []) byKind[f.kind] = (byKind[f.kind] ?? 0) + 1;
     const effectFindings = Object.entries(byKind).reduce((n, [kind, count]) => n + (isEffectFinding(kind) ? count : 0), 0);
-    verify = { targets: result.summary.targets, errors: result.summary.errors, warnings: result.summary.warnings, notChecked: result.notChecked, byKind, effectFindings, filmstrips: result.filmstrips ?? [] };
+    verify = { targets: result.summary.targets, errors: result.summary.errors, warnings: result.summary.warnings, notChecked: result.notChecked, byKind, effectFindings, filmstrips: result.filmstrips ?? [], skipped };
   } catch {
     verify = /No story or page to check/.test(potteryStderr)
-      ? { targets: 0, errors: 0, warnings: 0, notChecked: [], note: "no changed story or page to render" }
+      ? { targets: 0, errors: 0, warnings: 0, notChecked: [], note: "no changed story or page to render", skipped }
       : { targets: null, errors: null, warnings: null, notChecked: [], error: potteryStderr.trim().split(/\r?\n/).slice(0, 3).join(" ") || "verify printed no report" };
   }
 }

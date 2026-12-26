@@ -1,26 +1,30 @@
 import { toMs, toPx } from "../drift/suggest.js";
-import { localized } from "../i18n/index.js";
+import { getLocale, localized } from "../i18n/index.js";
 import { colorDistance, colorKey } from "../tokens/color.js";
 import type { ResolvedToken } from "../tokens/types.js";
-import type { CatalogComponent, CatalogEffect, CatalogRecipe, CatalogTemplate, FindCatalog } from "./catalog.js";
+import type { CatalogChunk, CatalogComponent, CatalogEffect, CatalogRecipe, CatalogTemplate, FindCatalog } from "./catalog.js";
 import { EN_SYNONYMS, KO_GLOSSARY, KO_NAMES, stripParticle } from "./glossary.js";
+import { requestedConcepts, roleConcepts, type RoleConcept } from "./intent.js";
+import { pagePurpose, purposeFactor } from "../templates/purpose.js";
 import { HIDDEN_NAMESPACES, NAMESPACE_USAGE, tokenForms, tokenWrite } from "./usage.js";
 
-export type FindKind = "token" | "component" | "template" | "effect" | "recipe";
+export type FindKind = "token" | "component" | "template" | "effect" | "recipe" | "chunk";
 
 export interface FindHit {
   kind: FindKind;
-  /** Token path, or the name of a component, template, effect or recipe. */
+  /** Token path, the name of a component, template, effect or recipe, or the id of a GLSL chunk. */
   id: string;
-  /** What to write: a utility, a variable form, an import line, or for a template the command that installs it. */
+  /** What to write: a utility, a variable form, an import line, for a template the command that installs it, or for a GLSL chunk the `uses` entry of `defineEffect`. */
   write: string;
-  /** Other forms of the same token (`text-primary` next to `bg-primary`); for a component, what else the same file exports. */
+  /** Other forms of the same token (`text-primary` next to `bg-primary`); for a component, what else the same file exports; for a GLSL chunk, the prototypes to call. */
   also?: string[];
   /** Components that ship several lib files: every file's import path and its exports (`@/lib/format` → `formatMoney`, …). */
   modules?: Record<string, string[]>;
+  /** Only for an authored role match. Aliases are never inferred from a page example. */
+  role?: { export: string; when: string };
   /** In the current language, falling back to English. */
   description?: string;
-  /** Text search: the sum of each query word's best match. Value lookup: 1 when equal, falling to 0.5 at the tolerance. */
+  /** Text search: weighted text or role relevance. Value lookup: 1 when equal, falling to 0.5 at the tolerance. */
   score: number;
   /** Tokens: the light value, and the dark one when it differs. */
   value?: string;
@@ -85,14 +89,25 @@ const NAME_COVERAGE_BONUS = 5;
 /** The whole query is the hit's id, class, variable or export. */
 const EXACT_BONUS = 50;
 const DEPRECATED_FACTOR = 0.5;
+/**
+ * A GLSL chunk (`sdf.box`, `coord.fit`) shares its words with ordinary UI. Unless it is named exactly it weighs
+ * half, and while tokens, components and templates know every word of the query it stays under those that answer all
+ * of it, or under the best of them, by more than `AMBIGUITY_RATIO`. A word none of them has (`simplex`) frees it.
+ */
+const CHUNK_FACTOR = 0.5;
+const CHUNK_UNDER = 0.8;
 
 const STOP_WORDS = new Set(["a", "an", "the", "for", "of", "to", "in", "on", "with", "and", "or", "use", "using", "my", "i", "is", "it", "that", "this"]);
 const HANGUL = /[가-힣]/;
+
+/** Words for "a page". Every `*-page` template has one in its name, so they say nothing about which. */
+const PAGE_WORDS = new Set(["page", "screen", "view", "template", "app", "ui", "페이지", "화면", "템플릿", "앱"]);
 
 /** Lower-case words, split on spaces, punctuation, `-`, `_` and camelCase. */
 export function tokenize(text: string): string[] {
   return text
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([가-힣]{2,})(페이지|화면)(?=(?:을|를|이|가|은|는|의|에|에서|으로|로)?(?![가-힣]))/g, "$1 $2") // 랜딩페이지, 설정화면
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
@@ -123,6 +138,7 @@ export interface Doc {
   template?: CatalogTemplate;
   effect?: CatalogEffect;
   recipe?: CatalogRecipe;
+  chunk?: CatalogChunk;
 }
 
 const words = (...texts: (string | undefined)[]) => new Set(texts.flatMap((t) => (t ? tokenize(t).map(singular) : [])));
@@ -146,9 +162,20 @@ function tokenDoc(token: ResolvedToken): Doc {
   };
 }
 
+// A dashboard search changes its query more often than the indexed descriptions.
+// Retain only per-object derived fields. A freshly loaded catalog is independent,
+// and a translated spec or edited export invalidates its own entry even in place.
+const componentDocs = new WeakMap<CatalogComponent, { fields: (string | undefined)[]; doc: Doc }>();
+
 function componentDoc(component: CatalogComponent): Doc {
   const ko = component.i18n?.ko?.description;
-  return {
+  const fields = [
+    component.name, component.title, component.description, ko, component.spec.en,
+    component.spec.ko, component.maturity, ...component.exports,
+  ];
+  const cached = componentDocs.get(component);
+  if (cached && cached.fields.length === fields.length && fields.every((field, i) => field === cached.fields[i])) return cached.doc;
+  const doc: Doc = {
     kind: "component",
     id: component.name,
     nameWords: tokenize(component.name).map(singular),
@@ -163,6 +190,8 @@ function componentDoc(component: CatalogComponent): Doc {
     deprecated: component.maturity === "deprecated",
     component,
   };
+  componentDocs.set(component, { fields, doc });
+  return doc;
 }
 
 const koText = (...texts: (string | undefined)[]) => korean(texts.filter(Boolean).join("\n") || undefined);
@@ -193,6 +222,27 @@ function catalogItemDoc(kind: "effect" | "recipe", item: CatalogEffect | Catalog
 
 const effectDoc = (effect: CatalogEffect) => catalogItemDoc("effect", effect, [...effect.effect.mood, effect.effect.kind, "effect", "shader"]);
 const recipeDoc = (recipe: CatalogRecipe) => catalogItemDoc("recipe", recipe, [recipe.recipe.surface, "recipe"]);
+
+function chunkDoc(chunk: CatalogChunk): Doc {
+  const ko = chunk.i18n?.ko?.description;
+  // `simplex2` is simplex noise in 2D: people search for the word without the dimension.
+  const name = chunk.name.replace(/\d+$/, "");
+  const functions = chunk.signatures.flatMap((s) => /(\w+)\s*\(/.exec(s)?.[1] ?? []);
+  return {
+    kind: "chunk",
+    id: chunk.name,
+    nameWords: tokenize(name).map(singular),
+    fields: [
+      { words: words(name, chunk.name), weight: WEIGHT.name },
+      { words: words(...functions), weight: WEIGHT.exports },
+      { words: words("shader", "glsl"), weight: WEIGHT.keywords },
+      { words: words(chunk.description, ko), weight: WEIGHT.description, ...korean(ko) },
+    ],
+    exact: new Set([chunk.name, ...functions].map((f) => f.toLowerCase())),
+    deprecated: false,
+    chunk,
+  };
+}
 
 /**
  * A template's searchable fields. `notFor: false` leaves out what the template is not for: `pottery
@@ -236,7 +286,9 @@ export function parseQuery(query: string): QueryWord[] {
         const stem = stripParticle(word);
         if (stem) variants.push({ word: stem, factor: 1 });
         for (const ko of [word, stem]) for (const en of (ko && KO_GLOSSARY[ko]) || []) variants.push({ word: en, factor: GLOSSARY_FACTOR });
-      } else for (const en of EN_SYNONYMS[singular(word)] ?? []) variants.push({ word: en, factor: GLOSSARY_FACTOR });
+      } else if (Object.hasOwn(EN_SYNONYMS, variants[0].word)) {
+        for (const en of EN_SYNONYMS[variants[0].word]) variants.push({ word: en, factor: GLOSSARY_FACTOR });
+      }
       return { word, variants };
     });
 }
@@ -244,6 +296,9 @@ export function parseQuery(query: string): QueryWord[] {
 function fieldScore(field: Field, word: string): number {
   if (field.words.has(word)) return field.weight;
   if (HANGUL.test(word)) {
+    // A single syllable such as 표 names a component but is also part of unrelated words
+    // like 일정표 and 목표. Keep full-word and glossary matches for these short queries.
+    if (word.length === 1) return 0;
     // Korean: a substring of the text, also with spaces dropped (`날짜선택` finds `날짜 선택`).
     if (field.text && (field.text.includes(word) || field.text.replace(/\s+/g, "").includes(word))) return field.weight;
     return 0;
@@ -271,6 +326,12 @@ export function scoreDoc(doc: Doc, query: QueryWord[], whole: string): number {
   const { scores, namesHit } = wordScores(doc, query);
   let total = scores.reduce((a, b) => a + b, 0);
   if (total === 0 && !doc.exact.has(whole)) return 0;
+  // In a longer request a lone prefix or mention in prose is weak evidence.
+  // Check before the name bonus, keeping whole titles, exports and translations.
+  if (doc.component && query.length >= 3 && !doc.exact.has(whole) && total < WEIGHT.title * GLOSSARY_FACTOR) {
+    const matches = scores.filter(score => score > 0);
+    if (matches.length < 2 || matches.every(score => score < WEIGHT.spec)) return 0;
+  }
   if (doc.nameWords.length) total += (NAME_COVERAGE_BONUS * namesHit.size) / doc.nameWords.length;
   if (doc.exact.has(whole)) total += EXACT_BONUS;
   if (doc.deprecated) total *= DEPRECATED_FACTOR;
@@ -298,7 +359,7 @@ function tokenHit(token: ResolvedToken, score: number, hints: string[], locale?:
  * from that file under `@/lib` (`cn` from `@/lib/utils`, `formatMoney` from `@/lib/format`), and since one
  * item can ship several lib files, the line names the export the query asked for.
  */
-function componentHit(component: CatalogComponent, alias: string, score: number, locale?: "en" | "ko", hints: string[] = []): FindHit {
+function componentHit(component: CatalogComponent, alias: string, score: number, locale?: "en" | "ko", hints: string[] = [], symbol?: string, role?: FindHit["role"]): FindHit {
   const modules = Object.entries(component.modules ?? {});
   const inLib = new Set(modules.flatMap(([, names]) => names));
   const asked = new Set(hints);
@@ -306,7 +367,7 @@ function componentHit(component: CatalogComponent, alias: string, score: number,
   const matched = (name: string) => (asked.has(name.toLowerCase()) ? Infinity : tokenize(name).filter((w) => asked.has(w) || asked.has(singular(w))).length);
   // A lib item has no one main export: `utils` is `cn`, but a search for money wants `formatMoney`. Ties keep the declared order.
   const best = component.exports.filter((e) => inLib.has(e)).reduce<{ name?: string; n: number }>((b, e) => (matched(e) > b.n ? { name: e, n: matched(e) } : b), { n: 0 });
-  const first = best.name ?? component.exports[0];
+  const first = symbol ?? best.name ?? component.exports[0];
   const home = first === undefined ? undefined : modules.find(([, names]) => names.includes(first));
   const from = home ? home[0] : `${alias}/${component.name}`;
   // From a lib file: what else that file gives. Otherwise the component's other exports, without the lib ones.
@@ -314,6 +375,7 @@ function componentHit(component: CatalogComponent, alias: string, score: number,
   return {
     kind: "component",
     id: component.name,
+    ...(role && { role }),
     write: `import { ${first ?? component.title} } from "${from}"`,
     ...(also.length ? { also } : {}),
     ...(modules.length > 1 ? { modules: component.modules } : {}),
@@ -360,6 +422,17 @@ function catalogItemHit(kind: "effect" | "recipe", item: CatalogEffect | Catalog
   };
 }
 
+function chunkHit(chunk: CatalogChunk, score: number, locale?: "en" | "ko"): FindHit {
+  return {
+    kind: "chunk",
+    id: chunk.name,
+    write: `uses: ["${chunk.name}"]`,
+    ...(chunk.signatures.length ? { also: chunk.signatures } : {}),
+    description: localized(chunk.description, chunk.i18n, "description", locale),
+    score,
+  };
+}
+
 function ambiguity(hits: { id: string; score: number }[]): Pick<FindResult, "ambiguous" | "alternatives"> {
   if (hits.length < 2 || hits[0].score <= 0) return { ambiguous: false, alternatives: [] };
   const floor = hits[0].score * AMBIGUITY_RATIO;
@@ -367,13 +440,103 @@ function ambiguity(hits: { id: string; score: number }[]): Pick<FindResult, "amb
   return { ambiguous: true, alternatives: hits.filter((h) => h.score >= floor).map((h) => h.id) };
 }
 
-/** Search tokens, components, page templates, effects and recipes by words, in English or Korean. */
+const compact = (text: string) => text.toLowerCase().normalize("NFC").replace(/[\s_-]+/gu, "");
+// Only expand a common Korean verb ending on a multi-syllable stem.
+// These forms affect suggestions, never the exact alias or exported symbol.
+function purposeWord(word: string) {
+  const verb = word.match(/^([가-힣]{2,})하(?:는|면|고|기|거나)$/u) ?? word.match(/^([가-힣]{2,})(?:해도|해서|한|할)$/u);
+  return verb?.[1] ?? stripParticle(word) ?? singular(word);
+}
+
+type Role = NonNullable<CatalogComponent["roles"]>[number];
+type IndexedRole = {
+  phrases: string[];
+  keys: Set<string>;
+  terms: Set<string>;
+  cues: string[][];
+  concepts: Set<RoleConcept>[];
+};
+const roleIndexes = new WeakMap<Role, IndexedRole>();
+
+// Only pair these forms with another word in the same authored phrase.
+// Broad suffix removal would also turn "table" and "stable" into stems.
+const TABLE_NOUN = /^(표|행|열)(?:을|를|이|가|은|는|의|에|에서|으로|로)?$/u;
+const ACTION = /^(expand|sort|search|scroll)able$/;
+const roleCue = (word: string) => TABLE_NOUN.exec(word)?.[1] ?? word.replace(ACTION, "$1");
+
+function roleIndex(role: Role): IndexedRole {
+  const cached = roleIndexes.get(role);
+  if (cached && cached.phrases.length === role.en.length + role.ko.length
+    && role.en.every((v, i) => cached.phrases[i] === v)
+    && role.ko.every((v, i) => cached.phrases[role.en.length + i] === v)) return cached;
+  const phrases = [...role.en, ...role.ko];
+  const tokens = phrases.map(phrase => tokenize(phrase).map(purposeWord));
+  const index = {
+    phrases,
+    keys: new Set(phrases.map(compact)),
+    terms: new Set(tokens.flat()),
+    concepts: tokens.map(roleConcepts),
+    cues: tokens
+      .filter(words => words.some(word => TABLE_NOUN.test(word) || ACTION.test(word)))
+      .map(words => [...new Set(words.map(roleCue))]),
+  };
+  roleIndexes.set(role, index);
+  return index;
+}
+
+interface RoleQuery {
+  key: string;
+  plain: string;
+  terms: Set<string>;
+  cues: Set<string>;
+  requested?: RoleConcept[];
+}
+
+function roleQuery(whole: string, parsed: QueryWord[]): RoleQuery {
+  const key = compact(whole);
+  const purpose = parsed.map(({ word }) => purposeWord(word));
+  const terms = new Set(purpose.filter(word => word.length > 1));
+  return {
+    key,
+    plain: HANGUL.test(whole) ? compact(whole.split(/\s+/).map(w => stripParticle(w) ?? w).join(" ")) : key,
+    terms,
+    cues: new Set(purpose.filter(word => word.length > 1 || TABLE_NOUN.test(word)).map(roleCue)),
+    requested: requestedConcepts(terms),
+  };
+}
+
+// A whole phrase identifies a particular export. Two distinct words in the
+// same role can help rank a longer request, but never choose a subcomponent.
+// Count only the words the caller used, not unrelated glossary expansions.
+function matchRole(component: CatalogComponent, { key, plain, terms, cues, requested }: RoleQuery) {
+  let shared = 0;
+  let samePurpose = false;
+  for (const role of component.roles ?? []) {
+    if (!component.exports.includes(role.export)) continue;
+    const index = roleIndex(role);
+    if (index.keys.has(key) || index.keys.has(plain)) return { role, bonus: 0 };
+    if (requested && index.concepts.some(phrase => requested.every(term => phrase.has(term)))) samePurpose = true;
+    if (terms.size < 2 && cues.size < 2) continue;
+    let matches = 0;
+    for (const term of terms) if (index.terms.has(term)) matches++;
+    shared = Math.max(shared, matches);
+    for (const phrase of index.cues) {
+      if (phrase.length <= shared) continue;
+      const matched = phrase.filter(word => cues.has(word));
+      if (matched.some(word => word.length > 1)) shared = Math.max(shared, matched.length);
+    }
+  }
+  return { role: undefined, samePurpose, bonus: shared < 2 ? 0 : Math.min(EXACT_BONUS / 2, shared * WEIGHT.keywords) };
+}
+
+/** Search tokens, components, page templates, effects, recipes and GLSL chunks by words, in English or Korean. */
 export function find(catalog: FindCatalog, query: string, options: FindOptions = {}): FindResult {
   if (options.value !== undefined) return findByValue(catalog, options.value, { ...options, query });
   const limit = options.limit ?? 8;
   const parsed = parseQuery(query);
   const whole = query.trim().toLowerCase();
   const hints = parsed.flatMap((q) => q.variants.map((v) => v.word));
+  const noSpaces = whole.replace(/\s/g, "");
   const wants = (kind: FindKind) => !options.kind || options.kind === kind;
   const docs = [
     ...(wants("token") ? catalog.tokens.filter((t) => !HIDDEN_NAMESPACES.has(t.namespace)).map(tokenDoc) : []),
@@ -381,19 +544,59 @@ export function find(catalog: FindCatalog, query: string, options: FindOptions =
     ...(wants("template") ? (catalog.templates ?? []).map((t) => templateDoc(t)) : []),
     ...(wants("effect") ? (catalog.effects ?? []).map(effectDoc) : []),
     ...(wants("recipe") ? (catalog.recipes ?? []).map(recipeDoc) : []),
+    ...(wants("chunk") ? (catalog.chunks ?? []).map(chunkDoc) : []),
   ];
-  // Ties keep catalog order (the sort is stable): tokens as the design system defines them, then
-  // components, templates, effects and recipes.
-  const ranked = docs
-    .map((doc) => {
-      const named = (doc.component || doc.token) && KO_NAMES[doc.id]?.some(name => name.replace(/\s/g, "") === whole.replace(/\s/g, ""));
-      return { id: doc.id, doc, score: scoreDoc(doc, parsed, whole) + (named ? EXACT_BONUS * (doc.deprecated ? DEPRECATED_FACTOR : 1) : 0) };
-    })
+  const telling = parsed.filter((q) => !q.variants.some((v) => v.factor === 1 && PAGE_WORDS.has(v.word)));
+  const forTemplates = telling.length ? telling : parsed;
+  const purpose = pagePurpose(query);
+  const literal = docs.some(doc => doc.exact.has(whole));
+  const request = !literal && wants("component") ? roleQuery(whole, parsed) : undefined;
+  const candidates = docs.map((doc) => {
+    const named = (doc.component || doc.token) && Object.hasOwn(KO_NAMES, doc.id)
+      && KO_NAMES[doc.id].some(name => name.replace(/\s/g, "") === noSpaces);
+    // A role can resolve a subcomponent (e.g. CardGroup). Prefer literal exports over role aliases.
+    const exact = doc.component?.exports.find(e => e.toLowerCase() === whole);
+    const match = request && doc.component?.roles ? matchRole(doc.component, request) : undefined;
+    const entry = match?.role;
+    const role = entry ? { export: entry.export, when: entry.when[options.locale ?? getLocale()] } : undefined;
+    const strength = (named || role) && !doc.exact.has(whole) ? EXACT_BONUS : match?.bonus ?? 0;
+    const bonus = strength * (doc.deprecated ? DEPRECATED_FACTOR : 1);
+    const text = !doc.template ? scoreDoc(doc, parsed, whole)
+      : Math.round(scoreDoc(doc, forTemplates, whole) * (doc.exact.has(whole) ? 1 : purposeFactor(purpose, doc.template.surface)) * 10) / 10;
+    const lexical = text + bonus;
+    return { id: doc.id, doc, symbol: exact ?? role?.export, role, text, lexical, score: lexical, named, samePurpose: match?.samePurpose };
+  });
+  // A coherent role phrase takes precedence over words scattered across
+  // aliases. Use lexical evidence to order equally relevant role suggestions.
+  const byPurpose = request?.requested && candidates.some(hit => hit.samePurpose)
+    && !candidates.some(hit => hit.role || hit.named);
+  if (byPurpose) {
+    for (const hit of candidates) {
+      hit.score = hit.samePurpose
+        ? EXACT_BONUS * GLOSSARY_FACTOR * (hit.doc.deprecated ? DEPRECATED_FACTOR : 1)
+        : hit.text;
+    }
+  }
+  const chunks = candidates.filter((c) => c.doc.chunk && c.score > 0 && !c.doc.exact.has(whole));
+  if (chunks.length) {
+    const ui = candidates
+      .filter((c) => c.score > 0 && (c.doc.token || c.doc.component || c.doc.template))
+      .map((c) => ({ score: c.score, words: wordScores(c.doc, parsed).scores }));
+    const full = ui.filter((c) => c.words.every((s) => s > 0));
+    const known = ui.length > 0 && parsed.every((_, i) => ui.some((c) => c.words[i] > 0));
+    const under = !known ? Infinity : CHUNK_UNDER * (full.length ? Math.min(...full.map((c) => c.score)) : Math.max(...ui.map((c) => c.score)));
+    for (const c of chunks) {
+      // One word of a longer request (a rounded card, a color for errors) is not a request for a chunk.
+      const answers = wordScores(c.doc, parsed).scores.every((s) => s > 0);
+      c.score = answers ? Math.round(Math.min(c.score * CHUNK_FACTOR, under) * 10) / 10 : 0;
+    }
+  }
+  const ranked = candidates
     .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score);
+    .sort((a, b) => b.score - a.score || b.lexical - a.lexical);
   const hits = ranked
     .slice(0, limit)
-    .map(({ doc, score }) =>
+    .map(({ doc, score, role, symbol }) =>
       doc.token
         ? tokenHit(doc.token, score, hints, options.locale)
         : doc.template
@@ -402,7 +605,9 @@ export function find(catalog: FindCatalog, query: string, options: FindOptions =
             ? catalogItemHit("effect", doc.effect, catalog.alias, score, options.locale)
             : doc.recipe
               ? catalogItemHit("recipe", doc.recipe, catalog.alias, score, options.locale)
-              : componentHit(doc.component!, catalog.alias, score, options.locale, hints),
+              : doc.chunk
+                ? chunkHit(doc.chunk, score, options.locale)
+                : componentHit(doc.component!, catalog.alias, score, options.locale, hints, symbol, role),
     );
   // Judged on the full ranking, so --limit 1 still says when the pick was a coin toss.
   return { query, ...(options.kind ? { kind: options.kind } : {}), ...ambiguity(ranked), hits };

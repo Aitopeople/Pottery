@@ -30,6 +30,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "InputGroup",
+        "en": ["input suffix", "leading icon", "trailing unit"],
+        "ko": ["입력 단위 붙이기", "아이콘 입력창", "입력 앞뒤 요소"],
+        "when": {"en": "Attach a unit or icon to one input. Give an interactive addon its own name and focus.", "ko": "한 입력에 단위나 아이콘을 붙인다. 실제 버튼을 넣으면 독립적인 이름과 초점을 유지한다."}
+      }
+    ],
     "exports": [
       "InputGroup",
       "InputGroupAddon",

@@ -28,9 +28,11 @@ it cites; the numbers come from `docs/research/몰입형 인터랙티브 조사 
 design-system/components/effects/        the runtime, a registry:lib item named `effects`
   runtime/*.ts                            mount, compile, clock, sizing, uniforms, bindings, pointer,
                                           governor, context, textures, preprocess
-  std/*.ts                                standard GLSL chunks (below), each a tagged template with JSDoc
+  std/*.ts                                standard GLSL chunks (below), each a tagged template; what documents and
+                                          measures them (docs, costs, reference, testing) is not installed
   canvas.tsx                              <EffectCanvas> (its <PauseToggle> comes from the motion base)
   define.ts                               defineEffect, layer()
+  shape.ts                                what the shapes placed by props share: units, combining
   registry-item.json
 design-system/effects/<name>/            one catalog effect
   <name>.ts                               defineEffect(...) and its layer component
@@ -38,11 +40,11 @@ design-system/effects/<name>/            one catalog effect
   effect.md / effect.ko.md                the spec: what it draws, props and ranges, tier, when not to use it
   registry-item.json                      authoring metadata (below)
 design-system/effects/techniques/*.md    technique cards an agent reads before writing an effect
-design-system/effects/std/REFERENCE.md   generated from the chunks' JSDoc (+ REFERENCE.ko.md)
+design-system/effects/std/REFERENCE.md   generated from std/docs.ts (+ REFERENCE.ko.md)
 ```
 
-Effect names are kebab-case and say what is drawn: `mesh-gradient`, `light-rays`, `reveal`. The layer
-component is the PascalCase name: `<MeshGradient>`, `<LightRays>`, `<Reveal>`.
+Effect names are kebab-case and say what is drawn: `mesh-gradient`, `light-trails`, `reveal`. The layer
+component is the PascalCase name: `<MeshGradient>`, `<LightTrails>`, `<Reveal>`.
 
 ### Where `pottery add` installs
 
@@ -99,11 +101,15 @@ export const MeshGradient = layer(meshGradient);
 | `compileTime: true` | The value is part of the shader's source (a style choice, a count that changes the loop's shape). Changing it recompiles |
 | `recompile: { crosses: x }` | Recompile only when the value crosses `x` (a feature that is off at 0). Not allowed on a prop that has a binding |
 | `bindable` | Which bindings the prop accepts (`time`, `pointer`, `scroll`, `intro`, `scroll-velocity`). Default: none |
+| `showWhen` | Prop metadata such as `{ prop: "mode", equals: "directional" }`. The dashboard shows the control only for that option of an always-visible enum. The value is preserved when hidden |
+| `timeInputs` | Effect metadata naming the numeric props driving automatic playback. When all are zero this layer stops the clock. A binding counts as potentially active. Omit for an unconditional clock. This never disables input, a settling CPU response or a different layer |
 | `uses` | The standard chunks the GLSL may call. Nothing else is included |
 | `cpu` / `extra` | Values that are the same for every pixel are computed on the CPU once per frame and sent as `x_<name>`. `cpu(props, frame, state)`: `state` is an object kept for the layer while it is mounted (a pointer trail keeps its points there) |
 | `preprocess` | CPU work done once, outside the frame loop, and cached page-wide: text or an SVG turned into a field texture (below) |
 | `reveal` | Generators only. The compiler applies it to the layer's result, so it holds wherever the layer is used (drawn, as a mask, through a transform): `alpha` multiplies by `Ctx.reveal`, `radius` opens from the centre and `height` rises from the bottom (`finish_applyReveal`, brought in without `uses`). An effect that declares one may not read `c.reveal`: that would apply it twice. To place the intro by hand, declare `none` and read `c.reveal`; every other kind does that |
 | `themes` | A declaration, not something the runtime applies: `{ light: "ink" }` says the GLSL turns light on dark into ink on paper in a light theme, `{ light: "own" }` that it has another treatment of its own. The picture is the code's `c.dark` branch. The compiler checks both ways (declared without reading `c.dark`, or `c.dark` read without declaring, is an error) and the registry item repeats it, so `find`, `info` and the skill can tell an effect that adapts from one that belongs on a surface dark in both themes |
+| `lit` | Generators only. The effect draws light, not paint: in a dark theme its color reaches the page as bright as it was computed, even where its alpha is low (Runtime, Output). `themes: { light: "ink" }` implies it; declare it on a light that draws the same in both themes (`neon`). Leave it off shapes, text, solid fields and grain: their alpha is coverage |
+| `edges` | The effect draws fine detail that has to stay sharp: dots, lines, stars, hard-edged cells (`dot-field`, `halftone`, `overprint`, `line-waves`, `light-trails`, `starfield`, `neon`, `metaballs`, `pixelate`, `dither`, `grain-gradient`). Its canvas renders at the screen's own resolution while the GPU keeps up (Numbers, Governor). A `shape`, and an effect drawn along one, count without it. Leave it off soft fields: they look the same and cost up to 3.5 times the pixels |
 | `budgetWhen` | `tier` is how the effect renders and what its most expensive configuration costs. An entry `{ props, as }` (flow-field: `budgetWhen: [{ props: { levels: 1 }, as: "T1" }]`) says that with these compile-time prop values the layer counts as the lower tier `as` in the page budget (its cost and the one-T2-per-viewport rule). It still renders as its `tier`. Declare one only with a measurement of that configuration's story inside the lower tier's limit |
 | `pointerWhen` | For an effect whose GLSL reads `c.pointer` only behind a prop: the configurations in which it follows the pointer (ripple: `pointerWhen: [{ props: { follow: true } }]`). The probe's `pointer`, and so verify's `pointer-responds`, are true for a layer only in those configurations (a bound prop counts as matching). Without it, reading `c.pointer` means following the pointer in every configuration |
 | `input` | Gathers only: a smaller texture, its mip filter, and the color below as a value beside it (Layer kinds, "A gather's input") |
@@ -126,7 +132,8 @@ gradient by defining `float edge(Ctx c)` beside `effect`. The compiler brings th
 pass that reads it, even when the shape is hidden, and rejects a name that is not a shape, a shape with a
 transform, a layer naming itself and a loop of names. The name is part of the shader's structure: changing it
 recompiles. Materials read their outline this way (`<Neon shape="title" />`); shapes combine through one
-(`<ShapeCircle with="other" smooth={40} />`).
+(`<ShapeCircle with="other" smooth={40} />`). A shape placed by props takes its `units`, `with`, `combine` and
+`smooth` from `placedShapeProps` and `placedShape` (`shape-circle` is the shortest example).
 
 ### Preprocess
 
@@ -142,8 +149,9 @@ preprocess: {
 }
 ```
 
-A preprocess texture is plain RGBA8 without mipmaps; until `make` resolves it reads as `(1, 0, 0, 0)` (far
-outside, for a distance in R), and a still waits for it. While the canvas draws from a texture, `measure`'s
+A preprocess texture is RGBA8 without mipmaps. While it loads, keep the poster and the DOM source.
+On failure the canvas reports `texture` and sleeps. Changing the source key retries preparation.
+Once a complete frame is submitted, the source returned by `measure` as
 `element` carries `data-effect-live`, so the page can hide its own copy of the text or logo only then
 (`data-effect-live:text-transparent`: the letters go; the element, its selection and its focus ring stay. `invisible`
 or `display: none` would stop the canvas drawing it). `runtime/preprocess.ts` holds the helpers: `findAnchor` (the element marked
@@ -159,7 +167,7 @@ B coverage) and `anchorPreprocess` (a shape placed on an element's box).
 | `shape` | `float effect(Ctx c)` (signed distance in px) | nothing | yes | circle, rounded box, text mask |
 | `pointwise` | `vec4 effect(Ctx c, vec4 below)` | the color below, at this pixel | yes | grain, vignette, duotone, tone, halftone, reveal |
 | `warp` | `vec2 effect(Ctx c, vec2 uv)` | coordinates | yes; consecutive warps fold into one | swirl, ripple, polar |
-| `gather` | `vec4 effect(Ctx c, sampler2D below)`; with `input.sharp: "inline"`, `vec4 effect(Ctx c, vec4 below, sampler2D field)` | neighbours below | no: what is below renders to a texture first | pixelate, chromatic, bloom, fluted glass |
+| `gather` | `vec4 effect(Ctx c, sampler2D below)`; with `input.sharp: "inline"`, `vec4 effect(Ctx c, vec4 below, sampler2D field)` | neighbours below | no: what is below renders to a texture first | pixelate, chromatic, bloom, fluted glass, progressive blur |
 | `history` | `vec4 effect(Ctx c, sampler2D below, sampler2D prev)` | the previous frame | no: ping-pong buffers | trail, simulations (later) |
 
 ### A gather's input
@@ -206,11 +214,18 @@ struct Ctx {
   float time;     // seconds, wrapped to [0, 1000)
   float seed;
   float reveal;   // 0→1, the intro binding
-  float progress; // 0→1, the canvas's scroll scene, 0 when it has none
+  float progress; // 0→1, the scene or the canvas’s own pass through the viewport
   vec2 pointer;   // uv of the smoothed pointer; (-1,-1) when there is none
   float dark;     // 1 in a dark theme
+  float pixelRatio; // px of this pass per CSS px
 };
 ```
+
+A pattern that must not warp or move with the layers below takes its cells from `gl_FragCoord`, which counts the
+pixels of the pass: how many there are per CSS px depends on the screen, the budgets and the governor. Divide by
+`c.pixelRatio`, so the pattern looks the same size everywhere. A random cell can have any size
+(`gl_FragCoord.xy / (1.5 * c.pixelRatio)`, `grain`). A regular pattern needs whole pixels, or its cells come out
+uneven: `max(1.0, floor(size * c.pixelRatio + 0.5))` pixels each (`dither`).
 
 ### Layer props every layer has
 
@@ -264,8 +279,8 @@ picture, not by how it looks in one theme.
 | A veil under text that sits over an effect | `bg-scrim`, `from-scrim` (`--color-scrim`, the surface at 80 %) | `text-fg` |
 
 Two families are not for areas: `*-line` tokens are borders (secondary text fails on them at 2.8:1), and
-`--color-graphic-1` to `3` are chart series that do not change with the theme, so a field of them is as bright on
-a dark page as on a light one. An effect that is light on dark (`aurora`, `light-rays`) may use them as
+`--color-glow-1` to `3` (blue, amber, green) are light that hardly changes with the theme, so a field of them is
+as bright on a dark page as on a light one. The chart series `--color-graphic-*` are for charts only. An effect that is light on dark (`aurora`, `light-trails`) may use them as
 light; it then declares `themes` and draws the light theme itself.
 
 ## Bindings
@@ -293,7 +308,7 @@ type Ease = "linear" | "in" | "out" | "in-out";
 Units: `smoothing` and `decay` are time constants in ms; a numeric `duration` is ms (`fast` = 1200, `slow` =
 2400); `scroll-velocity` maps 0–3000 px/s to `to`. A `scroll` binding without a scene, and `Ctx.progress` on
 a canvas without one, follow the canvas's own pass through the viewport: 0 when its top meets the viewport's
-bottom, 1 when its bottom leaves the top.
+bottom, 1 when its bottom leaves the top. A missing named scene uses that same fallback. A reduced layout holds the end state.
 
 On a `vec2` prop every binding gives a vec2. `time`, `scroll`, `intro` and `scroll-velocity` have one number and
 give it to both axes. `pointer` drives the axis it names (`xy`: both), and each axis rests at the prop's default
@@ -306,10 +321,11 @@ Bindings never read styles in the frame loop: no `getComputedStyle`, no `getBoun
 
 ```tsx
 <EffectCanvas
-  poster="tokens"           // "tokens" | "still" | { src: "/local/path.webp" }
+  poster="tokens"           // "tokens" | "still" | "--color-surface" | { src: "/local/path.webp" }
   label={undefined}         // a string makes it role="img"; without one it is aria-hidden
   scene="hero"              // the ScrollScene whose progress feeds `scroll` bindings and Ctx.progress
-  pauseControl="auto"       // "auto": shown when the canvas moves on its own for more than 5 s; "always"; "none"
+  pauseControl="auto"       // "auto" for autonomous playback, "none" for an external control
+  pauseKey="launch-hero"    // optional per-tab pause memory, defaults to scene
   seed={0}                  // Ctx.seed, so two canvases of one effect can differ
   className="absolute inset-0"
 >
@@ -324,77 +340,139 @@ The container carries `data-slot="effect-canvas"`, `data-effect-id` (the probe's
 - `poster="tokens"` paints a CSS gradient of the same colors; `"still"` will use a still frame that
   `pottery build` renders (phase 2: until then it paints the token gradient and sets `data-poster="still"`); a
   `src` must be a local file.
+- For a text or SVG source, pair its DOM foreground with a solid poster such as `poster="--color-surface"`. A gradient made from the ink or light of the shader can hide that same ink when WebGL is unavailable. `onAvailabilityChange` reports whether effect-dependent controls can run. Avoid removing focused controls during a short recompile.
 - When several layers set `still` or `firstFrameOffset`, the canvas uses the largest of each.
 - `<PauseToggle>` is a Base UI Toggle with `aria-pressed`. Its name stays "Pause animation" / "애니메이션
   일시정지" in both states, as the Toggle spec asks; while paused its tooltip says "Play animation" /
-  "애니메이션 재생". The choice is not stored.
+  "애니메이션 재생". Give independent canvases distinct keys. Without a key or session storage,
+  the choice lasts until unmount. Reduced motion and forced colors preserve the user's pause.
+- Direct scroll and pointer input wake a resting canvas. A CPU step that reads only the pointer
+  can declare `cpuInput: "pointer"` and call `frame.requestFrame?.()` while its response is settling.
+  GLSL time and time bindings still drive autonomous playback. A finite reveal stops at its end.
+- Forced colors release the context and show the DOM with its poster. Keep all actions in the
+  foreground. Check that a positioned caption cannot cover the pause button.
 
 ## Budgets
 
-Measured on SwiftShader (the CPU renderer verify uses) and an Intel Iris Xe at 1280×720.
+The budgets are times on a real GPU. A weak integrated one stands in for the slow end of what a page has to
+run on: the two-core Radeon in a Ryzen 7 9800X3D. No laptop or phone has been measured against them yet. At 1280×720:
+
+| Budget | Time | Why |
+| --- | ---: | --- |
+| A T1 layer | 3.2 ms | At the page's 2.4 M pixels, half of a 60 fps frame. Below that size T1 has no governor to fall back on |
+| A canvas, or a T2 layer | 6.4 ms | At 2.4 M pixels, half of a 30 fps frame. A T2 canvas lowers its resolution when frames run long |
+
+`node design-system/scripts/effects-gpu-cost.mjs` measures the generators and the looks of `pottery-immersive`
+against them in about twenty seconds. Run it on an integrated GPU before changing a budget. Measured 2026-12-23; the
+loops are test shaders, not in that script:
+
+| At 1280×720 | Integrated GPU | SwiftShader, × baseline |
+| --- | ---: | ---: |
+| `mesh-gradient` | 0.9 ms | 4.6 |
+| `metaballs` | 1.4 ms | 8.8 |
+| `aurora` | 2.1 ms | 9.3 |
+| `starfield` | 2.9 ms | 6.3 |
+| `plasma-volume` | 3.3 ms | 7.9 |
+| `aurora-volume` | 3.5 ms | 27.6 |
+| `aurora`, `bloom`, `grain` | 4.3 ms | 30.6 |
+| Halftone print, the costliest look | 5.4 ms | 17.0 |
+| 24 value-noise steps at full resolution | 8.3 ms | 15.6 |
+| 64 value-noise steps in a T2 field | 5.8 ms | 11.2 |
+| 128 value-noise steps in a T2 field | 11.2 ms | 21.2 |
 
 ### Tiers
 
-Costs are multiples of the **baseline pass**: a flat gradient with one `sin` that the runtime compiles like any
-layer, so it carries the tail every effect carries (the uniform block, sRGB, premultiplied alpha, the dither),
-drawn on the same canvas in turn with the frame. On SwiftShader at 1280×720 the tail is about half of that pass.
-These numbers rank effects against each other and catch a regression; they are not frame times on a person's
-device.
+Use a tier to plan a composition before rendering it. The dashboard shows the highest declared
+tier among the layers the canvas draws. The compiler counts actual passes separately. A layer's
+cost is a weight (T0 = 0, T1 = 1, T2 = 3, T3 = 5). A matching `budgetWhen` can lower that
+weight while keeping the layer's rendering strategy.
 
-| Tier | What | Cost at full resolution | Applied automatically |
-| --- | --- | --- | --- |
-| T0 | Does not move | — (drawn once, whatever that one frame costs) | Renders once; no frame loop |
-| T1 | One pass at full resolution | ≤ 8× | Full resolution |
-| T2 | A low-resolution field plus a composite | ≤ 32× | The field renders at 0.5× (0.35× allowed), upscaled; grain and dither at full resolution; governor on |
-| T3 | Simulation, 3D marching, more than one gather | > 32× or several passes | Explicit opt-in; on a coarse pointer the poster |
+| Tier | Intended work | Cost | Verification |
+| --- | --- | ---: | --- |
+| T0 | Static canvas | 0 | Check that it rests after drawing |
+| T1 | Standard field or filter | 1 | 12× the baseline per layer |
+| T2 | Costlier field or filter, with adaptive resolution | 3 | 48× the baseline per layer |
+| T3 | Exceptional work such as simulation, by explicit request | 5 | Review on target devices and provide a poster for coarse pointers |
 
-8× and 32× hold effects where the plan's 16× and 64× did when they were measured against a bare gradient with
-no tail (decided 2026-12-10). `std/costs.ts`, the cost lines in `std/REFERENCE.md` and the technique cards are
-still on that bare scale, a chunk against a flat gradient alone: compare them with each other, and read the caps
-there as about 16× and 64×. For scale on it: 5-octave fbm 10.6×, six inverse-distance points 3.3×, voronoi
-13.6×, one-level domain warp 29.9×, two-level 47.2×.
+T2 generators render a half-size field. A gather sets its own input scale. For example, Bloom
+uses a half-size field and Progressive Blur uses a full-size input. Both can take two passes over
+a generator. Chromatic can also take two passes and remain T1.
+
+`pottery verify` runs where there may be no GPU, so it compares the time to draw the **whole canvas** with a
+baseline pass on SwiftShader, a CPU renderer. The baseline is a flat gradient with one `sin`, compiled with the
+same uniform block, sRGB conversion, premultiplied alpha and dither; at 1280×720 those shared steps take about
+half the baseline time. The ratio stands in for the times above, and only roughly: the CPU overprices texture reads
+(`bloom`, `progressive-blur`) and underprices long loops, up to eight times against each other. So:
+
+- 12× sits between the costliest T1 effect measured within 3.2 ms (9.3×) and the cheapest shader over it (13.3×).
+- 48× sits between the costliest stack measured within 6.4 ms (30.6×) and a raymarch far over it (79.5×, 28 ms).
+- What a loop hides from the ratio, the compiler sees: a loop over its tier's steps and a domain warp at full
+  resolution are **warnings**, which verify reports as `effect-tier`. They were compile errors until 0.7.4.
+
+They were 8× and 32× before that, set on SwiftShader alone. `std/costs.ts`, the cost lines in `std/REFERENCE.md`
+and the technique cards are on a bare scale, a chunk against a flat gradient with no tail: compare them with each
+other, and read the caps there as about 24× and 96×. For scale on it: 5-octave fbm 10.6×, six inverse-distance
+points 3.3×, voronoi 13.6×, one-level domain warp 29.9×, two-level 47.2×. Check frame pacing and battery use
+separately on the target device.
 
 `pottery verify` measures each canvas in the stills of the default row. For each still the runtime times ten
 rounds of the baseline over one pixel (what a read-back costs), the baseline pass and the frame, in turn; the
 read-back is set aside and the drawing scaled to 1280×720. The canvas's ratio is the median of the hundred
 frame-to-baseline ratios of ten stills, with their quartiles, so a load that slows both leaves it where it was.
 
-A canvas is held to the sum of the caps of the budget tiers of the layers it draws (`budgetWhen` counts), less
-one baseline for each layer folded into a pass with another (a pass pays the tail once), and to 32× at most. A
-T3 layer leaves it unbounded. What verify reports (`effect-tier`, a warning):
+For a composition, count 12× for a T0 or T1 layer and 48× for a T2 layer after `budgetWhen`. Subtract
+one baseline for each layer folded into another pass. Cap the result at 48×. A T3 layer leaves it unbounded.
+For instance, a T1 generator and Chromatic in two passes allow 24×. The same generator and Bloom allow 48×.
+`pottery verify` reports an `effect-tier` warning for the following cases.
 
-- a canvas over that ceiling by more than a quarter, or whose lower quartile is over it too. Up to a quarter
-  over it is **at the edge**: recorded in `filmstrip.json` and in `--effect`'s output, not warned about, so the
-  same canvas does not pass one run and warn the next. A measurement only raises a tier: a T2 canvas is timed as
-  it runs, its field at half resolution, so a ratio under 8 does not make it T1;
-- a canvas declared T0 that keeps a frame loop on the live page. T0 is not a cost: a T0 canvas is T0 while it
-  draws once, and its one frame may cost anything;
-- a still the runtime did not time, in which case no tier is measured rather than a low one.
+- The median exceeds the ceiling by more than 25% or the lower quartile exceeds the ceiling.
+  Smaller overruns with a lower quartile inside the ceiling are recorded as **at the edge** in
+  `filmstrip.json` and in `--effect` output. A measurement can raise the tier. A low value keeps
+  the declared tier because the benchmark includes the optimizations already applied.
+- A loop runs more steps than its tier is meant to, or a T0 or T1 effect uses `noise.warp1` or `noise.warp2`.
+- A T0 canvas keeps a frame loop on the live page. The check is whether it rests after drawing.
+- Timing is missing for a still. The measured tier remains unknown.
 
 ### Numbers
 
+Measured on SwiftShader and an Intel Iris Xe at 1280×720 where a row does not say otherwise.
+
 | Budget | Value |
 | --- | --- |
-| Device pixel ratio | 1.5 for fields and gradients; 2 for layers with SDF edges, text masks or lines |
-| Pixels per page (all canvases) | 2.4 M on a fine pointer; 1.2 M on a coarse pointer or with `saveData`. Above it, scale by the square root of the ratio. Longest side ≤ 2400 |
-| Frame rate | 30 for canvases with only `time` bindings; 60 when a `pointer` or `scroll` binding is live. Time always advances by timestamps |
+| Device pixel ratio | 1.5 for fields and gradients; 2 for a canvas with edges: a shape, a text mask, or an effect with `edges` |
+| Pixels per page (all canvases) | 2.4 M on a fine pointer; 1.2 M on a coarse pointer or with `saveData`. Above it, scale by the square root of the ratio. Longest side ≤ 2400. This is a canvas's base size |
+| Pixels with edges | 8.3 M together, a 4K screen; 3 M on a coarse pointer, nothing extra with `saveData`. Longest side ≤ 4096. A 3024×1964 laptop screen draws its text, dots and lines pixel for pixel; the base alone made it 1922×1248. Texture passes without edges, and scaled fields, stay at the base size |
+| Frame rate | Target 30 for canvases with only `time` bindings; 60 when a `pointer` or `scroll` binding is live. A canvas draws on every n-th refresh, so the rate is a whole fraction of the display's: up to about a third over the target, else the next one down. At 60, 75, 90, 120, 144 and 165 Hz: 60, 75, 45, 60, 72 and 55 for 60; 30, 37.5, 30, 30, 36 and 33 for 30. Time always advances by timestamps |
 | Off screen, hidden tab | Stopped (the last frame stays) |
 | WebGL contexts | 1 per page by default, 2 at most. A canvas far off screen gives its context back and shows its poster; measured: the 17th context makes the oldest one lost |
 | Passes per canvas | 3 |
 | Per viewport | at most one T2 layer |
-| Per page | at most one T3 layer; cost T1 = 1, T2 = 3, T3 = 5, total ≤ 8. A layer counts as its tier, or as the lower one a `budgetWhen` entry names for its configuration (flow-field with one warp level is drawn as a T2 field and counts as T1) |
+| Per canvas | cost T1 = 1, T2 = 3, T3 = 5, total ≤ 6. Eight full-size T1 generators in one canvas measured 10 to 17 ms |
+| On screen together | cost ≤ 8 over the canvases one viewport can show at once. A canvas off screen is stopped, so one further down the page does not count. A fixed canvas counts everywhere, a sticky one along the block it travels in |
+| Per page | at most one T3 layer. A layer counts as its tier, or as the lower one a `budgetWhen` entry names for its configuration (flow-field with one warp level is drawn as a T2 field and counts as T1) |
 | fbm octaves | 5 (3 on a coarse pointer), rotated per octave |
-| Domain warp | `noise.warp1` and `noise.warp2` only in a T2 field (the compiler enforces it). Measured at full resolution by octaves: `warp1` 10× (1), 14× (2), 19× (3), 21× (4), 27× (5); `warp2` 24× (2), 33× (3), 38× (4), 48× (5). Two octaves of `warp1` leave T1 no room for the rest of an effect |
+| Domain warp | `noise.warp1` and `noise.warp2` in a T2 field; at full resolution the compiler warns. On the integrated GPU, full resolution against a T2 field: `warp1` 2.3 and 0.9 ms (2 octaves), 5.5 and 1.7 ms (5); `warp2` 5.4 and 1.7 ms (3), 9.0 and 2.6 ms (5). On SwiftShader at full resolution by octaves: `warp1` 10× (1), 14× (2), 19× (3), 21× (4), 27× (5); `warp2` 24× (2), 33× (3), 38× (4), 48× (5). |
 | Ray marching | 64 steps (T3: 128), with an early exit |
 | Texture reads per pass | 8 |
-| Loops | constant bounds; at most 24 steps in T0/T1, 64 in T2, 128 in T3, nested loops multiplied. A count set by a prop loops to a constant ≤ 8 and is gated at runtime, so changing it does not recompile. Trails keep 16 points (15 segments) |
-| Blur and bloom | bloom reads the mip chain of the texture below it: levels 3–6 at full resolution (2–5 of a half-resolution field) in two trilinear reads. A gather can ask for a half-resolution, prefiltered, mipmapped field beside the sharp image (`input`, under Layer kinds): measured with bloom's reads moved to it, 28.9× falls to 9–13×; the catalog's bloom does not use it yet. Large blurs use a dual filter of 4 + 4 passes. No wide separable gaussian |
+| Loops | constant bounds; 24 steps in T0/T1, 64 in T2, 128 in T3, nested loops multiplied. More is a warning, and over 256 a compile error. A count set by a prop loops to a constant ≤ 8 and is gated at runtime, so changing it does not recompile. Trails keep 16 points (15 segments) |
+| Blur and bloom | `bloom` first isolates linear luminance with a soft knee in a half-resolution mipmapped field. The sharp source supplies the local highlight. Four central and four axial samples form the broader halo. A generator takes two passes. `progressive-blur` keeps the sharp area of a full-resolution input and widens its filter toward one edge. Neither layer reads the clock. |
 | Uniforms | one uniform block per program, ≤ 16 KB (the WebGL2 minimum; desktops report 64 KB). Over it, a compile error that says to use fewer layers |
 
 ### Governor
 
-For T2 and T3 canvases: 20 frames over 40 ms scale the render by ×0.85 (not below 0.5); 180 frames under 18 ms
-scale it back by ×1.1; after three round trips the scale stays.
+The governor moves a canvas around its base size when frames run long or short.
+
+- **T2 and T3**: 20 frames over 40 ms scale the render by ×0.85, not below 0.5. 180 frames under 18 ms scale it
+  back by ×1.1.
+- **A canvas with edges, any tier**, starts at the screen's resolution. 20 frames over 0.6 of the frame interval
+  (10 ms at 60 fps, 20 ms at 30) bring it down by what the overrun calls for, to the base at most. 180 frames under
+  0.45 of it bring it back up. On the two-core Radeon at 2992×1954, `dot-field` keeps its size, and `line-waves` and
+  `metaballs` settle at 0.85 of it.
+
+A slow frame counts one, any other takes back a half, so only a load of more than a third of recent frames adds up.
+One frame in twenty may be late on the way up. A raise that fails within 900 frames doubles the wait for the next
+one, up to 32 times, and no scale is final. The GPU time runs from submitting the frame to the last poll that saw it
+unfinished: a busy main thread does not count against the GPU.
 
 ## Runtime behaviour
 
@@ -413,12 +491,24 @@ scale it back by ×1.1; after three round trips the scale stays.
   `light-dark()` values, which a custom property returns unresolved), with a 1×1 canvas as the fallback, then
   converted to OKLab, and read again when the theme or color scheme changes. Hues are unwrapped only for ramps
   that interpolate in OKLCh (`color_rampLch` in `color.ramp`).
-- **Output**: premultiplied alpha; the last line of every program adds ±0.5/255 interleaved-gradient-noise
+- **Output**: premultiplied alpha. A lit layer straight on the canvas (`lit`) is converted before its mask, opacity and
+  blend: in a dark theme, where nothing lies under it, its alpha rises to its brightest channel, so the browser shows
+  the light as computed instead of dimming it by a low alpha. Every other layer's alpha is coverage. The last line of every program adds ±0.5/255 interleaved-gradient-noise
   dither. `grain` is a separate, visible effect.
 - **Reduced motion**: the clock stops on the still; `intro` is 1; `pointer` and `scroll-velocity` are off;
   `scroll` takes the scene's end value. `prefers-reduced-transparency` swaps glass and blur for opaque fills.
 - **Pause**: the toggle stops the clock; the canvas keeps its frame.
 - **Errors**: the runtime logs to the console with the prefix `[effects] <canvas id>:`, once per message.
+
+## Inspecting a change
+
+Use a story with a source that exposes the property being changed. `EffectStudy` lets a reader remove the filter from the same scene. In the dashboard use Compare settings to see the authored stack and the edit at matching time and progress. These are separate checks. Keep a crisp edge for channel separation, isolated highlights on a dark field for bloom and a detailed foreground for blur. Keep captions and controls outside the artwork.
+
+The optional dashboard editor reads the layer definitions through the preview bridge. It changes only the mounted preview. A bound prop remains read-only. Do not put editor dependencies in a production canvas.
+
+Run `pnpm exec node design-system/scripts/verify-immersive.mjs <dashboard-port> <profiles...>` against a Korean install with the relevant stories. Select `filters` or `editor` for layer changes, `mobile` for touch edits and narrow control placement, `fallback` for user-selected posters, forced colors and unavailable WebGL, `idle` for clocks, `pointer`, `glint` or `links` for input and `scroll` or `scenes` for geometry. Use real input for velocity, settling and keyboard or pointer checks. A still cannot demonstrate those behaviors. In the no-GPU run the verifier reads overlapping DOM text against the visible poster. A low contrast result is a `text-over-effect` error with rule `poster-contrast`. Inspect icons and offscreen text separately.
+
+After building, run `pnpm exec vitest run --project slow design-system/test/immersive-looks.slow.test.ts` for changes to the channel separation or soft edge examples in `pottery-immersive`. This checks their documented layers with and without the filter in light and dark Chromium. A skipped test gives no rendering evidence.
 
 ## Stills and verify
 
@@ -488,7 +578,7 @@ pointer?: [u, v]                                  // the pointer has rested here
   report.
 
 - Checks (`docs/plans/…` §7): `effect-compile`, `effect-budget`, `effect-tier`, `effect-compile-time`,
-  `effect-idle`, `context-loss`, `effect-not-blank`, `text-over-effect`, `text-in-effect`, `pointer-responds`,
+  `effect-idle`, `effect-control`, `effect-frame`, `context-loss`, `effect-not-blank`, `text-over-effect`, `text-in-effect`, `pointer-responds`,
   `pointer-gated`, `view-transition`, `no-third-party`.
 
 ## Internal interfaces
@@ -512,6 +602,7 @@ interface Plan {
   tier: "T0" | "T1" | "T2" | "T3";       // the highest layer tier: how the canvas renders
   cost: number;                          // T1 = 1, T2 = 3, T3 = 5, summed over each layer's budget tier (budgetWhen)
   passes: PassSpec[];                    // in draw order; the last draws to the screen
+  activity?: { time: boolean; pointer: boolean; progress: boolean; reveal: boolean };
   animated: boolean;                     // false: render once, no frame loop
   warnings: EffectCompileError[];        // e.g. a color literal
 }
@@ -523,6 +614,7 @@ interface PassSpec {
   inputs: { sampler: string; from: string }[];   // from: a pass id, "prev:<pass id>" (history), "pre:<layer>:<texture>"
   block: { name: "U"; byteSize: number; fields: UniformField[] };  // std140 layout
   cacheable: boolean;                    // below every animated layer: render once and reuse
+  edges?: true;                          // this pass, or one it reads, draws a layer with edges
 }
 interface UniformField {
   name: string; type: "float" | "int" | "vec2" | "vec3" | "vec4"; count?: number; offset: number;
@@ -538,9 +630,10 @@ export function planTree(layers: LayerNode[], env: CompileEnv): Plan;   // throw
 value crossing a `recompile` threshold, needs `planTree` again; the runtime replans on every tree change and,
 when the key is unchanged, only updates uniforms.
 
-**Standard chunks.** `std/index.ts` exports `STD: Record<ChunkId, { glsl: string; deps: ChunkId[]; doc: ChunkDoc }>`;
-the compiler includes a chunk and its deps once, in dependency order. `runtime/color.ts` (CPU side of the color
-pipeline) exports `resolveColor(token: string, el: Element): Oklab` and `watchTheme(el, onChange)`.
+**Standard chunks.** `std/index.ts` exports `STD: Record<ChunkId, { glsl: string; deps: ChunkId[] }>`, and
+`std/docs.ts`, which no product installs, `DOCS: Record<ChunkId, ChunkDoc>`. The compiler includes a chunk and its deps
+once, in dependency order. `runtime/color.ts` (CPU side of the color pipeline) exports
+`resolveColor(token: string, el: Element): Oklab` and `watchTheme(el, onChange)`.
 
 **Runtime → verify.** Each mounted canvas registers on `window.__POTTERY_EFFECTS__` (created by the first one):
 
@@ -551,7 +644,11 @@ interface EffectsProbe {
               timing: { frame: number[]; baseline: number[]; sync: number[] } | null; // a still's timed rounds (ms)
               pointer: boolean;          // the canvas responds to the pointer
               layers: { id: string; effect: string; tier: Tier; budget: Tier; visible: boolean }[];
-              reason: string | null;     // when unavailable: no-webgl2, no-context, context-lost, compile, out-of-memory
+              warnings?: { layer: string; effect: string; line: number; column: number; message: string }[]; // costs more than its tier is meant to
+              rendered?: { time: number; progress: number; count: number; reduced: boolean } | null;
+              throttle?: { governor: number; budget: number };
+              edges?: boolean;           // draws text, dots or lines: sharp only at the screen's own pixels
+              reason: string | null;     // includes texture, forced-colors, preview and context failures
               error: { layer: string; effect: string; line: number; column: number; message: string } | null }[];
   contexts: number;                      // live WebGL contexts on the page
   loseContext(id: string): void;         // WEBGL_lose_context; the runtime restores it after 500 ms. verify loses the
@@ -567,9 +664,16 @@ together; it is null on a live canvas and before the still is timed. `idle` is t
 
 `pointer` is true when a layer's GLSL reads `c.pointer`, a layer's cpu step has read `frame.pointer`, or a prop
 is bound to the pointer. A cpu step is known only once it has run, so read it after the first frame (for a
-still, once `frameMs` is set). It says the canvas reads the pointer, not that the pointer is on: a coarse
-pointer or reduced motion turns it off without changing this. `layers` lists every layer depth first, with the
-tier it renders as and the tier it counts as in the page budget (`budget`, lower than `tier` for a configuration
+still, once `frameMs` is set). The probe reports false on a coarse pointer and under reduced motion.
+`rendered` records the last submitted draw, with time in ms before the layer offset. An absent field
+means an older probe. Null means no frame. Compare each still with its requested time and progress.
+The reduced layout ends at progress 1. `effect-frame` reports a missing or mismatched draw on a still.
+The two throttle factors identify GPU frame pressure and the page's pixel budgets separately, each as a share of the
+resolution the canvas asked for; `renderScale` is their product. Under `deviceScale:2` verify reports an
+`effect-budget` warning for a canvas with `edges` whose `budget` is below 1: it is soft on every such screen, however
+fast the GPU.
+`layers` lists every layer depth first, with the
+tier it renders as and the tier it counts as in the budget (`budget`, lower than `tier` for a configuration
 in the effect's `budgetWhen`); `visible` is false for a layer that is only read as a mask or a shape. `cost`
 sums the budget tiers of the layers the plan draws.
 
@@ -608,14 +712,15 @@ metadata, so `find`, `info` and the skill's catalog read it without the sources.
 
 ## Standard chunks
 
-Ids are `<group>.<name>`. Each chunk is GLSL ES 3.00 with JSDoc (signature, ranges, cost, an example, common
-mistakes) that generates `std/REFERENCE.md`.
+Ids are `<group>.<name>`. Each chunk is GLSL ES 3.00. Its signature, ranges, cost, example and common
+mistakes are in `std/docs.ts`, which generates `std/REFERENCE.md`: beside the shaders they would be a third of the
+JavaScript a page downloads for one effect. `pottery find --kind chunk "simplex noise"` searches them.
 
 | Group | Chunks |
 | --- | --- |
 | `coord` | `fit`, `aspect`, `rotate2`, `polar`, `perspective` |
 | `noise` | `hash` (PCG integer hash: `hash11`, `hash21`, `hash22`), `ign`, `value2`, `simplex2`, `perlin3`, `fbm` (≤ 5 octaves, rotated), `warp1`, `warp2` (T2 only), `voronoi` (3×3) |
-| `pattern` | `idwPoints`, `ribbon`, `polarRays`, `metaball`, `triWarp`, `hashCells`, `curveGlow` |
+| `pattern` | `idwPoints`, `ribbon`, `metaball`, `triWarp`, `hashCells`, `curveGlow` |
 | `sdf` | `circle`, `ring`, `arc`, `box`, `roundedBox`, `capsule`, `smin`, `aastep` (fwidth), `capsuleTrail` |
 | `color` | `oklab` (OKLab ↔ linear ↔ sRGB, exact curves), `ramp` (≤ 8 stops, stepped option), `cosinePalette`, `hueRotate`, `blend` (the eight modes) |
 | `finish` | `tonemap` (`reinhard`, `tanh`, `aces`), `dither`, `grain`, `bayer`, `halftoneCell`, `vignette`, `edgeFade`, `applyReveal` |

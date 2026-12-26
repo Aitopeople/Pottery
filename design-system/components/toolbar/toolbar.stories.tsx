@@ -4,6 +4,14 @@ import { sample } from "@/lib/sample";
 export default { title: "Actions/Toolbar", component: Toolbar };
 
 export const Default = {
+  keyboardFlow: () => {
+    const print = { role: "button", name: sample({ en: "Print", ko: "인쇄" }) };
+    return [
+      { press: "Tab" }, { expectFocus: print },
+      { press: "ArrowRight" }, { expectFocus: { role: "button", name: sample({ en: "Share", ko: "공유" }) } },
+      { press: "ArrowLeft" }, { expectFocus: print },
+    ];
+  },
   tags: ["reflow"],
   render: () => (
     <Toolbar aria-label={sample({ en: "Document actions", ko: "문서 작업" })}>

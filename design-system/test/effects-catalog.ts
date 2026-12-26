@@ -114,8 +114,8 @@ function intro(lang: Lang, effects: number, recipes: number): string {
       "읽는 법:",
       "",
       "- **종류**는 레이어가 무엇을 읽는지, 그래서 비용이 얼마인지를 말한다. `generator`, `shape`, `pointwise`, `warp`는 셰이더 하나로 접힌다. `gather`는 아래 레이어를 먼저 텍스처로 그리고(패스 하나 추가), `history`는 이전 프레임을 유지한다(패스 둘 추가).",
-      "- **등급**: T0은 움직이지 않고, T1은 전체 해상도 패스 하나, T2는 절반 해상도 필드, T3는 명시적 opt-in이다. 페이지 비용은 레이어마다 T1 = 1, T2 = 3, T3 = 5로 더한다(T0 = 0).",
-      "- 등급 옆의 \"`levels={1}`일 때 T1\" 같은 표시는 그 설정일 때 페이지 예산에서 낮은 등급으로 센다는 뜻이다(비용, 그리고 뷰포트당 T2 하나 규칙). 그릴 때는 여전히 원래 등급으로 그린다.",
+      "- **등급**: T0은 움직이지 않고, T1은 전체 해상도 패스 하나, T2는 절반 해상도 필드, T3는 명시적 opt-in이다. 비용은 레이어마다 T1 = 1, T2 = 3, T3 = 5로 더한다(T0 = 0).",
+      "- 등급 옆의 \"`levels={1}`일 때 T1\" 같은 표시는 그 설정일 때 예산에서 낮은 등급으로 센다는 뜻이다(비용, 그리고 뷰포트당 T2 하나 규칙). 그릴 때는 여전히 원래 등급으로 그린다.",
       "- **라이트 테마**: `ink`는 라이트 테마에서 어둠 위의 빛 대신 종이 위의 잉크로 그린다. `own`은 그 효과만의 다른 처리가 있다. `—`는 두 테마에서 같은 그림이라는 뜻이다. 토큰 색으로 면을 채우는 효과는 토큰을 따라 테마가 바뀌지만, 빛을 그리는 효과(글로우, 광선, 네온)는 두 테마 모두에서 어두운 면 위에 둔다.",
       "- **패스**는 그 효과 하나만 캔버스에 있을 때의 수다. 쌓은 결과의 패스 수는 `data-passes`와 필름스트립이 말한다.",
       "- prop은 `이름` 범위(기본값) 순으로 적는다. **바인딩**은 그 prop이 값 대신 받을 수 있는 바인딩이다(`time`, `pointer`, `scroll`, `intro`, `scroll-velocity`). 적혀 있지 않으면 값만 받는다.",
@@ -131,8 +131,8 @@ function intro(lang: Lang, effects: number, recipes: number): string {
     "How to read it:",
     "",
     "- **Kind** says what a layer reads, and so what it costs. `generator`, `shape`, `pointwise` and `warp` fold into one shader. A `gather` renders the layers below to a texture first (one more pass); a `history` keeps the previous frame (two more).",
-    "- **Tier**: T0 does not move, T1 is one pass at full resolution, T2 is a half-resolution field, T3 is an explicit opt-in. Page cost adds T1 = 1, T2 = 3, T3 = 5 per layer (T0 = 0).",
-    "- A mark such as \"T1 with `levels={1}`\" beside a tier means the layer counts as that lower tier in the page budget in that configuration (its cost, and the one-T2-layer-per-viewport rule). It still renders as its own tier.",
+    "- **Tier**: T0 does not move, T1 is one pass at full resolution, T2 is a half-resolution field, T3 is an explicit opt-in. Cost adds T1 = 1, T2 = 3, T3 = 5 per layer (T0 = 0).",
+    "- A mark such as \"T1 with `levels={1}`\" beside a tier means the layer counts as that lower tier in the budget in that configuration (its cost, and the one-T2-layer-per-viewport rule). It still renders as its own tier.",
     "- **Light theme**: `ink` draws ink on paper in a light theme instead of light on dark; `own` has another treatment of its own; `—` is one picture in both themes. An effect that fills with token colors follows the theme through its tokens, but one that draws light (a glow, a beam, neon) belongs on a surface that is dark in both themes.",
     "- **Passes** is the effect alone in a canvas. For a stack, `data-passes` and the filmstrip say the count.",
     "- A prop reads `name` range (default). **Binds** lists the bindings the prop takes in place of a value (`time`, `pointer`, `scroll`, `intro`, `scroll-velocity`); without it, the prop takes values only.",
@@ -190,6 +190,10 @@ function propNotes(spec: PropSpec, lang: Lang): string[] {
   if (crosses !== undefined) {
     notes.push(ko ? `${num(crosses)}에서는 꺼져 있어 비용이 없다. ${num(crosses)}을 넘나들면 다시 컴파일한다` : `off at ${num(crosses)}, where it costs nothing; crossing ${num(crosses)} recompiles`);
   }
+  if (spec.showWhen) {
+    const condition = `${code(spec.showWhen.prop)} = ${code(spec.showWhen.equals)}`;
+    notes.push(ko ? `${condition}일 때 표시` : `shown when ${condition}`);
+  }
   if (spec.description) notes.push(spec.description[lang]);
   return notes;
 }
@@ -226,8 +230,8 @@ function dependencies(def: EffectDefinition, item: EffectItem, lang: Lang): stri
   for (const b of def.budgetWhen ?? []) {
     lines.push(
       ko
-        ? `설정이 ${code(config(b.props))}일 때는 페이지 예산에서 ${b.as}로 센다(비용과 뷰포트당 T2 하나 규칙). 그릴 때는 ${def.tier} 그대로다.`
-        : `With ${code(config(b.props))} it counts as ${b.as} in the page budget (its cost and the one-T2-layer-per-viewport rule); it still renders as ${def.tier}.`,
+        ? `설정이 ${code(config(b.props))}일 때는 예산에서 ${b.as}로 센다(비용과 뷰포트당 T2 하나 규칙). 그릴 때는 ${def.tier} 그대로다.`
+        : `With ${code(config(b.props))} it counts as ${b.as} in the budget (its cost and the one-T2-layer-per-viewport rule); it still renders as ${def.tier}.`,
     );
   }
   if (withItems.length) lines.push(ko ? `함께 설치된다: ${list(withItems)}.` : `Installs with: ${list(withItems)}.`);
@@ -266,6 +270,10 @@ export function renderCatalog(lang: Lang, source: CatalogSource): string {
     for (const { def, item } of group) {
       out.push(`#### ${code(def.name)}`, "");
       out.push(`${code(`<${pascal(def.name)}>`)} · ${def.kind} · ${tierCell(def, lang)} · ${t("passes").toLowerCase()} ${item.meta.effect.passes}. ${describe(item, def, lang).replace(/\.$/, "")}.`, "");
+      if (def.timeInputs?.length) {
+        const inputs = list(def.timeInputs.map(code));
+        out.push(lang === "ko" ? `이 레이어의 자동 재생을 멈추려면 ${inputs} 값을 모두 0으로 둔다.` : `Set all of ${inputs} to 0 to stop this layer's clock.`, "");
+      }
       const props = Object.entries(def.props);
       if (!props.length) out.push(t("noProps"));
       for (const [name, spec] of props) {

@@ -3,6 +3,7 @@ import { ko } from "./ko.js";
 import { getLocale, type Locale } from "./locale.js";
 
 export * from "./locale.js";
+export { josa, type Particle } from "./josa.js";
 export type { CoreMessages } from "./en.js";
 
 const catalogs: Record<Locale, CoreMessages> = { en, ko };

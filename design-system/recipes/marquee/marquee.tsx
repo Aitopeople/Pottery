@@ -10,9 +10,9 @@ import { cn } from "@/lib/utils";
  * - Paused (`animation-play-state`) unless `data-playing` is set, which `usePlayback` does only while the
  *   rail is on screen, the tab is visible, motion is not reduced and the pause toggle is off; and paused while
  *   a fine pointer is over it or focus is inside it.
- * - Focus inside the rail itself (a logo that is a link) stops it and lays the list out flat, so the focused
- *   item is never clipped out of view.
- * - Reduced motion is the flat layout: one list that wraps, no copy, no fade at the edges.
+ * - Links, controls and other focusable items use one wrapping list from the start. Nothing shifts
+ *   between pointerdown and click, and no inert copy of a control can come into view.
+ * - Reduced motion uses the same stationary layout.
  * - The fade at the edges is a mask: alpha only, no colour.
  */
 const CSS = `@keyframes pottery-marquee { to { translate: -100% 0; } }
@@ -25,8 +25,9 @@ const CSS = `@keyframes pottery-marquee { to { translate: -100% 0; } }
 [data-slot="marquee"][data-playing] [data-slot="marquee-list"] { animation-play-state: running; }
 @media (hover: hover) { [data-slot="marquee"]:hover [data-slot="marquee-list"] { animation-play-state: paused; } }
 [data-slot="marquee"]:focus-within [data-slot="marquee-list"] { animation-play-state: paused; }
-[data-slot="marquee"][data-reduced] [data-slot="marquee-viewport"], [data-slot="marquee-viewport"]:focus-within { mask-image: none; }
-[data-slot="marquee"][data-reduced] [data-slot="marquee-list"], [data-slot="marquee-viewport"]:focus-within [data-slot="marquee-list"] { animation: none; flex-wrap: wrap; justify-content: center; min-width: 0; flex: 1; padding-inline-end: 0; row-gap: var(--spacing-md); }
+[data-slot="marquee"][data-stationary] [data-slot="marquee-viewport"], [data-slot="marquee-viewport"]:focus-within { mask-image: none; }
+[data-slot="marquee"][data-stationary] [data-slot="marquee-list"], [data-slot="marquee-viewport"]:focus-within [data-slot="marquee-list"] { animation: none; flex-wrap: wrap; justify-content: center; min-width: 0; flex: 1; padding-inline-end: 0; row-gap: var(--spacing-md); }
+[data-slot="marquee"][data-stationary] li { max-width: 100%; overflow-wrap: anywhere; }
 [data-slot="marquee-viewport"]:focus-within [data-slot="marquee-list"][aria-hidden] { display: none; }`;
 
 export interface MarqueeProps extends Omit<React.ComponentProps<"div">, "children"> {
@@ -52,8 +53,22 @@ export interface MarqueeProps extends Omit<React.ComponentProps<"div">, "childre
 export function Marquee({ children, label, seconds = 40, reverse = false, pauseControl = true, pauseLabels, className, style, ...props }: MarqueeProps) {
   const ref = React.useRef<HTMLDivElement>(null);
   const [paused, setPaused] = React.useState(false);
+  const list = React.useRef<HTMLUListElement>(null);
   const reduced = useReducedMotionPreference(ref);
-  const playing = usePlayback(ref, { paused });
+  const [interactive, setInteractive] = React.useState<boolean | null>(null);
+  React.useLayoutEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    // Inspect the rendered contents, including controls inside custom children and lazy content.
+    const check = () => setInteractive(!!el.querySelector('a[href],button,input,select,textarea,summary,[tabindex],[contenteditable],[role="button"],[role="link"],audio[controls],video[controls]'));
+    check();
+    if (typeof MutationObserver === "undefined") return;
+    const observer = new MutationObserver(check);
+    observer.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ["href", "tabindex", "contenteditable", "role", "controls"] });
+    return () => observer.disconnect();
+  }, []);
+  const stationary = reduced || interactive !== false;
+  const playing = usePlayback(ref, { paused: paused || stationary });
   const items = React.Children.toArray(children).map((child, i) => (
     <li key={(React.isValidElement(child) && child.key) || i} className="flex shrink-0 items-center">
       {child}
@@ -64,6 +79,8 @@ export function Marquee({ children, label, seconds = 40, reverse = false, pauseC
       ref={ref}
       data-slot="marquee"
       data-reduced={reduced || undefined}
+      data-interactive={interactive || undefined}
+      data-stationary={stationary || undefined}
       data-playing={playing || undefined}
       data-reverse={reverse || undefined}
       className={cn("flex w-full items-center gap-sm", className)}
@@ -75,16 +92,16 @@ export function Marquee({ children, label, seconds = 40, reverse = false, pauseC
         {CSS}
       </style>
       <div data-slot="marquee-viewport" className="min-w-0 flex-1">
-        <ul data-slot="marquee-list" aria-label={label}>
+        <ul ref={list} data-slot="marquee-list" aria-label={label}>
           {items}
         </ul>
-        {!reduced && (
+        {!stationary && (
           <ul data-slot="marquee-list" aria-hidden="true" inert>
             {items}
           </ul>
         )}
       </div>
-      {pauseControl && !reduced && <PauseToggle pressed={paused} onPressedChange={setPaused} labels={pauseLabels} className="shrink-0" />}
+      {pauseControl && !stationary && <PauseToggle pressed={paused} onPressedChange={setPaused} labels={pauseLabels} className="shrink-0" />}
     </div>
   );
 }

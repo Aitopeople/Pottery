@@ -3,6 +3,9 @@
 A number whose digits roll to the new value when it changes: a KPI that updates, a price as a plan is picked,
 a counter. Only the digits that changed move, and only when the value changes.
 
+Prefer a break after a thousands separator when space is tight. Digits can wrap inside a group if the group itself cannot fit.
+Expose the full formatted value once. Check a long amount before and after an update at double text at 320px, 360px and near the wrap point.
+
 ## How it works
 
 The value is written as text first, the way `@/lib/format` writes it: grouped digits (`1,234,567`), compact
@@ -25,7 +28,7 @@ with `spring.gentle`. Separators, units and signs (`,`, `.`, `만`, `억`, `원`
 | --- | --- | --- | --- |
 | `value` | number | | The number. A change rolls the digits that changed |
 | `format` | `number`, `compact`, `money`, `(value, locale) => string` | `number` | How to write it |
-| `locale` | `en`, `ko` | the page's | The language to write it in |
+| `locale` | `en`, `ko` | the PotteryProvider's or the page's | The language to write it in |
 | `currency` | ISO code | `KRW` | For `format="money"` |
 | `live` | `off`, `polite` | `off` | Announce changes to screen readers |
 | `className`, … | | | Everything a `span` takes. It inherits the font, size and colour around it |

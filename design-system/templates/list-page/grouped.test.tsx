@@ -1,11 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { formatMoney } from "@/lib/format";
+import { createFormat, formatMoney } from "@/lib/format";
 import { displayAmount, sumValues } from "./parts/GroupedRecords";
 import { InvoiceGroups } from "./parts/InvoiceGroups";
 import { TimeSheet, type SaveTime } from "./parts/TimeSheet";
 
+const f = createFormat();
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const edit = () => button("Edit A-01");
 const minutes = () => screen.getByLabelText("Minutes") as HTMLInputElement;
@@ -16,9 +17,9 @@ afterEach(() => {
 });
 
 it("keeps missing, restricted and zero amounts distinct even in mixed groups", () => {
-  expect(displayAmount(sumValues([0]), formatMoney)).toBe(formatMoney(0));
-  expect(displayAmount(sumValues([12000, null]), formatMoney)).toBe("Unavailable");
-  expect(displayAmount(sumValues([null, "restricted", 5000]), formatMoney)).toBe("Restricted");
+  expect(displayAmount(f, sumValues([0]), formatMoney)).toBe(formatMoney(0));
+  expect(displayAmount(f, sumValues([12000, null]), formatMoney)).toBe("Unavailable");
+  expect(displayAmount(f, sumValues([null, "restricted", 5000]), formatMoney)).toBe("Restricted");
 });
 
 it("totals unpaid invoices across pages and keeps the active row on return", async () => {
@@ -90,6 +91,69 @@ it("preserves a failed draft and applies a confirmed change exactly once", async
   expect(save).toHaveBeenCalledTimes(2);
 });
 
+it("keeps a failed draft available to copy when retry loses edit access", async () => {
+  const user = userEvent.setup();
+  const save = vi.fn<SaveTime>().mockRejectedValueOnce(new Error("No response"))
+    .mockResolvedValueOnce({ status: "forbidden" });
+  render(<TimeSheet save={save} />);
+  await user.click(edit());
+  change("50");
+  const owner = screen.getByLabelText("Assignee") as HTMLInputElement;
+  await user.clear(owner);
+  await user.type(owner, "Design team");
+  await user.click(button("Save"));
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText("Changes saved.")).toBeNull();
+  await user.click(button("Retry"));
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(save.mock.calls[1][0]).toEqual(save.mock.calls[0][0]);
+  expect(minutes().value).toBe("50");
+  expect(owner.value).toBe("Design team");
+  expect(owner.readOnly).toBe(true);
+  expect(document.activeElement).toBe(screen.getByRole("alert"));
+  expect(screen.queryByRole("button", { name: /Save|Retry/ })).toBeNull();
+  await user.click(button("Close"));
+  expect(screen.queryByText("Changes saved.")).toBeNull();
+  expect(screen.getByText("30 min")).toBeTruthy();
+  expect(document.activeElement?.textContent).toBe("Read only");
+});
+
+it("shows the confirmed values when a successful save also makes the row read-only", async () => {
+  const user = userEvent.setup();
+  const save = vi.fn<SaveTime>(async row => ({
+    status: "saved", row: { ...row, minutes: 55, owner: "Design team", revision: 2, readOnly: true },
+  }));
+  render(<TimeSheet save={save} />);
+  await user.click(edit());
+  change("50");
+  await user.click(button("Save"));
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(screen.getByText("Changes saved.")).toBeTruthy();
+  expect(screen.getByText("Design team")).toBeTruthy();
+  expect(screen.getByText("55 min")).toBeTruthy();
+  expect(screen.getByText("Total (3) · 160 min")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Edit A-01" })).toBeNull();
+  expect(document.activeElement?.textContent).toBe("Read only");
+});
+
+it("rejects a saved result for another row and cancels without another call", async () => {
+  const user = userEvent.setup();
+  const save = vi.fn<SaveTime>(async row => ({ status: "saved", row: { ...row, id: "A-02" } }));
+  render(<TimeSheet save={save} />);
+  await user.click(edit());
+  change("50");
+  await user.click(button("Save"));
+  expect(document.activeElement).toBe(screen.getByRole("alert"));
+  expect(minutes().value).toBe("50");
+  expect(screen.queryByText("Changes saved.")).toBeNull();
+  await user.click(button("Cancel"));
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(screen.getByText("30 min")).toBeTruthy();
+  expect(screen.getByText("45 min")).toBeTruthy();
+  expect(screen.getByText("Total (3) · 135 min")).toBeTruthy();
+  expect(document.activeElement).toBe(edit());
+});
+
 it("validates both inputs, cancels with Escape and accepts zero", async () => {
   const user = userEvent.setup();
   render(<TimeSheet />);
@@ -136,13 +200,43 @@ it.each(["Keep latest", "Save my edits"])("compares a revision conflict before %
   expect(document.activeElement).toBe(edit());
 });
 
-it("revokes editing without applying the draft", async () => {
+it.each(["forbidden", "conflict"] as const)("keeps both edits for copying after a delayed read-only %s", async status => {
   const user = userEvent.setup();
-  render(<TimeSheet save={async () => ({ status: "forbidden" })} />);
+  let respond!: () => void;
+  const save = vi.fn<SaveTime>(row => new Promise(resolve => {
+    respond = () => resolve(status === "forbidden" ? { status } : {
+      status, row: { ...row, minutes: 40, owner: "Research", revision: 2, readOnly: true },
+    });
+  }));
+  render(<TimeSheet save={save} />);
   await user.click(edit());
   change("50");
-  await user.click(button("Save"));
-  expect(screen.getByText(/135 min/)).toBeTruthy();
+  const owner = screen.getByLabelText("Assignee") as HTMLInputElement;
+  await user.clear(owner);
+  await user.type(owner, "기획팀{Enter}");
+  const form = screen.getByRole("form");
+  fireEvent.submit(form);
+  await user.keyboard("{Escape}");
+  expect(form.getAttribute("aria-busy")).toBe("true");
+  await act(async () => respond());
+  expect(form.getAttribute("aria-busy")).toBe("false");
+  expect(document.activeElement).toBe(screen.getByRole("alert"));
+  expect(screen.getByRole("alert").textContent).toContain("Copy");
+  expect(minutes().value).toBe("50");
+  expect(minutes().readOnly).toBe(true);
+  expect(owner.value).toBe("기획팀");
+  expect(owner.readOnly).toBe(true);
+  expect(screen.queryByRole("button", { name: /Save|Retry/ })).toBeNull();
+  fireEvent.submit(form);
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText("Changes saved.")).toBeNull();
+  expect(screen.getByText(status === "forbidden" ? /135 min/ : /145 min/)).toBeTruthy();
+  if (status === "forbidden") await user.click(button("Close"));
+  else await user.keyboard("{Escape}");
+  expect(screen.queryByRole("form")).toBeNull();
+  const entry = screen.getByText("A-01").closest("li")!;
+  expect(entry.textContent).toContain(status === "forbidden" ? "Studio" : "Research");
+  expect(entry.contains(document.activeElement)).toBe(true);
   expect(screen.queryByRole("button", { name: "Edit A-01" })).toBeNull();
   expect(document.activeElement?.textContent).toBe("Read only");
 });

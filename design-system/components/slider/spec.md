@@ -2,6 +2,10 @@
 
 Picks a value in a range by dragging a thumb along a track.
 
+## Caller decisions
+
+Set bounds, step, unit and the accessible value. Use NumberField when precise entry matters.
+
 ## Usage
 
 - Use when an approximate range matters more than an exact value, such as a discount rate or volume. If an exact value is needed, pair it with a Number Field.
@@ -11,8 +15,13 @@ Picks a value in a range by dragging a thumb along a track.
 
 ## Variants
 
-None. The slider is horizontal and fills its container's width; constrain it with `className` (for example `max-w-…`).
+The slider is horizontal and fills its container's width; constrain it with `className` (for example `max-w-…`).
+- `vertical` — `orientation="vertical"`: an upright track with the lowest value at the bottom. It is at least 8rem tall; set a larger height with `className` (for example `h-…`) → `Vertical`
 - `range` — two values, two thumbs; the fill runs between them → `Range`
+
+## Narrow screens
+
+Preserve room for both extremes and thumb targets. Confirm that scrolling beside the track still works and keys can reach both ends.
 
 ## States
 
@@ -27,10 +36,12 @@ None. The slider is horizontal and fills its container's width; constrain it wit
 - Keyboard: `Tab` moves focus to the thumb. `ArrowRight`/`ArrowUp` raise and `ArrowLeft`/`ArrowDown` lower the value by `step`; with `Shift`, and with `PageUp`/`PageDown`, by `largeStep` (10 by default). `Home` and `End` jump to `min` and `max`.
 - Focus: `color.focus` ring, 2px wide with a 2px offset, around the thumb while its input has `:focus-visible`.
 - Name: give Slider an `aria-label` that matches the visible label; the wrapper forwards only `aria-label` to the thumb's input. In a range each thumb is named from it by `labels.thumb` ("Price, minimum", "Price, maximum"). When the number alone is unclear (a percentage, a currency), pass `format` (`Intl.NumberFormat` options) to Slider; Base UI then announces the formatted value as `aria-valuetext`.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language (the thumb names of a range, "Price, minimum"). Pass `labels` with only the entries to change.
 
 ## Spacing
 
 - The control row is `spacing.control-sm` high, so the thumb has room for pointer and touch.
+- When vertical, the control is `spacing.control-sm` wide instead.
 - The track is 6px high with `radius.max` ends in `color.surface.muted`; the thumb is 18px, `radius.max`, with a 2px `color.primary` border and `shadow.sm`.
 
 ```pottery-rules

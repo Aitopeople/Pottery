@@ -47,6 +47,14 @@ describe("copy-terms", () => {
     expect(texts(`const a = <p>되돌릴 수 없습니다.</p>;`, "copy-terms", { copy: warnings })).toEqual([]);
   });
 
+  it("finds praise that fits any product in each form, and leaves an approval level alone", () => {
+    const page = (lines: string[]) => `const a = <main>${lines.map((l) => `<p>${l}</p>`).join("")}</main>;`;
+    expect(texts(page(["Supercharge your team", "Supercharged workflows", "Unleashing growth", "Next-level performance", "혁신적인 서비스예요", "압도적 성능"]), "copy-terms")).toEqual([
+      "Supercharge", "Supercharged", "Unleashing", "Next-level performance", "혁신적", "압도적",
+    ]);
+    expect(texts(page(["Send to next level approver", "Next level: 500 points", "혁신을 만들어요"]), "copy-terms")).toEqual([]);
+  });
+
   it("leaves code strings alone: class names, ids, keys", () => {
     expect(texts(`const a = <div className="successfully" id="click-here" data-x="오류가 발생했습니다" />;`, "copy-terms")).toEqual([]);
   });

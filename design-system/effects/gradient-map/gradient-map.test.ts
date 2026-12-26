@@ -54,7 +54,7 @@ describe("gradient-map", () => {
 
   it("compiles with every non-default prop value, with 8-bit targets and on a coarse pointer", () => {
     for (const target of [env, { coarse: true, floatTargets: false }]) {
-      const plan = planTree([node(field), self({"stepped":true})], target);
+      const plan = planTree([node(field), self({"stepped":true,"invert":true})], target);
       expect(plan.passes).toHaveLength(1);
       expect(plan.warnings).toEqual([]);
     }

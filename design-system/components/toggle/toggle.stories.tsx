@@ -7,7 +7,16 @@ export default {
   args: { children: sample({ en: "Bold", ko: "굵게" }), "aria-label": sample({ en: "Bold", ko: "굵게" }) },
 };
 
-export const Default = {};
+export const Default = {
+  keyboardFlow: () => {
+    const bold = { role: "button", name: sample({ en: "Bold", ko: "굵게" }) };
+    return [
+      { press: "Tab" }, { expectFocus: { ...bold, pressed: false } },
+      { press: "Space" }, { expectFocus: { ...bold, pressed: true } },
+      { press: "Space" }, { expectFocus: { ...bold, pressed: false } },
+    ];
+  },
+};
 export const IconOnly = {
   render: () => (
     <Toggle iconOnly aria-label={sample({ en: "Bookmark", ko: "북마크" })}>

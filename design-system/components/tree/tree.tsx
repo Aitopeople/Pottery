@@ -35,10 +35,20 @@ function ancestorsOf(nodes: TreeNode[], id: string, trail: string[] = []): strin
 export function Tree({ items, defaultExpanded = [], selected, onSelect, className, ...props }: TreeProps) {
   const [expanded, setExpanded] = React.useState(() => new Set(defaultExpanded));
   const [active, setActive] = React.useState<string | undefined>(selected ?? items[0]?.id);
+  // Open the branches above the selected item when it changes, or when its item arrives. After that,
+  // a branch the person closes stays closed.
+  const [revealed, setRevealed] = React.useState<string>();
+  if (selected !== revealed) {
+    const above = selected === undefined ? [] : ancestorsOf(items, selected);
+    if (above) {
+      setRevealed(selected);
+      if (selected !== undefined) setActive(selected);
+      if (above.some((id) => !expanded.has(id))) setExpanded(new Set([...expanded, ...above]));
+    }
+  }
   const rows = flatten(items, expanded);
   const refs = React.useRef(new Map<string, HTMLDivElement>());
-  // The active item may sit inside a closed branch (a `selected` deep in the tree, or a branch closed by click):
-  // then the closest visible ancestor takes the Tab stop, so the tree is never skipped by Tab.
+  // The active item may sit inside a closed branch (it moved when `items` changed): then the closest visible ancestor takes the Tab stop, so the tree is never skipped by Tab.
   const visible = new Set(rows.map((r) => r.node.id));
   const tabStop =
     active && visible.has(active) ? active : (ancestorsOf(items, active ?? "") ?? []).reverse().find((id) => visible.has(id)) ?? rows[0]?.node.id;
@@ -58,8 +68,7 @@ export function Tree({ items, defaultExpanded = [], selected, onSelect, classNam
 
   // Type-ahead: letters typed within half a second build one search string.
   const typed = React.useRef({ text: "", at: 0 });
-  const typeAhead = (key: string, index: number) => {
-    const now = Date.now();
+  const typeAhead = (key: string, index: number, now: number) => {
     const typedText = (now - typed.current.at < 500 ? typed.current.text : "") + key.toLocaleLowerCase();
     typed.current = { text: typedText, at: now };
     // The same letter pressed again ("sss") cycles through items starting with it; a longer string ("sn")
@@ -74,14 +83,15 @@ export function Tree({ items, defaultExpanded = [], selected, onSelect, classNam
   const onKeyDown = (e: React.KeyboardEvent, index: number) => {
     const row = rows[index];
     const hasChildren = !!row.node.children?.length;
+    const [forward, back] = getComputedStyle(e.currentTarget).direction === "rtl" ? ["ArrowLeft", "ArrowRight"] : ["ArrowRight", "ArrowLeft"];
     if (e.key === "ArrowDown") focus(rows[index + 1]?.node.id);
     else if (e.key === "ArrowUp") focus(rows[index - 1]?.node.id);
-    else if (e.key === "ArrowRight" && hasChildren) expanded.has(row.node.id) ? focus(rows[index + 1]?.node.id) : toggle(row.node.id, true);
-    else if (e.key === "ArrowLeft") hasChildren && expanded.has(row.node.id) ? toggle(row.node.id, false) : focus(row.parent);
+    else if (e.key === forward && hasChildren) expanded.has(row.node.id) ? focus(rows[index + 1]?.node.id) : toggle(row.node.id, true);
+    else if (e.key === back) hasChildren && expanded.has(row.node.id) ? toggle(row.node.id, false) : focus(row.parent);
     else if (e.key === "Home") focus(rows[0]?.node.id);
     else if (e.key === "End") focus(rows[rows.length - 1]?.node.id);
     else if (e.key === "Enter" || e.key === " ") onSelect?.(row.node);
-    else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) focus(typeAhead(e.key, index));
+    else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) focus(typeAhead(e.key, index, e.timeStamp));
     else return;
     e.preventDefault();
   };
@@ -107,11 +117,11 @@ export function Tree({ items, defaultExpanded = [], selected, onSelect, classNam
               onSelect?.(node);
             }}
             onKeyDown={(e) => onKeyDown(e, index)}
-            style={{ paddingLeft: "calc(" + depth + " * 1.25rem + 0.5rem)" }}
-            className="flex cursor-default items-center gap-xs rounded-sm py-2xs pr-xs outline-hidden select-none hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus aria-selected:bg-primary-subtle aria-selected:text-primary-fg"
+            style={{ paddingInlineStart: "calc(" + depth + " * 1.25rem + 0.5rem)" }}
+            className="flex cursor-default items-center gap-xs rounded-sm py-2xs pe-xs outline-hidden select-none hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus aria-selected:bg-primary-subtle aria-selected:text-primary-fg"
           >
-            <span className={cn("inline-flex w-[1rem] justify-center text-fg-subtle transition-transform", hasChildren && expanded.has(node.id) && "rotate-90", !hasChildren && "invisible")} aria-hidden>
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <span className={cn("inline-flex w-[1rem] justify-center text-fg-subtle transition-transform", hasChildren && expanded.has(node.id) && "rotate-90 rtl:-rotate-90", !hasChildren && "invisible")} aria-hidden>
+              <svg className="rtl:-scale-x-100" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5">
                 <path d="m4.5 3 3 3-3 3" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </span>

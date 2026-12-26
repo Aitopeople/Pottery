@@ -13,11 +13,11 @@ How do I change these settings and save them?
 - A setup task with several steps and a final review: `form-wizard`.
 - The workspace's plan, usage and invoices: `billing-page`.
 - Who belongs to the workspace and what each role permits: `members-page`.
-- A setting that applies the moment it is flipped, with nothing to save: `PageShell` with a Section of Switches, each with its own result (`switch` spec).
-- Onboarding or checkout: `PageShell` alone with a Stepper; one save at the end of many screens hides where it failed.
+- A setting that applies the moment it is flipped, with nothing to save: no template, just a Section of Switches, each with its own result (`switch` spec).
+- Onboarding or checkout: no template, just a Stepper; one save at the end of many screens hides where it failed.
 - Creating a new record, or editing one record's fields: `form-page`; its success leads to the record, not back to the same values.
 - A list of records to search and act on: `list-page`.
-- Settings so many that people navigate them (dozens of groups): `PageShell` with a `sidebar` of groups, one settings page per group.
+- Settings so many that people navigate them (dozens of groups): no template, just `PageShell` with a sidebar of groups, one settings page per group.
 
 ## Frame
 
@@ -40,7 +40,7 @@ Use `PageShell width="lg"`. Section headings sit beside fields when space permit
 | `SaveBar` | Required | The page's one primary button, and its saving state | One save for the whole page: people know what is kept and when. It is never disabled for an incomplete form; pressing it shows what is missing |
 | `SaveError` | Required | That saving failed, that the input is still there, and to save again | A failed save must not look like success or lose what was typed |
 | `SettingsLoading` | Required | The real legends with Skeleton fields | The form keeps its shape while the saved values arrive, and nothing can be edited or saved before they do |
-| `ListError` (from `list-page`) | Required | What failed to load and Try again | Without the saved values the form would show blanks that overwrite real settings on save |
+| `ListError` (shared) | Required | What failed to load and Try again | Without the saved values the form would show blanks that overwrite real settings on save |
 
 ## Context
 

@@ -37,7 +37,7 @@ Align the calendar and agenda. Use quiet rules only between entries and keep the
 
 ## Composition
 
-- Use stable IDs, titles and ISO instants with an offset or Z. Start with a valid local date in YYYY-MM-DD form. Remount the page with a new React key when switching resources.
+- Use stable IDs, titles and ISO instants with an offset or Z. Start with a valid local date in YYYY-MM-DD form. Remount the page with a new React key when switching resources. `contentIn(f)` returns the example in the reader's language; a product with one language can write plain strings.
 - A booking occupies the time from `start` up to but excluding `end`. It appears on every day it occupies. A deadline only has `start` and never blocks a booking.
 - Select an event to reveal Edit. Set `defaultView="list"` to open in list view. Use `readOnly` to hide writes. Local edits last until unmount. New events get a client UUID.
 - Pass `status` and `onRetry` from the loader. With `onSave(entry)`, authorize and check overlaps on the server, update `content.entries` on success and reject on failure. A failed save retains the draft for retry.

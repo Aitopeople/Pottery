@@ -20,6 +20,7 @@
 | --- | --- |
 | `useReducedMotionPreference(ref?)` | `prefers-reduced-motion: reduce`이거나, `ref` 요소·조상·`<body>`·`<html>`에 `data-motion="reduce"`가 있으면 true. `ref`가 없으면 페이지 전체를 읽는다. `useSyncExternalStore`로 구독한다 |
 | `readReducedMotion(el?)` | 같은 판단을 React 밖(이벤트 핸들러, effect)에서 한 번 한다 |
+| `useFinePointerPosition(ref, apply)` | 정밀 포인터가 머무는 동안 입력·스크롤·크기 변경을 프레임당 한 번씩 읽는다. 콜백은 요소와 로컬 CSS 픽셀 좌표 및 크기를 받는다. 추적 종료 시 좌표는 `null`이다. 텍스트와 컨트롤은 움직이지 않는다. |
 | `usePlayback(ref, { paused?, rootMargin? })` | 요소가 화면 안에 있고(IntersectionObserver), 탭이 보이고, 동작 줄이기가 아니고, `paused`가 아니면 true |
 | `<PauseToggle>`, `pauseLabels` | 하나뿐인 일시정지 컨트롤(일시정지 컨트롤 참고) |
 | `spring.gentle`, `spring.snappy` | Motion의 `transition` 형태로 쓴 스프링 타이밍 |
@@ -44,8 +45,11 @@
 
 - `usePlayback`은 서버에서, 그리고 요소가 처음 보일 때까지 false다. false가 되면 레시피는 반복을 멈추고
   마지막 프레임을 유지한다. 처음으로 되돌리지 않는다.
-- `paused`는 레시피 자신의 상태이고 `<PauseToggle onPressedChange>`로 바뀐다. 효과 런타임처럼 저장하지
-  않는다.
+- `<PauseToggle pressed onPressedChange>`와 `usePlayback(ref, { paused })`에 같은 상태를 연결한다.
+  복귀할 때도 사용자의 선택을 유지하려면 화면을 떠나도 남는 상위 컴포넌트에 장면별로 보관하고 반복을
+  시작하기 전에 복원한다. 훅은 선택을 저장하지 않는다. 버튼은 본문이나 고정 버튼과 겹치지 않게 둔다.
+- WebGL을 쓸 수 없거나 동작 줄이기가 켜져도 캔버스 없이 본문과 링크를 쓸 수 있게 한다. 재생할 수 없는
+  장면의 버튼은 숨긴다. 화면을 떠난 뒤에 비동기 로딩이 끝나는 경우에도 이벤트 리스너와 GPU 자원을 해제한다.
 - IntersectionObserver가 없으면 화면 안에 있는 것으로 본다. 나머지 세 조건은 그대로 적용한다.
 
 ## 일시정지 컨트롤

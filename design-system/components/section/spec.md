@@ -1,17 +1,25 @@
 # Section
 
-A page section. Section owns page-level vertical spacing, so pages share the same rhythm.
+A page section with the product's page-level vertical spacing, for pages that should share one rhythm.
+
+## Caller decisions
+
+Choose the heading level, subject and actions. Let PageShell space top-level sections and Stack arrange elements within one.
 
 ## Usage
 
 - Use for the top-level regions of a page (summary, recent orders, settings groups), as direct siblings inside a Container.
 - For spacing between elements inside a section, use Stack.
-- Don't add margins or padding classes between sections; change the `layout.*` tokens in the theme instead.
+- To change the rhythm of every page, change the `layout.*` tokens in the theme. Where sections of one page should differ in size, use a plain `<section>` with spacing utilities such as `py-section` or `py-3xl`; a padding class on Section may lose to its own.
 - Don't use it for a bordered surface: use Card inside the Section.
 
 ## Variants
 
 None. Spacing depends only on position: the first and last sections get the page-top and content-bottom spacing.
+
+## Narrow screens
+
+Align the heading and first content edge across siblings. Wrap trailing actions below the heading without doubling the section gap.
 
 ## States
 

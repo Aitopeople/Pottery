@@ -22,9 +22,7 @@ enforces the ones it can:
 The pointer's place over the card becomes `--tilt-x` and `--tilt-y`, from -1 to 1, written on the card once
 per frame. `TiltCardMedia` inherits them: its `transform` is `perspective(60rem) rotateX(…) rotateY(…)` with
 `calc(var(--tilt-*) * var(--motion-tilt) * 1deg)`, so the side under the pointer recedes. The pointer anywhere
-over the card turns the picture. The box is measured when the pointer enters; the card itself never turns, so
-it does not change. Following uses `duration-instant`; returning flat uses `duration-slow`. One
-`AbortController` removes every listener and the frame.
+over the card turns the picture. While hovered, `useFinePointerPosition` reads the stationary frame once per input, scroll or resize frame. The pointer can remain still. Following uses `duration-instant` and returning flat uses `duration-slow`. Leaving, cancellation, blur and reduced motion clear the response and stop layout tracking.
 
 ## Props
 

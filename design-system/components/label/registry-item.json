@@ -27,6 +27,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Label",
+        "en": ["control label", "visible input name"],
+        "ko": ["입력 이름표", "컨트롤 이름"],
+        "when": {"en": "Give a control a visible name. Use Field to include help text and errors.", "ko": "기존 컨트롤에 보이는 이름을 연결한다. 설명과 오류까지 묶으면 Field를 쓴다."}
+      }
+    ],
     "exports": [
       "Label"
     ],

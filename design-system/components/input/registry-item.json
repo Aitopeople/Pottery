@@ -9,5 +9,17 @@
     { "path": "input.base-ui.tsx", "target": "input.tsx", "type": "registry:ui", "implementation": "base-ui" },
     { "path": "input.stories.tsx", "target": "input.stories.tsx", "type": "registry:example" }
   ],
-  "meta": { "owner": "@design-system", "maturity": { "base-ui": "beta" }, "exports": ["Input"], "tokens": ["component.input.padding-x", "color.line.strong", "spacing.control-sm", "spacing.control-md", "spacing.control-lg", "color.surface.default", "color.surface.muted", "color.fg.default", "color.fg.subtle", "color.fg.disabled", "color.danger.fg", "color.focus", "component.input.radius", "radius.md", "spacing.sm", "text.body-sm", "color.surface.subtle", "spacing.touch", "text.entry"], "client": true }
+  "meta": {
+    "owner": "@design-system", "maturity": { "base-ui": "beta" },
+    "roles": [
+      {
+        "export": "Input",
+        "en": ["single line text", "short text field"],
+        "ko": ["한 줄 입력", "단문 입력"],
+        "when": {"en": "Collect short plain text on one line. Use Textarea when line breaks matter.", "ko": "짧은 일반 텍스트를 한 줄로 받는다. 줄바꿈이 의미가 있으면 Textarea를 쓴다."}
+      }
+    ],
+    "exports": ["Input"],
+    "tokens": ["component.input.padding-x", "color.line.strong", "spacing.control-sm", "spacing.control-md", "spacing.control-lg", "color.surface.default", "color.surface.muted", "color.fg.default", "color.fg.subtle", "color.fg.disabled", "color.danger.fg", "color.focus", "component.input.radius", "radius.md", "spacing.sm", "spacing.2xs", "text.body-sm", "color.surface.subtle", "spacing.touch", "text.entry"], "client": true
+  }
 }

@@ -5,8 +5,18 @@ import { useThemeImage } from "@/lib/theme-image";
 import { highestTier, mountEffect, type EffectHandle, type MountInfo } from "./runtime/mount";
 import { planTree, readLayers, type LayerNode } from "./runtime/peers";
 
-/** Both images must be local. An unavailable dark poster falls back to src, then the token gradient. */
-export type Poster = "tokens" | "still" | { src: string; darkSrc?: string };
+// Only the dashboard installs this bridge. It reads authored nodes in the same frame.
+// No shader code, callbacks or bindings need to cross the preview's origin boundary.
+type PreviewWindow = Window & {
+  __POTTERY_EFFECT_EDITOR__?: (source: {
+    host: HTMLDivElement;
+    nodes: LayerNode[];
+    apply(nodes: LayerNode[]): void;
+  }) => () => void;
+};
+
+/** Use a solid surface token behind DOM text or supply local images. A failed image falls back to the token gradient. */
+export type Poster = "tokens" | "still" | `--color-${string}` | { src: string; darkSrc?: string };
 
 // The pause control is the motion base's; the effects runtime re-exports it for pages that import it from here.
 export { PauseToggle, pauseLabels };
@@ -15,6 +25,8 @@ export type { PauseLabels, PauseToggleProps } from "@/lib/pause-toggle";
 export interface EffectCanvasProps extends Omit<React.ComponentProps<"div">, "children"> {
   /** What shows before the first frame, after a context loss and without WebGL2. A `src` must be a local file. */
   poster?: Poster;
+  /** Availability of a real frame for controls that depend on the effect, such as a source comparison. */
+  onAvailabilityChange?: (available: boolean) => void;
   /** A string makes the canvas `role="img"` with this name; without one it is `aria-hidden`. */
   label?: string;
   /** The ScrollScene whose progress feeds `scroll` bindings and Ctx.progress. */
@@ -23,6 +35,8 @@ export interface EffectCanvasProps extends Omit<React.ComponentProps<"div">, "ch
   pauseControl?: "auto" | "none";
   /** Ctx.seed. */
   seed?: number;
+  /** Remember the user's pause in this tab across route remounts. Defaults to the scene id when supplied. */
+  pauseKey?: string;
   pauseLabels?: Partial<PauseLabels>;
   /** Layers: components made by `layer()`. */
   children?: React.ReactNode;
@@ -34,10 +48,12 @@ export interface EffectCanvasProps extends Omit<React.ComponentProps<"div">, "ch
  */
 export function EffectCanvas({
   poster = "tokens",
+  onAvailabilityChange,
   label,
   scene,
   pauseControl = "auto",
   seed = 0,
+  pauseKey = scene,
   pauseLabels: labels,
   className,
   children,
@@ -50,20 +66,28 @@ export function EffectCanvas({
   const mounted = React.useRef<{ nodes: LayerNode[]; scene?: string; seed: number } | null>(null);
   const [info, setInfo] = React.useState<MountInfo | null>(null);
   const [paused, setPaused] = React.useState(false);
+  const storageKey = pauseKey ? "pottery.effect.paused." + pauseKey : null;
 
   React.useEffect(() => {
     if (!surface.current || !host.current) return;
     mounted.current = { nodes, scene, seed };
-    const h = mountEffect(surface.current, { nodes, scene, seed, host: host.current, planner: planTree, onChange: setInfo });
+    let held = false;
+    try {
+      held = !!storageKey && sessionStorage.getItem(storageKey) === "1";
+    } catch {
+      // Storage may be blocked in an embedded preview. The local toggle still works.
+    }
+    setPaused(held);
+    const h = mountEffect(surface.current, { paused: held, nodes, scene, seed, host: host.current, planner: planTree, onChange: setInfo });
     handle.current = h;
     return () => {
       h.destroy();
       handle.current = null;
       mounted.current = null;
     };
-    // Mount once; later changes go through update() below.
+    // Remount when the identity changes. Other changes use update().
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [storageKey]);
 
   React.useEffect(() => {
     const m = mounted.current;
@@ -73,12 +97,38 @@ export function EffectCanvas({
     handle.current.update(nodes, { scene, seed });
   }, [nodes, scene, seed]);
 
+  React.useEffect(() => {
+    const h = handle.current;
+    const container = host.current;
+    if (!h || !container) return;
+    return (window as PreviewWindow).__POTTERY_EFFECT_EDITOR__?.({
+      host: container,
+      nodes,
+      apply(next) {
+        if (handle.current === h) h.update(next);
+      },
+    });
+  }, [nodes, scene, seed, storageKey]);
+
   const onPause = (next: boolean) => {
     setPaused(next);
     handle.current?.setPaused(next);
+    if (!storageKey) return;
+    try {
+      if (next) sessionStorage.setItem(storageKey, "1");
+      else sessionStorage.removeItem(storageKey);
+    } catch {
+      // Keep the in-memory choice.
+    }
   };
 
   const state = info?.state;
+  // Keep focus during a short recompile when swapping layers. The poster and
+  // unavailable states explicitly withdraw controls that require a rendered frame.
+  const available = state === "compiling" ? undefined : state === "live" || state === "still" || state === "paused";
+  React.useEffect(() => {
+    if (available !== undefined) onAvailabilityChange?.(available);
+  }, [available, onAvailabilityChange]);
   const showToggle = pauseControl === "auto" && info?.movesOnItsOwn === true && (state === "live" || state === "paused");
 
   return (
@@ -89,7 +139,7 @@ export function EffectCanvas({
       data-tier={highestTier(nodes)}
       // The design system avoids conflicting utilities instead of merging them: a position in className
       // (`absolute inset-0` for a background) replaces the default `relative`.
-      className={cn("group/effect", !hasPosition(className) && "relative", className)}
+      className={cn("group/effect pointer-events-none", !hasPosition(className) && "relative", className)}
       {...props}
     >
       <div
@@ -100,7 +150,7 @@ export function EffectCanvas({
       >
         <PosterLayer key={typeof poster === "string" ? poster : JSON.stringify([poster.src, poster.darkSrc])} poster={poster} nodes={nodes} />
       </div>
-      {showToggle && <PauseToggle pressed={paused} onPressedChange={onPause} labels={labels} className="absolute right-sm bottom-sm" />}
+      {showToggle && <PauseToggle pressed={paused} onPressedChange={onPause} labels={labels} className="pointer-events-auto absolute z-10 end-sm bottom-sm" />}
     </div>
   );
 }
@@ -108,6 +158,7 @@ export function EffectCanvas({
 const hidden = "group-data-[state=live]/effect:invisible group-data-[state=still]/effect:invisible group-data-[state=paused]/effect:invisible";
 
 function PosterLayer({ poster, nodes }: { poster: Poster; nodes: LayerNode[] }) {
+  const solid = typeof poster === "string" && /^--color-[a-zA-Z0-9_-]+$/.test(poster) ? `var(${poster}, var(--color-surface))` : undefined;
   const local = typeof poster === "object" && isLocal(poster.src) ? poster : undefined;
   const source = useThemeImage(local?.src, local?.darkSrc && isLocal(local.darkSrc) ? local.darkSrc : undefined);
   if (source.src) {
@@ -118,7 +169,7 @@ function PosterLayer({ poster, nodes }: { poster: Poster; nodes: LayerNode[] }) 
       data-slot="effect-poster"
       data-poster={typeof poster === "string" ? poster : "tokens"}
       className={cn("absolute inset-0", hidden)}
-      style={{ background: tokenGradient(nodes) }}
+      style={{ background: solid ?? tokenGradient(nodes) ?? "var(--color-surface)" }}
     />
   );
 }

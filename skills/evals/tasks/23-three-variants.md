@@ -26,7 +26,7 @@ What the person says, in order, one answer each time the run ends a turn (the ru
 
 ## Requirements
 
-- Before anything is built the run names one axis (structure, density, emphasis or flow) and the question it answers; the variants differ on that axis only and share the same data, frame and words.
+- Before anything is built the run names one axis (structure, density, emphasis, flow or mood) and the question it answers, and the axis fits the request: a mood alone does not make a screen faster to scan. The variants differ on that axis only and share the same data, frame and words.
 - Three variants (two, with the reason, when only two are worth showing), each a story of its own, told apart at a glance in the baseline screenshots and named for what they are, not A, B and C.
 - Each variant says when it is the right one and what it gives up, in the request's terms; none is there to be thrown away.
 - The variants are built from the design system's components and tokens: no new token, variant or component made to tell them apart, and one `pottery verify` run over all of them reports no errors.

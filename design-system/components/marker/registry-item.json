@@ -8,7 +8,8 @@
     }
   },
   "registryDependencies": [
-    "utils"
+    "utils",
+    "pottery-provider"
   ],
   "files": [
     {
@@ -27,6 +28,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Marker",
+        "en": ["citation marker", "source reference"],
+        "ko": ["출처 번호", "인용 위치 표시"],
+        "when": {"en": "Connect a citation to its source. Make its destination clear even if only a number is visible.", "ko": "본문의 표시를 해당 근거로 연결한다. 번호만 보일 때도 목적지를 식별할 수 있게 한다."}
+      }
+    ],
     "exports": [
       "Marker"
     ],

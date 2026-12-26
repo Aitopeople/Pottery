@@ -2,19 +2,29 @@
 
 Text styles for headings, body and inline code. Pick font sizes only by text token name.
 
+## Caller decisions
+
+Choose semantic level independently of type size. Use Label for a form control and Kbd for keys.
+
 ## Usage
 
 - Use `Heading` for section titles, `Text` for paragraphs and supporting copy, and `Code` for identifiers inline in text (an order number, a token name).
 - Heading level (`level`) and size (`size`) are set separately: `level` for document structure, `size` for visual size. A small heading can still be an `h2`.
+- `display-xl` and `display-lg` grow with the window and balance their lines. Use them on any page for what leads it: the title of a landing page, an article or an album, or the one answer on a screen people work in. Text that repeats or sits beside controls stays at `display` and below.
+- The three display sizes read `font.display`, `tracking.display` and `font-weight.title`. The first two have no value by default, so titles keep the product's own `h1` font and spacing, or those around them. A font class in `className` wins over the theme. The weight is semibold. Set it to the typeface's own when it has only one. Set them in the product's theme, or in a page theme for one landing page.
 - Use CodeBlock for multi-line code, Kbd for keys, and Label for form field labels.
 - Don't set sizes with arbitrary classes (`text-[15px]`): pick the nearest text token.
 
 ## Variants
 
-- `heading-size` — Heading `size`: `display` · `lg` · `md` (default) · `sm` → `Scale`
+- `heading-size` — Heading `size`: `display-xl` · `display-lg` · `display` · `lg` · `md` (default) · `sm` → `Scale`, `LandingScale`
 - `text-size` — Text `size`: `lg` · `md` (default) · `sm` · `label` → `TextSizes`
 - `tone` — Text `tone`: `default` · `subtle` · `danger` · `success` → `Tones`
 - `code` — inline `Code` on `color.surface.muted` in `font.mono` → `Scale`
+
+## Narrow screens
+
+Test a long Korean heading, an unbroken string and twice the normal text size. Let line height grow with the font.
 
 ## States
 
@@ -32,7 +42,7 @@ Text styles for headings, body and inline code. Pick font sizes only by text tok
 
 ## Spacing
 
-- Sizes are `text.display-md`, `text.heading-lg`, `text.heading-md`, `text.heading-sm` for Heading and `text.body-lg`, `text.body-md`, `text.body-sm`, `text.label-sm` for Text.
+- Sizes are `text.display-xl`, `text.display-lg`, `text.display-md`, `text.heading-lg`, `text.heading-md`, `text.heading-sm` for Heading and `text.body-lg`, `text.body-md`, `text.body-sm`, `text.label-sm` for Text.
 - `Code` has `spacing.2xs` horizontal padding and `radius.sm`.
 - Space between headings and paragraphs comes from the layout (Stack `gap`), not from the text components.
 

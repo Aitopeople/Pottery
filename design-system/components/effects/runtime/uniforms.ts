@@ -106,12 +106,13 @@ export function fillBlock(data: ArrayBuffer, fields: readonly UniformField[], sr
 /** A pass's uniform buffer: CPU bytes and the GL buffer they upload to. */
 export class UniformBlock {
   readonly data: ArrayBuffer;
+  private readonly gl: WebGL2RenderingContext;
+  readonly spec: PassSpec["block"];
   private buffer: WebGLBuffer | null;
 
-  constructor(
-    private readonly gl: WebGL2RenderingContext,
-    readonly spec: PassSpec["block"],
-  ) {
+  constructor(gl: WebGL2RenderingContext, spec: PassSpec["block"]) {
+    this.gl = gl;
+    this.spec = spec;
     // std140 blocks round up to 16 bytes.
     const size = Math.max(16, Math.ceil(spec.byteSize / 16) * 16);
     this.data = new ArrayBuffer(size);

@@ -1,16 +1,20 @@
 import type { ComponentType } from "react";
 import type { BusinessVerifyResult } from "@/components/ui/business-number-field";
 import { ToastProvider } from "@/components/ui/toast";
-import { sample } from "@/lib/sample";
-import { content, samples, type Values } from "./content";
+import { createFormat } from "@/lib/format";
+import { contentIn, samplesIn, type Values } from "./content";
 import { FormWizard, type SaveStep, type SubmitValues } from "./page";
 import { fieldsOf } from "./parts/steps";
 import type { WizardContent } from "./parts/types";
 import { backLabel, backToReviewLabel, cancelLabel, editLabel, nextLabel, refusedTitle, saveLaterLabel, savedForLaterToast, savingLabel } from "./parts/words";
 
+const f = createFormat();
+const content = contentIn(f);
+const samples = samplesIn(f);
+
 /** The app's ToastProvider, which the notices need. A product wraps the app in it once. */
 const withToasts = (Story: ComponentType) => (
-  <ToastProvider labels={sample({ en: undefined, ko: { close: "닫기", viewport: "알림" } })}>
+  <ToastProvider>
     <Story />
   </ToastProvider>
 );
@@ -45,7 +49,7 @@ export default {
   title: "Templates/Form wizard",
   component: FormWizard,
   decorators: [withToasts],
-  args: { content, submit: submits.ok, onCancel: () => {}, onSaveLater: () => {}, onDone: () => {}, verifyBusiness: sample({ en: undefined, ko: verifyBusiness }) },
+  args: { content, submit: submits.ok, onCancel: () => {}, onSaveLater: () => {}, onDone: () => {}, verifyBusiness: f.text({ en: undefined, ko: verifyBusiness }) },
 };
 
 // The flows find fields by their labels in content and buttons by the page's own words (parts/words.ts), so they
@@ -58,9 +62,9 @@ const labelled = (label: string) => new RegExp(`^${escape(label)}(\\s|$)`);
 
 const titlesOf = (c: WizardContent<Values>) => [...c.steps.map((s) => s.title), c.review.title];
 const fields = content.steps.flatMap(fieldsOf);
-const labelOf = (name: string) => fields.find((f) => f.name === name)?.label ?? content.identity.find((i) => i.name === name)?.label ?? name;
+const labelOf = (name: string) => fields.find((field) => field.name === name)?.label ?? content.identity.find((i) => i.name === name)?.label ?? name;
 /** The first field of the first step that must be filled, and what its summary link says. */
-const firstRequired = fieldsOf(content.steps[0]).find((f) => "required" in f && f.required);
+const firstRequired = fieldsOf(content.steps[0]).find((field) => "required" in field && field.required);
 const missingMessage = firstRequired && "errors" in firstRequired ? (firstRequired.errors?.valueMissing ?? firstRequired.label) : "";
 
 /** Every value filled in, so a story can move through the steps with Next alone. */
@@ -73,7 +77,7 @@ const long: WizardContent<Values> = {
   review: { ...content.review, title: samples.longTitles[content.steps.length] ?? content.review.title },
 };
 
-const nextFrom = (c: WizardContent<Values>, i: number) => ({ click: { role: "button", name: exactly(nextLabel(titlesOf(c)[i + 1])) } });
+const nextFrom = (c: WizardContent<Values>, i: number) => ({ click: { role: "button", name: exactly(nextLabel(f, titlesOf(c)[i + 1])) } });
 const headingOf = (c: WizardContent<Values>, i: number) => ({ waitFor: { role: "heading", name: exactly(titlesOf(c)[i]) } });
 /** Next on every step of input, to the review. */
 const toReview = (c: WizardContent<Values>) => [...c.steps.map((_, i) => nextFrom(c, i)), headingOf(c, c.steps.length)];
@@ -83,14 +87,14 @@ const send = { click: { role: "button", name: exactly(content.submit.label) } };
 type Entry = { fill: { label: RegExp; value: string } } | { select: { label: RegExp; option: RegExp } };
 function fillStep(i: number, values: Partial<Values>): Entry[] {
   const step = content.steps[i];
-  const typed = fieldsOf(step).flatMap((f): Entry[] => {
-    const value = values[f.name];
+  const typed = fieldsOf(step).flatMap((field): Entry[] => {
+    const value = values[field.name];
     if (value === undefined || value === null || value === "") return [];
-    if (f.kind === "select") {
-      const option = f.options.find((o) => o.value === value);
-      return option ? [{ select: { label: labelled(f.label), option: exactly(option.label) } }] : [];
+    if (field.kind === "select") {
+      const option = field.options.find((o) => o.value === value);
+      return option ? [{ select: { label: labelled(field.label), option: exactly(option.label) } }] : [];
     }
-    if (f.kind === "text" || f.kind === "number" || f.kind === "textarea") return [{ fill: { label: labelled(f.label), value: String(value) } }];
+    if (field.kind === "text" || field.kind === "number" || field.kind === "textarea") return [{ fill: { label: labelled(field.label), value: String(value) } }];
     return [];
   });
   const regional = content.identity.filter((r) => r.step === step.id && values[r.name]).map((r) => ({ fill: { label: labelled(r.label), value: String(values[r.name]) } }));
@@ -98,7 +102,7 @@ function fillStep(i: number, values: Partial<Values>): Entry[] {
 }
 
 /** `SaveError`'s title, from settings-page. */
-const saveErrorTitle = () => sample({ en: "Couldn't save your changes", ko: "변경 사항을 저장하지 못했어요" });
+const saveErrorTitle = () => f.text({ en: "Couldn't save your changes", ko: "변경 사항을 저장하지 못했어요" });
 
 /** The first step, empty: Cancel in place of Back, and Next naming the step it goes to. */
 export const FirstStep = {};
@@ -144,13 +148,13 @@ export const NextStep = {
 
 /** Back to the step before and on again: what was typed there is still there (flow). */
 export const BackKeepsValues = {
-  flow: () => [...fillStep(0, samples.complete), nextFrom(content, 0), headingOf(content, 1), { click: { role: "button", name: exactly(backLabel()) } }, headingOf(content, 0)],
+  flow: () => [...fillStep(0, samples.complete), nextFrom(content, 0), headingOf(content, 1), { click: { role: "button", name: exactly(backLabel(f)) } }, headingOf(content, 0)],
 };
 
 /** Edit on the review opens that step, and its primary button goes back to the review (flow). */
 export const EditFromReview = {
   args: { content: filled },
-  flow: () => [...toReview(filled), { click: { role: "button", name: exactly(editLabel(content.steps[1].title)) } }, { waitFor: { role: "button", name: exactly(backToReviewLabel()) } }],
+  flow: () => [...toReview(filled), { click: { role: "button", name: exactly(editLabel(f, content.steps[1].title)) } }, { waitFor: { role: "button", name: exactly(backToReviewLabel(f)) } }],
 };
 
 /**
@@ -159,7 +163,7 @@ export const EditFromReview = {
  */
 export const EarlierStepError = {
   args: { content: filled, submit: submits.refuses },
-  flow: () => [...toReview(filled), send, { waitFor: { role: "link", name: samples.refused.message } }, { waitFor: { role: "button", name: exactly(backToReviewLabel()) } }],
+  flow: () => [...toReview(filled), send, { waitFor: { role: "link", name: samples.refused.message } }, { waitFor: { role: "button", name: exactly(backToReviewLabel(f)) } }],
 };
 
 /** A draft saved earlier: the notice says when, and the steps carry on from the first one not finished. */
@@ -170,15 +174,15 @@ export const SaveDraft = {
   args: { saveStep: saves.ok },
   flow: () => [
     { fill: { label: labelled(labelOf(samples.changed.name)), value: samples.changed.value } },
-    { click: { role: "button", name: exactly(saveLaterLabel()) } },
-    { waitFor: { role: "dialog", name: savedForLaterToast() } },
+    { click: { role: "button", name: exactly(saveLaterLabel(f)) } },
+    { waitFor: { role: "dialog", name: savedForLaterToast(f) } },
   ],
 };
 
 /** Next saves the step and the service takes a while: the button says so and keeps focus, the fields are locked (flow). */
 export const StepSaving = {
   args: { content: filled, saveStep: saves.never },
-  flow: () => [nextFrom(filled, 0), { waitFor: { role: "button", name: exactly(savingLabel()) } }],
+  flow: () => [nextFrom(filled, 0), { waitFor: { role: "button", name: exactly(savingLabel(f)) } }],
 };
 
 /** The step could not be saved: the page stays on it, says so, and everything typed is still there (flow). */
@@ -196,7 +200,7 @@ export const Submitting = {
 /** Sending failed: nothing was sent, the page says so on the review, and the same button tries again (flow). */
 export const SubmitFailed = {
   args: { content: filled, submit: submits.fails },
-  flow: () => [...toReview(filled), send, { waitFor: { role: "alert", name: refusedTitle() } }],
+  flow: () => [...toReview(filled), send, { waitFor: { role: "alert", name: refusedTitle(f) } }],
 };
 
 /** Sent: in place of the steps, what happens now, what to do meanwhile, and the way out (flow). */
@@ -209,7 +213,7 @@ export const Done = {
 export const LeaveWithChanges = {
   flow: () => [
     { fill: { label: labelled(labelOf(samples.changed.name)), value: samples.changed.value } },
-    { click: { role: "button", name: exactly(cancelLabel()) } },
-    { waitFor: { role: "alertdialog", name: sample({ en: "Discard your changes?", ko: "입력한 내용을 버릴까요?" }) } },
+    { click: { role: "button", name: exactly(cancelLabel(f)) } },
+    { waitFor: { role: "alertdialog", name: f.text({ en: "Discard your changes?", ko: "입력한 내용을 버릴까요?" }) } },
   ],
 };

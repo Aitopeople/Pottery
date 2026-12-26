@@ -34,22 +34,22 @@ const Wall = layer(wall);
 /** A dark panel with a heading the tube follows; the heading's own text is hidden while the canvas draws it. */
 const Sign = (props: { children: ReactNode }) => (
   <section className="relative isolate flex min-h-[18rem] w-full items-center justify-center overflow-hidden rounded-xl bg-surface-inverse px-lg py-2xl">
-    <EffectCanvas className="absolute inset-0 -z-10">
+    <EffectCanvas poster="--color-surface-inverse" className="absolute inset-0 -z-10">
       <Wall />
       {props.children}
     </EffectCanvas>
-    <h2 data-effect-anchor="title" className="text-display-md font-bold text-fg-inverse data-effect-live:text-transparent">
+    <h2 data-effect-anchor="title" className="text-display-md text-balance break-keep [overflow-wrap:anywhere] font-bold text-fg-inverse data-effect-live:text-transparent">
       {title}
     </h2>
   </section>
 );
 
-/** The default tube: 3 px along the letters' outline in `--color-primary`, a 22 px halo, a light buzz. */
+/** Fill the tight counters of this small sign in `--color-primary`, a 22 px halo, a light buzz. */
 export const Default = {
   render: () => (
     <Sign>
       <TextMask id="title" visible={false} />
-      <Neon shape="title" />
+      <Neon shape="title" width={0} />
     </Sign>
   ),
 };
@@ -60,18 +60,18 @@ export const ReducedMotion = {
     <div data-motion="reduce">
       <Sign>
         <TextMask id="title" visible={false} />
-        <Neon shape="title" />
+        <Neon shape="title" width={0} />
       </Sign>
     </div>
   ),
 };
 
-/** `width={0}`: the whole letter lights, not only its outline, with no flicker. */
+/** A warmer sign with a tighter halo and no flicker. */
 export const Filled = {
   render: () => (
     <Sign>
       <TextMask id="title" visible={false} />
-      <Neon shape="title" width={0} glow={16} flicker={0} color="--color-graphic-2" />
+      <Neon shape="title" width={0} glow={16} flicker={0} color="--color-glow-2" />
     </Sign>
   ),
 };
@@ -82,8 +82,8 @@ export const Framed = {
     <Sign>
       <TextMask id="title" visible={false} />
       <ShapeRoundedBox id="frame" visible={false} size={[0.86, 0.72]} radius={0.1} />
-      <Neon shape="frame" color="--color-graphic-2" width={4} glow={28} flicker={0} />
-      <Neon shape="title" />
+      <Neon shape="frame" color="--color-glow-2" width={4} glow={28} flicker={0} />
+      <Neon shape="title" width={0} />
     </Sign>
   ),
 };

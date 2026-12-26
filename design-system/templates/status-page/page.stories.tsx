@@ -1,5 +1,8 @@
-import { content, samples } from "./content";
+import { createFormat } from "@/lib/format";
+import { contentIn, samples } from "./content";
 import { StatusPage } from "./page";
+
+const content = contentIn(createFormat());
 
 // The stories never reload or leave the preview: retrying and going back do nothing here.
 const stay = () => {};

@@ -27,6 +27,26 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Heading",
+        "en": ["heading level", "section heading"],
+        "ko": ["제목 단계", "문서 제목"],
+        "when": {"en": "Choose the heading level from the document structure and its appearance separately.", "ko": "문서 계층에 맞는 제목 단계를 정하고 크기는 별도로 고른다."}
+      },
+      {
+        "export": "Text",
+        "en": ["body text", "supporting copy"],
+        "ko": ["본문 글자", "보조 문구 스타일"],
+        "when": {"en": "Style ordinary copy and emphasis. Use Heading to introduce a section.", "ko": "일반 문구의 크기와 강조를 정한다. 구역을 소개하는 제목에는 Heading을 쓴다."}
+      },
+      {
+        "export": "Code",
+        "en": ["inline code", "code in prose"],
+        "ko": ["인라인 코드", "본문 안 코드"],
+        "when": {"en": "Mark short code in a sentence. Use CodeBlock for a copyable sample.", "ko": "문장 안의 짧은 코드에 쓴다. 여러 줄을 복사하려면 CodeBlock을 쓴다."}
+      }
+    ],
     "exports": [
       "Heading",
       "Text",
@@ -35,7 +55,10 @@
     "tokens": [
       "text.*",
       "font.mono",
+      "font.display",
+      "tracking.display",
       "font-weight.semibold",
+      "font-weight.title",
       "color.fg.default",
       "color.fg.subtle",
       "color.danger.fg",

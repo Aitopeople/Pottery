@@ -1,10 +1,10 @@
 # 장면: 셰이더
 
-장면 진행도가 셰이더를 바로 움직이는 고정 무대. 빛줄기 세기, 물결, 램프의 오프셋 같은 이펙트 값이 장면에
+장면 진행도가 셰이더를 바로 움직이는 고정 무대. 오로라의 높이, 물결, 램프의 오프셋 같은 이펙트 값이 장면에
 건 `scroll` 바인딩을 받고, 런타임은 프레임마다 `scrollY`를 한 번 읽는다.
 
 ```tsx
-<ShaderScene id="glow" grain={0.05} layers={<LightRays intensity={sceneBinding("glow", [0.2, 1])} />}>
+<ShaderScene id="glow" grain={0.05} layers={<Aurora height={sceneBinding("glow", [0.2, 1])} />}>
   <SceneLayer …><div className="rounded-lg bg-surface p-lg">…</div></SceneLayer>
 </ShaderScene>
 ```

@@ -27,6 +27,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Kbd",
+        "en": ["keyboard shortcut hint", "key combination"],
+        "ko": ["단축키 표시", "키 조합 표시"],
+        "when": {"en": "Show the keys to press. Register shortcut behavior separately.", "ko": "사용 가능한 키를 눈에 보이게 적는다. 단축키 동작은 별도로 연결한다."}
+      }
+    ],
     "exports": [
       "Kbd"
     ],

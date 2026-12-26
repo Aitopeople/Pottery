@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MessageScroller } from "@/components/ui/message-scroller";
 
 /** jsdom does no layout: give the log a scroll geometry and report a scroll, as a reader scrolling up would. */
@@ -44,5 +44,69 @@ describe("MessageScroller keyboard", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Jump to new messages" }));
     await user.keyboard("{Enter}");
     expect(scrollTo).toHaveBeenCalledWith({ top: 1000, behavior: "smooth" });
+  });
+});
+
+describe("MessageScroller following", () => {
+  let resize: () => void;
+  beforeEach(() => {
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(callback: () => void) { resize = callback; }
+      observe() {}
+      disconnect() {}
+    });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete document.documentElement.dataset.motion;
+  });
+
+  function setup() {
+    render(<MessageScroller aria-label="대화"><p>답변</p></MessageScroller>);
+    const log = screen.getByRole("log", { name: "대화" });
+    return { log, scrollTo: vi.spyOn(log, "scrollTo") };
+  }
+
+  it("follows the last message as it grows, without a new message", () => {
+    const { log, scrollTo } = setup();
+    Object.defineProperty(log, "scrollHeight", { configurable: true, value: 1000 });
+    act(() => resize());
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 1000, behavior: "auto" });
+  });
+
+  it("keeps the reader's place when a message grows after they scrolled up", () => {
+    const { log, scrollTo } = setup();
+    log.scrollTop = 800;
+    fireEvent.scroll(log);
+    scrollUp(log);
+    act(() => resize());
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Jump to new messages" })).toBeTruthy();
+  });
+
+  it("lets a slow scroll up leave the bottom while a message grows", () => {
+    const { log, scrollTo } = setup();
+    Object.defineProperty(log, "scrollHeight", { configurable: true, value: 1000 });
+    Object.defineProperty(log, "clientHeight", { configurable: true, value: 200 });
+    log.scrollTop = 800;
+    fireEvent.scroll(log);
+    log.scrollTop = 792;
+    fireEvent.scroll(log);
+    expect(screen.queryByRole("button")).toBeNull();
+    Object.defineProperty(log, "scrollHeight", { configurable: true, value: 1100 });
+    act(() => resize());
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Jump to new messages" })).toBeTruthy();
+  });
+
+  it("jumps at once under reduced motion", async () => {
+    const { log, scrollTo } = setup();
+    log.scrollTop = 800;
+    fireEvent.scroll(log);
+    scrollUp(log);
+    document.documentElement.dataset.motion = "reduce";
+    await userEvent.setup().click(screen.getByRole("button", { name: "Jump to new messages" }));
+    expect(document.activeElement).toBe(screen.getByRole("log"));
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 1000, behavior: "auto" });
   });
 });

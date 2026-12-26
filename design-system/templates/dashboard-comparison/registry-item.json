@@ -24,6 +24,7 @@
     "button",
     "stack",
     "flex",
+    "pottery-provider",
     "utils"
   ],
   "files": [
@@ -34,8 +35,8 @@
     { "path": "parts/ComparisonKpis.tsx", "target": "dashboard-comparison/parts/ComparisonKpis.tsx", "type": "registry:component" },
     { "path": "parts/ComparisonChart.tsx", "target": "dashboard-comparison/parts/ComparisonChart.tsx", "type": "registry:component" },
     { "path": "parts/DifferenceTable.tsx", "target": "dashboard-comparison/parts/DifferenceTable.tsx", "type": "registry:component" },
-    { "path": "../dashboard-overview/parts/DashboardSkeleton.tsx", "target": "dashboard-overview/parts/DashboardSkeleton.tsx", "type": "registry:component" },
-    { "path": "../dashboard-overview/parts/LoadError.tsx", "target": "dashboard-overview/parts/LoadError.tsx", "type": "registry:component" },
+    { "path": "../shared/parts/DashboardSkeleton.tsx", "target": "shared/parts/DashboardSkeleton.tsx", "type": "registry:component" },
+    { "path": "../shared/parts/LoadError.tsx", "target": "shared/parts/LoadError.tsx", "type": "registry:component" },
     { "path": "page.stories.tsx", "target": "dashboard-comparison.stories.tsx", "type": "registry:example" }
   ],
   "meta": {

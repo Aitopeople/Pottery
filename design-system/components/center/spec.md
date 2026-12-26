@@ -2,6 +2,10 @@
 
 Centres its content horizontally and vertically within its own box.
 
+## Caller decisions
+
+Choose the bounded region to center within. Use Container for a page width and Stack for ordered content.
+
 ## Usage
 
 - Use to place a single element in the middle of an area, such as an empty state or loading indicator.
@@ -11,6 +15,10 @@ Centres its content horizontally and vertically within its own box.
 ## Variants
 
 None.
+
+## Narrow screens
+
+When the content grows taller than the space, make its start reachable before centering it.
 
 ## States
 

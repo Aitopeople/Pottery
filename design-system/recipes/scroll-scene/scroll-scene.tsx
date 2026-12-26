@@ -1,5 +1,5 @@
 import * as React from "react";
-import { readScroll, registerScene, sceneProgress } from "@/lib/effects";
+import { onSceneLayout, readScene, readScroll, registerScene } from "@/lib/effects";
 import { useReducedMotionPreference } from "@/lib/motion";
 
 /**
@@ -7,7 +7,7 @@ import { useReducedMotionPreference } from "@/lib/motion";
  * progress (0–1) can move layers, select steps and drive effects. The contract is
  * design-system/recipes/README.md (`ScrollScene`).
  *
- * How progress gets around, with nothing read in a frame loop:
+ * How progress gets around, with one shared root measurement per scroll position:
  * - DOM layers: `SceneLayer` runs a CSS scroll-driven animation on the scene's `view-timeline`
  *   (`--scene-<id>`), on `transform`, `opacity` and `filter` only. Where scroll timelines are missing, the
  *   scene writes one custom property (`--scene-progress`) per frame from the effects runtime's scroll value,
@@ -251,13 +251,54 @@ export interface ScrollSceneProps extends Omit<React.ComponentProps<"div">, "id"
  */
 export function ScrollScene({ id, length = "200vh", mode = "pin", onStep, className, style, children, onFocus, ...props }: ScrollSceneProps) {
   const root = React.useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotionPreference(root);
+  const preference = useReducedMotionPreference(root);
+  const [clipped, setClipped] = React.useState(false);
+  const reduced = preference || clipped;
+
+  // An oversized pinned stage cannot be scrolled into view. Measure the natural content,
+  // not transformed bounds (a stack intentionally starts one viewport below the stage).
+  React.useLayoutEffect(() => {
+    const el = root.current;
+    const stage = el?.querySelector<HTMLElement>('[data-slot="scene-stage"]');
+    if (!el || !stage || mode !== "pin" || preference) {
+      setClipped(false);
+      return;
+    }
+    const layers = stage.querySelectorAll<HTMLElement>('[data-slot="scene-layer"]');
+    const panels = [...el.querySelectorAll<HTMLElement>('[data-slot="scene-step"]')].filter((s) => s.closest('[data-slot="scroll-scene"]') === el);
+    const check = () => {
+      if (el.dataset.layout !== "scene" || !stage.clientHeight) return;
+      const children = Array.from(stage.children).filter((child): child is HTMLElement => child instanceof HTMLElement);
+      const normal = children.filter((child) => !["absolute", "fixed"].includes(getComputedStyle(child).position));
+      const gap = parseFloat(getComputedStyle(stage).rowGap) || 0;
+      const height = normal.reduce((h, child) => h + child.offsetHeight, gap * Math.max(0, normal.length - 1));
+      // A wrapper that clips a layer waiting outside it hides that layer on purpose: its own box counts, and the
+      // layer is measured by itself below. Any other clipped content is content the reader would lose.
+      const clips = (child: HTMLElement) => ["clip", "hidden"].includes(getComputedStyle(child).overflowY) && Array.from(layers).some((layer) => layer !== child && child.contains(layer));
+      const exceedsStage = (child: HTMLElement) => (clips(child) ? child.offsetHeight : child.scrollHeight) > stage.clientHeight + 1;
+      if (height > stage.clientHeight + 1 || children.some(exceedsStage) || Array.from(layers).some(exceedsStage) || panels.some(exceedsStage)) setClipped(true);
+    };
+    // Recheck the pinned layout once on a new viewport, never in a scroll handler.
+    const retry = () => { if (clipped) setClipped(false); else check(); };
+    check();
+    const observer = !clipped && typeof ResizeObserver === "function" ? new ResizeObserver(check) : null;
+    observer?.observe(stage);
+    for (const child of stage.children) observer?.observe(child);
+    for (const layer of [...layers, ...panels]) observer?.observe(layer);
+    window.addEventListener("resize", retry);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", retry);
+    };
+  }, [mode, preference, clipped, id]);
   const [steps, setSteps] = React.useState<string[]>([]);
   const [stepProgress, setStepProgress] = React.useState<number[]>([]);
   const [index, setIndex] = React.useState(0);
   const onStepRef = React.useRef(onStep);
-  onStepRef.current = onStep;
-  // Step crossings in scroll px, measured outside the frame loop.
+  React.useLayoutEffect(() => {
+    onStepRef.current = onStep;
+  });
+  // Step crossings relative to the scene, so moving its root never makes the steps drift.
   const lines = React.useRef<number[]>([]);
   const indexRef = React.useRef(0);
 
@@ -280,11 +321,11 @@ export function ScrollScene({ id, length = "200vh", mode = "pin", onStep, classN
       const span = sceneSpan(mode, top, rect.height, vh);
       lines.current = found.map((s) => {
         const r = s.getBoundingClientRect();
-        return r.top + window.scrollY + r.height / 2 - vh / 2;
+        return r.top - rect.top + r.height / 2 - vh / 2;
       });
       const ids = found.map((s, k) => s.dataset.stepId ?? String(k));
       setSteps((prev) => (same(prev, ids) ? prev : ids));
-      const progress = lines.current.map((y) => clamp01((y - span.start) / Math.max(1, span.end - span.start)));
+      const progress = lines.current.map((y) => clamp01((top + y - span.start) / Math.max(1, span.end - span.start)));
       setStepProgress((prev) => (same(prev, progress) ? prev : progress));
     };
     measure();
@@ -308,12 +349,12 @@ export function ScrollScene({ id, length = "200vh", mode = "pin", onStep, classN
     const frame = (now: number) => {
       scheduled = false;
       const y = readScroll(now).y;
-      if (writeProgress) {
-        const p = sceneProgress(id, y);
-        if (p !== null) el.style.setProperty("--scene-progress", String(p));
-      }
+      if (!writeProgress && !lines.current.length) return;
+      const scene = readScene(id, y);
+      if (!scene) return;
+      if (writeProgress) el.style.setProperty("--scene-progress", String(scene.progress));
       if (lines.current.length) {
-        const next = currentStepIndex(lines.current, y);
+        const next = currentStepIndex(lines.current, y - scene.top);
         if (next !== indexRef.current) {
           indexRef.current = next;
           setIndex(next);
@@ -327,8 +368,10 @@ export function ScrollScene({ id, length = "200vh", mode = "pin", onStep, classN
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
+    const unsubscribe = onSceneLayout((name) => { if (id === name) onScroll(); });
     onScroll();
     return () => {
+      unsubscribe();
       if (scheduled) cancelAnimationFrame(handle);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
@@ -357,12 +400,28 @@ export function ScrollScene({ id, length = "200vh", mode = "pin", onStep, classN
     onFocus?.(e);
     if (reduced || !isKeyboardFocus(e.target)) return;
     const step = e.target.closest<HTMLElement>('[data-slot="scene-step"]');
-    if (!step || step.closest('[data-slot="scroll-scene"]') !== root.current) return;
+    if (e.target.closest('[data-slot="scroll-scene"]') !== root.current) return;
+    // Stage controls (e.g. pause) have no step. Firefox can leave the
+    // bottom of a focused control below the viewport on a sticky stage.
+    if (!step) {
+      if (!e.target.closest('[data-slot="scene-stage"]')) return;
+      const box = e.target.getBoundingClientRect();
+      if (box.height <= 0 || box.height + 8 > window.innerHeight) return;
+      const dy = Math.max(box.bottom - window.innerHeight + 4, Math.min(0, box.top - 4));
+      if (dy) window.scrollBy({ top: dy, behavior: "instant" });
+      return;
+    }
     const k = steps.indexOf(step.dataset.stepId ?? "");
     if (k < 0 || stepProgress[k] === undefined) return;
     const r = step.getBoundingClientRect();
     // The step's center at the stage's center (one px past, so it counts as crossed).
-    const top = r.top + window.scrollY + r.height / 2 - window.innerHeight / 2 + 1;
+    const focused = e.target.getBoundingClientRect();
+    const center = r.top + r.height / 2 - window.innerHeight / 2 + 1;
+    // Keep the actual focus ring in view, even before an oversized panel switches to list layout.
+    const delta = focused.height > 0 && focused.height + 8 <= window.innerHeight
+      ? Math.max(focused.bottom - window.innerHeight + 4, Math.min(center, focused.top - 4))
+      : center;
+    const top = window.scrollY + delta;
     window.scrollTo({ top: Math.max(0, Math.round(top)), behavior: "instant" });
   };
 
@@ -386,6 +445,7 @@ export function ScrollScene({ id, length = "200vh", mode = "pin", onStep, classN
         data-scene={id}
         data-mode={mode}
         data-layout={reduced ? "list" : "scene"}
+        data-unpinned={preference ? "motion" : clipped ? "overflow" : undefined}
         data-step={stepId}
         className={className}
         style={{ ...vars, ...style }}

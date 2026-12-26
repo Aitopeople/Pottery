@@ -1,30 +1,43 @@
 /** English messages for @ptry/core. `ko.ts` must have the same shape (typed as `CoreMessages`). */
 export const en = {
+  files: {
+    changed: (file: string) => `${file} changed before saving finished. Review it and try again.`,
+    duplicate: (file: string) => `Conflicting changes for the same file ${file}`,
+    incomplete: (reason: string, files: string) => `${reason} Check files that could not be restored safely. ${files}`,
+  },
   drift: {
-    arbitraryValue: (cls: string, category: string) => `Arbitrary value ${cls}: ${category} values must use a token`,
-    bareValue: (cls: string, value: string, category: string) => `${cls}: Tailwind reads the number as a raw ${value}; ${category} values must use a token`,
+    arbitraryValue: (cls: string, category: string) => `Arbitrary value ${cls}: ${category} value is outside the shared token scale`,
+    bareValue: (cls: string, value: string, category: string) => `${cls}: Tailwind reads the number as a raw ${value}; ${category} value is outside the shared token scale`,
     spacingShadowsContainer: (cls: string, name: string, prefix: string) =>
-      `${cls}: Tailwind reads this name as spacing.${name}. For a container width, use ${prefix}-(--container-${name})`,
+      `${cls}: spacing.${name} shares a name with a container. Check the rendered width or use ${prefix}-(--container-${name}) for the container`,
     deprecatedToken: (path: string, replacement?: string) => `Deprecated token ${path}${replacement ? ` (use ${replacement})` : ""}`,
-    offThemeUtility: (cls: string) => `${cls}: not a utility in the team's tokens, so no style is generated`,
+    offThemeUtility: (cls: string) => `${cls}: no matching token in the checked theme. Check the name, or declare it in the product's @theme`,
+    noCss: (cls: string, variable: string) => `${cls}: makes no CSS, because the checked theme has no ${variable}. Use a name the theme has, or declare it in the product's @theme`,
+    pageOnly: (cls: string) => `${cls}: one of Tailwind's default values, which only marketing pages use. Use a token here, or list the file under surfaces.marketing if it shows the brand`,
     primitiveVar: (subject: string) => `${subject}: references a Primitive variable directly. Use a Semantic token`,
     unknownVar: (subject: string) => `${subject}: variable is not in the token source`,
     deprecatedVar: (subject: string) => `${subject}: deprecated token`,
     parseError: (message: string) => `Could not check this file because of a syntax error: ${message}`,
     fixedTokenOverride: (prop: string, token: string) =>
-      `${prop}: fixed token (${token}) cannot be redefined in a product. Use an extendable token or a Component token`,
-    hardcoded: (subject: string, value: string) => `${subject}: ${value} — hardcoded value on a property that requires a token`,
+      `${prop}: fixed token (${token}) cannot be redefined in a product stylesheet. Change its value in pottery/theme.json or the design system, or declare a new name in @theme`,
+    hardcoded: (subject: string, value: string) => `${subject}: ${value} — local value, check whether a shared token fits`,
+    embeddedColor: (subject: string, value: string) => `${subject}: ${value} — raw color inside the value; use a color token`,
+    pageColor: (name: string, value: string) => `${name}: ${value} — a color of this page. Put it in pottery/themes/<name>.json with data-page-theme on the page's root: the build checks its contrast, and menus and dialogs get it too`,
+    gridSpan: (at: string, span: number, columns: number) => `GridItem spans ${span} of ${columns} columns at ${at}. Set span for that breakpoint to avoid implicit tracks.`,
+    gridDynamic: "Check GridItem span against Grid columns at base, md and lg in the rendered view.",
     dynamicClass: "Class cannot be determined statically",
     dynamicStyle: (key: string) => `style.${key}: value cannot be determined statically`,
     transitionAll: (subject: string) =>
       `${subject}: animates every property, layout and paint ones included. Name the properties that change, e.g. transition-[opacity,scale] or transition-property: opacity, scale`,
     rawHtml: (name: string) => `<${name}>: raw element with a design-system component available`,
     layoutOnlyClassName: (cls: string, element: string, source: string) =>
-      `${cls} restyles ${element} instead of placing it: className is for margin, size and position. Use a prop or variant, or add one in ${source}`,
+      `${cls} changes the appearance of ${element}. For shared styling, see the props and variants in ${source}.`,
+    lookNeedsImportant: (cls: string, element: string) =>
+      `${cls} on ${element} may change nothing: the component's own class can win, whatever the order. Write ${cls}! so this page's look applies`,
     themeOverride: (cls: string) =>
       `${cls}: sets a colour for dark mode only. Tokens already switch between light and dark with light-dark(); use a semantic token that has both values`,
     reachIn: (cls: string, element: string, source: string) =>
-      `${cls} styles the inside of ${element} from outside; the component owns its internals. Use a prop or variant, or add one in ${source}`,
+      `${cls} styles the internals of ${element}. Check the props and variants in ${source}.`,
     iconButtonLabel: (element: string, empty?: string) =>
       `<${element}> shows only an icon and has no accessible name${empty ? ` (${empty} is empty)` : ""}: add aria-label, or text (visible or sr-only) next to the icon`,
     missingPart: (element: string, parts: string[], props: string[]) =>
@@ -40,6 +53,8 @@ export const en = {
     localeFreeDate: () => "A date put together from its parts: use formatDate() or formatDateTime() from @/lib/format",
     localeFreeCall: (name: string) => `${name}() without a locale follows the browser's language, not the screen's: pass the locale, or use @/lib/format`,
     experimentalComponent: (name: string) => `${name} is experimental: its API and look may change in any release`,
+    experimentalComponents: (names: string[]) =>
+      `${names.length} installed items are experimental: their API and look may change in any release (${names.slice(0, 8).join(", ")}${names.length > 8 ? ` and ${names.length - 8} more` : ""})`,
     deprecatedComponent: (name: string) => `${name} is deprecated: move to its replacement before it is removed`,
     fillerCopy: (text: string) => `"${text}" is filler: write the words this page needs, or realistic text in sample({ en, ko })`,
     emojiIcon: (emoji: string, element: string) =>
@@ -50,11 +65,11 @@ export const en = {
         hint ? ` with format="${hint.format}"` : ` and set format ("number", "compact", "currency" or "percent")`
       }. ${component} writes it with @/lib/format in the screen's language`,
     immersiveImport: (source: string) =>
-      `${source}: a second animation or 3D engine. Pottery draws shaders with @/lib/effects (EffectCanvas, defineEffect) and moves the DOM with CSS or motion recipes, inside the page budgets`,
+      `${source}: this project's Drift rules keep outside animation and 3D engines out. Draw shaders with @/lib/effects (EffectCanvas, defineEffect) and move the DOM with CSS or motion recipes, or turn immersive-import off`,
     rawWebgl: (kind: string) =>
-      `getContext("${kind}") outside @/lib/effects: a context of its own skips the budgets, the poster, context-loss recovery and reduced motion. Use EffectCanvas with a catalog effect, or defineEffect for a new one`,
+      `getContext("${kind}") outside @/lib/effects: a context of its own skips the budgets, the poster, context-loss recovery and reduced motion. Use EffectCanvas with a catalog effect, defineEffect for a new one, or the art-stage recipe for a picture of the page's own`,
     effectColorLiteral: (element: string, prop: string, value: string) =>
-      `<${element}> ${prop}: "${value}" is a color literal. Effect colors are token variables (--color-…), so they follow the theme and dark mode`,
+      `<${element}> ${prop}: "${value}" is a color literal. Use a token variable (--color-…) to follow the theme and dark mode`,
     effectRemoteAsset: (element: string, prop: string, url: string) =>
       `<${element}> ${prop} loads ${url} from another origin: effects fetch nothing at runtime. Put the file in the project and use a local path, or poster="tokens"`,
     scrollHiddenBase: (hiding: string, marker: string) =>
@@ -77,7 +92,7 @@ export const en = {
     effectNesting: (element: string) =>
       `<${element}> wraps the bottom of its stack: with nothing below it, its children placed before it as siblings give the same picture in a flatter tree that reads as one stack. Move them out`,
     effectBudgetCost: (cost: number, max: number) =>
-      `Effects in this file cost ${cost} (T1 = 1, T2 = 3, T3 = 5); a page allows ${max}. Drop a layer or pick a lower-tier effect`,
+      `The layers of this EffectCanvas cost ${cost} (T1 = 1, T2 = 3, T3 = 5); a canvas allows ${max}. Drop a layer or pick a lower-tier effect`,
     effectBudgetT2: (element: string) => `<${element}> is a second T2 layer in one EffectCanvas: a viewport allows one. Use a T1 effect here, or a canvas further down the page`,
     effectBudgetT3: (element: string) => `<${element}> is a second T3 layer in this file: a page allows one`,
     sceneInApp: (what: string, why: string) =>
@@ -104,6 +119,8 @@ export const en = {
     reason: { current: "matches current value", previous: "matches previous value", nearest: "closest value", replacement: "declared replacement", spec: "named in the component spec", similar: "similar name", "same-primitive": "uses the same primitive", "already-applied": "the component already applies this token" },
     changesTo: (from: string, to: string) => `, applying changes ${from} → ${to}`,
     invalidException: (until?: string) => `Invalid exception comment: ${until !== undefined ? `expired (${until})` : "no reason given"}`,
+    ruleOverrides: "Rule levels changed in pottery.config.ts",
+    marketing: (files: number) => `${files} ${files === 1 ? "file" : "files"} checked as marketing pages: sizes, spacing, corners, shadows and timing are theirs to set and a raw color is a warning, except where drift.rules sets a level`,
     summary: (s: { files: number; errors: number; warnings: number; baseline: number; exceptions: number; review: number }) =>
       `${s.files} ${s.files === 1 ? "file" : "files"} checked · error ${s.errors} · warn ${s.warnings} · baseline ${s.baseline} · exceptions ${s.exceptions} · needs review ${s.review}`,
   },
@@ -160,11 +177,25 @@ export const en = {
   install: {
     conflictingModes: "Choose either --minimal or --examples.",
     changedDuringInstall: (path: string) => `${path} changed during installation. Review the new plan before retrying.`,
-    installFailed: (reason: string, files: string) => `Installation stopped. ${reason} ${files ? "Check files that could not be restored: " + files : "File changes were rolled back."} Run pottery add again with --dry-run.`,
+    installFailed: (reason: string, files: string, scope: "components" | "skills" | "copy" = "components") => {
+      const recovery = files ? "Check files that could not be restored: " + files : "File changes were rolled back.";
+      const next = scope === "copy" ? "Check the copy destination and its dependencies before retrying."
+        : `Repeat the ${scope === "skills" ? "pottery skills" : "pottery add"} command with --dry-run.`;
+      return `Installation stopped. ${reason} ${recovery} ${next}`;
+    },
     unverifiedBase: (base: string) => `Local edits kept. The original at ${base} is missing or differs from pottery.lock. Review the files manually.`,
     noImplementation: (impl: string) => `no ${impl} implementation`,
     ownFile: "a hand-made file with the same name exists, so it was not installed (--overwrite replaces it)",
     blockedUI: "the component implementation was kept locally, so its companion files were also left unchanged",
+    dependencyHold: (file: string, symbol: string, caller: string) => `Held ${caller}. Could not verify ${symbol} in the retained ${file}. Reconcile the dependency before retrying.`,
+    implementationHold: (file: string) => `Update held. Reconcile the local and incoming implementation of ${file} before retrying.`,
+    templateConflict: (file: string) => `Template update held. Reconcile the project and incoming versions of ${file} together before retrying.`,
+    partMoved: (file: string, to?: string) =>
+      `Template update held. Your team edited ${file}, and the new version ${to ? `uses ${to} instead` : "no longer uses it"}. To update, carry the edit over: run add again with --overwrite, which keeps ${file} but replaces other edited files, then apply the edit ${to ? `in ${to}` : "where the new page needs it"}.`,
+    partLeft: (file: string, to?: string) =>
+      `your team's edited copy stays here, but the page no longer uses it. Carry the edit over ${to ? `to ${to}` : "where the new page needs it"}`,
+    templateShared: (file: string, page: string) => `Template update held because ${file} is shared with the pending ${page} update.`,
+    templateOutside: (file: string, page: string) => `Template update held. Include ${page} in the same add command to upgrade ${file} together.`,
     teamEdited: (base: string) => `edited by the team, so it was not overwritten. Compare it with the installed original at ${base}, or pass --overwrite to replace it`,
     copyUnknown: (name: string, components: string) => `"${name}" is not a component of this design system. Components: ${components}`,
     copyTemplate: (name: string) =>

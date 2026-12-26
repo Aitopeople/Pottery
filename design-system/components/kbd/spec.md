@@ -2,6 +2,10 @@
 
 Shows a keyboard key in a shortcut hint. One Kbd per key.
 
+## Caller decisions
+
+Supply the actual key sequence for the platform. Pair it with a separately operable command.
+
 ## Usage
 
 - Use in hints, tooltips and menus to show a shortcut: `검색 <Kbd>Ctrl</Kbd> <Kbd>K</Kbd>`.
@@ -12,6 +16,10 @@ Shows a keyboard key in a shortcut hint. One Kbd per key.
 ## Variants
 
 None. Write the key's label as its children (`Ctrl`, `K`, `Enter`).
+
+## Narrow screens
+
+Keep a key combination together where possible. Keep the visible action available when hints no longer fit.
 
 ## States
 

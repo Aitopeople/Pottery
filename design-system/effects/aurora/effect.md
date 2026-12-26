@@ -5,37 +5,25 @@ a body that fades upward, flaring in patches. In a dark theme they glow; in a li
 
 ## What it draws
 
-Three curtains, back to front. Each hangs from a hem that swoops with a low-frequency simplex drift, a slow
-sine of its own and a slope that differs per curtain; the curtain's x is swayed by the same simplex. Above the hem a bright
-band fades into a body that reaches `height` and fades out with a smootherstep. One simplex field stretched tall and
-shared by the curtains makes irregular rays, with a fine sine of each curtain's own laid over it; a slower sine makes bright and dim stretches. The hue runs along
-a ramp of `colors` in OKLab, shifting along the curtain and climbing toward the last color at the top; the
-curtains' ramp positions are averaged by coverage and the color is converted once per pixel.
+Three folds move with different slopes and phases. A broad noise field bends the hems. A second, stretched field modulates ray height. `rays` controls that variation independently of the lower edge. Each fold has a bright core, a taller veil above it and a short falloff below it. The vertical scale follows the height of the section even in portrait orientation.
 
-Split: generator only. Techniques: sine curtains (`pattern.ribbon`'s curtain written inline with a softness of
-its own), simplex sway, OKLab ramp, light combined like screen.
+The folds contribute to one coverage-weighted position on the OKLab ramp. The shader converts that color to linear RGB once per pixel.
 
 ## Props
 
 | Prop | Range | Default | Bindable | What it does |
 | --- | --- | --- | --- | --- |
-| `colors` | 2–8 token variables | `--color-graphic-3`, `--color-graphic-2`, `--color-graphic-1` | — | The ramp: first color at the hems, last at the top |
+| `colors` | 2–8 token variables | `--color-glow-3`, `--color-info`, `--color-glow-1` | — | The ramp: first color at the hems, last at the top |
 | `amplitude` | 0–1 | 0.5 | `pointer`, `scroll`, `intro` | How far the hems fold and the curtains sway |
 | `softness` | 0–1 | 0.35 | — | Softness of the hems' lower edge: 0 is a sharp corona edge, 1 a haze |
 | `height` | 0.1–1 | 0.6 | `scroll`, `intro` | How far the curtains reach above their hems |
 | `reach` | 0–1 | 0.5 | — | How much a fine pointer lifts the hems near it |
+| `rays` | 0–1 | 0.5 | — | Variation in ray height. Set to 0 for broad folds alone |
 | `speed` | 0–2 | 0.5 | — | How fast everything drifts |
-
-The default colors are the graphic tokens, which do not change with the theme: green to sky to blue. The plan
-calls the hem softness `blend`; every layer already has a `blend` prop (its blend mode), so here it is `softness`.
 
 ## Budget
 
-Generator, tier T1, one pass at full resolution. Measured on SwiftShader at 1280×720: about 15× the baseline
-(T1 allows 16×; 13–17× across runs, so close to the limit). Pixels below the lowest a hem can reach return before
-any noise, so the empty lower part of a hero costs almost nothing. In `pottery verify` on this machine's GPU it
-measured T1. It reads `time` and the pointer, so it runs at 30 fps, 60 while a fine pointer is over the page. The
-still is at 1.2 s with a 3 s `firstFrameOffset`.
+T1 generator, one pass. Set `speed={0}` to stop the automatic sweep. A fine pointer can still lift the folds unless `reach={0}`. The still is at 1.2 s and the initial offset is 3 s. Check the whole stack when adding finish layers.
 
 ## Bindings
 
@@ -46,16 +34,11 @@ still is at 1.2 s with a 3 s `firstFrameOffset`.
 
 ## Light theme
 
-`themes: { light: "ink" }`. Light added to a white page would vanish, so in a light theme (`c.dark` 0) each
-curtain is drawn as ink instead: the same color a little darker and richer, with its coverage as alpha (at most
-62 %), combined over the page. In a dark theme the color is pushed past 1 and tone mapped (`tanh`), with alpha
-kept below the light so it adds to the page rather than covering it.
+In light mode the ink treatment blends the ramp's lightness toward 0.81 with coverage up to 74%. In dark mode accumulated light uses a tanh tone curve to retain detail at overlaps.
 
 ## Accessibility
 
-Decorative (`aria-hidden`) unless `<EffectCanvas label>` is given. Under reduced motion it shows the still and
-the pointer does not lift the hems. The canvas draws nothing below its hems, so copy placed below them sits on
-the page background: the hero story passed `text-over-effect` in light, dark, reduced motion and at 360 px.
+A canvas without a label is decorative. Reduced motion holds the still and ignores pointer lift. Let the copy occupy its own space below the canvas. Test long Korean titles at 360 px without assuming the lowest fold is fixed.
 
 ## Use it
 

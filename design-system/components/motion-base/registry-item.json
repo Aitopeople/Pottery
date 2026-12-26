@@ -11,7 +11,8 @@
     "@base-ui/react"
   ],
   "registryDependencies": [
-    "utils"
+    "utils",
+    "pottery-provider"
   ],
   "files": [
     {
@@ -34,6 +35,7 @@
       "useReducedMotionPreference",
       "readReducedMotion",
       "usePlayback",
+      "useFinePointerPosition",
       "PauseToggle",
       "pauseLabels",
       "spring",

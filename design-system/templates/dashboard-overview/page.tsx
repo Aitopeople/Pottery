@@ -2,12 +2,12 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { PageShell } from "@/components/ui/page-shell";
-import { sample } from "@/lib/sample";
-import { content as exampleContent, type Kpi, type Series } from "./content";
+import { useFormat } from "@/components/ui/pottery-provider";
+import { contentIn, type Kpi, type Series } from "./content";
 import { BreakdownTable } from "./parts/BreakdownTable";
-import { DashboardSkeleton } from "./parts/DashboardSkeleton";
+import { DashboardSkeleton } from "../shared/parts/DashboardSkeleton";
 import { KpiStrip } from "./parts/KpiStrip";
-import { LoadError } from "./parts/LoadError";
+import { LoadError } from "../shared/parts/LoadError";
 import { OverviewFilters } from "./parts/OverviewFilters";
 import { TrendCard } from "./parts/TrendCard";
 import type { DashboardContent, DashboardData, DashboardFilters } from "./parts/types";
@@ -34,12 +34,17 @@ type Figures = { status: "loading" } | { status: "error" } | { status: "ready"; 
 function useFigures(source: OverviewSource, filters: DashboardFilters, attempt: number): Figures {
   const [figures, setFigures] = React.useState<Figures>({ status: "loading" });
   const sourceRef = React.useRef(source);
-  sourceRef.current = source;
+  React.useLayoutEffect(() => {
+    sourceRef.current = source;
+  });
+  // By field, so a new filters object with the same choices does not load again.
+  const { period, segment } = filters;
   React.useEffect(() => {
     let current = true;
     try {
-      const answer = sourceRef.current(filters);
+      const answer = sourceRef.current({ period, segment });
       if (answer instanceof Promise) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- only the source's answer tells whether there is anything to wait for
         setFigures({ status: "loading" });
         answer.then(
           (data) => current && setFigures({ status: "ready", data }),
@@ -54,8 +59,7 @@ function useFigures(source: OverviewSource, filters: DashboardFilters, attempt: 
     return () => {
       current = false;
     };
-    // filters is compared by its fields, so a new object with the same choices does not load again.
-  }, [filters.period, filters.segment, attempt]);
+  }, [period, segment, attempt]);
   return figures;
 }
 
@@ -64,7 +68,9 @@ function useFigures(source: OverviewSource, filters: DashboardFilters, attempt: 
  * then the detail to explore. Every filter in the filters row changes all three. Everything the page
  * says about what it measures comes from `content`.
  */
-export function DashboardOverviewPage({ source, content = exampleContent, initialFilters }: DashboardOverviewPageProps) {
+export function DashboardOverviewPage({ source, content: given, initialFilters }: DashboardOverviewPageProps) {
+  const f = useFormat();
+  const content = React.useMemo(() => given ?? contentIn(f), [given, f]);
   const { periods, segment, kpis, series, breakdown, empty } = content;
   const everySegment = segment?.options[0].value ?? "";
   const [filters, setFilters] = React.useState<DashboardFilters>(initialFilters ?? { period: periods[0].value, segment: everySegment });
@@ -73,7 +79,7 @@ export function DashboardOverviewPage({ source, content = exampleContent, initia
   const period = periods.find((p) => p.value === filters.period) ?? periods[0];
 
   return (
-    <PageShell
+    <PageShell scrollbarGutter="stable"
       title={content.title}
       description={period.description}
       actions={
@@ -81,14 +87,15 @@ export function DashboardOverviewPage({ source, content = exampleContent, initia
           <OverviewFilters
             value={filters}
             onChange={setFilters}
-            periods={periods}
+            // The dates are the page's description. Keep them out of each option's name.
+            periods={periods.map(({ value, label }) => ({ value, label }))}
             segments={segment?.options}
-            labels={{ period: sample({ en: "Period", ko: "기간" }), segment: segment?.label }}
+            labels={{ period: f.text({ en: "Period", ko: "기간" }), segment: segment?.label }}
           />
         </div>
       }
     >
-      {figures.status === "loading" && <DashboardSkeleton kpis={kpis.length} rows={breakdown?.placeholderRows ?? 0} />}
+      {figures.status === "loading" && <DashboardSkeleton kpis={kpis.length} labels={kpis.map(kpi => kpi.label)} hints={kpis.map(kpi => kpi.hint)} title={series[0]?.title} rows={breakdown?.placeholderRows ?? 0} />}
       {figures.status === "error" && <LoadError title={content.loadError} onRetry={() => setAttempt((n) => n + 1)} />}
       {figures.status === "ready" && (
         <>

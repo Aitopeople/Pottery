@@ -1,0 +1,56 @@
+{
+  "name": "filter-bar",
+  "title": "Filter bar",
+  "description": "A draft filter form with an applied summary and separate reset and removal actions",
+  "i18n": {
+    "ko": {
+      "description": "수정 중인 조건과 적용한 조건을 구분하고 초기화와 개별 삭제를 제공하는 폼"
+    }
+  },
+  "registryDependencies": [
+    "utils",
+    "pottery-provider",
+    "button",
+    "field"
+  ],
+  "files": [
+    {
+      "path": "filter-bar.tsx",
+      "target": "filter-bar.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "filter-bar.stories.tsx",
+      "target": "filter-bar.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "roles": [
+      {
+        "export": "FilterBar",
+        "en": ["applied filters", "apply filters", "filter controls", "remove filters", "clear filters"],
+        "ko": ["필터 모음", "필터 적용", "적용한 필터", "필터 바", "필터 제거", "필터 지우기"],
+        "when": {"en": "Separate draft controls from applied filters. The product owns the query and URL.", "ko": "수정하는 조건과 적용한 조건을 구분한다. 조회와 주소는 제품이 정한다."}
+      }
+    ],
+    "exports": [
+      "FilterBar"
+    ],
+    "tokens": [
+      "spacing.sm",
+      "spacing.xs",
+      "spacing.icon-sm",
+      "text.body-sm",
+      "text.label-sm",
+      "color.danger.fg",
+      "color.fg.default",
+      "color.fg.subtle"
+    ],
+    "client": true
+  }
+}

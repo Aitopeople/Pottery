@@ -49,7 +49,7 @@ Use `PageShell width="narrow"`. The product name and one heading share the form�
 
 ## Composition
 
-- Pass `kind` and the service callbacks from your route. The callbacks implement sign-in, reset requests, password changes, code checks and resends. The product owns authentication, session storage and navigation after success. Configure the home and support links for that product.
+- Pass `kind` and the service callbacks from your route. The callbacks implement sign-in, reset requests, password changes, code checks and resends. The product owns authentication, session storage and navigation after success. Configure the home and support links for that product. `contentIn(f)` in `content.ts` returns the example in the reader’s language; a product with one language can write plain strings.
 - A rejected promise means the service could not be reached. Return the documented status for a refusal. Invalid credentials share one message. A reset request always returns the same receipt whether the identifier is registered or unknown.
 - Use the server’s password rules and lockout policy. The service enforces expiry, rate limits and lockouts. The client displays the deadline and the masked destination supplied by the product. Resend delays are expressed in seconds.
 - Replace the Korean example’s provider links with the product’s sign-in routes. Provider actions leave this form through those routes.

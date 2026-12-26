@@ -25,6 +25,26 @@ const valueLabels = () =>
     },
   });
 
+type DateEndpoint = React.ComponentProps<typeof Input> & { "aria-label": string };
+
+function DatePair({ start, end }: { start: DateEndpoint; end: DateEndpoint }) {
+  return (
+    <div className="@container/dates min-w-0 w-[22rem]">
+      <div className="grid grid-cols-1 items-center gap-xs @[22rem]/dates:grid-cols-[1fr_auto_1fr]">
+        <label className="grid min-w-0 gap-2xs">
+          <span aria-hidden className="text-label-sm text-fg-subtle @[22rem]/dates:hidden">{start["aria-label"]}</span>
+          <Input type="date" {...start} />
+        </label>
+        <span aria-hidden className="hidden text-fg-subtle @[22rem]/dates:block">~</span>
+        <label className="grid min-w-0 gap-2xs">
+          <span aria-hidden className="text-label-sm text-fg-subtle @[22rem]/dates:hidden">{end["aria-label"]}</span>
+          <Input type="date" {...end} />
+        </label>
+      </div>
+    </div>
+  );
+}
+
 /* Search tasks by date, ID, status and keyword. */
 
 const TODAY = "2026-12-09";
@@ -78,25 +98,18 @@ function TaskSearch({ variant, start = initialConditions, collapsible, defaultOp
         onReset={() => setC(initialConditions)}
       >
         <SearchField label={sample({ en: "Period", ko: "기간" })}>
-          <div className="w-[8rem]">
+          <div className="w-[8rem] @max-[24rem]/search-panel:w-full">
             <NativeSelect aria-label={sample({ en: "Date to search by", ko: "기간 기준" })} value={c.basis} onChange={(e) => set("basis", e.target.value)}>
               <option value="created">{sample({ en: "Created", ko: "생성일" })}</option>
               <option value="updated">{sample({ en: "Updated", ko: "수정일" })}</option>
               <option value="due">{sample({ en: "Due", ko: "마감일" })}</option>
             </NativeSelect>
           </div>
-          <div className="flex min-w-0 flex-wrap items-center gap-xs">
-            <div className="w-[10rem] min-w-0 max-w-full">
-              <Input type="date" aria-label={sample({ en: "From", ko: "시작일" })} value={c.from} max={c.to} onChange={(e) => set("from", e.target.value)} />
-            </div>
-            <span aria-hidden className="text-fg-subtle">
-              ~
-            </span>
-            <div className="w-[10rem] min-w-0 max-w-full">
-              <Input type="date" aria-label={sample({ en: "To", ko: "종료일" })} value={c.to} min={c.from} onChange={(e) => set("to", e.target.value)} />
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2xs">
+          <DatePair
+            start={{ "aria-label": sample({ en: "From", ko: "시작일" }), value: c.from, max: c.to, onChange: (e) => set("from", e.target.value) }}
+            end={{ "aria-label": sample({ en: "To", ko: "종료일" }), value: c.to, min: c.from, onChange: (e) => set("to", e.target.value) }}
+          />
+          <div className="grid w-full grid-cols-2 gap-2xs @[18rem]/search-panel:flex @[18rem]/search-panel:w-auto @[18rem]/search-panel:flex-wrap">
             {presets().map((p) => (
               <Button key={p.days} type="button" variant="secondary" size="sm" onClick={() => setC((prev) => ({ ...prev, from: daysBefore(p.days), to: TODAY }))}>
                 {p.label}
@@ -127,7 +140,7 @@ function TaskSearch({ variant, start = initialConditions, collapsible, defaultOp
           </CheckboxGroup>
         </SearchField>
         <SearchField label={sample({ en: "Keyword", ko: "검색어" })}>
-          <div className="w-[9rem]">
+          <div className="w-[9rem] @max-[24rem]/search-panel:w-full">
             <NativeSelect aria-label={sample({ en: "Search in", ko: "검색 항목" })} value={c.keywordType} onChange={(e) => set("keywordType", e.target.value)}>
               <option value="assignee">{sample({ en: "Assignee", ko: "담당자" })}</option>
               <option value="title">{sample({ en: "Title", ko: "제목" })}</option>
@@ -140,10 +153,10 @@ function TaskSearch({ variant, start = initialConditions, collapsible, defaultOp
         </SearchField>
       </SearchPanel>
       {searched && (
-        <p role="status" className="text-body-sm text-fg-subtle">
+        <p role="status" className="min-w-0 text-body-sm wrap-anywhere text-fg-subtle">
           {sample({
             en: `Searched ${searched.from} to ${searched.to} · Task IDs (${searched.ids.length}) · Statuses (${searched.statuses.length})`,
-            ko: `${searched.from}~${searched.to}, 작업 ID ${searched.ids.length}개, 상태 ${searched.statuses.length}개로 검색했어요`,
+            ko: `${searched.from} ~ ${searched.to}, 작업 ID ${searched.ids.length}개, 상태 ${searched.statuses.length}개로 검색했어요`,
           })}
         </p>
       )}
@@ -166,7 +179,17 @@ export const Filled = { tags: ["reflow"], render: () => <TaskSearch variant="fil
 export const Collapsible = { tags: ["reflow"], render: () => <TaskSearch collapsible /> };
 
 /** Collapsed: only the header shows; the toggle says it is collapsed (`aria-expanded`). */
-export const Collapsed = { render: () => <TaskSearch collapsible defaultOpen={false} /> };
+export const Collapsed = {
+  keyboardFlow: () => {
+    const toggle = { role: "button", name: panelLabels().title };
+    return [
+      { press: "Tab" }, { expectFocus: { ...toggle, expanded: false } },
+      { press: "Enter" }, { expectFocus: { ...toggle, expanded: true } },
+      { press: "Enter" }, { expectFocus: { ...toggle, expanded: false } },
+    ];
+  },
+  render: () => <TaskSearch collapsible defaultOpen={false} />,
+};
 
 /** Task IDs already entered, one per line: the input says how many it read. */
 export const ValuesRead = {
@@ -214,15 +237,10 @@ function TicketSearch() {
   return (
     <SearchPanel columns={2} labels={sample({ en: { title: "Ticket filters", search: "Search", reset: "Reset" }, ko: { title: "티켓 검색 조건", search: "검색", reset: "초기화" } })} onReset={reset}>
       <SearchField label={sample({ en: "Created", ko: "접수일" })}>
-        <div className="w-[10rem] min-w-0 max-w-full">
-          <Input type="date" aria-label={sample({ en: "Created from", ko: "접수 시작일" })} value={from} onChange={(e) => setFrom(e.target.value)} />
-        </div>
-        <span aria-hidden className="text-fg-subtle">
-          ~
-        </span>
-        <div className="w-[10rem] min-w-0 max-w-full">
-          <Input type="date" aria-label={sample({ en: "Created to", ko: "접수 종료일" })} value={to} onChange={(e) => setTo(e.target.value)} />
-        </div>
+        <DatePair
+          start={{ "aria-label": sample({ en: "Created from", ko: "접수 시작일" }), value: from, onChange: (e) => setFrom(e.target.value) }}
+          end={{ "aria-label": sample({ en: "Created to", ko: "접수 종료일" }), value: to, onChange: (e) => setTo(e.target.value) }}
+        />
       </SearchField>
       <SearchField label={sample({ en: "Assignee", ko: "담당자" })} htmlFor="ticket-assignee">
         <div className="w-full max-w-[16rem]">

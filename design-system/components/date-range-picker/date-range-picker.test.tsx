@@ -4,7 +4,9 @@ import * as React from "react";
 import { ko } from "react-day-picker/locale";
 import { describe, expect, it, vi } from "vitest";
 import { DateRangePicker, parseDateInput, type DateRangeValue } from "@/components/ui/date-range-picker";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Form } from "@/components/ui/form";
+import { PotteryProvider } from "@/components/ui/pottery-provider";
 import { formatRange } from "@/lib/format";
 
 const today = new Date(2026, 11, 9);
@@ -169,6 +171,99 @@ describe("DateRangePicker typed dates", () => {
   });
 });
 
+describe("DateRangePicker unfinished input", () => {
+  it("stays open once to say what is missing, then lets go", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <>
+        <DateRangePicker aria-label="Order date" today={today} onChange={onChange} />
+        <p>Outside</p>
+      </>,
+    );
+    await openPicker(user);
+    await user.keyboard("2026-11-01");
+    await user.click(screen.getByText("Outside"));
+    const to = screen.getByRole("textbox", { name: "End date" });
+    expect(screen.getByText("Enter an end date too").id).toBe(to.getAttribute("aria-describedby"));
+    await waitFor(() => expect(document.activeElement).toBe(to));
+    await user.keyboard("2026-13-01");
+    await user.click(screen.getByText("Outside"));
+    expect(screen.getByText("Enter a date like 2026-12-09")).toBeTruthy();
+    // Nothing was corrected: the second press outside closes it.
+    await user.click(screen.getByText("Outside"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("refuses a typed date outside startMonth and endMonth", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<DateRangePicker aria-label="Order date" today={today} startMonth={new Date(2026, 0, 1)} endMonth={new Date(2026, 11, 1)} onChange={onChange} />);
+    await openPicker(user);
+    const to = screen.getByRole("textbox", { name: "End date" });
+    await user.keyboard("2026-12-01");
+    await user.tab();
+    await user.keyboard("2030-01-01{Enter}");
+    expect(screen.getByText("This date is outside the period you can pick").id).toBe(to.getAttribute("aria-describedby"));
+    expect(onChange).not.toHaveBeenCalled();
+    await user.clear(to);
+    await user.keyboard("2026-12-31{Enter}");
+    expect(lastChange(onChange)).toEqual({ from: [2026, 12, 1], to: [2026, 12, 31] });
+  });
+});
+
+describe("DateRangePicker in a form", () => {
+  it("submits both dates, resets with the form, and blocks a required empty period", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const { rerender } = render(
+      <form aria-label="Orders">
+        <DateRangePicker aria-label="Order date" fromName="from" toName="to" today={today} presets="default" defaultValue={{ from: new Date(2026, 11, 1), to: today }} />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+    const values = () => Object.fromEntries(new FormData(screen.getByRole("form") as HTMLFormElement));
+    await user.click(screen.getByRole("button", { name: /^Order date/ }));
+    await user.click(await screen.findByRole("button", { name: "Yesterday" }));
+    expect(values()).toEqual({ from: "2026-12-08", to: "2026-12-08" });
+    await user.click(screen.getByRole("button", { name: "Reset" }));
+    expect(values()).toEqual({ from: "2026-12-01", to: "2026-12-09" });
+
+    rerender(
+      <Form onSubmit={onSubmit}>
+        <Field name="period">
+          <FieldLabel>Period</FieldLabel>
+          <DateRangePicker required today={today} />
+          <FieldError match="valueMissing">Pick a period first</FieldError>
+        </Field>
+        <button>Save</button>
+      </Form>,
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(await screen.findByText("Pick a period first")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Period Pick a period" }));
+  });
+
+  it("takes today from the provider's time zone, and names its popup", async () => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 11, 22, 16, 30), toFake: ["Date"] });
+    try {
+      const onChange = vi.fn();
+      render(
+        <PotteryProvider locale="ko" timeZone="Asia/Seoul">
+          <DateRangePicker aria-label="주문일" defaultOpen presets="default" onChange={onChange} />
+        </PotteryProvider>,
+      );
+      await screen.findByRole("dialog", { name: "주문일" });
+      fireEvent.click(screen.getByRole("button", { name: "오늘" }));
+      expect(lastChange(onChange)).toEqual({ from: [2026, 12, 23], to: [2026, 12, 23] });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("DateRangePicker calendar", () => {
   it("starts a period on the first day pressed and ends it on the second, in either order", async () => {
     const user = userEvent.setup();
@@ -265,6 +360,16 @@ describe("DateRangePicker trigger", () => {
     );
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Order date Dec 9, 2026" }));
+  });
+});
+
+describe("DateRangePicker in a Field", () => {
+  it("is described by the Field and is the control its label points at", () => {
+    render(<Field><FieldLabel>Order date</FieldLabel><DateRangePicker fromName="from" /><FieldDescription>Orders placed in this period</FieldDescription></Field>);
+    const trigger = screen.getByRole("button", { name: /^Order date/ });
+    expect(screen.getByText("Order date").getAttribute("for")).toBe(trigger.id);
+    expect(trigger.getAttribute("aria-describedby")).toBe(screen.getByText("Orders placed in this period").id);
+    expect(document.querySelectorAll(`[id="${trigger.id}"]`)).toHaveLength(1);
   });
 });
 

@@ -3,10 +3,28 @@
   "title": "Pagination",
   "description": "Page navigation. Shows 5 page numbers around the current page plus previous and next",
   "i18n": { "ko": { "description": "페이지 이동. 현재 페이지 주변 5개 번호와 이전·다음을 보여준다" } },
-  "registryDependencies": ["utils", "button"],
+  "registryDependencies": ["utils", "pottery-provider", "button"],
   "files": [
     { "path": "pagination.tsx", "target": "pagination.tsx", "type": "registry:ui" },
     { "path": "pagination.stories.tsx", "target": "pagination.stories.tsx", "type": "registry:example" }
   ],
-  "meta": { "owner": "@design-system", "maturity": { "base-ui": "beta" }, "exports": ["Pagination"], "tokens": ["color.primary.fg", "color.primary.subtle", "spacing.2xs", "spacing.xs", "spacing.control-sm", "color.fg.subtle", "text.body-sm"], "client": true }
+  "meta": {
+    "owner": "@design-system", "maturity": { "base-ui": "beta" },
+    "roles": [
+      {
+        "export": "Pagination",
+        "en": ["page numbers", "previous and next pages", "page navigation"],
+        "ko": ["페이지 번호 이동", "이전 다음 페이지", "페이지 넘기기"],
+        "when": {"en": "Navigate a paged collection. Check column positions and keyboard focus after a page change.", "ko": "목록을 나눠 이동한다. 페이지가 달라져도 열과 현재 초점의 위치를 확인한다."}
+      },
+      {
+        "export": "PaginationLinks",
+        "en": ["page links", "paginated URLs"],
+        "ko": ["페이지 링크", "페이지별 주소"],
+        "when": {"en": "Each page has a shareable URL.", "ko": "페이지별 주소를 공유하거나 새 탭에서 열 수 있다."}
+      }
+    ],
+    "exports": ["Pagination", "PaginationLinks"],
+    "tokens": ["color.primary.fg", "color.primary.subtle", "spacing.2xs", "spacing.xs", "spacing.control-sm", "color.fg.subtle", "text.body-sm"], "client": true
+  }
 }

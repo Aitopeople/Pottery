@@ -2,6 +2,10 @@
 
 A single-line text input. Use it with a label.
 
+## Caller decisions
+
+Choose the field name, label, type, autocomplete purpose and validation rules. Keep guidance and error text connected to the input. A placeholder cannot carry the label.
+
 ## Usage
 
 - Use for short free text: names, order numbers, search terms, email addresses. Set `type`, `inputMode` and `autoComplete` to match the content.
@@ -12,6 +16,10 @@ A single-line text input. Use it with a label.
 ## Variants
 
 `controlSize` sets the visual height (sm, md or lg). Native `size` still sets a character count.
+
+## Narrow screens
+
+Let the field shrink inside groups while keeping the caret visible. Test a composed Korean value, paste and the full error with the keyboard open. For `type="date"`, side padding contracts to `spacing.2xs` to leave space for the native date and picker. At twice the text size, check every digit in each target browser and move adjacent controls to another line if needed.
 
 ## States
 

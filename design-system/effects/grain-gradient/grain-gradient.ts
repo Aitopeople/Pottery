@@ -12,8 +12,10 @@ export const grainGradient = defineEffect({
   name: "grain-gradient",
   kind: "generator",
   tier: "T1",
+  edges: true,
   description: { en: "Banded color shapes with grainy, printed edges", ko: "거친 인쇄 질감의 경계로 나뉜 색 띠 도형" },
   mood: ["editorial", "analog", "bold", "texture"],
+  timeInputs: ["speed"],
   props: {
     shape: { type: "enum", options: ["wave", "ripple", "blob", "sphere"], default: "wave", compileTime: true },
     colors: { type: "colors", default: ["--color-surface", "--color-decor-1-soft", "--color-decor-2", "--color-primary"], min: 2, max: 8 },
@@ -68,8 +70,8 @@ vec4 effect(Ctx c) {
   float wobble = noise_fbm(p * 2.4 + vec2(t * 0.06 + c.seed * 1.7, -t * 0.04), 3) - 0.5;
   float f = field(p + wobble * 0.12, t) + wobble * 0.22;
 
-  // Grain is per device pixel and fixed in place, mixed in before the cut so band edges dither.
-  ivec2 px = ivec2(gl_FragCoord.xy) + ivec2(int(abs(c.seed)) * 7919, 0);
+  // Grain is per CSS pixel and fixed in place, mixed in before the cut so band edges dither.
+  ivec2 px = ivec2(gl_FragCoord.xy / c.pixelRatio) + ivec2(int(abs(c.seed)) * 7919, 0);
   float g = noise_hash21(px) - 0.5;
 
   float steps = float(p_steps);

@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { resumedBody, resumedTitle, startOverLabel } from "./words";
 
 export interface ResumeNoticeProps {
@@ -18,14 +19,15 @@ export interface ResumeNoticeProps {
  * before it is read.
  */
 export function ResumeNotice({ savedAt, step, onStartOver }: ResumeNoticeProps) {
+  const f = useFormat();
   const titleId = useId();
   return (
     <Alert tone="info" aria-labelledby={titleId}>
-      <AlertTitle id={titleId}>{resumedTitle()}</AlertTitle>
-      <AlertDescription>{resumedBody(savedAt, step)}</AlertDescription>
+      <AlertTitle id={titleId}>{resumedTitle(f)}</AlertTitle>
+      <AlertDescription>{resumedBody(f, savedAt, step)}</AlertDescription>
       <div className="mt-xs">
         <Button variant="secondary" size="sm" onClick={onStartOver}>
-          {startOverLabel()}
+          {startOverLabel(f)}
         </Button>
       </div>
     </Alert>

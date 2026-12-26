@@ -23,6 +23,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Center",
+        "en": ["center both axes", "center content"],
+        "ko": ["가로 세로 가운데", "양축 가운데 정렬"],
+        "when": {"en": "Center a unit inside its parent. Use Stack or Flex to align siblings.", "ko": "부모 안의 한 묶음을 가운데로 맞춘다. 형제 간격과 정렬은 Stack이나 Flex가 맡는다."}
+      }
+    ],
     "exports": [
       "Center"
     ],

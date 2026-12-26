@@ -4,6 +4,16 @@ import { sample } from "@/lib/sample";
 export default { title: "Navigation/Menubar", component: Menubar };
 
 export const Default = {
+  keyboardFlow: () => {
+    const file = { role: "menuitem", name: sample({ en: "File", ko: "파일" }) };
+    return [
+      { press: "Tab" }, { expectFocus: file }, { press: "Enter" },
+      { expectFocus: { role: "menuitem", name: sample({ en: "New spreadsheet", ko: "새 스프레드시트" }) } },
+      { press: "End" }, { expectFocus: { role: "menuitem", name: sample({ en: "Print", ko: "인쇄" }) } },
+      { press: "Escape" }, { expectFocus: { ...file, expanded: false } },
+      { press: "ArrowRight" }, { expectFocus: { role: "menuitem", name: sample({ en: "View", ko: "보기" }) } },
+    ];
+  },
   render: () => (
     <Menubar>
       <MenubarMenu>

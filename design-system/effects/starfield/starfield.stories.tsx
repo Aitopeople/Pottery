@@ -1,5 +1,5 @@
+import { ScrollStudy, StudyCanvas } from "@/lib/effects/showcase";
 import type { ReactNode } from "react";
-import { EffectCanvas } from "@/lib/effects";
 import { sample } from "@/lib/sample";
 import { Starfield } from "./starfield";
 
@@ -22,12 +22,12 @@ const copy = {
  */
 const Hero = () => (
   <section className="relative isolate flex min-h-[28rem] w-full flex-col items-center justify-center overflow-hidden rounded-xl bg-surface px-lg py-2xl">
-    <EffectCanvas className="absolute inset-0 -z-10">
-      <Starfield />
-    </EffectCanvas>
-    <div className="flex max-w-(--container-sm) flex-col items-center gap-md text-center">
-      <h1 className="text-display-md font-semibold text-fg">{copy.title}</h1>
-      <p className="text-body-lg text-fg">{copy.body}</p>
+    <StudyCanvas className="absolute inset-0 -z-10">
+      <Starfield size={1.65} density={0.67} />
+    </StudyCanvas>
+    <div className="flex max-w-(--container-sm) flex-col items-center gap-md relative isolate rounded-xl bg-surface px-lg py-md text-center before:pointer-events-none before:absolute before:-inset-sm before:-z-10 before:rounded-xl before:bg-surface">
+      <h1 className="text-display-md text-balance break-keep [overflow-wrap:anywhere] font-semibold text-fg">{copy.title}</h1>
+      <p className="text-body-lg text-pretty break-keep [overflow-wrap:anywhere] text-fg">{copy.body}</p>
     </div>
   </section>
 );
@@ -45,7 +45,7 @@ export const ReducedMotion = {
 
 const Panel = (props: { children: ReactNode }) => (
   <div className="relative h-[20rem] w-full overflow-hidden rounded-xl bg-surface">
-    <EffectCanvas className="absolute inset-0">{props.children}</EffectCanvas>
+    <StudyCanvas className="absolute inset-0">{props.children}</StudyCanvas>
   </div>
 );
 
@@ -88,9 +88,11 @@ export const Warp = {
 /** The field rushes while the page scrolls fast and settles when it stops. */
 export const ScrollRush = {
   render: () => (
-    <Panel>
-      <Starfield warp={{ bind: "scroll-velocity", to: [0, 1] }} />
-    </Panel>
+    <ScrollStudy velocity>
+      <Panel>
+        <Starfield warp={{ bind: "scroll-velocity", to: [0, 1] }} />
+      </Panel>
+    </ScrollStudy>
   ),
 };
 
@@ -106,8 +108,10 @@ export const FillOnIntro = {
 /** `parallax={1}`: the layers part strongly as the canvas passes through the viewport. */
 export const DeepParallax = {
   render: () => (
-    <Panel>
-      <Starfield parallax={1} speed={0.1} />
-    </Panel>
+    <ScrollStudy>
+      <Panel>
+        <Starfield parallax={1} speed={0} twinkle={0} />
+      </Panel>
+    </ScrollStudy>
   ),
 };

@@ -1,6 +1,7 @@
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { stripBom, writeFileAtomic } from "../util.js";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { stripBom } from "../util.js";
+import { commitFileChanges } from "../file-changes.js";
 import { renderTokensCss } from "./css.js";
 import { generateTokens } from "./generate.js";
 import { readTokenSource, sha256 } from "./source.js";
@@ -57,7 +58,11 @@ function isUntouched(raw: string, rel: string): boolean {
 export function assertUntouched(systemDir: string, rel: string): void {
   const file = join(systemDir, rel);
   if (!existsSync(file)) return;
-  if (!isUntouched(readFileSync(file, "utf8"), rel)) {
+  checkGenerated(readFileSync(file, "utf8"), rel);
+}
+
+function checkGenerated(raw: string, rel: string) {
+  if (!isUntouched(raw, rel)) {
     throw new HandEditedError(
       `${rel} was edited by hand. Generated files are overwritten on every build; edit tokens/seeds.json, overrides.json or definitions.json instead (or rerun with --force to discard the edit).`,
     );
@@ -72,7 +77,13 @@ export interface BuildResult {
 
 export function buildTokens(systemDir: string, options: { force?: boolean } = {}): BuildResult {
   const set = generateTokens(readTokenSource(systemDir));
+  const files = planTokenOutputs(systemDir, set, options);
+  commitFileChanges(files);
+  return { set, files: files.map(f => f.display), contrastFailures: set.contrast.filter((c) => !c.pass) };
+}
 
+/** The dashboard commits these outputs with their editable inputs, without storing generated diffs in history. */
+export function planTokenOutputs(systemDir: string, set: TokenSet, options: { force?: boolean } = {}) {
   const primitive = nest(set.primitives.map((p) => [p.path, { $value: p.value }]));
   const semantic = nest(
     set.semantic.map((t) => [
@@ -106,13 +117,10 @@ export function buildTokens(systemDir: string, options: { force?: boolean } = {}
     [GENERATED_FILES.resolver, resolver],
     [GENERATED_FILES.css, renderTokensCss(set)],
   ];
-  // Check every target first so a hand-edited file blocks the whole build, not half of it.
-  if (!options.force) for (const [rel] of outputs) assertUntouched(systemDir, rel);
-  for (const [rel, data] of outputs) {
-    const file = join(systemDir, rel);
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileAtomic(file, renderGenerated(rel, data));
-  }
-
-  return { set, files: outputs.map(([rel]) => rel), contrastFailures: set.contrast.filter((c) => !c.pass) };
+  return outputs.map(([display, data]) => {
+    const abs = join(systemDir, display);
+    const before = existsSync(abs) ? readFileSync(abs, "utf8") : undefined;
+    if (!options.force && before !== undefined) checkGenerated(before, display);
+    return { display, abs, before, after: renderGenerated(display, data) };
+  });
 }

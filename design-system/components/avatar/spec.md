@@ -2,10 +2,14 @@
 
 Represents a person or organization with an image, and shows initials when there is no image or it fails to load.
 
+## Caller decisions
+
+Provide the identity, image alternative and fallback. Use Badge for a state separate from identity.
+
 ## Usage
 
 - Use next to a name in lists, comments, assignees and account menus.
-- Always pass `name`: it becomes the image's `alt` and the source of the initials.
+- Pass `name` for the accessible name of the outer image and its initials. The nested picture keeps an empty `alt`.
 - Don't use it for product or file thumbnails: use AspectRatio with an `<img>`. Don't use it as a status marker: use Badge.
 - If the avatar opens a profile or menu, wrap it in a Button (or a menu trigger) and name that control; Avatar itself is not interactive.
 
@@ -13,11 +17,16 @@ Represents a person or organization with an image, and shows initials when there
 
 - `sm` · `md` · `lg` — sizes from `size`; `md` is the default → `Sizes`
 
+## Narrow screens
+
+Maintain the same footprint during loading and failure. Let the adjacent name wrap.
+
 ## States
 
 - `default` — no `src`, or the image is still loading or failed: initials on `color.surface.muted` → `Initials`
 - `image` — `src` loaded: the image fills the circle → `WithImage`
-- Initials are the first two characters of a Korean name and the first letter, uppercased, of any other name.
+- `failed` — a local image fails to decode, leaving initials and the full name → `FailedImage`
+- Use two graphemes when a name begins with Hangul or the first uppercased grapheme otherwise. Normalize composed forms before cutting. Older environments without `Intl.Segmenter` fall back to Unicode code points.
 
 ## Accessibility
 

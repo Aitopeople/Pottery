@@ -23,6 +23,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Bubble",
+        "en": ["chat bubble", "speech bubble"],
+        "ko": ["대화 말풍선", "말풍선 내용"],
+        "when": {"en": "Wrap one utterance. Use Message when it also needs a sender, time or actions.", "ko": "대화 내용만 감싼다. 발신자와 시간, 동작을 함께 두면 Message를 쓴다."}
+      }
+    ],
     "exports": [
       "Bubble"
     ],

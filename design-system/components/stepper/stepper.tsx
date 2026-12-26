@@ -1,7 +1,9 @@
-import * as React from "react";
+import { useLabels } from "@/components/ui/pottery-provider";
 import { cn } from "@/lib/utils";
 
 const defaultLabels = { complete: "Completed", error: "Needs attention" };
+const koreanLabels: typeof defaultLabels = { complete: "완료", error: "확인 필요" };
+const allLabels = { en: defaultLabels, ko: koreanLabels };
 
 /** A step is its name, or its name with `state: "error"` when a finished step holds a value to look at again. */
 export type StepperStep = string | { label: string; state?: "error" };
@@ -12,7 +14,7 @@ export interface StepperProps {
   current: number;
   /** With it, every step before `current` is a button that calls it with that step's index. */
   onStepSelect?: (index: number) => void;
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
   className?: string;
 }
@@ -22,7 +24,7 @@ export interface StepperProps {
  * keeping long names and error messages visible at either width.
  */
 export function Stepper({ steps, current, onStepSelect, labels, className }: StepperProps) {
-  const l = { ...defaultLabels, ...labels };
+  const l = useLabels(allLabels, labels);
   const last = steps.length - 1;
   return (
     <div data-slot="stepper" className={cn("@container", className)}>

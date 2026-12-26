@@ -28,6 +28,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Direction",
+        "en": ["writing direction", "rtl subtree"],
+        "ko": ["글쓰기 방향", "오른쪽에서 왼쪽", "방향 전환 범위"],
+        "when": {"en": "Set the writing direction of a subtree. Check directional icons and navigation order.", "ko": "특정 영역의 글쓰기 방향을 정한다. 물리적 좌우에 의존하는 아이콘과 이동 순서를 확인한다."}
+      }
+    ],
     "exports": [
       "Direction"
     ],

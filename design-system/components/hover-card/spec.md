@@ -2,6 +2,10 @@
 
 A preview card that appears when you hover over or focus a link.
 
+## Caller decisions
+
+Choose supplemental details and where the full destination lives. Use Popover for deliberate interaction.
+
 ## Usage
 
 - Previews a summary of the link target: a person, an order, a product.
@@ -11,6 +15,10 @@ A preview card that appears when you hover over or focus a link.
 ## Variants
 
 None.
+
+## Narrow screens
+
+Keep essential facts and actions available without hovering. Test touch and keyboard access to the same destination.
 
 ## States
 

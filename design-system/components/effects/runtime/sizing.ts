@@ -1,8 +1,12 @@
 /**
- * Render size: the canvas's device pixels, capped by DPR (1.5 for fields and gradients, 2 when a layer has
- * SDF edges), by the page's pixel budget across every canvas with a context (2.4 M on a fine pointer, 1.2 M on
- * a coarse pointer or with saveData; above it every canvas scales by the square root of the ratio), by a
- * longest side of 2400, and by the governor.
+ * Render size. The base: the canvas's device pixels, capped by DPR (1.5 for fields and gradients, 2 when a shape
+ * draws), by the page's pixel budget across every canvas with a context (2.4 M on a fine pointer, 1.2 M on a coarse
+ * pointer or with saveData; above it every canvas scales by the square root of the ratio) and by a longest side of
+ * 2400. That is enough for soft fields.
+ *
+ * A canvas with edges (text, dots, lines) goes above it, to the screen's own pixels up to DPR 2, within a budget of
+ * its own: 8.3 M, a 4K screen (3 M on a coarse pointer, none extra with saveData). Its soft passes stay at the base.
+ * The governor gives the extra back when frames run long.
  */
 
 import type { LayerNode } from "./peers";
@@ -12,6 +16,9 @@ export const DPR_EDGES = 2;
 export const BUDGET_FINE = 2_400_000;
 export const BUDGET_COARSE = 1_200_000;
 export const MAX_SIDE = 2400;
+export const DETAIL_FINE = 3840 * 2160;
+export const DETAIL_COARSE = 3_000_000;
+export const DETAIL_MAX_SIDE = 4096;
 
 export interface MeasuredSize {
   cssWidth: number;
@@ -30,7 +37,7 @@ export interface RenderSize {
   pixelRatio: number;
 }
 
-/** 2 when any layer draws edges (a `shape`), else 1.5. */
+/** The base's cap: 2 when any layer is a `shape`, else 1.5. */
 export function dprCap(nodes: LayerNode[]): number {
   const walk = (list: LayerNode[]): boolean => list.some((n) => n.effect.kind === "shape" || (n.children ? walk(n.children) : false));
   return walk(nodes) ? DPR_EDGES : DPR_FIELD;
@@ -38,6 +45,11 @@ export function dprCap(nodes: LayerNode[]): number {
 
 export function pageBudget(env: { coarse: boolean; saveData: boolean }): number {
   return env.coarse || env.saveData ? BUDGET_COARSE : BUDGET_FINE;
+}
+
+/** The pixels canvases with edges may take together. */
+export function detailBudget(env: { coarse: boolean; saveData: boolean }): number {
+  return env.saveData ? pageBudget(env) : env.coarse ? DETAIL_COARSE : DETAIL_FINE;
 }
 
 /** The device pixel ratio the canvas would render at before the budget: its own, capped. */
@@ -57,17 +69,22 @@ export function budgetScale(totalPixels: number, budget: number): number {
   return totalPixels > budget ? Math.sqrt(budget / totalPixels) : 1;
 }
 
-export function renderSize(m: MeasuredSize, opts: { cap: number; budgetScale: number; governorScale: number }): RenderSize {
+/** Render pixels per CSS pixel after the caps and a budget's scale. */
+export function fitRatio(m: MeasuredSize, cap: number, scale: number, maxSide = MAX_SIDE): number {
+  const longest = Math.max(m.cssWidth, m.cssHeight);
+  return longest > 0 ? Math.min(cappedRatio(m, cap) * scale, maxSide / longest) : 0;
+}
+
+export function sizeAt(m: MeasuredSize, ratio: number): RenderSize {
   if (m.cssWidth <= 0 || m.cssHeight <= 0) return { width: 0, height: 0, pixelRatio: 0 };
-  let ratio = cappedRatio(m, opts.cap) * opts.budgetScale * opts.governorScale;
-  const longest = Math.max(m.cssWidth, m.cssHeight) * ratio;
-  if (longest > MAX_SIDE) ratio *= MAX_SIDE / longest;
-  const width = Math.max(1, Math.round(m.cssWidth * ratio));
-  const height = Math.max(1, Math.round(m.cssHeight * ratio));
+  // At the screen's own ratio, exactly its pixels: one off from rounding would resample the whole canvas.
+  const exact = m.deviceWidth && m.deviceHeight && Math.abs(ratio * m.cssWidth - m.deviceWidth) < 0.01;
+  const width = exact ? m.deviceWidth! : Math.max(1, Math.round(m.cssWidth * ratio));
+  const height = exact ? m.deviceHeight! : Math.max(1, Math.round(m.cssHeight * ratio));
   return { width, height, pixelRatio: ratio };
 }
 
-/** A pass's target size: the render size times the pass's `scale`, at least 1 px. */
+/** A pass's target size: the size it draws at (the canvas's, or the base for a soft pass) times the pass's `scale`, at least 1 px. */
 export function passSize(size: RenderSize, scale: number): [number, number] {
   return [Math.max(1, Math.round(size.width * scale)), Math.max(1, Math.round(size.height * scale))];
 }
@@ -79,8 +96,11 @@ export function passSize(size: RenderSize, scale: number): [number, number] {
 export class PixelBudget {
   private readonly members = new Map<object, { pixels: number; onScale: (scale: number) => void }>();
   private scale = 1;
+  private budget: () => number;
 
-  constructor(private budget: () => number) {}
+  constructor(budget: () => number) {
+    this.budget = budget;
+  }
 
   set(member: object, pixels: number, onScale: (scale: number) => void): number {
     this.members.set(member, { pixels, onScale });

@@ -42,6 +42,11 @@ const usePortalContainer = () => useContext(PortalContainer) ?? undefined;
 export interface Option {
   label: string;
   value: string;
+  swatch?: { color: string; scheme: string };
+}
+
+function Swatch({ value }: { value?: Option["swatch"] }) {
+  return value ? <span aria-hidden="true" className="select-swatch" style={{ backgroundColor: value.color, colorScheme: value.scheme }} /> : null;
 }
 export interface OptionGroup {
   label: string;
@@ -91,12 +96,14 @@ export function Select({
       <span className="select-check">
         <BaseSelect.ItemIndicator render={<Check />} />
       </span>
+      <Swatch value={o.swatch} />
       <BaseSelect.ItemText>{o.label}</BaseSelect.ItemText>
     </BaseSelect.Item>
   );
   return (
     <BaseSelect.Root items={items} value={items.some((o) => o.value === value) ? value : null} onValueChange={(v) => v !== null && onChange(v as string)}>
       <BaseSelect.Trigger className={`select-trigger${className ? ` ${className}` : ""}`} aria-label={label}>
+        <Swatch value={items.find(item => item.value === value)?.swatch} />
         <BaseSelect.Value className="select-value" placeholder={placeholder}>
           {valueLabel ? (v: unknown) => (v == null ? placeholder : valueLabel(String(v))) : undefined}
         </BaseSelect.Value>

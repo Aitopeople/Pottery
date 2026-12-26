@@ -8,6 +8,15 @@ export default {
 };
 
 export const Default = {
+  keyboardFlow: () => {
+    const trigger = { role: "button", name: sample({ en: "Who can view this file?", ko: "누가 볼 수 있나요?" }) };
+    const panel = { role: "dialog", name: sample({ en: "Invited people only", ko: "초대받은 사람만" }), within: true };
+    return [
+      { press: "Tab" }, { expectFocus: trigger },
+      { press: "Enter" }, { expectFocus: panel },
+      { press: "Escape" }, { expectFocus: trigger },
+    ];
+  },
   render: () => (
     <Popover>
       <PopoverTrigger render={<Button variant="secondary" />}>{sample({ en: "Who can view this file?", ko: "누가 볼 수 있나요?" })}</PopoverTrigger>

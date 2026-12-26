@@ -2,6 +2,10 @@
 
 Terms and their values: the fields of one record, read rather than edited, such as a member's email, plan and joined date. One column, or two once the list itself is wide enough.
 
+## Caller decisions
+
+Define terms, values, their order and missing-value wording. Use Table to compare repeated records across columns.
+
 ## Usage
 
 - Use it on a detail page or in a side panel to show what a record is: a few to a dozen terms, each with one value.
@@ -17,6 +21,10 @@ Terms and their values: the fields of one record, read rather than edited, such 
 - `one-column` — `columns={1}`: always stacked, for a narrow card or values that read best one under another → `OneColumn`
 - `full-span` — `span="full"` on an item: it takes the whole row in two columns → `FullSpan`
 
+## Narrow screens
+
+Place a wide value below its term when needed. Keep each pair together across wrapped text and optional rows.
+
 ## States
 
 - `default` — each term above its value, in one or two columns → `Default`
@@ -29,7 +37,7 @@ Terms and their values: the fields of one record, read rather than edited, such 
 - Role: a `<dl>`; each item is a `<div>` holding a `<dt>` (term) and a `<dd>` (value), so screen readers announce a term and its definition. The order on screen is the order read, across the row then down.
 - The empty dash is `aria-hidden` and the value is read as `labels.empty` ("Not provided").
 - Keyboard: none of its own; controls inside a value (a MaskedValue's button) keep their own.
-- Built-in text: English by default (`Not provided`); `labels={{ empty: "입력되지 않음" }}`.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Not provided"). Pass `labels` with only the entries to change.
 
 ## Spacing
 

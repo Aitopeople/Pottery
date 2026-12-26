@@ -24,7 +24,7 @@
 
 | Prop | 범위 | 기본값 | 바인딩 | 하는 일 |
 | --- | --- | --- | --- | --- |
-| `colors` | 토큰 변수 1–8개 | `--color-graphic-3`, `--color-graphic-2`, `--color-graphic-1` | — | 첫 선에서 마지막 선까지의 램프 |
+| `colors` | 토큰 변수 1–8개 | `--color-glow-3`, `--color-glow-2`, `--color-glow-1` | — | 첫 선에서 마지막 선까지의 램프 |
 | `count` | 1–12 | 7 | — | 선 개수. 12회 루프를 런타임에 끊으므로 바꿔도 다시 컴파일하지 않는다 |
 | `amplitude` | 0–1 | 0.5 | `pointer`, `scroll`, `intro` | 물결의 높이 |
 | `spread` | 0–1 | 0.35 | `scroll`, `intro` | 선들이 나눠 쓰는 띠의 높이(짧은 변에 대한 비율). 0이면 모두 한 줄에 놓인다 |
@@ -36,7 +36,7 @@
 ## 예산
 
 generator, 티어 T1, 전체 해상도 패스 하나. SwiftShader 1280×720 실측: 기본값에서 기준의 약 8배, 가장 무거운
-설정(선 12개, 최대 spread와 amplitude, 가장 넓은 glow)에서 11배라 T1 상한 16배 안이다. 선마다
+설정(선 12개, 최대 spread와 amplitude, 가장 넓은 glow)에서 11배라 이 척도의 T1 상한 24배 안이다. 선마다
 `pattern_curveGlow`를 부르고 램프를 읽던 첫 판은 선 12개에서 27배였다. `fwidth`와 램프를 루프 밖으로 뺐다. 이
 기계의 GPU에서 `pottery verify`는 T1로 측정했다. `time`과 포인터를 읽으므로 30fps로 돌고, 정밀 포인터가 페이지
 위에 있으면 60fps다. 정지 프레임은 1.2초, `firstFrameOffset`은 3초다.

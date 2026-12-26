@@ -1,8 +1,8 @@
 # List page
 
-On narrow layouts, expand the current sort to change columns. Clear filter keeps the search term. When comparison columns overflow, scroll within the table.
-
 Which records are there, and what can I do with them?
+
+On narrow layouts, expand the current sort to change columns. Clear filter keeps the search term. When comparison columns overflow, scroll within the table.
 
 ## Use when
 
@@ -18,7 +18,7 @@ Which records are there, and what can I do with them?
 - Requests waiting to be moved on, stage by stage (returns to approve, tickets to answer): `queue-page`, the list's variant with a tab per stage.
 - Headline numbers and trends: `dashboard-overview`, or `dashboard-comparison` to compare periods or segments.
 - Settings saved with one button: `settings-page`.
-- A handful of items that fit on one screen and are never searched (five team members, three plans): `PageShell` with a Card or an Item list; a toolbar and pagination would be furniture.
+- A handful of items that fit on one screen and are never searched (five team members, three plans): no template, just a Card or an Item list; a toolbar and pagination would be furniture.
 - For a photo catalogue, start with `card-grid`. Keep a product name and a working link when a photo is missing. For a stock comparison, keep the list and its aligned quantities.
 - For unified search across customers, orders and documents, start with `unified-results`. Show the type and destination of each result, preserve filters in the URL and distinguish a category with no matches from an empty search. A search over orders alone stays here.
 
@@ -32,7 +32,7 @@ Use the default `PageShell` width for the standalone list. Use `width="wide"` fo
 - Filters row: `ListToolbar`, search and one filter. It is not shown on first use, when there is nothing to search.
 - Content, in this order: `BulkActions` (only while rows are selected), then exactly one of `ListError`, `ListEmpty` or `RecordTable`, then pagination (only when there is more than one page). `RecordTable` shows its own skeleton rows while rows load, the first time and after each new page, sort or search.
 - Every state shows in the table's place, so the header and toolbar never move.
-- The page, sort, search and filter live in the URL (`useTableQuery` from `@/lib/table-query`, `sync: "url"`): a reload, a shared link and Back bring the same list back.
+- The page, sort, search and filter live in the URL (`useTableQuery` from `@/lib/table-query`, `sync: "url"`): a reload, a shared link and Back bring the same list back. In an app with a client-side router pass it as `router`, or a link to `?q=kim` changes the address and not the list.
 
 ## Parts
 
@@ -70,18 +70,19 @@ Use the default `PageShell` width for the standalone list. Use `width="wide"` fo
 - The sample order page uses `responsive="lookup"`. Below 40rem a single divider separates adjacent rows. Each row keeps the order number, status, amount and actions together. Set `secondaryOnCard` on dates and customer fields to place them under More fields. The first column stays visible beside its checkbox. Resizing preserves sorting, masking, selection and focus.
 - Use `responsive={false}` for side-by-side comparisons. Passing custom `content` also keeps the table unless you specify a mode. Lookup and table modes retain individual selections across pages. Use `<ListPage responsive />` for full cards with page-scoped selection. Search, filter, page and sort changes clear that selection.
 - Compute group totals across all matches. Show page subtotals after sorting and paging. Include collapsed rows. Never send restricted amounts to the client.
-- Check authorization and revision on the server. Keep the draft on failure, compare with the latest record on conflict and make retries idempotent.
+- The `TimeSheet` example keeps changes in memory by default. Pass the app’s save function as `save`. Return `saved` with the confirmed values for the same row or `conflict` with the latest row for comparison. If the function throws, the editor keeps the draft and offers a retry.
+- Return `forbidden` only when the user can still read the row but can no longer edit it. The editor keeps the draft available to copy. If read access ends, the app must remove the data from view. The app’s storage layer checks authorization and revisions and prevents retries from applying the same change twice.
 - For consecutive lookups, use `ListDetail` with a stable loader that checks access on each request and changes with the account. Opening adds one history entry. The next record replaces it. Back restores the last row or the heading. A direct link must also offer Back to list. Keep only a safe record ID in `detail`. Drop unused examples and their stories when adapting the list.
 
-- **Adapt `content.ts`, not the parts.** The record, its fields, statuses and actions are all in `content.ts`; the page writes its own sentences ("Loading orders", "Search orders") from `entity`. A field the brief does not name is asked about or marked as an assumption, never kept from the example.
+- **Adapt `content.ts`, not the parts.** The record, its fields, statuses and actions are all in `content.ts`; the page writes its own sentences ("Loading orders", "Search orders") from `entity`. A field the brief does not name is asked about or marked as an assumption, never kept from the example. `contentIn(f)` writes it in the reader's language; a product with one language can write plain strings.
 
 - **The page never fetches.** It keeps the list's state in `useTableQuery` and passes `q.state` to the loader (React Query, SWR, a route loader); the loader's pending, error and fetching flags are the page's `status` and `fetching`. `sampleQuery` stands in for the server in the template and goes when your loader comes in. Sorting, searching and paging on the server is what lets the page hold real data; a page that sorts its rows in the browser breaks the first time the list has more than one page.
 - **The list's state is in the URL.** People share a filtered list, reload it and come back to it with Back; a list that forgets its page and search on reload sends them to the top. Only what differs from the defaults is written, so a plain link stays plain.
 - **Make a column sortable when people look for its top or bottom:** the newest, the largest, a name in order. Dates and amounts sort newest or largest first (`sortFirst: "desc"`). The order the list opens in is `defaultSort`.
-- **Columns follow how people scan a row: what it is, when, who, state, how much, then actions.** The identifying column comes first because every row action and checkbox names the row by it.
-- **Five to seven columns.** More than that and the table scrolls sideways on a laptop; move the rest to the record's detail page, which the row opens.
-- **Text wraps; it is not cut off.** A truncated name with the full text in `title` cannot be read by keyboard, touch or screen reader (`pottery-a11y` A13). Korean keeps words whole; a word longer than its column widens the table, which scrolls in its own container.
-- **Numbers, money and dates go through `@/lib/format` and money is right-aligned.** So columns of amounts line up and read the same in both languages.
+- Preserve the caller’s fields and order. The sample puts customer and company in separate columns. Choose the count for the task and available space.
+- Start with one line and stable track widths. Press a clipped string to read it. Cards show the full text.
+- Below 640px the comparison example keeps the first field and fields marked `compare`. Expand a row for other values or switch to all columns.
+- **Numbers, money and dates go through `useFormat()` and money is right-aligned.** So columns of amounts line up and read the same in both languages. `datetime` and `date` fields are moments in the PotteryProvider's time zone. A `day` field is a calendar date that no time zone moves.
 - **A status is a Badge with words,** never a coloured dot alone (`pottery-a11y` A8).
 - **One search box and at most three filters in the toolbar.** Each filter is a decision people make often; rare ones go to a filter panel, not the row.
 - **The empty message stands outside the table.** No results repeats the search (shortened when it is very long; the full text stays in the box) and offers to clear it; first use says what will appear and offers the first action.

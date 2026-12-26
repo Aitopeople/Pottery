@@ -1,6 +1,6 @@
 // Stories for verify.slow.test.ts: one good scene and one per broken contract. Tagged immersive, so verify
 // runs its effect checks, the immersive conditions and the filmstrip on them.
-import { createElement as h } from "react";
+import { createElement as h, useEffect, useRef, useState } from "react";
 import { Scene } from "./fx";
 
 export default { title: "Fixture/Effects", tags: ["immersive"] };
@@ -33,5 +33,17 @@ export const PointerGlare = { render: () => h(Scene, { variant: "pointer-glare" 
 export const PointerRestless = { render: () => h(Scene, { variant: "pointer-restless" }) };
 /** Declares T0 (drawn once) and keeps a frame loop. */
 export const MovingT0 = { render: () => h(Scene, { tier: "T0" }) };
+function DevicePixelBox() {
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.devicePixelContentBoxSize[0].inlineSize));
+    observer.observe(box.current!, { box: "device-pixel-content-box" });
+    return () => observer.disconnect();
+  }, []);
+  return h("main", { style: { padding: 48 } }, h("h1", null, `100 px is ${width} device pixels`), h("div", { ref: box, style: { width: 100, height: 100 } }));
+}
+/** What a canvas is sized by: an emulated device scale leaves it at 100, a browser started at 2× gives 200. */
+export const DevicePixels = { render: () => h(DevicePixelBox), flow: [{ waitFor: { role: "heading", name: "100 px is 200 device pixels" } }] };
 /** Immersive without the effects runtime (a CSS scroll scene): the probe checks skip it. */
 export const NoProbe = { render: () => h("main", { style: { minHeight: "200vh", padding: 48 } }, h("h1", null, "Scroll down")) };

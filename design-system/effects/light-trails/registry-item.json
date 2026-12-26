@@ -1,0 +1,29 @@
+{
+  "name": "light-trails",
+  "title": "Light trails",
+  "description": "Points of light sweep along curved paths with soft, tapering tails",
+  "i18n": {
+    "ko": {
+      "title": "빛 궤적",
+      "description": "곡선을 따라 흐르며 꼬리가 부드럽게 사라지는 빛줄기"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "light-trails.ts", "target": "effects/light-trails.ts", "type": "registry:ui" },
+    { "path": "light-trails.stories.tsx", "target": "effects/light-trails.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "effect": {
+      "kind": "generator",
+      "tier": "T1",
+      "passes": 1,
+      "mood": ["light", "technical", "flow", "speed"],
+      "bindable": { "bend": ["pointer", "scroll", "intro"], "progress": ["scroll", "intro"] },
+      "uses": ["color.oklab", "noise.hash"],
+      "themes": { "light": "ink" }
+    }
+  }
+}

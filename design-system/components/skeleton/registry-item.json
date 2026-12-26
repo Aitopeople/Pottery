@@ -27,10 +27,23 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Skeleton",
+        "en": ["loading placeholder", "content placeholder", "loading layout"],
+        "ko": ["로딩 뼈대", "로딩 자리 표시", "로딩 레이아웃"],
+        "when": {"en": "Reserve space when the incoming shape is known. Replace it when content arrives.", "ko": "불러올 모양을 알 때 자리를 잡아 둔다. 실제 콘텐츠가 오면 대체한다."}
+      }
+    ],
     "exports": [
       "Skeleton"
     ],
     "tokens": [
+      "text.body-md",
+      "text.body-sm",
+      "text.label-sm",
+      "text.numeric",
+      "text.section-title",
       "color.surface.muted",
       "radius.md",
       "animate.pulse",

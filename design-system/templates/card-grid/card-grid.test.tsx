@@ -1,10 +1,13 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
-import { content } from "./content";
+import { createFormat } from "@/lib/format";
+import { contentIn } from "./content";
 import { CardGridPage } from "./page";
 import { favoriteLabel, openLabel } from "./parts/GalleryCard";
 
+const f = createFormat();
+const content = contentIn(f);
 const [orbit, moss] = content.items;
 
 it("intersects category, search and favorites, then resets all three", async () => {
@@ -28,7 +31,7 @@ it("keeps the search and returns keyboard focus after viewing details", async ()
   const user = userEvent.setup();
   render(<CardGridPage />);
   await user.type(screen.getByRole("searchbox"), "ORBIT");
-  const trigger = screen.getByRole("button", { name: openLabel(orbit.title) });
+  const trigger = screen.getByRole("button", { name: openLabel(f, orbit.title) });
   trigger.focus();
   await user.keyboard("{Enter}");
   const dialog = await screen.findByRole("dialog", { name: orbit.title });
@@ -43,7 +46,7 @@ it("reports changes and focuses search when a favorite disappears", async () => 
   const onFavoriteChange = vi.fn();
   render(<CardGridPage onFavoriteChange={onFavoriteChange} />);
   await user.click(screen.getByRole("button", { name: "Favorites only" }));
-  await user.click(screen.getByRole("button", { name: favoriteLabel(moss.title) }));
+  await user.click(screen.getByRole("button", { name: favoriteLabel(f, moss.title) }));
   expect(onFavoriteChange).toHaveBeenCalledWith(moss, false);
   expect(screen.queryByText(moss.title)).toBeNull();
   expect(document.activeElement).toBe(screen.getByRole("searchbox"));
@@ -61,7 +64,7 @@ it("recovers when an image is replaced and supports host-provided artwork and ac
   view.rerender(gallery("/new.png"));
   expect(screen.getByAltText("Sign")).toBeTruthy();
   expect(screen.getByText("Custom cover")).toBeTruthy();
-  await user.click(screen.getByRole("button", { name: openLabel(moss.title) }));
+  await user.click(screen.getByRole("button", { name: openLabel(f, moss.title) }));
   expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: moss.id }));
   expect(screen.queryByRole("dialog")).toBeNull();
 });
@@ -91,12 +94,12 @@ it("uses favorites from the first loaded collection and preserves local changes"
   const user = userEvent.setup();
   const view = render(<CardGridPage status="loading" content={{ title: content.title, items: [] }} />);
   view.rerender(<CardGridPage />);
-  const star = screen.getByRole("button", { name: favoriteLabel(moss.title) });
+  const star = screen.getByRole("button", { name: favoriteLabel(f, moss.title) });
   expect(star.getAttribute("aria-pressed")).toBe("true");
   await user.click(star);
   view.rerender(<CardGridPage content={{ ...content, favorites: [orbit.id, moss.id] }} />);
   expect(star.getAttribute("aria-pressed")).toBe("false");
-  expect(screen.getByRole("button", { name: favoriteLabel(orbit.title) }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("button", { name: favoriteLabel(f, orbit.title) }).getAttribute("aria-pressed")).toBe("true");
 });
 
 it("distinguishes retry, loading and first use", async () => {
@@ -111,4 +114,20 @@ it("distinguishes retry, loading and first use", async () => {
   view.rerender(<CardGridPage content={{ ...content, items: [] }} />);
   expect(screen.getByText("This gallery is empty")).toBeTruthy();
   expect(screen.queryByRole("searchbox")).toBeNull();
+});
+
+it("writes the page in the page's language, with no preview", async () => {
+  document.documentElement.lang = "ko";
+  try {
+    const { container } = render(<CardGridPage />);
+    expect(screen.getByRole("status").textContent).toBe("프로젝트 6개");
+    expect(screen.getByLabelText("제목 또는 분야 검색")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Moss 에디토리얼 상세 보기" })).toBeTruthy();
+    const words = Array.from(container.querySelectorAll("*"), (node) => [node.getAttribute("aria-label"), node.getAttribute("placeholder")]).flat();
+    // The projects' own names.
+    const shown = [container.textContent, ...words].join(" ").replace(/Orbit|Moss|Forma|Tide|Bloom|Paper/g, "");
+    expect(shown.match(/[A-Za-z]{3,}/g)).toBeNull();
+  } finally {
+    document.documentElement.lang = "";
+  }
 });

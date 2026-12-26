@@ -2,6 +2,10 @@
 
 Lays out equal-width cells, such as a list of cards. The number of columns changes with the available width.
 
+## Caller decisions
+
+Choose a minimum usable cell width and the gap. Use Grid for explicit spans and CardGroup for aligned card sections.
+
 ## Usage
 
 - Use for repeated items of the same kind: cards, stat tiles, thumbnails. Cells fill each row and wrap; there are no breakpoints to manage.
@@ -11,6 +15,10 @@ Lays out equal-width cells, such as a list of cards. The number of columns chang
 ## Variants
 
 - `sm` · `md` · `lg` — minimum cell width from `minChildWidth` (12rem, 16rem, 22rem), capped at the container width. `md` is the default → `MinChildWidths`
+
+## Narrow screens
+
+Test immediately above and below the column transition. A wide child or long word must fit the one-column case.
 
 ## States
 

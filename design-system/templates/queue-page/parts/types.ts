@@ -1,5 +1,5 @@
 import type { ExportColumn } from "@/components/ui/export-dialog";
-import type { ListEntity, ListField, ListRowAction, ListSort, ListStatus } from "../../list-page/parts/types";
+import type { ListEntity, ListField, ListRowAction, ListSort, ListStatus } from "../../shared/parts/list/types";
 
 /*
  * The shape of a queue page's content (content.ts). Generic over the row, so a project's own requests

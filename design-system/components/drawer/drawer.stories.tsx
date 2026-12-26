@@ -8,6 +8,16 @@ export default {
 };
 
 export const Default = {
+  keyboardFlow: () => {
+    const trigger = { role: "button", name: sample({ en: "Filters", ko: "필터" }) };
+    const panel = { role: "dialog", name: sample({ en: "Filters", ko: "필터" }), within: true };
+    return [
+      { press: "Tab" }, { expectFocus: trigger },
+      { press: "Enter" }, { expectFocus: panel },
+      { press: "Tab" }, { expectFocus: panel }, { press: "Shift+Tab" }, { expectFocus: panel },
+      { press: "Escape" }, { expectFocus: trigger },
+    ];
+  },
   render: () => (
     <Drawer>
       <DrawerTrigger render={<Button variant="secondary" />}>{sample({ en: "Filters", ko: "필터" })}</DrawerTrigger>
@@ -23,6 +33,7 @@ export const Default = {
 };
 
 export const Open = {
+  tags: ["short"],
   render: () => (
     <Drawer defaultOpen>
       <DrawerTrigger render={<Button variant="secondary" />}>{sample({ en: "Sort", ko: "정렬" })}</DrawerTrigger>

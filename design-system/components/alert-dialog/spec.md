@@ -2,6 +2,10 @@
 
 Asks for confirmation before an irreversible action, such as deleting or canceling.
 
+## Caller decisions
+
+Describe the actual consequence and supply reversible and confirming actions. Use Dialog for a general task.
+
 ## Usage
 
 - Use only for irreversible actions such as delete or cancel. Say what will happen in the title and the description.
@@ -12,6 +16,10 @@ Asks for confirmation before an irreversible action, such as deleting or canceli
 ## Variants
 
 None. Put a Button in each AlertDialogClose; the destructive one takes `variant="danger"`.
+
+## Narrow screens
+
+Test both actions with enlarged text. A wrapped confirmation must remain reachable before and after failure.
 
 ## States
 

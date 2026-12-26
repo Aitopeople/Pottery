@@ -7,6 +7,7 @@ import {
   ease,
   isBinding,
   readScroll,
+  readScene,
   registerScene,
   revealValue,
   sceneProgress,
@@ -211,6 +212,24 @@ describe("scroll and scenes", () => {
     spy.mockReturnValue(200);
     expect(readScroll(1100).velocity).toBeCloseTo(1000);
     expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it("shares one fresh position between live readers when layout moves without a resize", () => {
+    vi.spyOn(window, "innerHeight", "get").mockReturnValue(500);
+    vi.spyOn(window, "scrollY", "get").mockReturnValue(0);
+    const el = document.createElement("section");
+    const rect = vi.spyOn(el, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 600, 1500));
+    const off = registerScene("shift", el);
+    try {
+      rect.mockReturnValue(new DOMRect(0, -500, 600, 1500));
+      expect(readScene("shift", 500)).toEqual({ top: 0, progress: 0.5 });
+      expect(readScene("shift", 700)).toEqual({ top: 200, progress: 0.5 });
+      const count = rect.mock.calls.length;
+      expect(readScene("shift", 700)?.progress).toBe(0.5);
+      expect(rect).toHaveBeenCalledTimes(count);
+    } finally {
+      off();
+    }
   });
 
   it("measures a scene when it registers, not in the frame, and maps scrollY to its progress", () => {

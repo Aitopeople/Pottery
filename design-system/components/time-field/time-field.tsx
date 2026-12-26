@@ -1,24 +1,32 @@
 import * as React from "react";
-import { useLabelableContext } from "@base-ui/react/internals/labelable-provider";
+import { Field as BaseField } from "@base-ui/react/field";
 import { Button } from "@/components/ui/button";
+import { FormValue, useFormReset } from "@/components/ui/form-value";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select } from "@/components/ui/select";
-import { formatLocale, type FormatLocale } from "@/lib/format";
+import { useLabels, useLocale } from "@/components/ui/pottery-provider";
+import type { FormatLocale } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const defaultLabels = {
-  hour: "Hour",
-  minute: "Minute",
+export interface TimeFieldLabels {
+  hour: string;
+  minute: string;
   /** Name of the AM/PM part, with a 12-hour clock. */
-  period: "AM/PM",
-  am: "AM",
-  pm: "PM",
+  period: string;
+  am: string;
+  pm: string;
   /** Read for a part with nothing in it yet. */
-  empty: "Empty",
-};
+  empty: string;
+  /** Name of the clock button and of the popup it opens. */
+  choose: string;
+  done: string;
+}
 
-export type TimeFieldLabels = typeof defaultLabels & { choose?: string; done?: string };
+const text: Record<FormatLocale, TimeFieldLabels> = {
+  en: { hour: "Hour", minute: "Minute", period: "AM/PM", am: "AM", pm: "PM", empty: "Empty", choose: "Choose time", done: "Done" },
+  ko: { hour: "시", minute: "분", period: "오전/오후", am: "오전", pm: "오후", empty: "비어 있음", choose: "시간 선택", done: "완료" },
+};
 
 export interface TimeFieldProps {
   /** The time as `"HH:mm"` on a 24-hour clock ("09:05", "21:30"), or `null` for none, when controlled. */
@@ -31,15 +39,17 @@ export interface TimeFieldProps {
   hourCycle?: 12 | 24;
   /** Minutes move by this step with the arrow keys, and a typed minute is rounded down to it. 1 by default. */
   minuteStep?: number;
-  /** Language for the default hour cycle and where AM/PM goes (before the hour in Korean). The preview's or the page's by default. */
+  /** Language of the text, the default hour cycle and where AM/PM goes (before the hour in Korean). The PotteryProvider's or the page's by default. */
   locale?: FormatLocale;
   /** Submits the time as `"HH:mm"` under this name in a form. */
   name?: string;
+  /** Block submitting until every part is filled. */
+  required?: boolean;
   disabled?: boolean;
   /** Marks the value as wrong: a danger border and `aria-invalid` on each part. */
   invalid?: boolean;
   autoFocus?: boolean;
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<TimeFieldLabels>;
   className?: string;
   "aria-label"?: string;
@@ -80,7 +90,16 @@ function clockOf(l: FormatLocale): { cycle: 12 | 24; periodFirst: boolean } {
   return { cycle: cycle === "h23" || cycle === "h24" ? 24 : 12, periodFirst: parts.indexOf("dayPeriod") > -1 && parts.indexOf("dayPeriod") < parts.indexOf("hour") };
 }
 
-export function TimeField({
+/** What a Field gives the control inside it: the ids of its label and descriptions. */
+type FieldIds = Pick<React.ComponentProps<"input">, "aria-labelledby" | "aria-describedby">;
+
+export function TimeField(props: TimeFieldProps) {
+  // Field.Control is Base UI's public way to read these ids. Disabled, it registers nothing with the form: FormValue does that.
+  return <BaseField.Control disabled render={(ids) => <TimeFieldControl {...props} ids={ids} />} />;
+}
+
+function TimeFieldControl({
+  ids,
   value,
   defaultValue = null,
   onChange,
@@ -88,18 +107,17 @@ export function TimeField({
   minuteStep = 1,
   locale,
   name,
+  required,
   disabled,
   invalid,
   autoFocus,
   labels,
   className,
   ...props
-}: TimeFieldProps) {
-  const l = { ...defaultLabels, ...labels };
-  const language = formatLocale(locale);
+}: TimeFieldProps & { ids: FieldIds }) {
+  const language = useLocale(locale);
+  const l = useLabels(text, labels, language);
   const clock = clockOf(language);
-  const choose = labels?.choose ?? (language === "ko" ? "시간 선택" : "Choose time");
-  const doneLabel = labels?.done ?? (language === "ko" ? "완료" : "Done");
   const cycle = hourCycle ?? clock.cycle;
   const step = Number.isFinite(minuteStep) ? Math.max(1, Math.min(30, Math.floor(minuteStep))) : 1;
 
@@ -219,9 +237,29 @@ export function TimeField({
   // React's autoFocus only reaches form controls; the parts are spans.
   React.useEffect(() => {
     if (autoFocus && !disabled) refs[order[0]].current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- autoFocus acts once, on mount
   }, []);
 
-  const { labelId, getDescriptionProps } = useLabelableContext();
+  const labelId = ids["aria-labelledby"];
+  const root = React.useRef<HTMLDivElement>(null);
+  const focusFirstEmpty = () => refs[order.find((p) => parts[p] === null) ?? order[0]].current?.focus();
+  // A label only focuses form controls by itself; the parts are spans.
+  const onLabel = React.useRef(focusFirstEmpty);
+  React.useEffect(() => {
+    onLabel.current = focusFirstEmpty;
+  });
+  React.useEffect(() => {
+    const label = labelId ? root.current?.ownerDocument.getElementById(labelId) : null;
+    const listener = () => onLabel.current();
+    label?.addEventListener("click", listener);
+    return () => label?.removeEventListener("click", listener);
+  }, [labelId]);
+  useFormReset(root, () => {
+    if (value !== undefined) return;
+    typed.current = null;
+    emitted.current = defaultValue;
+    setParts(toParts(defaultValue, cycle));
+  });
   const ariaLabel = props["aria-label"];
   const value24 = toValue(parts, cycle);
 
@@ -253,7 +291,7 @@ export function TimeField({
   const segment = (part: Part) => {
     const v = parts[part];
     const isPeriod = part === "period";
-    const text = v === null ? "––" : isPeriod ? (v === "am" ? l.am : l.pm) : part === "hour" && cycle === 12 ? String(v) : pad(v as number);
+    const shown = v === null ? "––" : isPeriod ? (v === "am" ? l.am : l.pm) : part === "hour" && cycle === 12 ? String(v) : pad(v as number);
     const [min, max] = isPeriod ? [0, 1] : range[part];
     return (
       <span
@@ -265,33 +303,35 @@ export function TimeField({
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuenow={v === null ? undefined : isPeriod ? (v === "am" ? 0 : 1) : (v as number)}
-        aria-valuetext={v === null ? l.empty : text}
+        aria-valuetext={v === null ? l.empty : shown}
         aria-disabled={disabled || undefined}
+        aria-required={required || undefined}
         aria-invalid={invalid || undefined}
         data-placeholder={v === null ? "" : undefined}
         onKeyDown={onKeyDown(part)}
         onBlur={() => (typed.current = null)}
         className="inline-flex h-[1.5rem] min-w-[1.5rem] items-center justify-center rounded-sm px-3xs tabular-nums outline-hidden select-none focus:bg-primary-subtle focus:text-primary-fg data-placeholder:text-fg-subtle"
       >
-        {text}
+        {shown}
       </span>
     );
   };
 
   return (
     <div
-      {...getDescriptionProps({})}
+      ref={root}
       role="group"
       data-slot="time-field"
       aria-label={ariaLabel}
       aria-labelledby={!ariaLabel && labelId ? labelId : undefined}
+      aria-describedby={ids["aria-describedby"]}
       data-disabled={disabled ? "" : undefined}
       data-invalid={invalid ? "" : undefined}
       // Pressing the box, outside a part, focuses the first empty part (or the first part).
       onPointerDown={(event) => {
         if (disabled || !event.currentTarget.contains(event.target as Node) || (event.target as Element).closest("[role=spinbutton], button")) return;
         event.preventDefault();
-        refs[order.find((p) => parts[p] === null) ?? order[0]].current?.focus();
+        focusFirstEmpty();
       }}
       className={cn(
         "flex min-h-control-md w-full min-w-0 flex-wrap cursor-text items-center gap-3xs rounded-md border border-line-strong bg-surface ps-sm pe-3xs text-body-sm text-fg transition-colors focus-within:outline-2 focus-within:outline-offset-[-1px] focus-within:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg in-data-invalid:border-danger-fg",
@@ -309,20 +349,20 @@ export function TimeField({
         </React.Fragment>
       ))}
       <Popover>
-        <PopoverTrigger disabled={disabled} render={<Button iconOnly size="sm" variant="ghost" className="ms-auto" aria-label={choose} />}>
+        <PopoverTrigger disabled={disabled} render={<Button iconOnly size="sm" variant="ghost" className="ms-auto" aria-label={l.choose} />}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
             <circle cx="8" cy="8" r="6.5" />
             <path d="M8 4v4l3 2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </PopoverTrigger>
         {!disabled && (
-          <PopoverContent fit align="end" aria-label={choose} className="flex flex-col gap-sm">
+          <PopoverContent fit align="end" aria-label={l.choose} className="flex flex-col gap-sm">
             {order.map(picker)}
-            <PopoverClose render={<Button size="sm" />}>{doneLabel}</PopoverClose>
+            <PopoverClose render={<Button size="sm" />}>{l.done}</PopoverClose>
           </PopoverContent>
         )}
       </Popover>
-      {name && <input type="hidden" name={name} value={value24 ?? ""} disabled={disabled} />}
+      <FormValue name={name} required={required} disabled={disabled} value={value24 ?? ""} onFocus={focusFirstEmpty} />
     </div>
   );
 }

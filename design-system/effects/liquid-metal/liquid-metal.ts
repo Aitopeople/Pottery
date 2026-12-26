@@ -14,15 +14,16 @@ export const liquidMetal = defineEffect({
   tier: "T2",
   description: { en: "Chrome bands flowing over a shape, bending around its outline", ko: "도형 위를 흐르며 윤곽을 따라 휘는 크롬 띠" },
   mood: ["premium", "futuristic", "bold", "metal"],
+  timeInputs: ["speed"],
   props: {
     shape: { type: "shape", description: { en: "The shape the metal fills", ko: "금속이 채우는 shape 레이어" } },
     stops: {
       type: "ramp",
       default: [
         { color: "--color-fg", at: 0 },
-        { color: "--color-fg-subtle", at: 0.3 },
         { color: "--color-fg", at: 0.5 },
-        { color: "--color-fg-subtle", at: 0.78 },
+        { color: "--color-fg-subtle", at: 0.72 },
+        { color: "--color-fg-subtle", at: 0.86 },
         { color: "--color-fg", at: 1 },
       ],
       min: 2,
@@ -52,8 +53,10 @@ vec4 effect(Ctx c) {
   if (e < 0.0) e = sqrt(clamp(-d / p_bevel, 0.0, 1.0));
   vec2 p = coord_aspect(c.uv, c.aspect);
   float a = radians(p_angle);
-  float n = noise_simplex2(p * 2.2 + vec2(c.seed * 0.37, c.time * 0.12));
-  float phase = dot(p, vec2(cos(a), sin(a))) * p_repetition - e * p_bend + n * p_distortion - c.time * p_speed;
+  // Use one clock for distortion and flow. Preserve the original noise rate at speed 0.25.
+  float flow = c.time * p_speed;
+  float n = noise_simplex2(p * 2.2 + vec2(c.seed * 0.37, flow * 0.48));
+  float phase = dot(p, vec2(cos(a), sin(a))) * p_repetition - e * p_bend + n * p_distortion - flow;
   vec3 lin = vec3(band(phase + p_shift).r, band(phase).g, band(phase - p_shift).b);
   // Brighter toward the middle, darker at the rim, like a rounded surface catching light from above.
   lin *= mix(0.7, 1.1, e);

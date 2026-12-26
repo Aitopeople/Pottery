@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { globSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { globSync, linkSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
 import { gitHeadId } from "./cache.js";
 
@@ -34,13 +34,17 @@ function sleepSync(ms: number): void {
  * On Windows a rename fails with EPERM/EBUSY while an antivirus scanner or indexer holds the target,
  * so it is retried briefly. The temp file is removed if the write does not complete.
  */
-export function writeFileAtomic(file: string, content: string | Buffer): void {
+export function writeFileAtomic(file: string, content: string | Buffer, guard?: { check(): void; create: boolean }): void {
   const tmp = join(dirname(file), `.${basename(file)}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`);
   try {
-    writeFileSync(tmp, content);
+    writeFileSync(tmp, content, { flag: "wx" });
     for (let attempt = 0; ; attempt++) {
       try {
-        renameSync(tmp, file);
+        // A Windows retry may follow a concurrent editor save. Check again
+        // after each backoff and create new paths without replacing a winner.
+        guard?.check();
+        if (guard?.create) linkSync(tmp, file);
+        else renameSync(tmp, file);
         return;
       } catch (error) {
         const code = (error as NodeJS.ErrnoException).code;

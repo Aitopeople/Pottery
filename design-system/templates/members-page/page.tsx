@@ -7,13 +7,13 @@ import { Pagination } from "@/components/ui/pagination";
 import { VStack } from "@/components/ui/stack";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
-import { formatCount, formatDate, formatRelative, josa } from "@/lib/format";
-import { sample } from "@/lib/sample";
-import { useTableQuery } from "@/lib/table-query";
-import { ListEmpty } from "../list-page/parts/ListEmpty";
-import { ListError } from "../list-page/parts/ListError";
-import { ALL, ListToolbar } from "../list-page/parts/ListToolbar";
-import { content as exampleContent, type Row } from "./content";
+import { useFormat } from "@/components/ui/pottery-provider";
+import { josa, type Format } from "@/lib/format";
+import { useTableQuery, type TableQueryRouter } from "@/lib/table-query";
+import { ListEmpty } from "../shared/parts/ListEmpty";
+import { ListError } from "../shared/parts/ListError";
+import { ALL, ListToolbar } from "../shared/parts/ListToolbar";
+import { contentIn, type Row } from "./content";
 import { InviteDialog } from "./parts/InviteDialog";
 import { contactHeader, MemberContact } from "./parts/MemberContact";
 import { type MemberColumn, MemberTable } from "./parts/MemberTable";
@@ -45,10 +45,10 @@ export interface MembersPageProps extends MembersServices {
   status?: "ready" | "loading" | "error";
   /** Load again after an error. */
   onRetry?: () => void;
-  /** Checks whether the viewer may see a member's contact (and logs the view). Without it contacts are written plainly. */
-  onRevealContact?: (memberId: string) => boolean | Promise<boolean>;
   /** Leads to where seats are bought (the billing page). */
   onManageSeats?: () => void;
+  /** The app's router, so links and Back change the list. See `TableQueryRouter` in `@/lib/table-query`. */
+  router?: TableQueryRouter;
   /** The search when the address bar has none. */
   defaultQuery?: string;
   /** Members per page. */
@@ -64,19 +64,20 @@ type MemberFilters = { q: string; role: string };
 const DAY = 24 * 3_600_000;
 
 /** A field's value in its cell, by its kind; a missing value says so in words. */
-function fieldCell(value: unknown, kind: MemberField<Row>["kind"], now: Date) {
+function fieldCell(f: Format, value: unknown, kind: MemberField<Row>["kind"], now: Date) {
   if (value === undefined || value === null || value === "") {
     return kind === "since" ? (
-      <span className="text-fg-subtle whitespace-nowrap">{sample({ en: "Not yet", ko: "아직 없음" })}</span>
+      <span className="text-fg-subtle whitespace-nowrap">{f.text({ en: "Not yet", ko: "아직 없음" })}</span>
     ) : (
       <span className="text-fg-subtle">
         <span aria-hidden>–</span>
-        <span className="sr-only">{sample({ en: "None", ko: "없음" })}</span>
+        <span className="sr-only">{f.text({ en: "None", ko: "없음" })}</span>
       </span>
     );
   }
-  if (kind === "since" && value instanceof Date) return <span className="whitespace-nowrap">{formatRelative(value, { now })}</span>;
-  if (kind === "date" && value instanceof Date) return <span className="whitespace-nowrap">{formatDate(value, "short")}</span>;
+  if (kind === "since" && value instanceof Date) return <span className="whitespace-nowrap">{f.relative(value, now)}</span>;
+  if (kind === "day" && value instanceof Date) return <span className="whitespace-nowrap">{f.day(value, "short")}</span>;
+  if (kind === "date" && value instanceof Date) return <span className="whitespace-nowrap">{f.date(value, "short")}</span>;
   // A floor, so a long value wraps into lines of words instead of one word a line on a narrow screen.
   return <span className="block min-w-[min(10rem,100%)] break-keep wrap-anywhere">{String(value)}</span>;
 }
@@ -94,7 +95,8 @@ function fieldCell(value: unknown, kind: MemberField<Row>["kind"], now: Date) {
  * app, for the notices that a change is done.
  */
 export function MembersPage({
-  content = exampleContent,
+  content: given,
+  router,
   status = "ready",
   onRetry = () => {},
   invite,
@@ -102,19 +104,21 @@ export function MembersPage({
   removeMember,
   resendInvite,
   revokeInvite,
-  onRevealContact,
+  revealContact,
   onManageSeats,
   defaultQuery = "",
   pageSize = 10,
   now: fixedNow,
 }: MembersPageProps) {
+  const f = useFormat();
+  const content = useMemo(() => given ?? contentIn(f), [given, f]);
   const toast = useToast();
   const now = useMemo(() => fixedNow ?? new Date(), [fixedNow]);
   const { entity, text, roles, guard, can, fields, permissions } = content;
   const tabs: Tab[] = permissions?.length ? ["members", "invites", "roles"] : ["members", "invites"];
   const q = useTableQuery<MemberFilters>(
     { page: 1, pageSize, sort: null, tab: "members", filters: { q: defaultQuery, role: ALL } },
-    { sync: "url", allowed: { tabs } },
+    { sync: "url", router, allowed: { tabs } },
   );
   const tab = (q.state.tab ?? "members") as Tab;
   const query = q.state.filters.q ?? "";
@@ -124,10 +128,12 @@ export function MembersPage({
   // change instead (queryClient.invalidateQueries), and these go.
   const [members, setMembers] = useState(content.members);
   const [invites, setInvites] = useState(content.invites);
-  useEffect(() => {
+  const [loaded, setLoaded] = useState(content);
+  if (loaded.members !== content.members || loaded.invites !== content.invites) {
+    setLoaded(content);
     setMembers(content.members);
     setInvites(content.invites);
-  }, [content.members, content.invites]);
+  }
 
   const [inviting, setInviting] = useState(false);
   const [removing, setRemoving] = useState<(RemoveTarget & { id: string }) | null>(null);
@@ -140,16 +146,16 @@ export function MembersPage({
   const guardLabel = roleLabel(guard.role);
   const last = lastOfGuard(members, guard.role);
   const viewer = members.find((m) => m.id === content.you);
-  const labels = tabLabels(entity);
+  const labels = tabLabels(f, entity);
   const { other } = entity.en;
   const { noun } = entity.ko;
-  const loadingLabel = sample({ en: `Loading ${other}`, ko: `${josa(noun, "을/를")} 불러오고 있어요` });
-  const tryAgain = sample({ en: "Check your connection and try again.", ko: "연결을 확인하고 다시 시도해 주세요." });
+  const loadingLabel = f.text({ en: `Loading ${other}`, ko: `${josa(noun, "을/를")} 불러오고 있어요` });
+  const tryAgain = f.text({ en: "Check your connection and try again.", ko: "연결을 확인하고 다시 시도해 주세요." });
 
   // ↓ Your loader goes here, given q.state: it answers one page of the members that match, and the counts.
   //   The filter below stands in for it, so the template runs on content alone.
   const needle = query.trim().toLowerCase();
-  const searched = fields.filter((f) => f.searchable).map((f) => f.key);
+  const searched = fields.filter((field) => field.searchable).map((field) => field.key);
   const matched = members.filter(
     (m) =>
       (roleFilter === ALL || m.role === roleFilter) &&
@@ -176,10 +182,10 @@ export function MembersPage({
     try {
       await changeRole(member.id, next);
       setMembers((list) => list.map((m) => (m.id === member.id ? { ...m, role: next } : m)));
-      toast.add({ title: roleChangedToast(member.name, roleLabel(next)) });
+      toast.add({ title: roleChangedToast(f, member.name, roleLabel(next)) });
     } catch {
       // The control goes back to the role the member still has, and the page says so.
-      setFailure({ title: roleFailedTitle(member.name, roleLabel(member.role)), description: tryAgain });
+      setFailure({ title: roleFailedTitle(f, member.name, roleLabel(member.role)), description: tryAgain });
     } finally {
       setChanging(({ [member.id]: _, ...rest }) => rest);
     }
@@ -189,7 +195,7 @@ export function MembersPage({
     if (!removing) return;
     await removeMember(removing.id);
     setMembers((list) => list.filter((m) => m.id !== removing.id));
-    toast.add({ title: removedToast(removing.name, entity.place, removing.self) });
+    toast.add({ title: removedToast(f, removing.name, entity.place, removing.self) });
     setRemoving(null);
   };
 
@@ -205,7 +211,7 @@ export function MembersPage({
     }));
     // An address invited again replaces its old (expired) invitation.
     setInvites((list) => [...added, ...list.filter((i) => !sent.includes(i.email))]);
-    if (sent.length > 0 && sent.length === result.results.length) toast.add({ title: invitesSentToast(sent.length) });
+    if (sent.length > 0 && sent.length === result.results.length) toast.add({ title: invitesSentToast(f, sent.length) });
   };
 
   const resend = async (inv: Invite) => {
@@ -215,9 +221,9 @@ export function MembersPage({
       await resendInvite(inv.id);
       const expiresAt = new Date(now.getTime() + content.invite.expiresInDays * DAY);
       setInvites((list) => list.map((i) => (i.id === inv.id ? { ...i, sentAt: now, expiresAt } : i)));
-      toast.add({ title: resentToast(inv.email, formatDate(expiresAt, "short")) });
+      toast.add({ title: resentToast(f, inv.email, f.date(expiresAt, "short")) });
     } catch {
-      setFailure({ title: sample({ en: `Couldn't resend the invitation to ${inv.email}`, ko: `${inv.email} 초대를 다시 보내지 못했어요` }), description: tryAgain });
+      setFailure({ title: f.text({ en: `Couldn't resend the invitation to ${inv.email}`, ko: `${inv.email} 초대를 다시 보내지 못했어요` }), description: tryAgain });
     } finally {
       setBusyInvite(null);
     }
@@ -229,9 +235,9 @@ export function MembersPage({
     try {
       await revokeInvite(inv.id);
       setInvites((list) => list.filter((i) => i.id !== inv.id));
-      toast.add({ title: revokedToast(inv.email) });
+      toast.add({ title: revokedToast(f, inv.email) });
     } catch {
-      setFailure({ title: sample({ en: `Couldn't revoke the invitation to ${inv.email}`, ko: `${inv.email} 초대를 취소하지 못했어요` }), description: tryAgain });
+      setFailure({ title: f.text({ en: `Couldn't revoke the invitation to ${inv.email}`, ko: `${inv.email} 초대를 취소하지 못했어요` }), description: tryAgain });
     } finally {
       setBusyInvite(null);
     }
@@ -240,8 +246,8 @@ export function MembersPage({
   const contacts = new Map(content.contacts.map((c) => [c.member, c]));
   const columns: MemberColumn<Row>[] = [
     {
-      key: "role",
-      header: sample({ en: "Role", ko: "역할" }),
+      key: "role", minWidth: 184,
+      header: f.text({ en: "Role", ko: "역할" }),
       cell: (m) => (
         <RoleControl
           name={m.name}
@@ -249,22 +255,22 @@ export function MembersPage({
           roles={roles}
           editable={can.changeRole}
           // Said to the people who could act on it; to the others the role is plain text like every other.
-          locked={can.changeRole && last.has(m.id) ? guardNote(guardLabel) : undefined}
+          locked={can.changeRole && last.has(m.id) ? guardNote(f, guardLabel) : undefined}
           pending={m.id in changing}
           onChange={(next) => changeMemberRole(m, next)}
         />
       ),
     },
-    ...fields.map((f) => ({ key: f.key, header: f.header, cell: (m: Row) => fieldCell(m[f.key], f.kind, now) })),
-    // The Korean example's part: its values come from sample({ en: [], ko: [...] }), so English has no column.
+    ...fields.map((field) => ({ key: field.key, header: field.header, cell: (m: Row) => fieldCell(f, m[field.key], field.kind, now) })),
+    // The Korean example's part: its values come from f.text({ en: [], ko: [...] }), so English has no column.
     ...(contacts.size > 0
       ? [
           {
-            key: "contact",
-            header: contactHeader(),
+            key: "contact", minWidth: 168,
+            header: contactHeader(f),
             cell: (m: Row) => {
               const c = contacts.get(m.id);
-              return c ? <MemberContact name={m.name} value={c.value} masked={c.masked} onReveal={onRevealContact && (() => onRevealContact(m.id))} /> : fieldCell(undefined, "text", now);
+              return c ? <MemberContact name={m.name} masked={c.masked} reveal={revealContact && (() => revealContact(m.id))} /> : fieldCell(f, undefined, "text", now);
             },
           },
         ]
@@ -272,8 +278,8 @@ export function MembersPage({
     ...(can.remove
       ? [
           {
-            key: "actions",
-            header: <span className="sr-only">{sample({ en: "Actions", ko: "작업" })}</span>,
+            key: "actions", width: 120,
+            header: <span className="sr-only">{f.text({ en: "Actions", ko: "작업" })}</span>,
             align: "right" as const,
             cell: (m: Row) => {
               const self = m.id === content.you;
@@ -281,10 +287,10 @@ export function MembersPage({
                 <Button
                   variant="ghost"
                   size="sm"
-                  aria-label={self ? leaveLabel(entity.place) : removeLabel(m.name)}
+                  aria-label={self ? leaveLabel(f, entity.place) : removeLabel(f, m.name)}
                   onClick={() => setRemoving({ id: m.id, name: m.name, self, blockedBy: last.has(m.id) ? guardLabel : undefined })}
                 >
-                  {self ? sample({ en: "Leave", ko: "나가기" }) : sample({ en: "Remove", ko: "내보내기" })}
+                  {self ? f.text({ en: "Leave", ko: "나가기" }) : f.text({ en: "Remove", ko: "내보내기" })}
                 </Button>
               );
             },
@@ -300,8 +306,8 @@ export function MembersPage({
   const openInvite = () => setInviting(true);
   const loadError = (
     <ListError
-      title={sample({ en: `Couldn't load the ${other}`, ko: `${josa(noun, "을/를")} 불러오지 못했어요` })}
-      description={sample({
+      title={f.text({ en: `Couldn't load the ${other}`, ko: `${josa(noun, "을/를")} 불러오지 못했어요` })}
+      description={f.text({
         en: "The connection to the server was lost. Check your network and try again.",
         ko: "서버와 연결이 끊겼어요. 네트워크를 확인하고 다시 시도해 주세요.",
       })}
@@ -311,11 +317,11 @@ export function MembersPage({
   const counts: Record<Tab, number | undefined> = { members: members.length, invites: invites.length, roles: undefined };
 
   return (
-    <PageShell title={text.title} description={entity.place} actions={can.invite && <Button onClick={openInvite}><UserPlus aria-hidden size={16} />{inviteLabel(entity)}</Button>}>
+    <PageShell scrollbarGutter="stable" title={text.title} description={entity.place} actions={can.invite && <Button onClick={openInvite}><UserPlus aria-hidden size={16} />{inviteLabel(f, entity)}</Button>}>
       {!manages && (
         <Alert tone="info">
           <AlertDescription>
-            {sample({
+            {f.text({
               en: `You can see who's in ${entity.place}. To invite people or change a role, ask ${admins || "an administrator"} (${guardLabel}).`,
               ko: `${entity.place}에 누가 있는지 볼 수 있어요. 초대하거나 역할을 바꾸려면 ${admins || "관리자"}(${guardLabel})에게 요청해 주세요.`,
             })}
@@ -329,13 +335,13 @@ export function MembersPage({
           <AlertDescription>{failure.description}</AlertDescription>
           <div className="mt-xs">
             <Button variant="ghost" size="sm" onClick={() => setFailure(null)}>
-              {sample({ en: "Dismiss", ko: "닫기" })}
+              {f.text({ en: "Dismiss", ko: "닫기" })}
             </Button>
           </div>
         </Alert>
       )}
       <Tabs value={tab} onValueChange={(next) => q.setTab(String(next))}>
-        <TabsList aria-label={sample({ en: `${labels.members}, invitations and roles`, ko: `${labels.members}, 초대, 역할` })} className="overflow-x-auto">
+        <TabsList aria-label={f.text({ en: `${labels.members}, invitations and roles`, ko: `${labels.members}, 초대, 역할` })}>
           {tabs.map((t) => (
             <TabsTab key={t} value={t} className="shrink-0 whitespace-nowrap">
               {labels[t]}
@@ -349,15 +355,15 @@ export function MembersPage({
               <div className="flex flex-col gap-sm md:flex-row md:items-center">
                 <ListToolbar
                   query={query}
-                  onQueryChange={(next) => q.setFilters((f) => ({ ...f, q: next }))}
+                  onQueryChange={(next) => q.setFilters((filters) => ({ ...filters, q: next }))}
                   searchPlaceholder={text.searchPlaceholder}
-                  searchLabel={sample({ en: `Search ${other}`, ko: `${noun} 검색` })}
+                  searchLabel={f.text({ en: `Search ${other}`, ko: `${noun} 검색` })}
                   filter={{
-                    label: sample({ en: "Role", ko: "역할" }),
-                    allLabel: sample({ en: "All roles", ko: "모든 역할" }),
+                    label: f.text({ en: "Role", ko: "역할" }),
+                    allLabel: f.text({ en: "All roles", ko: "모든 역할" }),
                     options: roles.map((r) => ({ value: r.value, label: r.label })),
                     value: roleFilter,
-                    onChange: (next) => q.setFilters((f) => ({ ...f, role: next })),
+                    onChange: (next) => q.setFilters((filters) => ({ ...filters, role: next })),
                   }}
                 />
               </div>
@@ -376,7 +382,7 @@ export function MembersPage({
             ) : (
               <>
                 <MemberTable
-                  label={sample({ en: `${labels.members} of ${entity.place}`, ko: `${entity.place} ${noun} 목록` })}
+                  label={f.text({ en: `${labels.members} of ${entity.place}`, ko: `${entity.place} ${noun} 목록` })}
                   members={status === "loading" ? [] : rows}
                   you={content.you}
                   columns={columns}
@@ -389,7 +395,7 @@ export function MembersPage({
                     page={page}
                     pageCount={pageCount}
                     onPageChange={setPage}
-                    labels={sample({ en: undefined, ko: { navigation: `${noun} 목록 페이지`, previous: "이전", next: "다음", previousPage: "이전 페이지", nextPage: "다음 페이지" } })}
+                    labels={f.text({ en: undefined, ko: { navigation: `${noun} 목록 페이지`, previous: "이전", next: "다음", previousPage: "이전 페이지", nextPage: "다음 페이지" } })}
                   />
                 )}
               </>
@@ -402,8 +408,8 @@ export function MembersPage({
           ) : status === "ready" && invites.length === 0 ? (
             <ListEmpty
               kind="first-use"
-              title={sample({ en: "No invitations waiting", ko: "기다리는 초대가 없어요" })}
-              description={sample({
+              title={f.text({ en: "No invitations waiting", ko: "기다리는 초대가 없어요" })}
+              description={f.text({
                 en: `Invitations show here until they're accepted. After ${content.invite.expiresInDays} days one expires, and you can send it again.`,
                 ko: `보낸 초대는 수락될 때까지 여기에 보여요. ${content.invite.expiresInDays}일이 지나면 만료되고, 다시 보낼 수 있어요.`,
               })}
@@ -420,7 +426,7 @@ export function MembersPage({
               onResend={resend}
               onRevoke={revoke}
               loading={status === "loading"}
-              loadingLabel={sample({ en: "Loading invitations", ko: "초대를 불러오고 있어요" })}
+              loadingLabel={f.text({ en: "Loading invitations", ko: "초대를 불러오고 있어요" })}
             />
           )}
         </TabsPanel>
@@ -431,7 +437,7 @@ export function MembersPage({
         ) : null}
       </Tabs>
       <span role="status" className="sr-only">
-        {status === "loading" ? loadingLabel : narrowed && status === "ready" ? formatCount(matched.length, entity) : ""}
+        {status === "loading" ? loadingLabel : narrowed && status === "ready" ? f.count(matched.length, entity) : ""}
       </span>
       {can.invite && (
         <InviteDialog

@@ -1,9 +1,9 @@
 {
   "backdrop": "fixed inset-0 bg-overlay transition-opacity duration-slow ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-normal",
-  "popup": "fixed inset-y-0 flex h-full w-full max-w-[26rem] flex-col bg-surface-floating p-lg text-fg shadow-modal outline-hidden transition-[translate,opacity] duration-slow ease-out data-starting-style:opacity-(--motion-slide) data-ending-style:opacity-(--motion-slide) data-ending-style:duration-normal ring-1 ring-line",
+  "popup": "fixed inset-y-0 flex h-dvh w-full min-h-0 overflow-y-auto overscroll-contain scroll-py-lg max-w-[26rem] flex-col bg-surface-floating [--surface-here:var(--color-surface-floating)] p-lg pt-[max(var(--spacing-lg),env(safe-area-inset-top))] pb-[max(var(--spacing-lg),env(safe-area-inset-bottom))] text-fg shadow-modal outline-hidden transition-[translate,opacity] duration-slow ease-out data-starting-style:opacity-(--motion-slide) data-ending-style:opacity-(--motion-slide) data-ending-style:duration-normal ring-1 ring-line",
   "right": "right-0 data-starting-style:translate-x-[calc(100%*var(--motion-slide))] data-ending-style:translate-x-[calc(100%*var(--motion-slide))]",
   "left": "left-0 data-starting-style:-translate-x-[calc(100%*var(--motion-slide))] data-ending-style:-translate-x-[calc(100%*var(--motion-slide))]",
-  "title": "text-heading-sm font-semibold",
-  "description": "mt-xs text-body-sm text-fg-subtle",
-  "footer": "mt-auto flex justify-end gap-sm pt-lg"
+  "title": "text-heading-sm font-semibold wrap-anywhere",
+  "description": "mt-xs text-body-sm text-fg-subtle wrap-anywhere",
+  "footer": "mt-auto flex shrink-0 flex-wrap justify-end gap-sm pt-lg"
 }

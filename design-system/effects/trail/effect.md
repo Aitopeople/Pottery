@@ -8,7 +8,8 @@ layer: each frame reads its own previous frame.
 Each frame: read what is below now and the trail's previous frame, move the previous frame toward what is below by
 `exp(−dt/τ)` with τ = `fade` (dt from the clock, so the stroke takes the same time to fade at 30, 60 or 120 fps),
 then paint the capsule from the last pointer position to this one on top, `width` px wide with an edge feathered
-by `softness`. Where what is below moves, the trail also carries its motion for about τ, a short echo.
+by `softness`. Where the stroke overlaps itself the stronger ink stays, so its edges are as even as its middle.
+Where what is below moves, the trail also carries its motion for about τ, a short echo.
 
 Nothing is painted without a fine pointer: on touch and under reduced motion the trail shows what is below
 unchanged.
@@ -26,11 +27,7 @@ Split: a history layer with a cpu step. Techniques: feedback buffer with time-ba
 
 ## Budget
 
-History, tier T2, opt-in: the layers below render to a texture, the trail keeps its own ping-pong pair of
-buffers, and the screen pass shows it (three passes in all, the most a canvas may have). It has a cpu step, so the
-canvas runs its frame loop continuously while it is on screen: 60 fps on a fine pointer, 30 elsewhere. The plan sets the feedback
-buffer at 128² RGBA16F; it renders at the canvas's render size here, so a sharp stroke stays sharp, at the cost
-of a full-size buffer pair.
+T2 history, three passes including the source and final display. Two full-size buffers alternate. Ink requires motion between consecutive positions. At rest the stroke fades for five times `fade`, the final frame clears any residue, and the layer stops requesting frames.
 
 ## Accessibility
 

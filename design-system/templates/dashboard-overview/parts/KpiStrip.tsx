@@ -1,5 +1,5 @@
+import { useFormat } from "@/components/ui/pottery-provider";
 import { Stat, StatGroup } from "@/components/ui/stat";
-import { sample } from "@/lib/sample";
 import type { KpiDefinition, Measure } from "./types";
 
 export interface KpiStripProps<K extends string> {
@@ -18,7 +18,8 @@ export interface KpiStripProps<K extends string> {
  * shown here is not repeated by a section below; the sections explain it or break it down.
  */
 export function KpiStrip<K extends string>({ definitions, kpis, label, compareLabel }: KpiStripProps<K>) {
-  const labels = { noChange: sample({ en: "No change", ko: "변화 없음" }), vsPrevious: compareLabel };
+  const f = useFormat();
+  const labels = { noChange: f.text({ en: "No change", ko: "변화 없음" }), vsPrevious: compareLabel };
   return (
     <div className="rounded-lg bg-surface-subtle p-md md:p-lg">
       <StatGroup label={label}>

@@ -12,11 +12,11 @@ Why can't I see this page, and where do I go?
 ## Not for
 
 - One record that is missing or off limits on a page that otherwise works: `detail-page`, whose own states reuse `StatusActions` with words about that record.
-- One section that failed while the rest of the page loaded: `PageShell` with an Alert and Try again in that section (`ListError` in `list-page`); the rest of the page stays usable.
+- One section that failed while the rest of the page loaded: no template, just an Alert and Try again in that section (`ListError` in `list-page`); the rest of the page stays usable.
 - An empty list, with nothing made yet or nothing matching: `list-page`, whose empty states say what to do next.
 - A save or a submit that failed: `form-page`; the input stays and the error says how to fix it.
 - Signing in, or a session that expired: `auth-page`; a 403 is for someone signed in who is still not allowed.
-- A public page of service uptime and incident history: `PageShell` alone; it is a page of its own news, not a way out.
+- A public page of service uptime and incident history: no template. It is a page of its own news, not a way out.
 
 ## Frame
 
@@ -48,7 +48,7 @@ Use `PageShell width="narrow"` without filters or a sidebar. Keep the way back c
 
 ## Composition
 
-- **Adapt `content.ts`, not the parts.** Where home is, who grants access, where support and outage news live, and how each case is worded are in `content.ts`. A link the brief does not give is left out (the page still offers home), never kept from the example.
+- **Adapt `content.ts`, not the parts.** Where home is, who grants access, where support and outage news live, and how each case is worded are in `content.ts`. `contentIn(f)` returns it in the reader's language; a product with one language can write plain strings. A link the brief does not give is left out (the page still offers home), never kept from the example.
 
 - **Say what happened, then why, then where to go,** in that order and in plain words. The code goes under "For support", not in the h1: "404" answers nobody's question.
 - **Never blame the person.** A server error says it is not their doing; a 404 says the address may be wrong without saying they typed it wrong.

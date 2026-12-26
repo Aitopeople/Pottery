@@ -2,6 +2,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { InputOTP } from "@/components/ui/input-otp";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { formClass, FormFeedback, useAuthRequest } from "./FormFeedback";
 import { formWords } from "./formWords";
 import type { AuthContent, AuthServices } from "./types";
@@ -14,7 +15,8 @@ interface CodeFormProps {
 }
 
 export function CodeForm({ content, verifyCode, resendCode, onSuccess }: CodeFormProps) {
-  const words = formWords();
+  const f = useFormat();
+  const words = formWords(f);
   const request = useAuthRequest();
   const id = React.useId();
   const [code, setCode] = React.useState("");
@@ -32,6 +34,7 @@ export function CodeForm({ content, verifyCode, resendCode, onSuccess }: CodeFor
   }, [nextSend, seconds, now]);
 
   function waitUntil(time: number) {
+    // eslint-disable-next-line react-hooks/purity -- runs when an answer arrives, never in render
     setNow(Date.now());
     setNextSend(time);
   }
@@ -60,6 +63,7 @@ export function CodeForm({ content, verifyCode, resendCode, onSuccess }: CodeFor
     });
   }
   function resend() {
+    // eslint-disable-next-line react-hooks/purity -- runs on a press, never in render
     if (request.pending || Date.now() < nextSend) return;
     setResending(true);
     void request.run(resendCode, (result) => {

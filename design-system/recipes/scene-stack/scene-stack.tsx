@@ -46,11 +46,11 @@ export function SceneStack({ id, children, length, className, onFocus, ...props 
               range={cardRange(i, n)}
               from={i === 0 ? {} : { y: "100svh" }}
               to={i === 0 ? {} : { y: 0 }}
-              className="absolute inset-0"
+              className="pointer-events-none absolute inset-0"
             >
-              <div className="flex size-full items-center justify-center p-lg">
+              <div className="flex size-full items-center justify-center p-xs md:p-lg">
                 {/* Pushed back while the next card slides over it; at rest under reduced motion. */}
-                <SceneLayer range={next} rest="from" from={behind ? { scale: 1 } : {}} to={behind ? { scale: 0.9 } : {}} className="relative w-full md:w-3/5">
+                <SceneLayer range={next} rest="from" from={behind ? { scale: 1 } : {}} to={behind ? { scale: 0.9 } : {}} className="pointer-events-auto relative w-full md:w-3/5">
                   {card}
                   {behind && (
                     <SceneLayer aria-hidden="true" range={next} rest="from" from={{ opacity: 0 }} to={{ opacity: 1 }} className="pointer-events-none absolute inset-0">
@@ -69,5 +69,5 @@ export function SceneStack({ id, children, length, className, onFocus, ...props 
 
 /** A card on the stack: a surface with the design system's radius and shadow. */
 export function StackCard({ className, ...props }: React.ComponentProps<"article">) {
-  return <article data-slot="stack-card" className={cn("flex flex-col gap-sm rounded-lg bg-surface p-xl shadow-lg", className)} {...props} />;
+  return <article data-slot="stack-card" className={cn("flex flex-col gap-sm rounded-lg bg-surface min-w-0 p-md [overflow-wrap:anywhere] md:p-xl shadow-lg", className)} {...props} />;
 }

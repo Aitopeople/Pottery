@@ -23,6 +23,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Alert",
+        "en": ["inline warning", "persistent message", "inline notice"],
+        "ko": ["본문 경고", "지속 알림", "인라인 안내"],
+        "when": {"en": "Keep the notice next to the affected content. Use a toast for brief feedback.", "ko": "내용과 함께 읽어야 하는 안내를 남긴다. 짧은 결과만 알리면 Toast를 쓴다."}
+      }
+    ],
     "exports": [
       "Alert",
       "AlertTitle",

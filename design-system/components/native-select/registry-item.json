@@ -7,6 +7,9 @@
       "description": "브라우저 기본 select. 모바일과 긴 목록에 맞다"
     }
   },
+  "dependencies": [
+    "@base-ui/react"
+  ],
   "registryDependencies": [
     "utils"
   ],
@@ -27,6 +30,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "NativeSelect",
+        "en": ["native picker", "browser select"],
+        "ko": ["브라우저 기본 선택", "기기 기본 선택창"],
+        "when": {"en": "Keep the device picker. Consider Select when the list needs a custom presentation.", "ko": "기기가 제공하는 선택 방식을 유지한다. 사용자 지정 목록이 필요하면 Select를 검토한다."}
+      }
+    ],
     "exports": [
       "NativeSelect"
     ],
@@ -44,6 +55,7 @@
       "color.danger.fg",
       "color.fg.disabled",
       "text.body-sm"
-    ]
+    ],
+    "client": true
   }
 }

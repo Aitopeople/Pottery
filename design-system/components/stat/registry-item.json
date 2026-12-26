@@ -1,14 +1,15 @@
 {
   "name": "stat",
   "title": "Stat",
-  "description": "A headline number from a raw value and a format, with the change from the period before and which direction is good news",
+  "description": "A summary metric with built-in or custom number formatting, an optional signed change and a hint",
   "i18n": {
     "ko": {
-      "description": "원시 값과 형식으로 쓰는 핵심 숫자. 이전 기간 대비 변화와 어느 방향이 좋은 소식인지를 함께 보인다"
+      "description": "기본 형식이나 직접 정한 형식으로 숫자를 나타내는 요약 지표. 필요하면 부호가 있는 변화량과 도움말을 함께 표시한다"
     }
   },
   "registryDependencies": [
-    "utils"
+    "utils",
+    "pottery-provider"
   ],
   "files": [
     {
@@ -27,6 +28,20 @@
     "maturity": {
       "base-ui": "experimental"
     },
+    "roles": [
+      {
+        "export": "StatGroup",
+        "en": ["compare metrics", "align metrics", "kpi row", "metric comparison", "metric alignment"],
+        "ko": ["지표 비교", "수치 정렬", "수치 비교", "지표 묶음", "성과 지표 비교", "지표 기준선", "수치 맞추기"],
+        "when": {"en": "Group related numbers in caller order. Use CardGroup if the peers include actions.", "ko": "관련 수치를 지정 순서로 묶는다. 동작까지 포함하면 CardGroup을 쓴다."}
+      },
+      {
+        "export": "Stat",
+        "en": ["single metric", "labeled value"],
+        "ko": ["주요 지표", "요약 지표", "핵심 수치"],
+        "when": {"en": "Show one named metric. Use StatGroup to compare several metrics side by side.", "ko": "이름이 있는 수치를 표시한다. 여러 지표를 나란히 비교하려면 StatGroup으로 묶는다."}
+      }
+    ],
     "exports": [
       "Stat",
       "StatGroup",
@@ -45,6 +60,7 @@
       "text.heading-md",
       "text.label-sm",
       "text.numeric"
-    ]
+    ],
+    "client": true
   }
 }

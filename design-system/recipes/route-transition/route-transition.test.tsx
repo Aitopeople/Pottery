@@ -136,6 +136,27 @@ describe("routeTransition (React before 19.3)", () => {
     expect(document.documentElement.hasAttribute("data-pottery-route-transition")).toBe(false);
   });
 
+  it("an interrupted transition cannot steal the newer focus or remove its active marker", async () => {
+    const finish: (() => void)[] = [];
+    (document as unknown as Doc).startViewTransition = ({ update }: { update(): void }) => {
+      update();
+      const finished = new Promise<void>(resolve => finish.push(resolve));
+      return { finished, updateCallbackDone: finished };
+    };
+    const stale = vi.fn(() => null);
+    const latest = vi.fn(() => null);
+    const first = routeTransition(() => {}, { focus: stale });
+    const second = routeTransition(() => {}, { focus: latest });
+    finish[0]!();
+    await first;
+    expect(stale).not.toHaveBeenCalled();
+    expect(document.documentElement.hasAttribute("data-pottery-route-transition")).toBe(true);
+    finish[1]!();
+    await second;
+    expect(latest).toHaveBeenCalledOnce();
+    expect(document.documentElement.hasAttribute("data-pottery-route-transition")).toBe(false);
+  });
+
   it("falls back to the callback form, and resolves when a transition is skipped", async () => {
     const update = vi.fn();
     (document as unknown as Doc).startViewTransition = (arg: unknown) => {

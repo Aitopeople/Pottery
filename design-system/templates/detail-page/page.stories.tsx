@@ -1,12 +1,16 @@
 import type { ComponentType } from "react";
 import { ToastProvider } from "@/components/ui/toast";
-import { sample } from "@/lib/sample";
-import { content, samples, type Entry } from "./content";
+import { createFormat } from "@/lib/format";
+import { contentIn, samplesIn, type Entry } from "./content";
 import { DetailPage, type RunTransition } from "./page";
+
+const f = createFormat();
+const content = contentIn(f);
+const samples = samplesIn(f);
 
 /** The app's ToastProvider, which the notice that a move is done needs. A product wraps the app in it once. */
 const withToasts = (Story: ComponentType) => (
-  <ToastProvider labels={sample({ en: undefined, ko: { close: "닫기", viewport: "알림" } })}>
+  <ToastProvider>
     <Story />
   </ToastProvider>
 );
@@ -21,10 +25,10 @@ const allow = () => true;
 const refuse = () => false;
 
 // The flows name fields and moves from content, so they still work when content.ts is rewritten.
-const personal = content.sections.flatMap((s) => s.fields).find((f) => f.personal);
+const personal = content.sections.flatMap((s) => s.fields).find((field) => field.personal);
 const personalTerm = personal?.term ?? "";
-const show = sample({ en: `Show ${personalTerm.toLowerCase()}`, ko: `${personalTerm} 보기` });
-const hide = sample({ en: `Hide ${personalTerm.toLowerCase()}`, ko: `${personalTerm} 숨기기` });
+const show = f.text({ en: `Show ${personalTerm.toLowerCase()}`, ko: `${personalTerm} 보기` });
+const hide = f.text({ en: `Hide ${personalTerm.toLowerCase()}`, ko: `${personalTerm} 숨기기` });
 const confirmed = content.transitions.find((t) => t.confirm && t.from.includes(String(content.record[content.statusField])))!;
 const openConfirm = { click: { role: "button", name: confirmed.label } };
 const confirm = { click: { role: "button", name: confirmed.confirm!.action } };
@@ -36,7 +40,7 @@ export default {
   component: DetailPage,
   decorators: [withToasts],
   // Personal data is masked in the Korean stories, where the law asks for it; English shows it plainly.
-  args: { content, transition: transitions.ok, onReveal: sample({ en: undefined, ko: allow }) },
+  args: { content, transition: transitions.ok, onReveal: f.text({ en: undefined, ko: allow }) },
 };
 
 /** An active record: its state and identifier under the name, the one move open from here, its numbers, fields and history. */

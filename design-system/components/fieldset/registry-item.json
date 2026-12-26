@@ -28,6 +28,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Fieldset",
+        "en": ["group related fields", "group legend"],
+        "ko": ["입력 묶음 제목", "관련 입력 그룹"],
+        "when": {"en": "Provide a shared legend for related controls and keep each individual label.", "ko": "연관된 필드에 공통 제목을 붙이고 각 입력의 이름도 유지한다."}
+      }
+    ],
     "exports": [
       "Fieldset",
       "FieldsetLegend"

@@ -2,6 +2,10 @@
 
 An area locked to a fixed width-to-height ratio.
 
+## Caller decisions
+
+Pick a ratio, crop policy and media alternative. Use Box for content whose height follows text.
+
 ## Usage
 
 - Use for content with a fixed ratio, such as images, video and maps. The layout stays stable even when an image loads late.
@@ -13,6 +17,10 @@ An area locked to a fixed width-to-height ratio.
 ## Variants
 
 None. `ratio` takes any number (width ÷ height); the default is 16/9. Common values are 16/9, 4/3 and 1.
+
+## Narrow screens
+
+Reserve the frame before media arrives. Keep captions outside a cropped frame.
 
 ## States
 

@@ -9,6 +9,7 @@
   },
   "registryDependencies": [
     "utils",
+    "pottery-provider",
     "button",
     "collapsible",
     "textarea",
@@ -33,6 +34,14 @@
     "maturity": {
       "base-ui": "experimental"
     },
+    "roles": [
+      {
+        "export": "MultiValueInput",
+        "en": ["bulk paste", "bulk identifiers", "paste multiple values"],
+        "ko": ["여러 값 붙여넣기", "일괄 붙여넣기", "식별자 일괄 입력"],
+        "when": {"en": "Read pasted identifiers as a batch. For individually removable words use TagsInput.", "ko": "붙여넣은 식별자를 한꺼번에 읽는다. 단어를 하나씩 지우려면 TagsInput을 쓴다."}
+      }
+    ],
     "exports": [
       "SearchPanel",
       "SearchField",

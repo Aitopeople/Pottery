@@ -1,9 +1,9 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setLocale } from "@ptry/core";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { installSessionHook, potteryCommand, SETTINGS_FILE } from "./skills.js";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { installSessionHook, potteryCommand, runSkills, SETTINGS_FILE } from "./skills.js";
 
 const dirs: string[] = [];
 beforeEach(() => setLocale("en"));
@@ -22,6 +22,32 @@ function project(files: Record<string, string> = {}): string {
 }
 
 const settings = (root: string) => JSON.parse(readFileSync(join(root, SETTINGS_FILE), "utf8"));
+
+it("reports a machine-readable plan and a matching install without changing hooks during preview", () => {
+  const root = project();
+  const log = vi.spyOn(console, "log").mockImplementation(() => {});
+  const result = (dryRun: boolean) => {
+    log.mockClear();
+    runSkills(root, "add", ["pottery"], { dryRun, json: true, hook: true, dir: ".agents/skills" }, "0.7.1");
+    expect(log).toHaveBeenCalledOnce();
+    return JSON.parse(log.mock.calls[0][0]);
+  };
+  try {
+    const before = result(true);
+    expect(before).toMatchObject({ action: "add", dryRun: true, hook: "added" });
+    expect(before.installed[0].files).toContain(".agents/skills/pottery/SKILL.ko.md");
+    expect(readdirSync(root)).toEqual([]);
+    expect(result(false)).toEqual({ ...before, dryRun: false });
+    expect(existsSync(join(root, SETTINGS_FILE))).toBe(true);
+    log.mockClear();
+    runSkills(root, "list", [], { json: true }, "0.7.1");
+    const status = JSON.parse(log.mock.calls[0][0]);
+    expect(status.installed).toEqual([{ name: "pottery", version: "0.7.1", modified: [], missing: [], outdated: false }]);
+    expect(status.available).toContain("pottery-a11y");
+  } finally {
+    log.mockRestore();
+  }
+});
 
 describe("installSessionHook", () => {
   it("adds a SessionStart hook that prints the brief info, once", () => {

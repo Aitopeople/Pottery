@@ -8,7 +8,8 @@
     }
   },
   "registryDependencies": [
-    "utils"
+    "utils",
+    "pottery-provider"
   ],
   "files": [
     {
@@ -27,6 +28,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Trace",
+        "en": ["agent trace", "agent execution steps"],
+        "ko": ["에이전트 실행 기록", "추론 단계 상태"],
+        "when": {"en": "Show reported steps and results of an agent run. Distinguish pending work from failures.", "ko": "에이전트가 공개한 실행 단계와 결과를 보여 준다. 진행 중과 실패를 구분한다."}
+      }
+    ],
     "exports": [
       "Trace"
     ],

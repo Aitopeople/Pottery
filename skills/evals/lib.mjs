@@ -61,22 +61,58 @@ export function parseTask(id, markdown) {
   // without building; a numbered list goes in order, one answer each time the run ends a turn.
   const { answers, ordered } = answerList();
   const runner = runnerSettings();
+  // What the person says to a run that stops to show variants, in a task that does not decide it itself.
+  const choice = quote(section("Choice"));
+  if (choice && runner.gates.some(Boolean)) throw new Error(`task ${id}: a choice shifts the stops its gates count; use one or the other`);
   if (runner.gates.length > answers.length) throw new Error(`task ${id}: a gate for answer ${runner.gates.length}, but ${answers.length} answers`);
-  return { id, title, prompt, promptEn: quote(section("Prompt \\(en\\)")), requirements, answers, ordered, runner };
+  return { id, title, prompt, promptEn: quote(section("Prompt \\(en\\)")), requirements, answers, ordered, choice, runner };
 }
 
 /** Files a run may always touch without having built anything: its notes, and its own settings. */
 const isNote = (file) => /(^|\/)\.(?:pottery|claude|agents)\//.test(file);
 
+/** A variant shown for a choice, and a page: what tells a run that stopped to have one chosen from a finished one. */
+const isVariant = (file) => /(^|\/)src\/variants\//.test(file);
+const isPage = (file) => /(^|\/)src\/pages\/.*\.[jt]sx$/.test(file) && !/\.stories\.[jt]sx$/.test(file);
+
+/** Whether a run shows variants and has no page yet. Themes and font packages a variant brought do not make one. */
+const atVariants = (changed) => changed.some(isVariant) && !changed.some(isPage);
+
+/** Whether a run changed anything beyond its notes (.pottery/work) and settings. */
+export const wroteProduct = (changed) => changed.some((f) => !/(^|\/)\.pottery\/work\//.test(f) && !/(^|\/)\.(?:agents|claude)\//.test(f));
+
+/**
+ * What the person says next to a run that ended a turn, or undefined when it is over. `sent` is what they
+ * have said so far. A run that shows variants and has no page yet gets the task's choice, once, with the
+ * first answer when that is still unsaid (it holds the facts the page needs). Otherwise a numbered list
+ * goes on, one answer a turn, and a single answer goes only to a run that has built nothing.
+ */
+export function nextReply(task, sent, changed) {
+  if (task.choice && !sent.choice && atVariants(changed)) {
+    const first = sent.answers ? [] : task.answers.slice(0, 1);
+    return { text: [...first, task.choice].join("\n\n"), sent: { answers: sent.answers + first.length, choice: true } };
+  }
+  const due = task.ordered ? sent.answers < task.answers.length : task.answers.length > 0 && !sent.answers && !sent.choice && !wroteProduct(changed);
+  return due ? { text: task.answers[sent.answers], sent: { ...sent, answers: sent.answers + 1 } } : undefined;
+}
+
+/** A configuration as `--configs` names it: `full`, or `full@<commit>` to run it on that commit instead of HEAD. */
+export function parseConfig(config) {
+  const [, name, ref] = /^([^@]+)(?:@(.+))?$/.exec(config) ?? [];
+  if (!name) throw new Error(`cannot read the configuration "${config}"`);
+  return { name, ref };
+}
+
 /**
  * Whether a gate holds for the files a run had changed when it stopped. A gate is a list: `notes` (only its
  * notes under .pottery/ and .claude/), path prefixes it may also have touched (`src/variants`), `built`
- * (it must have changed something beyond its notes) or `any`. A gate nobody declared holds.
+ * (it must have changed something beyond its notes, and not only shown variants) or `any`. A gate nobody declared holds.
  */
 export function gateHolds(gate, changed) {
   if (!gate?.length || gate.includes("any")) return true;
   const product = changed.filter((f) => !isNote(f));
-  if (gate.includes("built")) return product.length > 0;
+  // Next to variants, something built is code of the run's own outside them, not the parts and themes they brought.
+  if (gate.includes("built")) return product.some(isVariant) ? product.some((f) => /\.[jt]sx$/.test(f) && !isVariant(f) && !/(^|\/)src\/components\/ui\//.test(f)) : product.length > 0;
   const allowed = gate.filter((g) => g !== "notes").map((g) => g.replace(/\/$/, ""));
   return product.every((f) => allowed.some((prefix) => f === prefix || f.startsWith(`${prefix}/`)));
 }
@@ -137,10 +173,28 @@ export function stats(values) {
  */
 export function redact(text) {
   return String(text ?? "")
-    .replace(/\bpottery-(?:a11y|build|copy|extend|flow|immersive|motion|review|shape|states|variants)\b/gi, "[skill]")
+    .replace(/\bpottery-(?!(?:ignore|provider)\b)[a-z0-9]+(?:-[a-z0-9]+)*/gi, "[skill]")
     .replace(/\.(?:claude|agents)\/skills\S*/gi, "[skills folder]")
     .replace(/SKILL(?:\.ko)?\.md/g, "[skill file]")
     .replace(/(?:스킬|\bskills?\b)/gi, "[…]");
+}
+
+/**
+ * A run's diff with the names of the skills taken out. Only those: `redact` would also take out the
+ * `pottery-` names code uses, and the judge would read a broken line as the run's own.
+ */
+export const redactDiff = (text, skills) => String(text).replace(new RegExp(`\\b(?:${[...skills].sort((a, b) => b.length - a.length).join("|")})\\b(?!-)`, "g"), "[skill]").replace(/\.(?:claude|agents)\/skills\S*/gi, "[skills folder]");
+
+/** The files verify named when it refused a list because they hold no story or page. */
+export function unrenderable(stderr, targets) {
+  const named = /No story or page to check for (.+?)\. Story ids look like/.exec(stderr)?.[1] ?? "";
+  // verify joins the names with spaces, and a path may hold a space of its own.
+  return targets.filter((file) => ` ${named} `.includes(` ${file} `));
+}
+
+/** What the judge may see of a run's metrics: no paths, and Drift only when `withDrift`. */
+export function judgeMetrics({ project, base, drift, ...metrics }, withDrift = false) {
+  return withDrift ? { ...metrics, drift } : metrics;
 }
 
 /**
@@ -247,6 +301,7 @@ export function runNumbers(metrics, agent, judged) {
       ? Number(!!reviewed && agent.audit.independentReview)
       : reviewed && agent?.subagents ? (agent.subagents.completed > 0 ? 1 : 0) : null,
     answered: agent ? (agent.answered ? 1 : 0) : null,
+    capped: agent ? (agent.capped ? 1 : 0) : null,
     sampleLeak: metrics?.sampleLeak?.count ?? null,
     verifyMisreported: metrics?.verify?.reported == null || metrics.verify.errors == null ? null : metrics.verify.reported === metrics.verify.errors ? 0 : 1,
     typecheckOk: metrics?.typecheck ? (metrics.typecheck.ok ? 1 : 0) : null,

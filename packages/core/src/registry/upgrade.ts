@@ -44,7 +44,7 @@ export interface ReviewSite {
 
 /** Read explicit exports and local prop signatures. This never infers a breaking change
  * from a JSX tag's spelling or assumes external types have been resolved. */
-function signatures(file: string, code: string) {
+export function signatures(file: string, code: string) {
   const ast = parseModule(file, code);
   const entries = new Map<string, string>();
   let uncertain = !ast;
@@ -144,7 +144,15 @@ export function compareUpgrade(file: string, local: string, incoming: string, or
   return { comparisons, resolution, callers: [] };
 }
 
-const moduleName = (file: string) => file.replace(/\.[cm]?[jt]sx?$/, "").replace(/\/index$/, "");
+export const moduleName = (file: string) => file.replace(/\.[cm]?[jt]sx?$/, "").replace(/\/index$/, "");
+
+export function resolveModule(config: ResolvedConfig, file: string, spec: string) {
+  const alias = config.components.alias + "/";
+  const path = spec.startsWith(".") ? posix.join(posix.dirname(file), spec)
+    : spec.startsWith(alias) ? posix.join(config.components.dir, spec.slice(alias.length))
+    : spec.startsWith("@/") ? "src/" + spec.slice(2) : undefined;
+  return path && moduleName(path);
+}
 
 /** Match paths as imports, including local aliases, relative paths and namespace imports.
  * Look at incoming consumers as well as project files to catch newly added template parts. */
@@ -154,7 +162,6 @@ export function inspectCallers(config: ResolvedConfig, targets: Map<string, Upgr
   // Drift normally skips stories, but an edited story can still be a caller during an upgrade.
   const exclude = config.drift.exclude.filter(pattern => pattern !== "**/*.stories.tsx");
   const files = findFiles(config.root, [...config.drift.include, ...config.preview.pages], exclude);
-  const alias = config.components.alias + "/";
   function inspect(file: string, code: string, source: CallSite["source"]) {
     const ast = parseModule(file, code);
     if (!ast) {
@@ -171,10 +178,8 @@ export function inspectCallers(config: ResolvedConfig, targets: Map<string, Upgr
         review.push({ file, line, reason: "dynamic" });
         return;
       }
-      const path = spec.startsWith(".") ? posix.join(posix.dirname(file), spec)
-        : spec.startsWith(alias) ? posix.join(config.components.dir, spec.slice(alias.length))
-        : spec.startsWith("@/") ? "src/" + spec.slice(2) : undefined;
-      const target = path && targets.get(moduleName(path));
+      const path = resolveModule(config, file, spec);
+      const target = path && targets.get(path);
       if (!target) return;
       if (node.type !== "ImportDeclaration" || !node.specifiers.length) {
         target.callers.push({ file, line, source, imported: spec, uncertain: true });

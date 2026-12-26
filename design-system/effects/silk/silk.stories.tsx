@@ -54,4 +54,4 @@ export const PointerLight = {
 };
 
 /** One dye: a single token color, the cloth reads as one material. */
-export const OneColor = { render: () => <Hero><Silk colors={["--color-graphic-3"]} /></Hero> };
+export const OneColor = { render: () => <Hero><Silk colors={["--color-glow-3"]} /></Hero> };

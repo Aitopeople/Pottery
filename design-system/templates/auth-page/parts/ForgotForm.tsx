@@ -1,10 +1,12 @@
 import { Button } from "@/components/ui/button";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { formClass, FormFeedback, IdentifierField, useAuthRequest, useIdentifier } from "./FormFeedback";
 import { formWords } from "./formWords";
 import type { AuthContent, AuthServices } from "./types";
 
 export function ForgotForm({ content, requestReset }: { content: AuthContent; requestReset: AuthServices["requestReset"] }) {
-  const words = formWords();
+  const f = useFormat();
+  const words = formWords(f);
   const identifier = useIdentifier();
   const request = useAuthRequest();
   if (request.message?.success) return <FormFeedback message={request.message} />;

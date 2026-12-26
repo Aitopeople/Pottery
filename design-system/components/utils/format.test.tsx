@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { formatCompact, formatCount, formatDate, formatDateTime, formatLocale, formatMoney, formatRange, formatRelative, josa } from "@/lib/format";
+import { calendarDay, formatCompact, formatCount, formatDate, formatDateTime, formatLocale, formatMoney, formatNumber, formatRange, formatRelative, josa, numberGroups } from "@/lib/format";
+
+it("keeps signed amounts, decimal places and units intact across preferred line breaks", () => {
+  expect(numberGroups("-₩1,234,567.89")).toEqual(["-₩1,", "234,", "567.89"]);
+  expect(numberGroups("1,312,900원")).toEqual(["1,", "312,", "900원"]);
+  expect(numberGroups("4857.73만")).toEqual(["4857.73만"]);
+  expect(numberGroups("1,25")).toEqual(["1,25"]);
+});
 
 const day = new Date(2015, 6, 16, 21, 41);
 // ICU versions differ in the spaces they use (narrow no-break before PM, thin around a range dash).
@@ -16,6 +23,10 @@ describe("formatLocale", () => {
     expect(formatLocale()).toBe("en");
     document.documentElement.lang = "ko";
     expect(formatLocale()).toBe("ko");
+    document.documentElement.lang = "KO-kr";
+    expect(formatLocale()).toBe("ko");
+    document.documentElement.lang = "kok"; // Konkani
+    expect(formatLocale()).toBe("en");
     (globalThis as { __POTTERY_LOCALE__?: unknown }).__POTTERY_LOCALE__ = "en";
     expect(formatLocale()).toBe("en");
   });
@@ -27,6 +38,15 @@ describe("numbers and money", () => {
     expect(formatMoney(-10000, { locale: "ko" })).toBe("-10,000원");
     expect(formatMoney(1234567, { locale: "en" })).toBe("₩1,234,567");
     expect(formatMoney(12345.67, { locale: "en", currency: "USD" })).toBe("$12,345.67");
+  });
+
+  it("rounds won in both languages and never writes a negative zero", () => {
+    expect(formatMoney(1234.56, { locale: "ko" })).toBe("1,235원");
+    expect(formatMoney(1234.56, { locale: "en" })).toBe("₩1,235");
+    expect(formatMoney(-0.2, { locale: "ko" })).toBe("0원");
+    expect(formatMoney(-0.2, { locale: "en" })).toBe("₩0");
+    expect(formatNumber(-0.02, "en", { maximumFractionDigits: 1 })).toBe("0");
+    expect(formatCompact(-0, "ko")).toBe("0");
   });
 
   it("shortens large numbers with 만 and 억 in Korean", () => {
@@ -64,6 +84,29 @@ describe("dates", () => {
     expect(formatRelative(now - 3 * 60_000, { now, locale: "en" })).toBe("3 minutes ago");
   });
 
+  it("counts days by the calendar, and picks the unit after rounding", () => {
+    const wednesday = new Date(2026, 11, 23, 1).getTime();
+    const ago = (ms: number, now = wednesday) => formatRelative(now - ms, { now, locale: "ko" });
+    expect(ago(26 * 3600_000)).toBe("그저께"); // Monday 23:00
+    expect(ago(24.9 * 3600_000)).toBe("어제");
+    expect(ago(59.7 * 60_000)).toBe("1시간 전");
+    expect(ago(23.8 * 3600_000)).toBe("어제");
+    expect(ago(361 * 24 * 3600_000)).toBe("작년");
+    // The same two moments are a day apart in Seoul and on one date in New York.
+    const now = Date.UTC(2026, 11, 23, 23);
+    expect(formatRelative(now - 25 * 3600_000, { now, locale: "en", timeZone: "Asia/Seoul" })).toBe("yesterday");
+    expect(formatRelative(now + 3 * 86_400_000, { now, locale: "en", timeZone: "Asia/Seoul" })).toBe("in 3 days");
+  });
+
+  it("writes a moment in the given time zone", () => {
+    const paidAt = Date.UTC(2026, 11, 22, 16, 30);
+    expect(plain(formatDate(paidAt, "long", { locale: "ko", timeZone: "Asia/Seoul" }))).toBe("2026년 12월 23일");
+    expect(plain(formatDate(paidAt, "long", { locale: "ko", timeZone: "UTC" }))).toBe("2026년 12월 22일");
+    expect(plain(formatDateTime(paidAt, { locale: "ko", timeZone: "Asia/Seoul" }))).toBe("12월 23일 (수) 오전 1:30");
+    const seoul = calendarDay(paidAt, "Asia/Seoul");
+    expect([seoul.getFullYear(), seoul.getMonth(), seoul.getDate(), seoul.getHours()]).toEqual([2026, 11, 23, 0]);
+  });
+
   it("writes ranges with a tilde in Korean, or the design system's mark", () => {
     const end = new Date(2015, 6, 20);
     expect(plain(formatRange(day, end, { locale: "ko" }))).toBe("2015. 7. 16. ~ 2015. 7. 20.");
@@ -94,5 +137,11 @@ describe("josa", () => {
     expect(josa("URL", "을/를")).toBe("URL을");
     expect(josa("API", "을/를")).toBe("API를");
     expect(josa("(배송)", "이/가")).toBe("(배송)이");
+  });
+
+  it("fits names of products written in Latin letters", () => {
+    expect(["Slack", "Notion", "Excel", "Chrome", "Google", "Figma", "Docker"].map((name) => josa(name, "을/를"))).toEqual([
+      "Slack을", "Notion을", "Excel을", "Chrome을", "Google을", "Figma를", "Docker를",
+    ]);
   });
 });

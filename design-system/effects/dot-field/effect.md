@@ -37,12 +37,7 @@ The dots never grow past 0.48 of a cell, whatever `size`, `push` and `wave` add 
 
 ## Budget
 
-Generator, tier T1, one pass at full resolution. `pottery verify` measures 3.7× the baseline pass (quartiles
-3.4–3.8; T1 allows 8×), with or without a pointer. A dot moves at most 0.45 of a cell and grows to at most 0.48,
-so a pixel needs only its own cell and the three around its nearest corner, written out without a loop; nine
-cells in a loop measured 9×. The wave uses a parabola per period instead of a sine, and the cusp at the trough
-is too small to see on a dot. It reads `time` and the pointer, so it runs at 30 fps, 60
-while a fine pointer is over the page. The still is at 1.5 s with a 2 s `firstFrameOffset`.
+T1 generator, one pass. Each pixel checks its cell and the other three around the nearest corner. Set `speed={0}` to stop the waves. Pointer response can still wake it. The still is at 1.5 s, initial offset 2 s.
 
 ## Bindings
 
@@ -60,10 +55,7 @@ one; the accent is the primary color in both.
 
 ## Accessibility
 
-Decorative (`aria-hidden`) unless `<EffectCanvas label>` is given. Under reduced motion it shows the still and the
-dots do not move for the pointer. The dots under body text cost contrast: in the dark theme the body text measured
-4.3:1 over them, so the hero story puts a radial scrim behind the copy (`from-scrim`, the scrim token; 14.2:1). It passed
-`text-over-effect` in light, dark, reduced motion and at 360 px.
+Keep an opaque surface behind the copy so moving dots cannot lower contrast. Reduced motion holds the still and disables pointer displacement. Check the heading at 360 px and double text size in both themes.
 
 ## Use it
 

@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VStack } from "@/components/ui/stack";
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
-import { ListError } from "../../list-page/parts/ListError";
+import { ListError } from "../../shared/parts/ListError";
 import type { DetailEvent } from "./types";
 
 export interface ActivityTimelineProps {

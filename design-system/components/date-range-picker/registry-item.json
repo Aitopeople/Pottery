@@ -13,6 +13,7 @@
   ],
   "registryDependencies": [
     "utils",
+    "pottery-provider",
     "button",
     "calendar",
     "input",
@@ -37,6 +38,14 @@
     "maturity": {
       "base-ui": "experimental"
     },
+    "roles": [
+      {
+        "export": "DateRangePicker",
+        "en": ["start and end dates", "date interval", "preset date ranges"],
+        "ko": ["시작일 종료일", "기간 직접 입력", "날짜 범위"],
+        "when": {"en": "Collect both endpoints together. Offer only the presets relevant to the task.", "ko": "기간의 양 끝을 한 묶음으로 받는다. 필요한 빠른 기간은 사용처가 정한다."}
+      }
+    ],
     "exports": [
       "DateRangePicker",
       "parseDateInput"

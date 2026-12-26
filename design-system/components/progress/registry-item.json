@@ -11,7 +11,8 @@
     "@base-ui/react"
   ],
   "registryDependencies": [
-    "utils"
+    "utils",
+    "pottery-provider"
   ],
   "files": [
     {
@@ -31,6 +32,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Progress",
+        "en": ["task completion", "completion percentage", "progress bar"],
+        "ko": ["작업 진행률", "진행 막대", "완료 비율"],
+        "when": {"en": "Track work toward completion. Avoid invented percentages when the total is unknown.", "ko": "끝이 있는 작업의 진행을 보인다. 분모를 모르면 가짜 퍼센트를 표시하지 않는다."}
+      }
+    ],
     "exports": [
       "Progress"
     ],

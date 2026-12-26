@@ -3,10 +3,10 @@ import { Bar, BarChart, CartesianGrid, Legend, Tooltip, XAxis, YAxis } from "rec
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChartContainer, chartColors } from "@/components/ui/chart";
 import { Flex } from "@/components/ui/flex";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { formatCompact, formatCount, formatMoney, josa } from "@/lib/format";
-import { sample } from "@/lib/sample";
-import { CHART_HEIGHT } from "../../dashboard-overview/parts/DashboardSkeleton";
+import { josa } from "@/lib/format";
+import { CHART_HEIGHT } from "../../shared/parts/DashboardSkeleton";
 import type { ComparedGroup, ComparedMeasure } from "./types";
 
 export interface ComparisonChartProps<S extends string> {
@@ -42,17 +42,18 @@ function fit(name: string): string {
  * the chart and its exact-value table; two measures never share an axis.
  */
 export function ComparisonChart<S extends string>({ measures, groups, names, metric, onMetricChange }: ComparisonChartProps<S>) {
+  const f = useFormat();
   const [local, setLocal] = React.useState<S>(measures[0].key);
   const shown = measures.find((m) => m.key === (metric ?? local)) ?? measures[0];
-  const write = (value: number) => (shown.format.kind === "currency" ? formatMoney(value) : formatCount(value, shown.format.words));
+  const write = (value: number) => (shown.format.kind === "currency" ? f.money(value) : f.count(value, shown.format.words));
   const data = groups.map((g) => ({ name: g.name, a: g.a[shown.key], b: g.b[shown.key] }));
   const widest = groups.reduce((best, g) => (Math.abs(g.a[shown.key] - g.b[shown.key]) > Math.abs(best.a[shown.key] - best.b[shown.key]) ? g : best), groups[0]);
   const gap = widest ? widest.a[shown.key] - widest.b[shown.key] : 0;
   const ahead = gap >= 0 ? names.a : names.b;
   const title = shown.title;
   // The chart's values are not text; the card says the main difference in words (chart spec, Accessibility).
-  const takeaway = !widest ? sample({ en: "No groups to compare", ko: "비교할 항목이 없어요" })
-    : gap === 0 ? sample({ en: "Both sides match in every group.", ko: "모든 항목에서 두 값이 같아요." }) : sample({
+  const takeaway = !widest ? f.text({ en: "No groups to compare", ko: "비교할 항목이 없어요" })
+    : gap === 0 ? f.text({ en: "Both sides match in every group.", ko: "모든 항목에서 두 값이 같아요." }) : f.text({
     en: `Widest gap: ${widest.name}, where ${ahead} is ahead by ${write(Math.abs(gap))}`,
     ko: `차이가 가장 큰 곳: ${widest.name}, ${ahead} 쪽이 ${write(Math.abs(gap))} 더 많아요`,
   });
@@ -63,7 +64,7 @@ export function ComparisonChart<S extends string>({ measures, groups, names, met
           <CardTitle headingLevel={2}>{title}</CardTitle>
           <CardDescription>{takeaway}</CardDescription>
         </CardHeader>
-        <ToggleGroup required className="max-w-full flex-wrap" value={[shown.key]} onValueChange={(next) => { setLocal(next[0] as S); onMetricChange?.(next[0] as S); }} aria-label={sample({ en: "Measure", ko: "지표" })}>
+        <ToggleGroup required className="max-w-full flex-wrap" value={[shown.key]} onValueChange={(next) => { setLocal(next[0] as S); onMetricChange?.(next[0] as S); }} aria-label={f.text({ en: "Measure", ko: "지표" })}>
           {measures.map((m) => (
             <ToggleGroupItem key={m.key} value={m.key}>
               {m.label}
@@ -71,30 +72,35 @@ export function ComparisonChart<S extends string>({ measures, groups, names, met
           ))}
         </ToggleGroup>
       </Flex>
-      <div className="@container">
-        <ChartContainer className="@max-[14rem]:hidden" aria-label={sample({ en: `${title}: ${names.a} and ${names.b}`, ko: `${title}: ${josa(names.a, "과/와")} ${names.b}` })} height={CHART_HEIGHT}>
-          {/* Bars run sideways so category names of any length stay readable on a narrow screen. */}
-          <BarChart barGap={4} maxBarSize={18} data={data} layout="vertical" margin={{ top: 8, right: 18, bottom: 0, left: 4 }}>
-            <CartesianGrid horizontal={false} />
-            <XAxis height={44} tickMargin={10} interval="preserveStartEnd" type="number" minTickGap={16} tickLine={false} axisLine={false} tickFormatter={(v: number) => formatCompact(v)} />
-            <YAxis type="category" dataKey="name" tickLine={false} axisLine={false} width="auto" interval={0} tickFormatter={fit} />
-            <Tooltip cursor={{ fill: "var(--color-surface-muted)" }} formatter={(v) => write(Number(v))} />
-            <Legend iconType="circle" iconSize={9} itemSorter="dataKey" formatter={(value) => <span className="text-fg">{value}</span>} />
-            <Bar isAnimationActive={false} dataKey="a" name={names.a} fill={chartColors[0]} radius={[0, 4, 4, 0]} />
-            <Bar isAnimationActive={false} dataKey="b" name={names.b} fill={chartColors[1]} radius={[0, 4, 4, 0]} />
-          </BarChart>
-        </ChartContainer>
-        {/* When the axes would crowd out the plot, keep every value for the active measure. */}
-        <dl className="hidden flex-col gap-sm text-body-sm tabular-nums wrap-anywhere @max-[14rem]:flex">
-          {data.map(group => (
-            <div key={group.name}>
-              <dt className="font-medium">{group.name}</dt>
-              <dd>{names.a} · {write(group.a)}</dd>
-              <dd>{names.b} · {write(group.b)}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
+      <ChartContainer
+        aria-label={f.text({ en: `${title}: ${names.a} and ${names.b}`, ko: `${title}: ${josa(names.a, "과/와")} ${names.b}` })}
+        height={CHART_HEIGHT}
+        alternative={{
+          label: f.text({ en: `Compare ${title} by group`, ko: `${title} 값 비교하기` }),
+          content: (
+            <dl className="flex flex-col gap-sm">
+              {data.map(group => (
+                <div key={group.name}>
+                  <dt className="font-medium">{group.name}</dt>
+                  <dd>{names.a} · {write(group.a)}</dd>
+                  <dd>{names.b} · {write(group.b)}</dd>
+                </div>
+              ))}
+            </dl>
+          ),
+        }}
+      >
+        {/* Bars run sideways so category names of any length stay readable on a narrow screen. */}
+        <BarChart barGap={4} maxBarSize={18} data={data} layout="vertical" margin={{ top: 8, right: 18, bottom: 0, left: 4 }}>
+          <CartesianGrid horizontal={false} />
+          <XAxis height={44} tickMargin={10} interval="preserveStartEnd" type="number" minTickGap={16} tickLine={false} axisLine={false} tickFormatter={(v: number) => f.compact(v)} />
+          <YAxis type="category" dataKey="name" tickLine={false} axisLine={false} width="auto" interval={0} tickFormatter={fit} />
+          <Tooltip cursor={{ fill: "var(--color-surface-muted)" }} formatter={(v) => write(Number(v))} />
+          <Legend iconType="circle" iconSize={9} itemSorter="dataKey" formatter={(value) => <span className="text-fg">{value}</span>} />
+          <Bar isAnimationActive={false} dataKey="a" name={names.a} fill={chartColors[0]} radius={[0, 4, 4, 0]} />
+          <Bar isAnimationActive={false} dataKey="b" name={names.b} fill={chartColors[1]} radius={[0, 4, 4, 0]} />
+        </BarChart>
+      </ChartContainer>
     </Card>
   );
 }

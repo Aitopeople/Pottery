@@ -1,4 +1,4 @@
-import { EffectCanvas } from "@/lib/effects";
+import { ScrollStudy, StudyCanvas } from "@/lib/effects/showcase";
 import { Grain } from "./grain";
 
 // Decorative panels: grain is a texture, seen best with nothing on top of it.
@@ -11,9 +11,9 @@ export default {
 export const Default = {
   render: () => (
     <div className="relative h-[16rem] w-full rounded-lg bg-surface-muted">
-      <EffectCanvas className="absolute inset-0">
+      <StudyCanvas className="absolute inset-0">
         <Grain />
-      </EffectCanvas>
+      </StudyCanvas>
     </div>
   ),
 };
@@ -22,9 +22,9 @@ export const Default = {
 export const Strong = {
   render: () => (
     <div className="relative h-[16rem] w-full rounded-lg bg-surface-inverse">
-      <EffectCanvas className="absolute inset-0">
+      <StudyCanvas className="absolute inset-0">
         <Grain amount={0.3} />
-      </EffectCanvas>
+      </StudyCanvas>
     </div>
   ),
 };
@@ -32,11 +32,13 @@ export const Strong = {
 /** Grain that builds up as the canvas passes through the viewport: faint as it enters, heavy as it leaves. */
 export const ScrollBound = {
   render: () => (
-    <div className="relative h-[16rem] w-full rounded-lg bg-surface-muted">
-      <EffectCanvas className="absolute inset-0">
-        <Grain amount={{ bind: "scroll", to: [0.04, 0.24] }} />
-      </EffectCanvas>
-    </div>
+    <ScrollStudy>
+      <div className="relative h-[16rem] w-full rounded-lg bg-surface-muted">
+        <StudyCanvas className="absolute inset-0">
+          <Grain amount={{ bind: "scroll", to: [0.04, 0.24] }} />
+        </StudyCanvas>
+      </div>
+    </ScrollStudy>
   ),
 };
 
@@ -44,9 +46,9 @@ export const ScrollBound = {
 export const ReducedMotion = {
   render: () => (
     <div data-motion="reduce" className="relative h-[16rem] w-full rounded-lg bg-surface-muted">
-      <EffectCanvas className="absolute inset-0">
+      <StudyCanvas className="absolute inset-0">
         <Grain />
-      </EffectCanvas>
+      </StudyCanvas>
     </div>
   ),
 };

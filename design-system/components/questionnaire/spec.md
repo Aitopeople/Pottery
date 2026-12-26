@@ -2,10 +2,14 @@
 
 A question the agent asks back, with a few options and an optional free-text answer.
 
+## Caller decisions
+
+Choose the question, permitted answers and free-text policy. Use RadioGroup for an ordinary single-choice form field.
+
 ## Usage
 
 - Use when the agent needs a decision from the user before continuing. Offer 2–4 options, each a short action ("Reassign to another center").
-- Once answered, the other options lock and the free-text field goes away: the choice is final. If the user may need to change it, ask again in a new Questionnaire.
+- Once answered, the other options lock and the free-text field goes away: the choice is final, and pressing the chosen option again does nothing. If the user may need to change it, ask again in a new Questionnaire.
 - Keep `allowOther` on (the default) unless the options cover every reasonable answer.
 - Don't use it for a form field the user fills in at their own pace: use RadioGroup or Select. Don't use it to confirm a destructive action: use AlertDialog.
 - To show a question that was already answered (a past conversation), pass `defaultAnswer`; `onAnswer` is not called for it.
@@ -14,6 +18,10 @@ A question the agent asks back, with a few options and an optional free-text ans
 
 - `allow-other` — the default: a `Write your own answer` field and a `Send` button under the options → `Default`
 - `options-only` — `allowOther={false}`: options only
+
+## Narrow screens
+
+Stack long answers, keep the selected one identifiable and ensure the keyboard leaves a route to submit or change the answer.
 
 ## States
 
@@ -28,7 +36,7 @@ A question the agent asks back, with a few options and an optional free-text ans
 - Keyboard: `Tab` moves through the options, then to the text field and `Send`. `Enter` or `Space` on an option answers. `Enter` in the text field submits the typed answer; blank or whitespace-only input is ignored.
 - Focus: Button's and Input's `color.focus` ring on `:focus-visible`. After an option is chosen, focus stays on it; the others become disabled and leave the tab order. After a typed answer, the form is removed, so move focus to the agent's next message.
 - Name: the option label is the button's name. The text field is named `Write your own answer` by default (`aria-label` and placeholder).
-- Built-in text: English by default (`Write your own answer`, `Send`); pass `labels` with only the entries to change, e.g. `labels={{ other: "직접 답하기", send: "보내기" }}`.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Write your own answer", "Send"). Pass `labels` with only the entries to change.
 - `onAnswer` receives the option label or the trimmed text.
 
 ## Spacing

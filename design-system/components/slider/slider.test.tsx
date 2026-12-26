@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { PotteryProvider } from "@/components/ui/pottery-provider";
 import { Slider } from "@/components/ui/slider";
 
 describe("Slider keyboard", () => {
@@ -51,5 +52,24 @@ describe("Slider keyboard", () => {
     expect(document.activeElement).toBe(max);
     await user.keyboard("{ArrowLeft}");
     expect(max.getAttribute("aria-valuenow")).toBe("59");
+  });
+});
+
+it("draws a vertical slider as an upright track", () => {
+  const { container } = render(<Slider orientation="vertical" defaultValue={40} aria-label="Volume" />);
+  const root = container.querySelector<HTMLElement>('[data-slot="slider"]')!;
+  const [control, track] = [root.firstElementChild!, root.firstElementChild!.firstElementChild!];
+  expect(root.dataset.orientation).toBe("vertical");
+  expect(root.className).toContain("data-[orientation=vertical]:min-h-");
+  expect(control.className).toContain("data-[orientation=vertical]:w-control-sm");
+  expect(track.className).toContain("data-[orientation=vertical]:w-(--slider-track-height)");
+  expect(screen.getByRole("slider").getAttribute("aria-orientation")).toBe("vertical");
+});
+
+describe("Slider range", () => {
+  it("reads the value alone, not an English sentence, and names the ends in the page's language", () => {
+    render(<Slider defaultValue={[20, 60]} aria-label="가격" />, { wrapper: ({ children }) => <PotteryProvider locale="ko">{children}</PotteryProvider> });
+    expect(screen.getByRole("slider", { name: "가격, 최솟값" }).getAttribute("aria-valuetext")).toBe("20");
+    expect(screen.getByRole("slider", { name: "가격, 최댓값" }).getAttribute("aria-valuetext")).toBe("60");
   });
 });

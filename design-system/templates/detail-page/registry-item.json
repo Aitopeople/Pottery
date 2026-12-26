@@ -21,6 +21,7 @@
     "stack",
     "skeleton",
     "toast",
+    "pottery-provider",
     "utils"
   ],
   "files": [
@@ -35,8 +36,8 @@
     { "path": "parts/PersonalValue.tsx", "target": "detail-page/parts/PersonalValue.tsx", "type": "registry:component" },
     { "path": "parts/ActivityTimeline.tsx", "target": "detail-page/parts/ActivityTimeline.tsx", "type": "registry:component" },
     { "path": "parts/DetailLoading.tsx", "target": "detail-page/parts/DetailLoading.tsx", "type": "registry:component" },
-    { "path": "../list-page/parts/ListError.tsx", "target": "list-page/parts/ListError.tsx", "type": "registry:component" },
-    { "path": "../status-page/parts/StatusActions.tsx", "target": "status-page/parts/StatusActions.tsx", "type": "registry:component" },
+    { "path": "../shared/parts/ListError.tsx", "target": "shared/parts/ListError.tsx", "type": "registry:component" },
+    { "path": "../shared/parts/StatusActions.tsx", "target": "shared/parts/StatusActions.tsx", "type": "registry:component" },
     { "path": "page.stories.tsx", "target": "detail-page.stories.tsx", "type": "registry:example" }
   ],
   "meta": {

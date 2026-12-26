@@ -8,5 +8,17 @@
     { "path": "badge.tsx", "target": "badge.tsx", "type": "registry:ui" },
     { "path": "badge.stories.tsx", "target": "badge.stories.tsx", "type": "registry:example" }
   ],
-  "meta": { "owner": "@design-system", "maturity": { "base-ui": "beta" }, "exports": ["Badge"], "tokens": ["component.badge.padding-x", "color.success.subtle", "color.success.fg", "radius.max", "component.badge.radius", "spacing.xs", "spacing.3xs", "text.label-sm", "text.body-sm", "color.line.default", "color.surface.subtle", "color.fg.subtle", "color.primary.subtle", "color.primary.fg", "color.primary.default", "color.success.line", "color.warning.subtle", "color.warning.fg", "color.warning.line", "color.danger.subtle", "color.danger.fg", "color.danger.line", "color.info.subtle", "color.info.fg", "color.info.line", "font-weight.medium", "color.primary.line"] }
+  "meta": {
+    "owner": "@design-system", "maturity": { "base-ui": "beta" },
+    "roles": [
+      {
+        "export": "Badge",
+        "en": ["short status label", "category badge"],
+        "ko": ["짧은 상태 표시", "분류 표시", "상태 라벨"],
+        "when": {"en": "Name the state or category in text. Give any change of state its own control.", "ko": "짧은 상태나 분류를 글자로 적는다. 눌러 바꾸는 동작에는 별도 컨트롤을 둔다."}
+      }
+    ],
+    "exports": ["Badge"],
+    "tokens": ["component.badge.padding-x", "color.success.subtle", "color.success.fg", "radius.max", "component.badge.radius", "spacing.xs", "spacing.3xs", "text.label-sm", "text.body-sm", "color.line.default", "color.surface.subtle", "color.fg.subtle", "color.primary.subtle", "color.primary.fg", "color.primary.default", "color.success.line", "color.warning.subtle", "color.warning.fg", "color.warning.line", "color.danger.subtle", "color.danger.fg", "color.danger.line", "color.info.subtle", "color.info.fg", "color.info.line", "font-weight.medium", "color.primary.line"]
+  }
 }

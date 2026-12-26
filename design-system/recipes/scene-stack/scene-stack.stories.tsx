@@ -6,6 +6,8 @@ export default {
   tags: ["immersive"],
 };
 
+const linkName = (title: string) => sample({ en: `Learn more · ${title}`, ko: `더 알아보기 · ${title}` });
+
 const cards = () => [
   { id: "draft", title: sample({ en: "Draft together", ko: "함께 초안 쓰기" }), body: sample({ en: "Everyone edits the same page, live.", ko: "모두가 같은 페이지를 실시간으로 고친다." }) },
   { id: "review", title: sample({ en: "Review in place", ko: "제자리에서 검토" }), body: sample({ en: "Comments sit next to the line they are about.", ko: "댓글이 해당 줄 옆에 붙는다." }) },
@@ -19,7 +21,7 @@ const Stack = () => (
         <StackCard key={c.id}>
           <h3 className="text-heading-lg text-fg">{c.title}</h3>
           <p className="text-body-lg text-fg-subtle">{c.body}</p>
-          <a href={`#${c.id}`} className="text-body-md text-primary underline">
+          <a tabIndex={0} aria-label={linkName(c.title)} href={`#${c.id}`} className="text-body-md text-primary underline">
             {sample({ en: "Learn more", ko: "더 알아보기" })}
           </a>
         </StackCard>
@@ -45,6 +47,9 @@ export const Scrolled = {
 /** Tab through the cards' links: each focused card is brought to the top of the stack. */
 export const Keyboard = {
   render: () => <Stack />,
+  keyboardFlow: () => cards().flatMap(item => [
+    { press: "Tab" }, { expectFocus: { role: "link", name: linkName(item.title) } },
+  ]),
   flow: () => [{ press: "Tab" }, { press: "Tab" }, { press: "Tab" }],
 };
 

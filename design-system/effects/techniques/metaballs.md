@@ -29,7 +29,7 @@ defineEffect({
   tier: "T1",
   description: { en: "Merging blobs with the pointer as one more ball", ko: "포인터도 공 하나로 더해지는, 서로 녹아드는 방울" },
   props: {
-    colors: { type: "colors", default: ["--color-primary", "--color-graphic-2"], min: 2, max: 2 },
+    colors: { type: "colors", default: ["--color-primary", "--color-glow-2"], min: 2, max: 2 },
     count: { type: "int", default: 5, range: [1, 7] },
     size: { type: "number", default: 0.17, range: [0.05, 0.3] },
     threshold: { type: "number", default: 0.4, range: [0.2, 0.6] },

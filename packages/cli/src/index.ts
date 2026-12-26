@@ -5,6 +5,10 @@ import { resolve } from "node:path";
 import {
   buildRegistry,
   applyThemePlan,
+  PAGE_THEMES_CSS,
+  pageThemeFile,
+  planPageThemes,
+  hasPageThemes,
   projectThemePlan,
   projectThemeState,
   readProjectTokens,
@@ -18,6 +22,8 @@ import {
   formatMaturityReport,
   formatReport,
   getLocale,
+  installRecovery,
+  restoreInstall,
   HandEditedError,
   loadCatalog,
   loadCheckEnvironment,
@@ -32,12 +38,13 @@ import {
   type FindKind,
   type PotteryContext,
   type ReportFormat,
+  type ThemeFile,
 } from "@ptry/core";
 import { runAdd, runInit } from "./init.js";
 import { formatFind, formatInfo, formatJson } from "./lookup.js";
 import { describeItem, itemInfo } from "./itemInfo.js";
 import { formatBuild } from "./plan.js";
-import { formatVerify, playwrightCommands } from "./verify.js";
+import { formatVerify, playwrightCommands, resumeKey } from "./verify.js";
 import { runSkills, skillSource } from "./skills.js";
 import { t } from "./messages.js";
 
@@ -70,10 +77,11 @@ cli
   .option("--system <path>", m.init.system)
   .option("--package <name>", m.init.package)
   .option("--components <names>", m.init.components)
+  .option("--preflight", m.init.preflight)
   .option("--existing", m.init.existing)
   .option("--no-skills", m.init.noSkills)
   .option("--hook", m.init.hook)
-  .action(async (opts: { system?: string; package?: string; components?: string; existing?: boolean; skills: boolean; hook?: boolean }) => {
+  .action(async (opts: { system?: string; package?: string; components?: string; existing?: boolean; preflight?: boolean; skills: boolean; hook?: boolean }) => {
     await runInit(process.cwd(), opts, version);
   });
 
@@ -82,7 +90,9 @@ cli
   .option("--dir <path>", m.skills.dir)
   .option("--overwrite", m.skills.overwrite)
   .option("--hook", m.skills.hook)
-  .action(async (action: string | undefined, names: string[], opts: { dir?: string; overwrite?: boolean; hook?: boolean }) => {
+  .option("--dry-run", m.skills.dryRun)
+  .option("--json", m.skills.json)
+  .action(async (action: string | undefined, names: string[], opts: Parameters<typeof runSkills>[3]) => {
     runSkills(process.cwd(), action ?? "list", names, opts, version);
   });
 
@@ -91,12 +101,34 @@ cli
   .option("--system <path>", m.add.system)
   .option("--overwrite", m.add.overwrite)
   .option("--dry-run", m.add.dryRun)
+  .option("--expect <revision>", m.recovery.expect)
   .option("--json", m.add.json)
   .option("--minimal", m.add.minimal)
   .option("--examples", m.add.examples)
   .option("--as <name>", m.add.as)
   .action(async (names: string[], opts: Parameters<typeof runAdd>[2]) => {
     await runAdd(process.cwd(), names, opts);
+  });
+
+cli
+  .command("recovery", m.recovery.description)
+  .option("--apply <id>", m.recovery.apply)
+  .option("--json", m.recovery.json)
+  .action((opts: { apply?: string; json?: boolean }) => {
+    const root = process.cwd();
+    const text = t().recovery;
+    if (opts.apply !== undefined) {
+      const result = restoreInstall(root, opts.apply);
+      console.log(opts.json ? JSON.stringify(result, null, 2) : text.done(result.restored.length));
+      return;
+    }
+    const operation = installRecovery(root);
+    if (opts.json) return console.log(JSON.stringify(operation ?? null, null, 2));
+    if (!operation) return console.log(text.empty);
+    console.log(text[operation.state] + " · " + operation.scope + " · " + operation.at);
+    for (const f of operation.files) console.log("  " + text[f.action] + "  " + f.path);
+    console.log(text.limits);
+    console.log(operation.conflicts.length ? text.blocked : "pnpm exec pottery recovery --apply " + operation.id);
   });
 
 cli
@@ -124,37 +156,52 @@ cli
     if (action !== "build" && action !== "check") throw new Error(m.unknownAction("tokens", action));
     const root = process.cwd();
     const config = findConfigFile(root) ? await loadConfig(root) : undefined;
+    const pages = !!config && hasPageThemes(root);
+    const state = usesProjectTheme(config) ? projectThemeState(config) : undefined;
     if (action === "check") {
-      if (opts.force || !usesProjectTheme(config)) throw new Error(m.tokens.checkPackage);
-      const state = projectThemeState(config);
+      if (opts.force || (!state && !pages)) throw new Error(m.tokens.checkPackage);
       if (state === "missing-source") throw new Error(m.tokens.missingSource);
-      if (state === "absent") {
+      if (state === "absent" && !pages) {
         console.log(m.tokens.noTheme);
         return;
       }
     }
-    const result = usesProjectTheme(config)
-      ? (() => {
-          let plan;
-          try {
-            plan = projectThemePlan(config, readProjectTokens(config.systemDir, config), opts.force);
-          } catch (error) {
-            if (error instanceof HandEditedError) throw new Error(m.tokens.manualTheme);
-            throw error;
-          }
-          if (action === "build" && !plan.contrastFailures.length) applyThemePlan(plan.files);
-          if (action === "check" && plan.files.length) {
-            console.log(m.tokens.stale);
-            process.exitCode = 1;
-          }
-          if (action === "check" && !plan.files.length && !plan.contrastFailures.length) console.log(m.tokens.current);
-          return { files: plan.files.map(f => f.display), contrastFailures: plan.contrastFailures };
-        })()
-      : buildTokens(config?.systemDir ?? await systemDirFor(root), { force: opts.force });
-    for (const f of result.files) console.log(`  ${f}`);
-    if (result.contrastFailures.length) {
+    const files: ThemeFile[] = [];
+    const failures: { theme?: string; foreground: string; background: string; mode: string; ratio: number; required: number; suggestion?: string }[] = [];
+    let written: string[] = [];
+    if (usesProjectTheme(config) && (state !== "absent" || !pages)) {
+      let plan;
+      try {
+        plan = projectThemePlan(config, readProjectTokens(config.systemDir, config), opts.force);
+      } catch (error) {
+        if (error instanceof HandEditedError && !error.message.includes(PAGE_THEMES_CSS)) throw new Error(m.tokens.manualTheme);
+        throw error;
+      }
+      files.push(...plan.files);
+      failures.push(...plan.contrastFailures);
+    } else if (!state && action === "build") {
+      const result = buildTokens(config?.systemDir ?? await systemDirFor(root), { force: opts.force });
+      written = result.files;
+      failures.push(...result.contrastFailures);
+    }
+    // Planned after a linked design system is built, since a page holds what it changes against those tokens.
+    const page = config && pages ? planPageThemes(config, readProjectTokens(config.systemDir, config), { force: opts.force }) : undefined;
+    if (page) {
+      failures.push(...page.contrastFailures);
+      for (const file of page.files) if (!files.some((f) => f.abs === file.abs)) files.push(file);
+    }
+    if (action === "build" && !failures.length) applyThemePlan(files);
+    if (action === "check" && files.length) {
+      console.log(m.tokens.stale);
+      process.exitCode = 1;
+    }
+    if (action === "check" && !files.length && !failures.length) console.log(m.tokens.current);
+    for (const f of [...written, ...files.map((f) => f.display)]) console.log(`  ${f}`);
+    if (page?.manualImport) console.log(m.tokens.manualImport(config!.styles.global, page.manualImport));
+    if (page?.graphicContrast.length) console.log(m.tokens.graphicContrast([...new Set(page.graphicContrast.map((c) => c.theme))].join(", "), page.graphicContrast.length));
+    if (failures.length) {
       console.log(m.tokens.contrastFailures);
-      for (const c of result.contrastFailures) console.log(`  ${c.foreground} / ${c.background} (${c.mode}) ${c.ratio}:1 < ${c.required}:1`);
+      for (const c of failures) console.log(`  ${c.theme ? `${pageThemeFile(c.theme)}  ` : ""}${c.foreground} / ${c.background} (${c.mode}) ${c.ratio}:1 < ${c.required}:1${c.suggestion ? m.tokens.suggestion(c.foreground, c.mode, c.suggestion) : ""}`);
       process.exitCode = 1;
     }
   });
@@ -221,7 +268,9 @@ cli
   .option("--json", m.info.json)
   .option("--values", m.info.values)
   .option("--brief", m.info.brief)
-  .action(async (name: string | undefined, opts: { json?: boolean; values?: boolean; brief?: boolean }) => {
+  .option("--spec", m.info.spec)
+  .action(async (name: string | undefined, opts: { json?: boolean; values?: boolean; brief?: boolean; spec?: boolean }) => {
+    if (opts.spec && name === undefined) throw new Error(m.info.specComponent);
     const context = await lookupContext();
     if (name !== undefined) {
       const info = itemInfo(context, String(name), opts);
@@ -240,7 +289,7 @@ cli
   .option("--value <value>", m.find.value)
   .option("--json", m.find.json)
   .action(async (query: string[], opts: { kind?: string; limit: number; value?: string | number; json?: boolean }) => {
-    if (opts.kind !== undefined && !["token", "component", "template", "effect", "recipe"].includes(String(opts.kind))) throw new Error(m.find.badKind(String(opts.kind)));
+    if (opts.kind !== undefined && !["token", "component", "template", "effect", "recipe", "chunk"].includes(String(opts.kind))) throw new Error(m.find.badKind(String(opts.kind)));
     const limit = Number(opts.limit);
     if (!Number.isInteger(limit) || limit < 1) throw new Error(m.find.badLimit(opts.limit));
     // cac reads `--value 0.95` as a number; the lookup wants the text as written.
@@ -267,20 +316,40 @@ cli
 cli
   .command("verify [...targets]", m.verify.description)
   .option("--changed", m.verify.changed)
+  .option("--plan", m.verify.plan)
+  .option("--quick", m.verify.quick)
+  .option("--resume <key>", m.verify.resume)
+  .option("--stress", m.verify.stress)
   .option("--base <ref>", m.verify.base)
   .option("--set <set>", m.verify.set, { default: "pr" })
   .option("--effect <name>", m.verify.effect)
   .option("--format <format>", "text | json", { default: "text" })
-  .action(async (targets: string[], opts: { changed?: boolean; base?: string; set: string; effect?: string; format: string }) => {
+  .action(async (targets: string[], opts: { changed?: boolean; plan?: boolean; quick?: boolean; resume?: string; stress?: boolean; base?: string; set: string; effect?: string; format: string }) => {
     if (opts.set !== "pr" && opts.set !== "full") throw new Error(m.verify.badSet(opts.set));
     if (opts.format !== "text" && opts.format !== "json") throw new Error(m.verify.badFormat(opts.format));
-    const { runVerify, VerifySetupError } = await import("@ptry/dashboard");
+    const { runVerify, planVerify, VerifySetupError } = await import("@ptry/dashboard");
     const root = process.cwd();
     // Progress goes to stderr and only to a terminal, so piped JSON stays clean.
-    const progress = opts.format === "text" && process.stderr.isTTY ? (done: number, total: number) => process.stderr.write(`\r${m.verify.progress(done, total)}`) : undefined;
+    const progress = !opts.plan && opts.format === "text" && process.stderr.isTTY ? (done: number, total: number) => process.stderr.write(`\r${m.verify.progress(done, total)}`) : undefined;
     let report;
     try {
-      report = await runVerify({ root, targets, changed: opts.changed, base: opts.base, set: opts.set, effect: opts.effect, onProgress: progress });
+      const args = { root, targets, stress: opts.stress, changed: opts.changed, base: opts.base, set: opts.set,
+        quick: opts.quick, resume: resumeKey(process.argv.slice(2)), effect: opts.effect } as const;
+      if (opts.plan) {
+        const plan = await planVerify(args);
+        if (opts.format === "json") console.log(formatJson(plan));
+        else {
+          const mib = (bytes: number) => Math.ceil(bytes / 1048576);
+          console.log(m.verify.estimate(plan.selected, plan.available, plan.estimatedRuns, plan.unknown.length));
+          console.log(m.verify.space(mib(plan.rawViewportBytes), plan.estimatedPngBytes === null ? null : mib(plan.estimatedPngBytes), plan.pngSamples));
+          if (opts.quick && !plan.quick) console.log(m.verify.widened);
+          if (plan.review.length) console.log(m.verify.dependencies(plan.review.length));
+          if (plan.notChecked.length) console.log(m.verify.notChecked + ": " + plan.notChecked.join(", "));
+          for (const item of plan.targets) console.log(`${item.conditions.length} × ${item.id}`);
+        }
+        return;
+      }
+      report = await runVerify({ ...args, onProgress: progress });
     } catch (error) {
       if (!(error instanceof VerifySetupError)) throw error;
       const commands = playwrightCommands(detectPackageManager(root)?.name);
@@ -289,12 +358,16 @@ cli
         browser: () => m.verify.needBrowser(commands.install),
         git: () => m.verify.needGit,
         "no-targets": () => m.verify.noTargets(error.detail),
+        "no-conditions": () => m.verify.noConditions(error.detail),
         "no-effect": () => m.verify.noEffect(error.detail),
+        options: () => m.verify.options(error.detail),
+        inputs: () => m.verify.inputs,
       };
       throw new Error(messages[error.reason]());
     } finally {
       if (progress) process.stderr.write("\r\x1b[K");
     }
+    if (opts.format === "text" && opts.quick && !report.quick) console.log(m.verify.widened);
     console.log(opts.format === "json" ? formatJson(report) : formatVerify(report));
     process.exitCode = report.summary.errors > 0 ? 1 : 0;
   });
@@ -307,6 +380,9 @@ cli.version(version);
 try {
   const parsed = cli.parse(process.argv, { run: false });
   if (!cli.matchedCommand && parsed.args.length) throw new Error(m.unknownCommand(parsed.args[0]));
+  if (cli.matchedCommand?.name === "verify" && resumeKey(process.argv.slice(2))?.trim() === "") {
+    throw new Error(m.verify.options("empty-key"));
+  }
   await cli.runMatchedCommand();
 } catch (error) {
   if (error instanceof HandEditedError) console.error(error.message);

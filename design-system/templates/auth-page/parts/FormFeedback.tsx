@@ -2,6 +2,7 @@ import * as React from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { formWords } from "./formWords";
 import type { AuthContent } from "./types";
 
@@ -29,6 +30,7 @@ export function FormFeedback({ message }: { message: Feedback | null }) {
 
 /** A second submit cannot start before React has rendered the pending state. Leaving a form retires its response. */
 export function useAuthRequest() {
+  const f = useFormat();
   const mounted = React.useRef(false);
   const inFlight = React.useRef(false);
   const [pending, setPending] = React.useState(false);
@@ -47,7 +49,7 @@ export function useAuthRequest() {
       const result = await request();
       if (mounted.current) receive(result);
     } catch {
-      if (mounted.current) setMessage({ title: formWords().networkError });
+      if (mounted.current) setMessage({ title: formWords(f).networkError });
     } finally {
       inFlight.current = false;
       if (mounted.current) setPending(false);
@@ -57,11 +59,12 @@ export function useAuthRequest() {
 }
 
 export function useIdentifier() {
+  const f = useFormat();
   const ref = React.useRef<HTMLInputElement>(null);
   const [value, setValue] = React.useState("");
   const [error, setError] = React.useState("");
   function validate() {
-    const words = formWords();
+    const words = formWords(f);
     const next = !value.trim() ? words.identifierRequired : ref.current?.validity.typeMismatch ? words.invalidEmail : "";
     setError(next);
     if (next) ref.current?.focus();
@@ -70,15 +73,15 @@ export function useIdentifier() {
   return { ref, value, error, validate, change: (next: string) => { setValue(next); setError(""); } };
 }
 
-export function IdentifierField({ identifier, field, pending }: {
+export function IdentifierField({ identifier, field: { ref, value, error, change }, pending }: {
   identifier: AuthContent["identifier"]; field: ReturnType<typeof useIdentifier>; pending: boolean;
 }) {
   return (
-    <Field name="identifier" invalid={Boolean(field.error)} disabled={pending}>
+    <Field name="identifier" invalid={Boolean(error)} disabled={pending}>
       <FieldLabel>{identifier.label}</FieldLabel>
-      <Input ref={field.ref} type={identifier.type} autoComplete="username" autoCapitalize="none" spellCheck={false}
-        required value={field.value} onValueChange={field.change} />
-      {field.error && <FieldError match role="alert" aria-label={field.error}>{field.error}</FieldError>}
+      <Input ref={ref} type={identifier.type} autoComplete="username" autoCapitalize="none" spellCheck={false}
+        required value={value} onValueChange={change} />
+      {error && <FieldError match role="alert" aria-label={error}>{error}</FieldError>}
     </Field>
   );
 }

@@ -1,14 +1,14 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Form } from "@/components/ui/form";
 import { PageShell } from "@/components/ui/page-shell";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { useToast } from "@/components/ui/toast";
-import { sample } from "@/lib/sample";
-import { ListError } from "../list-page/parts/ListError";
-import { content as exampleContent, type Values } from "./content";
-import { SaveBar } from "./parts/SaveBar";
-import { SaveError } from "./parts/SaveError";
+import { ListError } from "../shared/parts/ListError";
+import { contentIn, type Values } from "./content";
+import { SaveBar } from "../shared/parts/SaveBar";
+import { SaveError } from "../shared/parts/SaveError";
 import { SettingsFields } from "./parts/SettingsFields";
-import { SettingsLoading } from "./parts/SettingsLoading";
+import { SettingsLoading } from "../shared/parts/SettingsLoading";
 import { SettingsSection } from "./parts/SettingsSection";
 import type { ServerErrors, SettingsContent } from "./parts/types";
 
@@ -31,7 +31,9 @@ export interface SettingsPageProps {
  * a Fieldset, and ends with the page's one primary button. Validation runs when a field loses focus.
  * Everything about the settings comes from `content`. Needs a ToastProvider around the app, for the saved notice.
  */
-export function SettingsPage({ content = exampleContent, status = "ready", onRetry = () => {}, save }: SettingsPageProps) {
+export function SettingsPage({ content: given, status = "ready", onRetry = () => {}, save }: SettingsPageProps) {
+  const f = useFormat();
+  const content = useMemo(() => given ?? contentIn(f), [given, f]);
   const toast = useToast();
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -45,16 +47,16 @@ export function SettingsPage({ content = exampleContent, status = "ready", onRet
     try {
       // Each value as its field's kind saves it: a checkbox as true or false, a number as a number.
       const values = Object.fromEntries(
-        fields.map((f) => {
-          const raw = formValues[f.name];
-          return [f.name, f.kind === "checkbox" ? Boolean(raw) : f.kind === "number" ? Number(raw) : String(raw ?? "")];
+        fields.map((field) => {
+          const raw = formValues[field.name];
+          return [field.name, field.kind === "checkbox" ? Boolean(raw) : field.kind === "number" ? Number(raw) : String(raw ?? "")];
         }),
       ) as unknown as Values;
       const result = await save(values);
       if (result && "errors" in result) {
         setServerErrors(result.errors);
       } else {
-        toast.add({ title: sample({ en: "Saved your settings", ko: "설정을 저장했어요" }) });
+        toast.add({ title: f.text({ en: "Saved your settings", ko: "설정을 저장했어요" }) });
       }
     } catch {
       setFailed(true);
@@ -67,13 +69,13 @@ export function SettingsPage({ content = exampleContent, status = "ready", onRet
     <PageShell width="lg" title={content.title} description={content.description}>
       {status === "loading" ? (
         <SettingsLoading
-          status={sample({ en: "Loading settings", ko: "설정을 불러오고 있어요" })}
+          status={f.text({ en: "Loading settings", ko: "설정을 불러오고 있어요" })}
           sections={content.sections.map((s) => ({ legend: s.legend, fields: s.fields.length }))}
         />
       ) : status === "error" ? (
         <ListError
-          title={sample({ en: "Couldn't load your settings", ko: "설정을 불러오지 못했어요" })}
-          description={sample({
+          title={f.text({ en: "Couldn't load your settings", ko: "설정을 불러오지 못했어요" })}
+          description={f.text({
             en: "The connection to the server was lost. Check your network and try again.",
             ko: "서버와 연결이 끊겼어요. 네트워크를 확인하고 다시 시도해 주세요.",
           })}

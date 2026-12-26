@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useLabels } from "@/components/ui/pottery-provider";
 import { cn } from "@/lib/utils";
 
 const defaultLabels = {
@@ -10,11 +11,19 @@ const defaultLabels = {
   /** Name of the code area when it scrolls sideways and takes focus. */
   region: (language?: string) => (language ? `${language} code` : "Code"),
 };
+const koreanLabels: typeof defaultLabels = {
+  copy: "복사",
+  copied: "복사됨",
+  copyFailed: "복사하지 못했어요",
+  noLanguage: "코드",
+  region: (language) => (language ? `${language} 코드` : "코드"),
+};
+const allLabels = { en: defaultLabels, ko: koreanLabels };
 
 export interface CodeBlockProps {
   code: string;
   language?: string;
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
   /** Focus the copy button on mount. */
   autoFocus?: boolean;
@@ -22,7 +31,7 @@ export interface CodeBlockProps {
 }
 
 export function CodeBlock({ code, language, labels, autoFocus, className }: CodeBlockProps) {
-  const l = { ...defaultLabels, ...labels };
+  const l = useLabels(allLabels, labels);
   const [result, setResult] = React.useState<"copied" | "failed" | undefined>();
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   React.useEffect(() => () => clearTimeout(timer.current), []);

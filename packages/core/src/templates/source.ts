@@ -12,8 +12,8 @@ import { readJson } from "../util.js";
 export type TemplatePartRole = "required" | "optional" | "example";
 export const TEMPLATE_PART_ROLES: readonly TemplatePartRole[] = ["required", "optional", "example"];
 
-export type TemplateFileType = "registry:page" | "registry:component" | "registry:example";
-export const TEMPLATE_FILE_TYPES: readonly TemplateFileType[] = ["registry:page", "registry:component", "registry:example"];
+export type TemplateFileType = "registry:page" | "registry:component" | "registry:example" | "registry:theme";
+export const TEMPLATE_FILE_TYPES: readonly TemplateFileType[] = ["registry:page", "registry:component", "registry:example", "registry:theme"];
 
 /** A request the template does not fit, and what to start from instead: another template, or `page-shell`. */
 export interface TemplateNotFor {
@@ -171,7 +171,7 @@ const RELATIVE_IMPORT = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])(\.\.?\/[
 
 /**
  * Template file paths, `<template>/<path>` without its extension, → the file's install target. A file
- * another template lists by path (`../dashboard-overview/parts/LoadError.tsx`) keys as its own folder's.
+ * another template lists by path (`../shared/parts/LoadError.tsx`) keys as its own folder's.
  */
 export function templateTargets(sources: readonly { src: TemplateSource }[]): Map<string, string> {
   const map = new Map<string, string>();

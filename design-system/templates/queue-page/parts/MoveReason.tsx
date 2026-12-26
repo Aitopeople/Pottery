@@ -1,8 +1,8 @@
 import { type FormEvent, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { Textarea } from "@/components/ui/textarea";
-import { sample } from "@/lib/sample";
 
 export interface MoveReasonProps {
   open: boolean;
@@ -25,6 +25,7 @@ export interface MoveReasonProps {
  * refused with a message at the field, not with a disabled button that says nothing.
  */
 export function MoveReason({ open, onOpenChange, title, label, placeholder, confirm, tone, onConfirm }: MoveReasonProps) {
+  const f = useFormat();
   const fieldId = useId();
   const input = useRef<HTMLTextAreaElement>(null);
   const errorId = useId();
@@ -52,12 +53,13 @@ export function MoveReason({ open, onOpenChange, title, label, placeholder, conf
       <DialogContent>
         <form onSubmit={submit} noValidate>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{sample({ en: "It is saved with each selected row.", ko: "고른 행마다 함께 저장돼요." })}</DialogDescription>
+          <DialogDescription>{f.text({ en: "It is saved with each selected row.", ko: "고른 행마다 함께 저장돼요." })}</DialogDescription>
           <div className="mt-md flex flex-col gap-2xs">
             <label htmlFor={fieldId} className="text-body-sm font-medium text-fg">
               {label}
             </label>
             <Textarea
+              autoGrow
               ref={input}
               required
               id={fieldId}
@@ -73,12 +75,12 @@ export function MoveReason({ open, onOpenChange, title, label, placeholder, conf
             />
             {missing && (
               <p id={errorId} role="alert" className="text-label-sm text-danger-fg">
-                {sample({ en: "Write the reason first.", ko: "사유를 먼저 적어 주세요." })}
+                {f.text({ en: "Write the reason first.", ko: "사유를 먼저 적어 주세요." })}
               </p>
             )}
           </div>
           <DialogFooter>
-            <DialogClose render={<Button type="button" variant="secondary" />}>{sample({ en: "Cancel", ko: "취소" })}</DialogClose>
+            <DialogClose render={<Button type="button" variant="secondary" />}>{f.text({ en: "Cancel", ko: "취소" })}</DialogClose>
             <Button type="submit" variant={tone === "danger" ? "danger" : "primary"}>
               {confirm}
             </Button>

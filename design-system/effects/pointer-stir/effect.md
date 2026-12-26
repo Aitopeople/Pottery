@@ -5,17 +5,9 @@ path and slowly settle back. A warp: it moves where the layers below are drawn, 
 
 ## What it draws
 
-The runtime's pointer trail (`runtime/pointer-trail.ts`): 16 points, newest first, recorded each time the pointer
-has moved 12 px (by distance, not per frame, so the path is the same at any frame rate), each aging by the frame's
-dt and dropping out after `life` ms. Each segment of the path is a capsule (`sdf.capsule`'s `sdf_segment`); a pixel
-near a segment is pushed along that segment's direction of motion and turned around it by `swirl`, by a weight
-that falls off as a gaussian over `radius` and with the segment's age squared. The layers below are drawn at the
-moved coordinates, so what was there is carried forward.
+The runtime keeps the live pointer head separate from samples spaced 12 CSS pixels apart. It carries shorter moves forward and interpolates long moves along each segment. At most 16 points survive, with the most recent first. Each point expires after `life` ms.
 
-Nothing happens without a fine pointer: on touch and under reduced motion the trail is empty and the warp is the
-identity.
-
-Split: a warp with a cpu step. Techniques: capsule interpolation of a pointer path.
+For each segment, signed distance and age weight the drag and swirl. Normalize by the accumulated weight so overlapping samples cannot amplify the push with event frequency. Touch and reduced motion leave the source in place.
 
 ## Props
 
@@ -28,10 +20,7 @@ Split: a warp with a cpu step. Techniques: capsule interpolation of a pointer pa
 
 ## Budget
 
-Warp, tier T1, folded into the screen pass above the layers it moves: no pass of its own. Fifteen segments per
-pixel at most (a loop of 15, gated by the points in use). The trail's points are computed once per frame on the
-CPU. The layer has a cpu step, so the canvas runs its frame loop continuously while it is on screen: 60 fps on a
-fine pointer, 30 elsewhere. Off screen or in a hidden tab it stops, as every canvas does.
+T1 warp. Up to 15 segments per pixel in the source pass. CPU work wakes on pointer input and requests more frames while a segment remains. It has no autonomous loop.
 
 ## Accessibility
 

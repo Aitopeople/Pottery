@@ -4,7 +4,7 @@
   "description": "Search multiple collections with per-type counts, result previews and optional shareable URLs",
   "i18n": { "ko": { "description": "여러 자료에서 단어를 찾고 유형별 건수와 각 항목의 위치를 확인하는 결과 화면" } },
   "dependencies": ["lucide-react"],
-  "registryDependencies": ["page-shell", "alert", "button", "empty", "stack", "input-group", "dialog", "utils"],
+  "registryDependencies": ["page-shell", "alert", "button", "empty", "stack", "input-group", "dialog", "pottery-provider", "utils"],
   "files": [
     { "path": "page.tsx", "target": "unified-results.tsx", "type": "registry:page" },
     { "path": "content.ts", "target": "unified-results/content.ts", "type": "registry:component" },
@@ -31,6 +31,7 @@
       "context": [
         { "key": "title", "required": true, "en": "The search scope", "ko": "검색 범위" },
         { "key": "placeholder", "required": true, "en": "What people can search for", "ko": "검색할 수 있는 항목" },
+        { "key": "searchLabel", "required": false, "en": "The search field's accessible name. Defaults to the placeholder.", "ko": "검색창의 접근성 이름. 생략하면 안내 문구를 쓴다." },
         { "key": "kinds", "required": true, "en": "Type IDs, labels and icons", "ko": "유형 ID, 이름, 아이콘" },
         { "key": "records", "required": true, "en": "Results with type, ID, title, location and summary", "ko": "유형, ID, 제목, 위치와 요약을 갖춘 결과" }
       ],

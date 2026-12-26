@@ -9,6 +9,7 @@
   ],
   "registryDependencies": [
     "utils",
+    "collapsible",
     "table"
   ],
   "files": [
@@ -28,14 +29,27 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "ChartContainer",
+        "en": ["chart theme", "chart colors"],
+        "ko": ["차트 토큰", "데이터 시각화 색상"],
+        "when": {"en": "Apply team tokens to Recharts. Offer a readable equivalent of the values and legend.", "ko": "Recharts에 팀 토큰을 연결한다. 값과 범례를 읽을 대안도 제공한다."}
+      }
+    ],
     "exports": [
       "ChartContainer",
       "chartColors"
     ],
     "tokens": [
+      "spacing.sm",
+      "text.body-sm",
       "color.graphic.1",
       "color.graphic.2",
       "color.graphic.3",
+      "color.graphic.4",
+      "color.graphic.5",
+      "color.graphic.6",
       "color.fg.subtle",
       "color.line.default",
       "color.focus",

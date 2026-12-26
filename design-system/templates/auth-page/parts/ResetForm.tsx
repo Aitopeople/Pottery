@@ -2,6 +2,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { PasswordField } from "@/components/ui/password-field";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { formClass, FormFeedback, useAuthRequest } from "./FormFeedback";
 import { formWords } from "./formWords";
 import type { AuthContent, AuthServices } from "./types";
@@ -14,7 +15,8 @@ interface ResetFormProps {
 }
 
 export function ResetForm({ content, setPassword, onSuccess, onExpired }: ResetFormProps) {
-  const words = formWords();
+  const f = useFormat();
+  const words = formWords(f);
   const request = useAuthRequest();
   const input = React.useRef<HTMLInputElement>(null);
   const [value, setValue] = React.useState("");

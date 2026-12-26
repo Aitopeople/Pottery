@@ -1,9 +1,12 @@
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
+import { useLabels } from "@/components/ui/pottery-provider";
 import { cn, isComposing } from "@/lib/utils";
 
 const defaultLabels = { show: "Show password", capsLock: "Caps Lock is on", met: "Met", unmet: "Not yet" };
+const koreanLabels: typeof defaultLabels = { show: "비밀번호 보기", capsLock: "Caps Lock이 켜져 있어요", met: "충족", unmet: "아직" };
+const allLabels = { en: defaultLabels, ko: koreanLabels };
 
 export interface PasswordRule {
   /** A stable key for the rule. */
@@ -29,7 +32,7 @@ export interface PasswordFieldProps extends Omit<InputProps, "value" | "defaultV
   rules?: PasswordRule[];
   /** The button that shows the characters. `false` leaves it out. */
   revealable?: boolean;
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
   /** For the root, which holds the input's frame, the Caps Lock notice and the rules. */
   className?: string;
@@ -76,7 +79,7 @@ export function PasswordField({
   "aria-describedby": describedBy,
   ...props
 }: PasswordFieldProps) {
-  const l = { ...defaultLabels, ...labels };
+  const l = useLabels(allLabels, labels);
   const [revealed, setRevealed] = React.useState(false);
   // Revoking the ability to reveal also ends the current reveal, before the next paint.
   if (!revealable && revealed) setRevealed(false);
@@ -94,6 +97,7 @@ export function PasswordField({
   };
 
   // A disabled Field disables the input through its context, so the button follows what the input became.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- reads the element after every render; the same answer renders nothing
   React.useLayoutEffect(() => setInputDisabled(inputRef.current?.disabled ?? false));
 
   // Changing an input's type can move the caret (Safari puts it at the start): put it back.

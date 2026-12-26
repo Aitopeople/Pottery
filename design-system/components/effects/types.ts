@@ -39,6 +39,8 @@ export interface RampStop {
 }
 
 interface PropBase {
+  /** Show the control only for this choice of an enum. Does not change the shader or the supplied value. */
+  showWhen?: { prop: string; equals: string };
   /** Shown in the spec and to the agent. */
   description?: { en: string; ko: string };
 }
@@ -125,6 +127,8 @@ export interface ExtraSpec {
 
 /** What the `cpu` step is given each frame. */
 export interface FrameInfo {
+  /** An input-driven CPU step can request one more frame to finish easing. */
+  requestFrame?: () => void;
   /** Seconds, wrapped to [0, 1000). */
   time: number;
   frame: number;
@@ -193,6 +197,14 @@ export interface EffectSpec {
    * there.
    */
   cpu?: (props: Record<string, unknown>, frame: FrameInfo, state: Record<string, unknown>) => Record<string, unknown>;
+  /** Opt a CPU step into input-driven updates instead of permanent autoplay. */
+  cpuInput?: "pointer";
+  /**
+   * Numeric controls for time-dependent work in both GLSL and the CPU step. When all are literal zero,
+   * the layer no longer needs the clock. Other layers, bindings, reveal and input can still request frames.
+   * Omit for unconditional animation. Binding values are treated as potentially nonzero.
+   */
+  timeInputs?: readonly string[];
   /** CPU work done once and cached, read as `t_<name>` textures and `x_<name>` extras. */
   preprocess?: PreprocessSpec;
   extra?: Readonly<Record<string, ExtraSpec>>;
@@ -218,6 +230,18 @@ export interface EffectSpec {
    * item repeats; the runtime changes nothing.
    */
   themes?: { light?: ThemeLook };
+  /**
+   * A generator that draws light, not paint. In a dark theme its color reaches the page as bright as computed, even
+   * where its alpha is low, instead of being covered by that alpha. `themes: { light: "ink" }` implies it; declare it
+   * on a light that draws the same in both themes (neon). Shapes, solid fields and grain are not lit.
+   */
+  lit?: boolean;
+  /**
+   * The effect draws fine detail that has to stay sharp: dots, lines, letters, hard-edged cells. Its canvas renders at
+   * the screen's own resolution (up to DPR 2) as long as the GPU keeps up, instead of the smaller size that is enough
+   * for soft fields. A `shape`, and an effect drawn along one, count without it.
+   */
+  edges?: boolean;
   /**
    * Configurations that weigh less in the page budget than `tier` says. `tier` is how the effect renders and
    * what its most expensive configuration costs; an entry says "with these compile-time props, count the layer
@@ -328,9 +352,9 @@ export interface CtxValues {
   pointer: [number, number];
   /** 1 in a dark theme. */
   dark: number;
-  /** Device px per CSS px at full resolution, after the governor's render scale. */
+  /** Render px per CSS px of the pass at full scale, after the budgets and the governor. */
   pixelRatio: number;
-  /** The full-resolution drawing-buffer size in device px. A pass of scale s renders round(renderRes * s). */
+  /** The full-scale size of the pass in render px: the canvas's, or the base for a soft pass. A pass of scale s renders round(renderRes * s). */
   renderRes: [number, number];
 }
 
@@ -367,6 +391,11 @@ export interface PassSpec {
   block: { name: "U"; byteSize: number; fields: UniformField[] };
   /** Below every animated layer: render once and reuse. */
   cacheable: boolean;
+  /**
+   * A layer with edges draws in this pass or in one it reads, so at full scale it renders at the canvas's size. Any
+   * other texture pass keeps to the base size (sizing.ts), and a canvas whose screen pass has none does too.
+   */
+  edges?: true;
 }
 
 /** A problem that does not stop the compile, e.g. a color literal in the GLSL. */
@@ -377,6 +406,8 @@ export interface EffectCompileWarning {
   line: number;
   column: number;
   message: string;
+  /** The layer is built to cost more than its tier is meant to. verify reports these (`effect-tier`). */
+  cost?: true;
 }
 
 export interface Plan {
@@ -390,6 +421,8 @@ export interface Plan {
   passes: PassSpec[];
   /** false: render once, no frame loop. */
   animated: boolean;
+  /** Present on compiled plans. Cache invalidation and autonomous playback are separate. */
+  activity?: { time: boolean; pointer: boolean; progress: boolean; reveal: boolean };
   /** Not in the README: what verify and the dev console show. */
   warnings: EffectCompileWarning[];
 }

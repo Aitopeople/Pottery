@@ -31,6 +31,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Toggle",
+        "en": ["pressed button", "toggle a tool"],
+        "ko": ["눌림 상태 버튼", "토글 버튼"],
+        "when": {"en": "Represent a tool that stays pressed. Consider Switch to change a setting immediately.", "ko": "누른 상태를 유지하는 동작에 쓴다. 설정을 즉시 바꾸려면 Switch를 검토한다."}
+      }
+    ],
     "exports": [
       "Toggle"
     ],

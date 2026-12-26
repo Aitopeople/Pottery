@@ -73,7 +73,7 @@ vec4 effect(Ctx c) {
 ## Cost
 
 Measured (whole sketch, 1280×720, SwiftShader, multiple of the flat baseline): **15.8×**. At full resolution
-`noise.warp1` is 29.9× and `noise.warp2` 47.2× (5 octaves), so both are over T1's 16×; the compiler rejects them
+`noise.warp1` is 29.9× and `noise.warp2` 47.2× (5 octaves), so both are over T1's 24×; the compiler warns about them
 in T0/T1 effects. As T2, the field renders at 0.5× (a quarter of the pixels) and is upscaled.
 
 Bring it down in this order: octaves (4 → 3), warp levels (`warp2` → `warp1`), then a smaller field. A one-level
@@ -81,7 +81,7 @@ warp with 3 octaves is about 9 value-noise calls per pixel.
 
 ## Common mistakes
 
-- **Declaring it T1.** The compiler stops you; do not work around it by hand-writing the warp with `noise_fbm`
+- **Declaring it T1.** The compiler warns and verify reports it; do not hide it by hand-writing the warp with `noise_fbm`
   calls: the cost is the same, and verify measures it.
 - **Computing more noise for color.** Reuse `q` and `r`; another fbm for color doubles nothing but the cost.
 - **Grain or fine lines inside the field.** The field is upscaled, so they blur. Put grain in a full-resolution

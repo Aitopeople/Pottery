@@ -1,6 +1,6 @@
 ---
 name: pottery-review
-description: Use when reviewing UI changes in a Pottery project before they are shown or merged (a diff, a branch, a page or a set of stories). Runs Drift, the accessibility floor, a copy pass and the rendered check in that order, fixes the cheapest way first, and reports what was fixed, what blocks, what is recommended and what was not verified. Run it in a fresh context, apart from the one that built the change.
+description: Use when reviewing changed Pottery UI, accessibility, component consumers and evidence.
 metadata:
   pottery-kind: procedure
   pottery-info-schema: 1
@@ -8,58 +8,37 @@ metadata:
 
 # Review
 
-> Review what renders, not what was meant: a finding points at a line, a rule or a screenshot.
-
-What correct code looks like is in `pottery`, the floor in `pottery-a11y`, words in `pottery-copy`, motion in `pottery-motion`. This skill is how to check a change against them and what to hand back.
+> Judge the screen against its purpose before reading the implementation.
 
 ## Inputs
 
-- The scope: the files changed against a base (`git diff --name-only <base>...HEAD` plus uncommitted changes), or named pages and stories.
-- Read `brief.md`, `values.md` and `states.md` from `.pottery/work/<task>/` when present. Compare the change with the approved brief, recorded values and state coverage.
-- If variants were explored, read `.pottery/work/<task>/variants.md` for the chosen view and the user's reason.
-- Who built it. When an agent built the change in this session, hand the review to a separate agent or a new session that reads the diff, not the builder's reasoning (R5).
+Request, base, changed paths, decisions and rendered targets.
 
 ## Rules
 
-- **R1** Fix in this order and stop at the first that works: delete (a class, a wrapper, an override); use what the component or the platform already does (a prop, a variant, a native attribute); use an existing token; change a value; add something. When an addition is needed, list the proposed token, variant or component under Recommended. Pass that item to `pottery-extend` for the user's decision.
-- **R2** Do not silence a finding. Add a `pottery-ignore drift <rule>: <reason>` comment or a baseline entry only when the user agreed, with the reason they gave.
-- **R3** Never mark a design-system component as design-reviewed. `meta.reviews.design` in its registry-item.json is set by a person who reviewed it.
-- **R4** Every finding in the report points at evidence: a file and line, a Drift or axe rule, or a screenshot path. Without one it is an impression; leave it out or say it is one.
-- **R5** The review is not done by the context that built the change. A fresh reader catches what the builder explained away. Read original files and screenshots yourself. A builder's summary alone is insufficient. Take the scope and original evidence paths without the builder’s conclusions. Reuse matching results under P10 and run only missing conditions.
-- **R6** Sort what is left into Blocking and Recommended. Blocking: a dark pattern (a consent or promotion sheet on entry, no way out or to decline, fake or duplicate buttons), a render, overflow or runtime error, a miss on the accessibility floor. Recommended: copy and polish.
-- **R7** Copy changes are proposals: show each as before and after with a one-line reason, and apply only those the user approves. Words carry meaning the reviewer may not know.
-- **R8** Pair before and after with the same story, data, language, viewport, input and scheme. Distinguish saved vs draft theme from code versions. Inspect a menu in a modal, Escape order and focus return. Inspect loading, selected and pressed states without motion. Report runtime failures, visual changes and approval separately.
+- **R1** Fix demonstrated defects with the smallest change that preserves the design and `pottery` P13.
+- **R2** Never baseline new findings. Require user agreement and reason for baseline entries or suppressing errors, `complete-composition`, `motion-config-reduced`, `experimental-usage` or `scene-in-app`. Explain other retained warnings per `pottery` P9.
+- **R3** Only a person sets `meta.reviews.design`.
+- **R4** Cite a file and line, rule or screenshot per finding. Label hypotheses.
+- **R5** Inspect original artifacts independently and disclose reviewer scope. Reuse only per `pottery` P10.
+- **R6** Block broken tasks, errors, overflow, deceptive patterns and accessibility failures. Separate aesthetic suggestions.
+- **R7** Propose copy edits with before, after and reason. Apply only authorized changes.
+- **R8** Compare the same story, data and conditions.
+- **R9** Challenge the riskiest passing claim using `pottery` P14.
+- **R10** For shaders, updates and tables see [evidence](references/evidence.md).
+- **R11** An unfamiliar layout or omission of PageShell is not a defect. Check changed reusable parts against `pottery-extend` E6, trace imports, dynamic use and public exports, and flag suspected orphans for review without deleting them.
 
 ## Steps
 
-1. **Scope.** Compare tracked and untracked paths to the base. Read changed hunks and new product files once, following dependencies as needed. Inspect adjacent pages and stories for impact. For clean registry installs check their use, skipping generated copies. Batch related reads. Extract findings, coverage and screenshot paths locally from reports.
-2. **Fit.** If variants.md exists, check `status: chosen`, compare the shipped view with that choice, and check that `src/variants/<task>/` is gone. Report a missing choice, a mismatch or leftover variant files. For a page built from a template, read "Template" in values.md, the brief, and the template's spec (`pottery info <template>`). Check three things: the template answers the brief's job (its Use when, not its Not for); the frame was kept (`PageShell` unchanged, which Drift `modified-component` reports, and no layout classes passed to it); and no example section or sample data the job does not use is left. Delete leftovers (R1). A template that does not fit the job, or a changed frame, is a finding with the brief's job and the template's Not for line as evidence (R4); rebuilding the page on another template or on `PageShell` alone is the user's call.
-3. **Drift.** Independently compare the diff, including new files, with the recorded scope. Inspect the original `pottery check` findings under P10. Run `pottery check --format json` if missing, stale or incomplete. Cite rule, file, line and suggested replacement when available.
-4. **Floor.** Go through `pottery-a11y` for each changed screen. Read the code for what no tool checks: keyboard order, focus return, names in every shipped language, announcements, error text. For open-ended reasons, verify a custom entry is available, blank input is blocked and the same text reaches confirmation and submission. Check cancellation, duplicate submission and failure recovery for consequential actions.
-5. **Copy.** Check every changed string in each language against `pottery-copy` in the diff. Report only issues, with location, before, after and reason (R7). Omit the inventory of passing text.
-6. **Render.** Inspect the raw verify report under P10. For missing or stale coverage run `pottery verify --changed --base <base>`, or `pottery verify <targets>` for named ones. For every affected page and state, including all assigned by `pottery-flow`, open the screenshots for the baseline, `viewport:360 input:touch`, `colorScheme:dark`, `textScale:2`, `lang:ko` and `lang:pseudo`, and compare them with the brief or design. A visual finding cites its screenshot path. Check repeated rows and nested regions against P11 in both modes. Look for a shadow and line marking the same edge. In forced colors, distinguish input edges, selection and keyboard focus.
-7. **Fix.** After a fix under R1 or an approved wording change, repeat steps 3 and 6 on the affected scope. Copy can change line breaks. If no inputs changed, keep the evidence.
-8. **Report.** Write `.pottery/work/<task>/review.md` (or answer in the conversation when there is no task folder) with four sections: Fixed, Blocking, Recommended, Not verified (R6). Give the last `pottery check` and `pottery verify` results as `pottery` P9 says. Copy verify's "Not checked" conditions into Not verified, and add the keyboard checks you did not do by hand. Cite each finding once. For clean checks give one coverage line with targets, conditions and evidence paths. Link the updated report after fixes.
+1. Inspect desktop and 360px against the request. Then read changed hunks and new files, checking caller impact and marketing scope.
+2. Check `pottery-a11y`, changed strings via `pottery-copy` and verify coverage. Run missing or stale checks and repeat affected checks after fixes.
 
 ## Done when
 
-- `pottery check` has no errors, and every warning in scope is fixed or listed under Blocking or Recommended.
-- `pottery verify` on the scope has no errors, or each remaining one is listed under Blocking.
-- The screenshots step 6 names were opened, and copy changes were applied only where the user approved them.
-- For a page built from a template, the template's fit to the brief and the frame were checked (step 2).
-- The report exists with Fixed, Blocking, Recommended and Not verified, each item with its evidence.
+Report Fixed, Blocking, Recommended and Not verified with evidence and results, in `review.md` for a flow.
 
 ## Before you finish
 
 | Look for | Fix |
 | --- | --- |
-| A fix that adds a class to a design-system component | Delete the cause or use a prop instead (R1) |
-| A new token, variant or component added during the review | Undo it and list it as Recommended (R1) |
-| `pottery-ignore` or a `--baseline` entry added without the user's OK | Remove it and fix the finding, or ask (R2) |
-| `reviews` added to a registry-item.json | Remove it (R3) |
-| A page from a template that is not checked against the brief's job, or with layout classes on `PageShell` | Step 2: report the fit with its evidence, and delete what changes the frame (R1) |
-| A report item with no file and line, rule or screenshot path | Add the evidence or drop the item (R4) |
-| A dark pattern or a verify error filed under Recommended | Move it to Blocking (R6) |
-| A copy change in the diff the user did not approve | Revert it and list it as a proposal (R7) |
-| Fixes made after the last `pottery check` or `pottery verify` run | Run both again (step 7) |
-| A report without a Not verified section | Write it, with verify's Not checked list (step 8) |
+| Story alone | Locate a real consumer or report uncertainty. |

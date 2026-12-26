@@ -1,7 +1,10 @@
 import * as React from "react";
+import { useLabels } from "@/components/ui/pottery-provider";
 import { cn } from "@/lib/utils";
 
 const defaultLabels = { title: "There is a problem" };
+const koreanLabels: typeof defaultLabels = { title: "입력한 내용을 확인해 주세요" };
+const allLabels = { en: defaultLabels, ko: koreanLabels };
 
 export interface ErrorSummaryError {
   /** The `id` of the field the message is about; the message links to `#id`. */
@@ -24,7 +27,7 @@ export interface ErrorSummaryProps extends Omit<React.ComponentProps<"div">, "ti
    * submit that still fails. The summary always takes focus when it appears.
    */
   focusKey?: unknown;
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
 }
 
@@ -46,7 +49,7 @@ function focusTarget(target: HTMLElement): HTMLElement {
  * its field. Follows the GOV.UK error summary pattern.
  */
 export function ErrorSummary({ errors, title, description, headingLevel = 2, focusKey, labels, className, ...props }: ErrorSummaryProps) {
-  const l = { ...defaultLabels, ...labels };
+  const l = useLabels(allLabels, labels);
   const ref = React.useRef<HTMLDivElement>(null);
   const shown = errors.length > 0;
 
@@ -79,6 +82,7 @@ export function ErrorSummary({ errors, title, description, headingLevel = 2, foc
             <li key={error.id}>
               <a
                 href={`#${error.id}`}
+                tabIndex={0}
                 onClick={(event) => goTo(event, error.id)}
                 className="inline-flex min-h-(--spacing-lg) min-w-(--spacing-lg) max-w-full items-center rounded-sm text-body-sm font-medium underline underline-offset-4 wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >

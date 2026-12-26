@@ -1,4 +1,5 @@
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
+import * as util from "../util.js";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -72,4 +73,35 @@ it("refuses to clobber manual changes or write outside the product", () => {
   expect(() => projectThemePlan(config, base)).toThrow(HandEditedError);
   config.styles.global = "../global.css";
   expect(() => projectThemePlan(config, base, true)).toThrow();
+});
+
+it("rolls back new theme files if the product stylesheet changed after preview", () => {
+  const { config, global, css } = fixture();
+  const plan = projectThemePlan(config, readTokenSource(system));
+  writeFileSync(global, "/* changed while the editor was open */");
+  expect(() => applyThemePlan(plan.files)).toThrow(/global\.css/);
+  expect(readFileSync(global, "utf8")).toBe("/* changed while the editor was open */");
+  expect(existsSync(css)).toBe(false);
+  expect(existsSync(join(config.root, "pottery/theme.json"))).toBe(false);
+});
+
+it("never replaces a project edit made during a later failed theme write", () => {
+  const { config, global, css } = fixture();
+  const plan = projectThemePlan(config, readTokenSource(system));
+  const theme = join(config.root, "pottery/theme.json");
+  const atomic = util.writeFileAtomic;
+  const spy = vi.spyOn(util, "writeFileAtomic").mockImplementation((path, text) => {
+    if (path === global) {
+      writeFileSync(theme, "concurrent edit");
+      throw Error("cannot save");
+    }
+    atomic(path, text);
+  });
+  try {
+    expect(() => applyThemePlan(plan.files)).toThrow(/theme\.json/);
+    expect(readFileSync(theme, "utf8")).toBe("concurrent edit");
+    expect(existsSync(css)).toBe(false);
+  } finally {
+    spy.mockRestore();
+  }
 });

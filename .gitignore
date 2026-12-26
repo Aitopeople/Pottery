@@ -1,6 +1,11 @@
 node_modules/
 dist/
 coverage/
+# TypeScript incremental builds and local pnpm pack output
+*.tsbuildinfo
+/*.tgz
+/packages/*/*.tgz
+/design-system/*.tgz
 *.log
 .DS_Store
 **/.pottery/cache/

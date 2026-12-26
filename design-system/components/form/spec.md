@@ -2,6 +2,10 @@
 
 A `<form>` that validates its Fields on submit and shows server errors on the matching Field.
 
+## Caller decisions
+
+Define fields, validation rules, submit effects and server error mapping. Use Field for an isolated control.
+
 ## Usage
 
 - Use for any set of Fields that is submitted together: settings, a new order, an invite.
@@ -12,6 +16,10 @@ A `<form>` that validates its Fields on submit and shows server errors on the ma
 ## Variants
 
 None. One vertical layout; put Fieldsets inside for groups.
+
+## Narrow screens
+
+Submit with the keyboard open. Move to the first invalid field and verify draft preservation and access to retry.
 
 ## States
 

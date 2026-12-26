@@ -1,6 +1,6 @@
 ---
 name: pottery-variants
-description: Use when a screen or component in a Pottery project could reasonably be built more than one way and the choice is the user's, because they ask for options, alternatives or 시안, or because an approved brief leaves a design decision open. Builds three variants that differ on one named axis (structure, density, emphasis or flow) from the same parts and data, checks them with pottery verify, and stops for the user to choose. Not for a choice the tokens, a component's spec or the brief already settles.
+description: Use when the user wants to choose a Pottery direction or refinement, including 시안 or alternatives.
 metadata:
   pottery-kind: procedure
   pottery-info-schema: 1
@@ -8,57 +8,36 @@ metadata:
 
 # Variants
 
-> Variants differ in one thing: if you cannot name what differs, nobody can choose between them.
-
-The choice of a variant is the second decision point, after the brief (`pottery-shape`): nothing past the variants is built until a person chooses. A variant is a slice of the screen built by `pottery-build`'s rules; the chosen one goes on to `pottery-build` and then `pottery-states`. A part the registry lacks is `pottery-extend`'s decision first.
+> Show differences that could change the decision.
 
 ## Inputs
 
-- An approved brief at `.pottery/work/<task>/brief.md` (`status: approved`), or a request concrete enough to build (`pottery-shape` S6).
-- The decision that is open: an open question in the brief, or what the user asked to see options for.
-- Where the screen will go, and what is known about who uses it, how often and on which device.
+Open question, audience, device and request or approved brief.
 
 ## Rules
 
-- **V1** One axis. Before building, name the axis (structure, density, emphasis or flow, as [the axes](references/axes.md) define them) and write the question it answers in one sentence. The variants differ on that axis only: the brief, the data, the frame, the copy and the tokens are the same in all of them.
-- **V2** Open decisions only. What a token, a component's spec or the approved brief already settles is not an axis. Colors, type, radii and spacing are tokens; a component variant its spec names for the job is the spec's call; a different template answers a different question, which goes back to `pottery-shape`. With fewer than three options worth shipping, say so and show two, or none. Never pad the count. For a shared token, follow P4 of `pottery` before drawing any mockup. Explain where to preview the system-wide change and stop.
-- **V3** Each variant says when it wins and what it gives up, one line each, in the brief's terms: who does this, how often, on which device. A variant built to be turned down is left out.
-- **V4** Same parts. Variants are made of registry components and tokens, by the rules of `pottery` and `pottery-build`. No new token, component variant or component to make one look different; a variant that needs one waits for `pottery-extend`.
-- **V5** The normal path only, on the same data. Build each variant's normal path, plus the one state the axis changes most (a long list for density, the open step for flow). All of them read one fixtures file. Every other state comes after the choice, with `pottery-states`.
-- **V6** Pass before showing. One `pottery verify` run covers all the variants: none has an error, and their baseline screenshots can be told apart at a glance. Compare them with evidence, not adjectives: screenshot paths, each variant's findings, and the run's summary line as `pottery` P9 says.
-- **V7** Stop. Show the variants with your recommendation and its reason, and wait. `variants.md` stays `status: draft` until the user chooses; then it is `chosen`, with their reason in their words. With nobody there to answer, end at the stop: never go on with your own pick.
-- **V8** Only the chosen one stays. Move it to where the screen belongs and delete the other variants and the variants stories. A mix ("B with A's filter row") is built and shown once more. After two rounds without a choice, what is open is the brief: go back to `pottery-shape`.
+- **V1** For refinement compare one [axis](references/axes.md) at a time.
+- **V2** Preserve settled decisions. Show only viable alternatives and skip settled choices.
+- **V3** State when each wins and what it sacrifices.
+- **V4** Follow `pottery` P3 for local exploration. Escalate only `pottery-build` B6 decisions.
+- **V5** Share normal and stress fixtures without shortening content.
+- **V6** For refinements run `pottery verify src/variants/<task>` once across options. Compare the same task and fix errors.
+- **V7** Show images and recommendation, await choice and keep draft status until chosen.
+- **V8** Remove only unchosen drafts created here. Show a requested mix again and revisit the question after two unresolved rounds.
+- **V9** Compare motion with a still of equal size and copy.
+- **V10** Follow `pottery-direction` D11 for direction choices, using the same facts and quick previews before full verification in build. Only formal comparisons need `design.md`.
 
 ## Steps
 
-1. **Open or not.** Check V2. If the choice is settled, say what settles it and stop using this skill: a token choice goes to the dashboard's Theme screen or to the design system, wording to `pottery-copy`, a different problem to `pottery-shape`.
-2. **Axis.** Pick the axis the open decision sits on and write its question (V1). When the options differ on two axes, take the one the brief's job depends on more, hold the other fixed, and say which you held.
-3. **Positions.** Choose three positions on the axis, each tied to a way the job is done (V3). Copy [the template](references/variants-template.md) to `.pottery/work/<task>/variants.md` and write them there before writing code.
-4. **Parts and data.** Run `pottery find` for what the variants need, as `pottery-build` step 1 does. Write `src/variants/<task>/fixtures.ts` once, with data per `pottery-build` B4.
-5. **Build.** One view per variant in `src/variants/<task>/`, named for what it is (`dense-table.tsx`, `card-list.tsx`, `split-view.tsx`) and taking its data as props (`pottery-states` ST1). One stories file, `variants.stories.tsx`, titled `Variants/<task>`, with one story per variant under the same name (`DenseTable`, `CardList`, `SplitView`) and the one extra state V5 allows. A, B and C are labels in variants.md, not names in code.
-6. **Check.** Run `pottery check`, then `pottery verify src/variants/<task>` once for all of them: verify clears its screenshots at the start of every run, so separate runs leave only the last variant's. Fix the errors and run it again (V6).
-7. **Look and keep.** Open each variant’s baseline, `viewport:360 input:touch`, `colorScheme:dark` and `lang:ko` screenshots. For density, also read the `lang:pseudo` overflow and clipping findings. Before the next verify run, copy the two PNGs per variant (baseline and 360px) from `.pottery/cache/verify/` into `.pottery/work/<task>/variants/`, using distinct names for each story and condition. Open the destination files and link those paths in variants.md. If permission prevents the copy, identify the missing images and ask for the specific copy at the comparison stop while the cache still holds them.
-8. **Show and stop.** In one message: the axis and its question, the table (what differs, when it wins, what it gives up), the screenshot paths, where to see them live (the dashboard's Components screen, under `Variants/<task>`), the verify result, and your recommendation with its reason. Pair any letter with its view name so a reply such as “B” identifies one visible option. Ask for a choice or what to take from which. Wait (V7).
-9. **After the choice.** Write the choice, the user's reason and `status: chosen` in variants.md. Move the chosen view to its place (a page in one of the `preview.pages` folders, or a component), delete `src/variants/<task>/`, and note the choice under "Variants" in `.pottery/work/<task>/values.md`. Go on with `pottery-build`. For a mix, or for "none of these", follow V8: ask what is wrong, and change the variant, the axis or the brief accordingly.
+1. Use V10 for direction. Otherwise record the axis in [variants.md](references/variants-template.md) and isolate views and stories in `src/variants/<task>/`.
+2. Compare desktop and 360px. Apply V7 and quote the choice with `status: chosen`.
 
 ## Done when
 
-- `.pottery/work/<task>/variants.md` names one axis and its question, and each variant has its two lines (V3), its story, its screenshots and its findings.
-- Before the choice: one `pottery verify` run covers every variant with no errors, the user has seen them, and nothing outside `src/variants/<task>/` and the work folder has changed.
-- After the choice: variants.md is `chosen` with the user's reason, the chosen view is in its place, and `src/variants/<task>/` is gone.
+Only the chosen draft advances to implementation.
 
 ## Before you finish
 
 | Look for | Fix |
 | --- | --- |
-| Variants that differ in a color, a font, a radius or a spacing value | Not an axis: tokens decide those. Say so, and stop (V2) |
-| Two things changed between variants (the layout and the density) | One axis; hold the other fixed (V1) |
-| A variant without its "wins when" or "gives up" line, or one you would not ship | Write the lines, or drop it and show two (V2, V3) |
-| A new token, a restyled component or a hand-built part in one variant | Registry parts as they are; `pottery-extend` first when one is missing (V4) |
-| Sample data written inside each variant | One `fixtures.ts` for all of them (V5) |
-| Loading, empty and error stories for every variant | Delete them; the states come after the choice (V5) |
-| Variants verified in separate runs, or screenshots cited only from `.pottery/cache/verify/` | One run on the folder; copy the screenshots to the work folder (V6, step 7) |
-| A `Compare` story that renders the variants side by side | One story per variant (step 5) |
-| Work past the variants while variants.md says `draft` | Stop, and ask (V7) |
-| `src/variants/<task>/` still there after the choice, or a view nobody chose imported somewhere | Delete it (V8) |
-| A third round of variants | Back to `pottery-shape`: the brief is what is open (V8) |
+| Shared edits before choice | Isolate the preview. |

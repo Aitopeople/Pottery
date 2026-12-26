@@ -9,6 +9,7 @@
   },
   "registryDependencies": [
     "utils",
+    "pottery-provider",
     "alert",
     "button",
     "checkbox",
@@ -36,6 +37,14 @@
     "maturity": {
       "base-ui": "experimental"
     },
+    "roles": [
+      {
+        "export": "ExportDialog",
+        "en": ["export rows", "choose export columns"],
+        "ko": ["파일 내보내기", "열 선택 내보내기"],
+        "when": {"en": "Collect the rows and columns to export. The product checks permissions and generates the file.", "ko": "내보낼 범위와 열을 고른다. 권한 확인과 파일 생성은 제품이 맡는다."}
+      }
+    ],
     "exports": [
       "ExportDialog",
       "exportDialogLabels"

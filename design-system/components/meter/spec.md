@@ -2,6 +2,10 @@
 
 Shows the magnitude of a value within a known range: usage against a limit, a score. For tasks in progress, use Progress.
 
+## Caller decisions
+
+Set a bounded value, meaningful range and unit. Use Progress for completion of a task.
+
 ## Usage
 
 - Use for a measurement that stays put until something changes it: monthly sending limit used, storage used, a completeness score.
@@ -14,6 +18,10 @@ Shows the magnitude of a value within a known range: usage against a limit, a sc
 ## Variants
 
 None. The label and the percentage above the bar appear when `label` is set. With a status (see States), the value and the status words show even without `label`.
+
+## Narrow screens
+
+Let the label wrap while keeping the value and unit readable. Include an equivalent text value at high contrast.
 
 ## States
 
@@ -32,6 +40,7 @@ None. The label and the percentage above the bar appear when `label` is set. Wit
 - `aria-valuetext` is the percentage, or the `valueLabel` text when there is one ("8,200 / 10,000"). Past `max`, `aria-valuenow` stays at `max`, and without `valueLabel` the percentage reads 100%: pass `valueLabel` where the amount over matters.
 - A status is never color alone: its words are always shown after the value, and they are added to `aria-valuetext` ("8,200 / 10,000, Close to the limit"), because assistive tech reads a meter's value, not the text inside it. Both fills keep 3:1 against the track.
 - The words come from `labels`, e.g. `labels={{ near: "한도에 가까워요", over: "한도를 넘었어요" }}`.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Close to the limit", "Over the limit"). Pass `labels` with only the entries to change.
 
 ## Spacing
 

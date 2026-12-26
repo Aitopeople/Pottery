@@ -11,8 +11,12 @@ import { RECOMMENDED } from "../drift/rules.js";
  *   and how to fix it. That is the check an agent runs on its own work.
  * - Each rule has an id and lives in exactly one skill; other skills name the skill instead of
  *   restating the rule, so the rules cannot drift apart.
- * - Commands, Drift rules and other skills a skill names must exist, so a CLI change that renames a
- *   flag fails the test instead of leaving the skill pointing at nothing.
+ * - Commands, Drift rules, rule ids and other skills a skill names must exist, so a CLI change that
+ *   renames a flag fails the test instead of leaving the skill pointing at nothing.
+ * - A skill stays short enough to be followed: a word limit per file, three sentences per rule, and an
+ *   id on every rule. Something new has to replace something, not pile up on it.
+ * - The id of a deleted rule is retired in `retired-rules.json` next to the skills and never used again:
+ *   a note that cites it must not come to mean another rule.
  */
 
 export type SkillKind = "knowledge" | "procedure";
@@ -47,6 +51,12 @@ export const REQUIRED_SECTIONS: Record<SkillKind, string[]> = {
 
 /** The line limit Claude Code suggests for a SKILL.md; detail beyond it belongs in a references file. */
 export const MAX_LINES = 500;
+/** Words in one SKILL.md, frontmatter included. Several skills load for one task, and each is read in full. */
+export const MAX_WORDS = 1000;
+/** Sentences in one rule. A rule that needs more is two rules, or a rule and a reference file. */
+export const MAX_RULE_SENTENCES = 3;
+/** Ids of deleted rules, next to the skill folders: `{ "I0": "D1" }`, the value saying where the rule went. */
+export const RETIRED_FILE = "retired-rules.json";
 const NAME = /^pottery(-[a-z0-9]+)*$/;
 const RULE_ID = /^[A-Z]{1,2}\d{1,2}$/;
 const GLOBAL_FLAGS = ["--lang", "--help", "--version", "-h", "-v"];
@@ -92,8 +102,11 @@ export function parseFrontmatter(text: string): { data: Record<string, unknown>;
 interface Parsed {
   headings: { level: number; text: string; line: number }[];
   rules: { id: string; text: string; line: number }[];
+  /** Bullets in the rules section with no id. */
+  unnumbered: number[];
   /** Rows of the "Before you finish" table, header excluded. */
   finishRows: number;
+  finishChecks: { cells: string[]; line: number }[];
   finishHeader?: string[];
   /** Inline code and fenced shell lines, with their line numbers. */
   code: { text: string; line: number }[];
@@ -108,11 +121,12 @@ const normalize = (text: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-function parseBody(body: string, firstLine: number, finishHeading: string): Parsed {
+function parseBody(body: string, firstLine: number, finishHeading: string, rulesHeading: string): Parsed {
   const lines = body.split(/\r?\n/);
-  const parsed: Parsed = { headings: [], rules: [], finishRows: 0, code: [] };
+  const parsed: Parsed = { headings: [], rules: [], unnumbered: [], finishRows: 0, finishChecks: [], code: [] };
   let fence = false;
   let inFinish = false;
+  let inRules = false;
   let tableRow = 0;
   let sawTitle = false;
   lines.forEach((line, i) => {
@@ -132,6 +146,7 @@ function parseBody(body: string, firstLine: number, finishHeading: string): Pars
       if (heading[1].length === 1) sawTitle = true;
       if (heading[1].length <= 2) {
         inFinish = heading[1].length === 2 && heading[2].trim() === finishHeading;
+        inRules = heading[1].length === 2 && heading[2].trim() === rulesHeading;
         tableRow = 0;
       }
       return;
@@ -139,15 +154,44 @@ function parseBody(body: string, firstLine: number, finishHeading: string): Pars
     if (sawTitle && !parsed.afterTitle && line.trim()) parsed.afterTitle = { text: line.trim(), line: n };
     const rule = /^\s*[-*]\s+\*\*([A-Z]{1,2}\d{1,2})\*\*\s*(.*)$/.exec(line);
     if (rule) parsed.rules.push({ id: rule[1], text: rule[2], line: n });
+    else if (inRules && /^[-*]\s/.test(line)) parsed.unnumbered.push(n);
     if (inFinish && /^\s*\|/.test(line)) {
       const cells = line.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
       if (tableRow === 0) parsed.finishHeader = cells;
-      else if (!cells.every((c) => /^:?-+:?$/.test(c))) parsed.finishRows++;
+      else if (!cells.every((c) => /^:?-+:?$/.test(c))) {
+        parsed.finishRows++;
+        parsed.finishChecks.push({ cells, line: n });
+      }
       tableRow++;
     }
     for (const m of line.matchAll(/`([^`]+)`/g)) parsed.code.push({ text: m[1], line: n });
   });
   return parsed;
+}
+
+/** Sentences in a rule, English or Korean. Code spans and links do not end one. */
+export function countSentences(text: string): number {
+  const plain = text.replace(/`[^`]*`/g, "x").replace(/\]\([^)]*\)/g, "]").replace(/\b(?:e\.g|i\.e|etc|vs)\./gi, "x");
+  return plain.split(/[.?!](?=[)"'”’*]*(?:\s|$))/).filter((part) => /[\p{L}\p{N}]/u.test(part)).length;
+}
+
+const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length;
+
+/** Rule ids a text cites, code spans aside: `P9`, `ST6`, the ends of `P9–P10`. */
+function citedRules(text: string): { id: string; line: number }[] {
+  return text.split(/\r?\n/).flatMap((line, i) =>
+    [...line.replace(/`[^`]*`/g, "").matchAll(/(?<![\w#-])([A-Z]{1,2}\d{1,2})(?![\w])/g)].map((m) => ({ id: m[1], line: i + 1 })));
+}
+
+/** Compare executable advice within a rule, allowing translated values and reordered flags. */
+function ruleCalls(text: string): string {
+  const calls = new Set<string>();
+  for (const [, code] of text.matchAll(/\x60(pottery[^\x60\n]*)\x60/g)) {
+    const command = /^pottery\s+([a-z][\w-]*)(.*)$/.exec(code);
+    if (command) calls.add([command[1], ...(command[2].match(/(?<=\s|^)--?[a-z][\w-]*/g) ?? []).sort()].join(" "));
+    else if (NAME.test(code)) calls.add(code);
+  }
+  return [...calls].sort().join(", ");
 }
 
 /** Read every skill folder under `dir` (a folder holding `SKILL.md`). */
@@ -174,6 +218,8 @@ export function lintSkills(dir: string, options: LintOptions): { skills: SkillDo
       report(file, 1, "missing frontmatter (--- name, description, metadata ---)");
       continue;
     }
+    const words = countWords(text);
+    if (words > MAX_WORDS) report(file, 1, `${words} words; the limit is ${MAX_WORDS}. Shorten or drop a rule, or move a rarely used procedure to a references file`);
     const lineCount = text.split(/\r?\n/).length;
     if (lineCount > MAX_LINES) report(file, MAX_LINES, `${lineCount} lines; keep SKILL.md under ${MAX_LINES} and move detail to a references file`);
     const meta = (fm.data.metadata ?? {}) as Record<string, unknown>;
@@ -190,7 +236,7 @@ export function lintSkills(dir: string, options: LintOptions): { skills: SkillDo
     if (typeof meta["pottery-info-schema"] !== "number") report(file, 2, "metadata.pottery-info-schema must name the `pottery info` schema the skill reads");
     if (kind === "knowledge" && fm.data["user-invocable"] !== false) report(file, 2, "a knowledge skill sets user-invocable: false; agents load it when the description matches");
 
-    const parsed = parseBody(fm.body, fm.bodyLine, "Before you finish");
+    const parsed = parseBody(fm.body, fm.bodyLine, "Before you finish", "Rules");
     parsedEn.set(name, parsed);
     const h1 = parsed.headings.filter((h) => h.level === 1);
     if (h1.length !== 1) report(file, fm.bodyLine, "exactly one # title");
@@ -231,10 +277,29 @@ export function lintSkills(dir: string, options: LintOptions): { skills: SkillDo
   // Everything a skill names must exist.
   const known = new Set(names);
   const drift = new Set<string>(options.driftRules ?? Object.keys(RECOMMENDED));
-  for (const skill of skills) {
-    const file = `${skill.name}/SKILL.md`;
-    const parsed = parsedEn.get(skill.name)!;
-    const body = readFileSync(join(dir, file), "utf8").split(/\r?\n/);
+  // A retired id is a rule that was deleted: not defined again, not cited.
+  const retiredPath = join(dir, RETIRED_FILE);
+  const retired = existsSync(retiredPath) ? (JSON.parse(readFileSync(retiredPath, "utf8")) as Record<string, string>) : {};
+  for (const id of Object.keys(retired)) if (ids.has(id)) report(RETIRED_FILE, 1, `rule ${id} is retired but ${ids.get(id)} defines it; give the new rule a new number`);
+  const prefixes = new Set([...ids.keys(), ...Object.keys(retired)].map((id) => id.replace(/\d+$/, "")));
+  const checkCited = (file: string, source: string) => {
+    for (const { id, line } of citedRules(source)) {
+      if (ids.has(id) || !prefixes.has(id.replace(/\d+$/, ""))) continue;
+      report(file, line, retired[id] ? `rule ${id} is retired; ${retired[id]}` : `rule ${id} does not exist`);
+    }
+  };
+  const checkBody = (skill: SkillDoc, file: string, parsed: Parsed, source: string) => {
+    const body = source.split(/\r?\n/);
+    for (const { cells, line } of parsed.finishChecks) {
+      if (cells.length !== 2 || cells.some(cell => !cell.trim())) report(file, line, "a finishing check needs both a symptom and a fix");
+    }
+    for (const rule of parsed.rules) {
+      if (!rule.text.trim()) report(file, rule.line, `rule ${rule.id} is empty`);
+      const sentences = countSentences(rule.text);
+      if (sentences > MAX_RULE_SENTENCES) report(file, rule.line, `rule ${rule.id} has ${sentences} sentences; the limit is ${MAX_RULE_SENTENCES}`);
+    }
+    for (const line of parsed.unnumbered) report(file, line, "a rule without an id; number it, or fold it into the rule it belongs to");
+    checkCited(file, source);
     for (const { text, line } of parsed.code) {
       const command = /^pottery\s+([a-z][\w-]*)(.*)$/.exec(text);
       if (command) {
@@ -255,6 +320,14 @@ export function lintSkills(dir: string, options: LintOptions): { skills: SkillDo
         else if (!existsSync(join(dir, skill.name, target))) report(file, i + 1, `link ${target} points at no file`);
       }
     });
+  };
+  for (const skill of skills) {
+    const file = `${skill.name}/SKILL.md`;
+    checkBody(skill, file, parsedEn.get(skill.name)!, readFileSync(join(dir, file), "utf8"));
+    const references = join(dir, skill.name, "references");
+    if (existsSync(references)) for (const name of readdirSync(references).filter((f) => f.endsWith(".md")).sort()) {
+      checkCited(`${skill.name}/references/${name}`, readFileSync(join(references, name), "utf8"));
+    }
   }
 
   // The Korean file mirrors the English one: same sections, the same rules, the same checks.
@@ -268,12 +341,18 @@ export function lintSkills(dir: string, options: LintOptions): { skills: SkillDo
     const en = parsedEn.get(skill.name)!;
     const text = readFileSync(ko, "utf8");
     const fm = parseFrontmatter(text);
-    const parsed = parseBody(fm?.body ?? text, fm?.bodyLine ?? 1, "마치기 전에");
+    const parsed = parseBody(fm?.body ?? text, fm?.bodyLine ?? 1, "마치기 전에", "규칙");
+    checkBody(skill, file, parsed, text);
     const count = (p: Parsed) => p.headings.filter((h) => h.level === 2).length;
     if (count(parsed) !== count(en)) report(file, 1, `${count(parsed)} sections; SKILL.md has ${count(en)}`);
     const enIds = en.rules.map((r) => r.id).join(",");
     const koIds = parsed.rules.map((r) => r.id).join(",");
     if (enIds !== koIds) report(file, 1, `rules ${koIds || "none"}; SKILL.md has ${enIds || "none"}`);
+    else for (const [index, rule] of parsed.rules.entries()) {
+      const expected = ruleCalls(en.rules[index].text);
+      const actual = ruleCalls(rule.text);
+      if (expected !== actual) report(file, rule.line, `rule ${rule.id} names different commands, flags or skills (${actual || "none"} vs ${expected || "none"})`);
+    }
     if (parsed.finishRows !== en.finishRows) report(file, 1, `"## 마치기 전에" has ${parsed.finishRows} rows; SKILL.md's "Before you finish" has ${en.finishRows}`);
   }
 

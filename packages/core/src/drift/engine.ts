@@ -4,19 +4,23 @@ import { dirname, join } from "node:path";
 import { loadConfig, type ResolvedConfig } from "../config.js";
 import { installedFiles, readLock, type Lockfile } from "../registry/lock.js";
 import { readCopyProvenance } from "../registry/provenance.js";
-import { coreMessages } from "../i18n/index.js";
+import { coreMessages, getLocale } from "../i18n/index.js";
 import { generateTokens } from "../tokens/generate.js";
 import { TOKEN_FILES } from "../tokens/source.js";
+import { PAGE_THEMES_CSS } from "../tokens/page-themes.js";
 import { PROJECT_THEME, readProjectTokens } from "../tokens/project.js";
 import type { DefinitionGroup, Overrides, Seeds, TokenSet } from "../tokens/types.js";
 import { fileStamp, gitHeadId, StampCache } from "../cache.js";
-import { findFiles, gitShowHead, matchesAny, parseJson, toPosix, writeFileAtomic } from "../util.js";
+import { findFiles, gitShowHead, parseJson, toPosix, writeFileAtomic } from "../util.js";
 import { checkCss, collectDeclaredVars, type CheckContext } from "./css.js";
 import { applyIgnores, isSuppressed, type IgnoreComment } from "./exceptions.js";
 import { immersiveScope, loadImmersiveIndex, MOTION_CONFIG, type ImmersiveIndex } from "./immersive.js";
-import { loadDriftRules, type DriftRules } from "./rules.js";
+import { applyRuleOverrides, loadDriftRules, marketingRules, type DriftRules } from "./rules.js";
 import { parseSpecRules, type SpecRules } from "./suggest.js";
+import { declaredSurface, isMarketing } from "./surface.js";
 import { buildThemeIndex, type ThemeIndex } from "./theme.js";
+import { productTheme, type SheetStep } from "./product-theme.js";
+import { classSources, type ClassInputs } from "./class-source.js";
 import { checkTsx } from "./tsx.js";
 import type { CheckReport, FileReport, Finding, ReviewCandidate } from "./types.js";
 import { loadUsageIndex, type UsageIndex } from "./usage.js";
@@ -84,7 +88,7 @@ export async function loadCheckEnvironment(root: string, config?: ResolvedConfig
     config: cfg,
     tokens,
     theme: buildThemeIndex(tokens, headTokenSet(cfg.systemDir)),
-    rules: await loadDriftRules(cfg.systemDir),
+    rules: applyRuleOverrides(await loadDriftRules(cfg.systemDir), cfg.drift.rules),
     spec: loadSpecRules(cfg.systemDir),
     usage: loadUsageIndex(cfg.systemDir),
     copy: loadCopyRules(cfg.systemDir, cfg.raw.copy),
@@ -141,6 +145,9 @@ export async function runCheck(options: CheckOptions): Promise<CheckReport> {
 
 /** One file's analysis before exceptions, installed-file filtering and the baseline are applied. */
 interface FileAnalysis {
+  classInputs?: ClassInputs;
+  /** Checked at the marketing levels. */
+  marketing?: boolean;
   kind: "css" | "tsx";
   findings: Finding[];
   review: ReviewCandidate[];
@@ -153,13 +160,15 @@ interface FileAnalysis {
  * Keeps check work between calls in a long-lived process (the dashboard). The environment is rebuilt
  * only when token sources, drift rules, specs or git HEAD change; each file is re-analysed only when
  * it, the environment or the project's declared CSS variables change. A warm check with nothing changed
- * then costs a glob and a stat per file instead of reading and parsing every file again.
+ * then costs a glob and a stat per file instead of reading and parsing every file again. Findings hold
+ * their messages, so each language keeps its own results.
  */
 export class CheckSession {
   private env?: { config: ResolvedConfig; key: string; value: CheckEnvironment };
   private envVersion = 0;
   private readonly results = new Map<string, { stamp: string; env: number; vars: string; analysis: FileAnalysis | undefined }>();
   /** @internal */ readonly cssVars = new StampCache<string[]>();
+  /** @internal */ readonly themeSteps = new StampCache<SheetStep[]>();
   /** @internal */ readonly motionConfig = new StampCache<boolean>();
   /** @internal */ readonly copies = new StampCache<boolean>();
 
@@ -175,16 +184,20 @@ export class CheckSession {
   /** @internal */
   analysis(abs: string, vars: string, compute: () => FileAnalysis | undefined): FileAnalysis | undefined {
     const stamp = fileStamp(abs);
-    const hit = this.results.get(abs);
-    if (hit && hit.stamp === stamp && hit.env === this.envVersion && hit.vars === vars) return hit.analysis;
+    const id = `${getLocale()}:${abs}`;
+    const hit = this.results.get(id);
+    if (hit && hit.stamp === stamp && hit.env === this.envVersion && hit.vars === vars) {
+      const refs = hit.analysis?.classInputs;
+      if (!refs || [...refs].every(([file, before]) => fileStamp(file) === before)) return hit.analysis;
+    }
     const analysis = compute();
-    this.results.set(abs, { stamp, env: this.envVersion, vars, analysis });
+    this.results.set(id, { stamp, env: this.envVersion, vars, analysis });
     return analysis;
   }
 
   /** @internal */
   prune(keep: Set<string>): void {
-    for (const abs of this.results.keys()) if (!keep.has(abs)) this.results.delete(abs);
+    for (const id of this.results.keys()) if (!keep.has(id.slice(id.indexOf(":") + 1))) this.results.delete(id);
     this.cssVars.prune(keep);
     this.motionConfig.prune(keep);
     this.copies.prune(keep);
@@ -220,6 +233,18 @@ function maturityFindings(file: string, imports: FileAnalysis["imports"], config
   return out;
 }
 
+/**
+ * One line for every installed experimental item instead of one per import: a page of official parts said it dozens of
+ * times and buried the other warnings. Imports with an exception or in the baseline are already settled and stay out.
+ */
+function groupExperimental(findings: Finding[], config: ResolvedConfig): void {
+  const [first, ...rest] = findings.filter((f) => f.rule === "experimental-usage" && !isSuppressed(f) && !f.baseline);
+  if (!rest.length) return;
+  const names = [...new Set([first, ...rest].map((f) => componentFromImport(f.text, config) ?? f.text))].sort();
+  if (names.length > 1) first.message = coreMessages().drift.experimentalComponents(names);
+  for (const f of rest) f.grouped = true;
+}
+
 function analyze(code: string, ctx: CheckContext): FileAnalysis | undefined {
   if (ctx.file.endsWith(".css")) {
     const out = checkCss(code, ctx);
@@ -235,7 +260,9 @@ function analyze(code: string, ctx: CheckContext): FileAnalysis | undefined {
 export function runCheckWith(env: CheckEnvironment, only?: string[], session?: CheckSession): CheckReport {
   const { config, theme, rules, spec, usage, copy, immersive } = env;
   const root = config.root;
-  const files = only ?? findFiles(root, config.drift.include, config.drift.exclude);
+  const scope = () => findFiles(root, config.drift.include, config.drift.exclude);
+  const files = only ?? scope();
+  const readClasses = classSources(root, only ? scope : () => files);
   const lock = readLock(root);
   const installed = installedFiles(lock);
   const copies = projectCopies(config, installed, session);
@@ -246,32 +273,58 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
 
   const localVars = new Set<string>();
   const cssFiles = findFiles(root, ["**/*.css"], config.drift.exclude).map((f) => join(root, f));
+  const sheet = productTheme(config, new Set(cssFiles), rules.themeReset === false, session?.themeSteps);
+  const pageThemes = join(root, PAGE_THEMES_CSS);
   for (const abs of cssFiles) {
     const declared = () => {
       const vars = new Set<string>();
       collectDeclaredVars(readFileSync(abs, "utf8"), vars);
       return [...vars];
     };
-    for (const v of session ? session.cssVars.get(abs, declared) : declared()) localVars.add(v);
+    for (const v of session ? session.cssVars.get(abs, declared) : declared()) {
+      // Tailwind's defaults in the page themes' sheet are for marketing pages, not variables of the product.
+      if (abs !== pageThemes || !sheet.pageNames.has(v)) localVars.add(v);
+    }
   }
   // A new or removed project variable can change verdicts in any file, and so can a new or removed copy
   // (what it exports stops or starts being a design-system component), so both are part of each file's key.
-  const varsKey = session ? `${[...localVars].sort().join(",")}|${[...copies.items].sort().join(",")}` : "";
+  // Installed components see the classes the stylesheets define, but only product code may use the product's own tokens.
+  const known: ThemeIndex = { ...theme, defined: sheet.defined, open: sheet.open };
+  const product: ThemeIndex = { ...known, productVars: sheet.names, pageVars: sheet.pageNames };
+  /** A marketing page may use Tailwind's own scale as well, also in a page installed from a template. */
+  const onPage = (index: ThemeIndex): ThemeIndex => ({ ...index, productVars: new Set([...(index.productVars ?? []), ...sheet.pageNames]), pageVars: sheet.pageNames });
+  const [knownPage, productPage] = [onPage(known), onPage(product)];
+  const list = (names: Iterable<string>) => [...names].sort().join(",");
+  const varsKey = session ? [list(localVars), list(copies.items), list(sheet.defined), list(sheet.pageNames), sheet.open].join("|") : "";
+  const productKey = session ? `${varsKey}|${list(sheet.names)}` : "";
 
+  const marketing = marketingRules(rules);
   const reports: FileReport[] = [];
   const allTokens = new Set<string>();
   for (const file of files) {
     const abs = join(root, file);
-    const inSystem = installed.has(file) || (file.startsWith(`${config.components.dir}/`) && !copies.files.has(file));
-    const appScreen = config.drift.appPaths.length > 0 && matchesAny(file, config.drift.appPaths);
-    const ctx: CheckContext = { file, theme, rules, spec, localVars, componentOf, usage, inSystem, copy, immersive, appScreen };
-    const compute = () => analyze(readFileSync(abs, "utf8"), ctx);
-    const cached = session ? session.analysis(abs, varsKey, compute) : compute();
+    const inComponents = file.startsWith(`${config.components.dir}/`) && !copies.files.has(file);
+    const inSystem = installed.has(file) || inComponents;
+    const declared = declaredSurface(file, config);
+    const appScreen = declared === "app";
+    const ctx: CheckContext = { file, theme: inSystem ? known : product, rules, spec, localVars, componentOf, usage, inSystem, copy, immersive, appScreen };
+    const compute = () => {
+      const inputs: ClassInputs = new Map();
+      const code = readFileSync(abs, "utf8");
+      // The design system's own components are checked by its rules wherever they are installed.
+      const own = !inComponents && isMarketing(file, code, declared, immersive);
+      const out = analyze(code, { ...ctx, ...(own ? { marketing: true, rules: marketing, theme: inSystem ? knownPage : productPage } : {}), readClass: readClasses(file, inputs) });
+      if (out && own) out.marketing = true;
+      if (out && inputs.size) out.classInputs = inputs;
+      return out;
+    };
+    const cached = session ? session.analysis(abs, inSystem ? varsKey : productKey, compute) : compute();
     const report: FileReport = { file, findings: [], review: [], components: [], tokens: [] };
     if (cached) {
       // Exceptions, the installed-file filter and the baseline mark findings in place, and exception
       // expiry depends on today's date: work on a copy so the cached analysis stays as parsed.
       const out = session ? { ...cached, findings: structuredClone(cached.findings), ignores: structuredClone(cached.ignores) } : cached;
+      if (out.marketing) report.surface = "marketing";
       applyIgnores(out.findings, out.ignores);
       if (out.kind === "css") {
         report.findings = out.findings;
@@ -304,18 +357,22 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
 
   const findings = reports.flatMap((r) => r.findings).filter((f) => f.severity !== "off");
   applyBaseline(root, rules, findings);
+  groupExperimental(findings, config);
 
   const unusedTokens = env.tokens.semantic
     .filter((t) => ["color", "spacing", "radius", "text", "shadow"].includes(t.namespace) && !allTokens.has(t.path))
     .map((t) => t.path);
 
-  const active = findings.filter((f) => !isSuppressed(f) && !f.baseline);
+  const marketingFiles = reports.filter((r) => r.surface === "marketing").map((r) => r.file);
+  const active = findings.filter((f) => !isSuppressed(f) && !f.baseline && !f.grouped);
   return {
     root,
     files: reports,
     findings,
     review: reports.flatMap((r) => r.review),
     unusedTokens,
+    ...(rules.overrides.length ? { ruleOverrides: rules.overrides } : {}),
+    ...(marketingFiles.length ? { marketing: marketingFiles } : {}),
     summary: {
       files: reports.length,
       errors: active.filter((f) => f.severity === "error").length,

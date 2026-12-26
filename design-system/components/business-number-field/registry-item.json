@@ -9,6 +9,7 @@
   },
   "registryDependencies": [
     "utils",
+    "pottery-provider",
     "button",
     "field",
     "input"
@@ -30,6 +31,14 @@
     "maturity": {
       "base-ui": "experimental"
     },
+    "roles": [
+      {
+        "export": "BusinessNumberField",
+        "en": ["Korean business number", "business registration input"],
+        "ko": ["사업자등록번호 입력", "사업자 번호 확인"],
+        "when": {"en": "Check the Korean registration format and checksum. Supply a separate lookup for operating status.", "ko": "한국 사업자등록번호의 형식과 검증번호를 확인한다. 영업 상태 조회는 제품이 연결한다."}
+      }
+    ],
     "exports": [
       "BusinessNumberField",
       "businessNumberDigits",

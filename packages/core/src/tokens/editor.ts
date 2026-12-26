@@ -39,7 +39,7 @@ function roleOf(path: string): Role | undefined {
 }
 
 const editable = new Set(["color", "spacing", "layout", "container", "radius", "text", "font-weight",
-  "shadow", "font", "transition-duration", "ease", "motion"]);
+  "shadow", "font", "tracking", "transition-duration", "ease", "motion"]);
 
 /** Resolve once at generation. Consumers do not infer choices from labels or resolved px values. */
 export function tokenEditors(defs: Map<string, TokenDefinition>, compact: boolean) {

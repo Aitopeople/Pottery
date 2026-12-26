@@ -2,10 +2,9 @@ import { ChevronRight } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HStack, VStack } from "@/components/ui/stack";
-import { formatDate } from "@/lib/format";
-import { sample } from "@/lib/sample";
 import type { InboxMessage } from "./types";
 
 export function MessageList({ messages, loading, onOpen, focusId }: {
@@ -14,6 +13,7 @@ export function MessageList({ messages, loading, onOpen, focusId }: {
   onOpen: (id: string, index: number) => void;
   focusId?: string;
 }) {
+  const f = useFormat();
   if (loading) {
     return (
       <VStack gap="lg" aria-busy="true">
@@ -46,8 +46,8 @@ export function MessageList({ messages, loading, onOpen, focusId }: {
               <span className="flex min-w-0 flex-1 flex-col gap-2xs">
                 <span className="flex flex-wrap items-center gap-xs text-label-sm text-fg-subtle">
                   <span className="wrap-anywhere">{message.sender}</span>
-                  {!message.read && <Badge tone="primary">{sample({ en: "Unread", ko: "안 읽음" })}</Badge>}
-                  <time dateTime={message.receivedAt} className="ms-auto">{formatDate(new Date(message.receivedAt), "short")}</time>
+                  {!message.read && <Badge tone="primary">{f.text({ en: "Unread", ko: "안 읽음" })}</Badge>}
+                  <time dateTime={message.receivedAt} className="ms-auto">{f.date(new Date(message.receivedAt), "short")}</time>
                 </span>
                 <span className={message.read ? "text-body-md font-regular" : "text-body-md font-semibold"}>{message.subject}</span>
                 <span aria-hidden className="line-clamp-1 text-body-sm font-regular text-fg-subtle">{message.body}</span>

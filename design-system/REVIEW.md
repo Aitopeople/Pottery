@@ -27,6 +27,8 @@ Each beta or stable component without a recorded review is marked `design review
 
 ## Check
 
+- Measure table cell insets and row heights across auto and fixed at each density with identical one-line data. Compare 639 and 640px containers. Check static hover, header alignment and internal scrolling. Reproduce zero padding and overflow against a valid control. For tables compare 0, 1 and 3 rows, loading, failure, retry and a short last page. Check long strings, dates and controls. Reserve rows only for paginated views. Check adjacent cards for unwanted stretch.
+
 - [ ] **[Boundaries](SURFACES.md)**. Check repeated rows and overlapping layers in light and dark. Is one region framed twice? Can you find inputs, selection and focus without the shadow?
 
 - [ ] **Usage**: the component does what the spec says it is for. Note anything the spec forbids that the API invites.

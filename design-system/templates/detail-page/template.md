@@ -15,7 +15,7 @@ What state is this record in, and what happens next?
 - Creating a record, or editing one record's fields: `form-page`; this page links to it for an edit.
 - Requests waiting to be moved on, many at a time: `queue-page`; a detail page moves one record.
 - Settings saved with one button: `settings-page`.
-- Two records compared side by side: `PageShell` alone with two columns of `DescriptionList`; one record's page answers one record's question.
+- Two records compared side by side: no template, just two columns of `DescriptionList`; one record's page answers one record's question.
 - A page that cannot be shown at all (an unknown address, maintenance): `status-page`. A record that is missing or off limits is this page's own state.
 
 ## Frame
@@ -36,10 +36,10 @@ Use `PageShell width="lg"` without filters.
 | --- | --- | --- | --- |
 | `RecordSummary` | Required | Under the h1: the state as a Badge with words, and the record's identifier | The first half of the page's answer, read before anything else; the identifier is what people quote to each other |
 | `TransitionActions` | Required | The moves open from the current state; a move that takes something away asks first in an AlertDialog | The second half of the answer, "what happens next", where people look for it; offering only open moves means no button that cannot work |
-| `FieldSection` | Required | One group of fields in a Card: a heading and a `DescriptionList`, each value written by its kind | Every value follows the same rules (dates and money through `@/lib/format`, a dash read as "Not provided", personal data masked) without being rewritten |
+| `FieldSection` | Required | One group of fields in a Card: a heading and a `DescriptionList`, each value written by its kind | Every value follows the same rules (dates and money through `useFormat()`, a dash read as "Not provided", personal data masked) without being rewritten |
 | `DetailLoading` | Required | The real section headings over Skeleton fields | The page keeps its shape while the record arrives, and nothing can be moved on before it is seen |
-| `ListError` (from `list-page`) | Required | What failed to load and Try again, for the record or for its history | A blank page reads as an empty record; a failed history must not hide a record that loaded |
-| `StatusActions` (from `status-page`) | Required | The way back to the list, when the record does not exist or may not be seen | The same ways out as the status page, in the record's words, so a missing record is never a dead end |
+| `ListError` (shared) | Required | What failed to load and Try again, for the record or for its history | A blank page reads as an empty record; a failed history must not hide a record that loaded |
+| `StatusActions` (shared) | Required | The way back to the list, when the record does not exist or may not be seen | The same ways out as the status page, in the record's words, so a missing record is never a dead end |
 | `StatusNotice` | Optional | What the current state means and what it blocks (dormant, suspended, closed) | A Badge names a state; it does not say why a button is missing or what the person on the other side sees |
 | `KeyFigures` | Optional | Up to six numbers about the record as Stats | The numbers people check first, before reading fields; leave it out for a record without any |
 | `ActivityTimeline` | Optional | Who did what to the record, and when, newest first | How the record got to this state; often a separate service, so it loads and fails on its own |
@@ -60,14 +60,14 @@ Use `PageShell width="lg"` without filters.
 
 ## Composition
 
-- **Adapt `content.ts`, not the parts.** The record, its states and the moves between them, its fields, numbers and history are in `content.ts`; the page and the parts only render them. A state, a move or a rule about personal data the brief does not give is asked about or marked as an assumption, never kept from the example.
+- **Adapt `content.ts`, not the parts.** The record, its states and the moves between them, its fields, numbers and history are in `content.ts`; the page and the parts only render them. `contentIn(f)` returns it in the reader's language; a product with one language can write plain strings. A state, a move or a rule about personal data the brief does not give is asked about or marked as an assumption, never kept from the example.
 
 - **Answer the question in the header.** The h1 names the record, the line under it gives its state, and the actions say what can happen next. Everything below explains or backs them up.
 - **Offer only the moves open from this state.** A button that cannot work is hidden, not disabled; a closed record has no actions, and its notice says why.
 - **One primary move at most,** the one that takes nothing away. A move that takes something away (suspend, cancel, delete) is a secondary button, asks first in an AlertDialog that says what will happen and whether it can be undone, and its confirm button repeats the verb.
 - **A move keeps the page honest.** While it runs, its button says so and keeps focus; if it fails, the record shows as it was and the failure says so where the person is looking; once done, a toast says so and the state, notice and actions change together.
 - **Group fields by what people read together,** two to eight to a section, under a heading of two or three words: what the record is first, then how to reach it, then the rest. A long value (an address, a note) takes the whole row.
-- **Write values by their kind, never as pre-formatted strings.** Dates, money and numbers go through `@/lib/format`; a missing value is a dash read as "Not provided", never "N/A" or a blank.
+- **Write values by their kind, never as pre-formatted strings.** Dates, money and numbers go through `useFormat()`, dates in the app's time zone; a missing value is a dash read as "Not provided", never "N/A" or a blank.
 - **Numbers that matter go above the fields,** in `KeyFigures`, and are not repeated in a section. A record with no such numbers drops the part.
 - **Personal data is masked only where the product's rules ask,** with the reveal checked and logged by the product (`onReveal`). A refused reveal says so; the value stays hidden.
 - **History goes last,** newest first, and loads on its own: when it fails, only its card says so. Show what people look back on (who changed the state, who viewed personal data), not every save.

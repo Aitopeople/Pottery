@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 // Complete class strings only, so Tailwind can find them in the source. The container variables are named
-// explicitly: Tailwind v4 resolves `max-w-2xl` against --spacing-2xl before --container-2xl.
+// explicitly: `max-w-2xl` is Tailwind's 42rem, not the container token.
 const SIZE = {
   md: "max-w-(--container-md)",
   lg: "max-w-(--container-lg)",

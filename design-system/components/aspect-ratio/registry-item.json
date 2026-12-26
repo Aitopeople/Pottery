@@ -23,6 +23,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "AspectRatio",
+        "en": ["fixed image ratio", "video aspect ratio", "preserve proportions"],
+        "ko": ["사진 비율 고정", "이미지 비율 유지", "영상 비율"],
+        "when": {"en": "Reserve space before the media loads. Choose crop or fit on the media itself.", "ko": "미디어가 로드되기 전에도 공간을 잡는다. 자르기와 맞춤은 내부 미디어에서 정한다."}
+      }
+    ],
     "exports": [
       "AspectRatio"
     ],

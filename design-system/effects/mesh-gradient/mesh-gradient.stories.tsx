@@ -1,5 +1,5 @@
+import { ScrollStudy, StudyCanvas } from "@/lib/effects/showcase";
 import type { ReactNode } from "react";
-import { EffectCanvas } from "@/lib/effects";
 import { sample } from "@/lib/sample";
 import { MeshGradient } from "./mesh-gradient";
 
@@ -19,12 +19,12 @@ const copy = {
 /** A hero: the default palette (the decorative tokens) stays light in the light theme and deep in the dark one, so body text reads on it in both. */
 const Hero = () => (
   <section className="relative isolate flex min-h-[28rem] w-full items-center justify-center overflow-hidden rounded-xl px-lg py-3xl">
-    <EffectCanvas className="absolute inset-0 -z-10">
+    <StudyCanvas className="absolute inset-0 -z-10">
       <MeshGradient />
-    </EffectCanvas>
+    </StudyCanvas>
     <div className="flex max-w-(--container-sm) flex-col items-center gap-md text-center">
-      <h1 className="text-display-md font-semibold text-fg">{copy.title}</h1>
-      <p className="text-body-lg text-fg">{copy.body}</p>
+      <h1 className="text-display-md text-balance break-keep [overflow-wrap:anywhere] font-semibold text-fg">{copy.title}</h1>
+      <p className="text-body-lg text-pretty break-keep [overflow-wrap:anywhere] text-fg">{copy.body}</p>
     </div>
   </section>
 );
@@ -42,7 +42,7 @@ export const ReducedMotion = {
 
 const Panel = (props: { children: ReactNode }) => (
   <div className="relative h-[20rem] w-full overflow-hidden rounded-xl">
-    <EffectCanvas className="absolute inset-0">{props.children}</EffectCanvas>
+    <StudyCanvas className="absolute inset-0">{props.children}</StudyCanvas>
   </div>
 );
 
@@ -85,8 +85,10 @@ export const PointerSwirl = {
 /** The swirl and the warp build up as the canvas passes through the viewport. */
 export const ScrollBound = {
   render: () => (
-    <Panel>
-      <MeshGradient swirl={{ bind: "scroll", to: [0, 0.9] }} distortion={{ bind: "scroll", to: [0.2, 1] }} />
-    </Panel>
+    <ScrollStudy>
+      <Panel>
+        <MeshGradient swirl={{ bind: "scroll", to: [0, 0.9] }} distortion={{ bind: "scroll", to: [0.2, 1] }} />
+      </Panel>
+    </ScrollStudy>
   ),
 };

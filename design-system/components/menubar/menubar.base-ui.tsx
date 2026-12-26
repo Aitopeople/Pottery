@@ -2,6 +2,7 @@ import * as React from "react";
 import { Menu } from "@base-ui/react/menu";
 import { Menubar as Base } from "@base-ui/react/menubar";
 import { cn } from "@/lib/utils";
+import { RegionPortal } from "@/lib/region-portal";
 
 type WithClass<T> = Omit<T, "className"> & { className?: string };
 
@@ -15,13 +16,27 @@ export function MenubarTrigger({ className, ...props }: WithClass<React.Componen
   return <Menu.Trigger className={cn("cn-trigger", className)} {...props} />;
 }
 
-export function MenubarContent({ className, ...props }: WithClass<React.ComponentProps<typeof Menu.Popup>>) {
+export function MenubarContent({ className, onKeyDown, ...props }: WithClass<React.ComponentProps<typeof Menu.Popup>>) {
   return (
-    <Menu.Portal>
+    <RegionPortal of={Menu.Portal}>
       <Menu.Positioner className="cn-positioner" sideOffset={4} align="start">
-        <Menu.Popup className={cn("cn-popup", className)} {...props} />
+        <Menu.Popup
+          className={cn("cn-popup", className)}
+          {...props}
+          onKeyDown={event => {
+            onKeyDown?.(event);
+            if (event.key !== "Tab" || !event.shiftKey || event.defaultPrevented || event.baseUIHandlerPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+            const popup = event.currentTarget;
+            const trigger = popup.ownerDocument.getElementById(popup.getAttribute("aria-labelledby") ?? "");
+            if (!trigger?.closest('[role="menubar"]')) return;
+            // Base UI takes Tab out of the bar, but Shift+Tab stops at the trigger with the menu open.
+            // Start from the trigger, so one press leaves the bar in this direction too.
+            event.preventBaseUIHandler();
+            trigger.focus({ preventScroll: true });
+          }}
+        />
       </Menu.Positioner>
-    </Menu.Portal>
+    </RegionPortal>
   );
 }
 

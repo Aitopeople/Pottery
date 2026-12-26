@@ -10,6 +10,7 @@ export const pixelate = defineEffect({
   name: "pixelate",
   kind: "gather",
   tier: "T1",
+  edges: true,
   description: { en: "Big square or round pixels of the layers below", ko: "아래 레이어를 큰 네모 또는 둥근 픽셀로 바꾼다" },
   mood: ["retro", "pixel", "playful", "glitch"],
   props: {

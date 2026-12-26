@@ -1,4 +1,3 @@
-import * as React from "react";
 import { Avatar as Base } from "@base-ui/react/avatar";
 import { cn } from "@/lib/utils";
 
@@ -13,7 +12,19 @@ export interface AvatarProps {
   className?: string;
 }
 
-const initials = (name: string) => name.trim().slice(0, /[가-힣]/.test(name) ? 2 : 1).toUpperCase();
+const graphemes = typeof Intl.Segmenter === "function" ? new Intl.Segmenter("ko") : undefined;
+
+function initials(name: string) {
+  const clean = name.trim().normalize("NFC");
+  let count = /^[가-힣]/.test(clean) ? 2 : 1;
+  if (!graphemes) return Array.from(clean).slice(0, count).join("").toUpperCase();
+  let text = "";
+  for (const { segment } of graphemes.segment(clean)) {
+    text += segment;
+    if (!--count) break;
+  }
+  return text.toUpperCase();
+}
 
 /** Read as the full `name` (role="img"), whether the image or the initials show; never as the initials. */
 export function Avatar({ name, src, size = "md", decorative, className }: AvatarProps) {

@@ -55,17 +55,7 @@ the stars. Speed is shown by `warp` instead, which stretches the stars where the
 
 ## Budget
 
-Generator, tier T1, one pass at full resolution. Measured on SwiftShader at 1280×720 as the canvas's compiled
-pass, with three layers: 12.9× the baseline, 13.0× with `warp` at 1 (the median of three runs; T1 allows 16×).
-The twelve hashes are about 0.3× each and the pass itself 1.6×. A loop costs SwiftShader about 0.26× a turn before
-it does any work, so the four cells are written out rather than looped.
-
-The plan's 3×3 cells on three layers measured 38–41× as loops and 23–28× written out, so it stays out of T1 with
-the standard hash. The form before this one, 2×2 cells for the near layer and one cell for each far layer,
-measured 13.8× the same way: its stars had to keep to the middle of their cells, its far layers could streak for
-a fifth of a cell only, and at a large `size` the halos were cut at cell borders. It reads `time` and the scroll
-progress, so it runs at 60 fps while the page scrolls, 30 otherwise. The still is at 1.5 s with a 2 s
-`firstFrameOffset`.
+T1 generator, one pass. Up to three layers each sample the nearest four cells. `speed` and `twinkle` independently drive time. Set both to zero to stop automatic playback. Scroll progress can still move the layers through `parallax` and a velocity binding can still drive `warp`. The still is at 1.5 s, initial offset 2 s.
 
 ## Bindings
 
@@ -83,15 +73,13 @@ specks of ink: the same tint a little darker, with the light as coverage (at mos
 
 ## Accessibility
 
-Decorative (`aria-hidden`) unless `<EffectCanvas label>` is given. Under reduced motion it shows the still: no
-drift, no twinkle, no parallax, no warp. The stars are a pixel or two and sparse, so text over them keeps its
-contrast: the hero story measured 17:1 and passed `text-over-effect` in light, dark, reduced motion and at 360 px.
+Use an opaque text surface in the hero. Individual stars travel behind the heading, so a passing still cannot establish contrast for the animation. Reduced motion fixes the scroll position and clock.
 
 ## Use it
 
 - Behind a dark hero for a data, infrastructure or space-themed product.
 - With `warp` bound to scroll velocity, on a long page where scrolling should feel like travel.
-- Under `aurora` or `light-rays` as a quiet bottom layer.
+- Under `aurora` or `light-trails` as a quiet bottom layer.
 
 ## When not to use
 

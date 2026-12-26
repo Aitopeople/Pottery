@@ -1,7 +1,7 @@
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { StoryEntry } from "./preview.js";
-import { DEFAULT_MATRIX, describeStep, effectTargets, pool, type FlowStep, loadMatrix, planConditions, type PwLocator, runFlow, selectTargets, validKeyboardFlow } from "./verify.js";
+import { changedScope, coverageFor, evidenceNames, DEFAULT_MATRIX, describeStep, effectTargets, pool, type FlowStep, loadMatrix, planConditions, type PwLocator, runFlow, selectTargets, validKeyboardFlow } from "./verify.js";
 
 // The browser test that renders a story is in verify.slow.test.ts.
 const repo = resolve(import.meta.dirname, "../../..");
@@ -15,6 +15,7 @@ function fakePage(present: Record<string, { tag?: string }>) {
       calls.push(`${what} ${key}`);
     };
     return {
+      isVisible: async () => key in present,
       click: act("click"),
       tap: act("tap"),
       fill: async (value: string) => (await act("fill")(), calls.push(`  = ${value}`) && undefined),
@@ -40,6 +41,59 @@ function fakePage(present: Record<string, { tag?: string }>) {
   };
 }
 
+describe("coverage of an affected project", () => {
+  const config = {
+    root: join(repo, "examples/order-table"),
+    components: { dir: "src/components/ui", alias: "@/components/ui", registry: "", primitives: "base-ui" as const },
+    styles: { global: "src/styles/global.css" },
+    preview: { setup: "src/providers.tsx", pages: [] },
+  };
+  const entries = ["pages/order-table", "components/ui/table", "components/ui/badge"].map(path => {
+    const file = `src/${path}.stories.tsx`;
+    return { id: `${file}::Default`, file, title: path, name: "Default" };
+  });
+
+  it("keeps transitive consumers and skips unrelated flat-folder neighbours and distinguishes unrelated changes", () => {
+    const result = changedScope(config, entries, ["src/components/ui/table.tsx"]);
+    expect(result).toEqual({ selected: entries.slice(0, 2), review: [], shared: false });
+    expect(changedScope(config, entries, ["src/components/ui/table.stories.tsx"]).selected).toEqual([entries[1]]);
+    expect(changedScope(config, entries, ["src/components/ui/layout-helper.ts"]).selected).toEqual(entries.slice(1));
+    expect(changedScope(config, entries, ["src/lib/other.ts"])).toEqual({ selected: [], review: [], shared: false });
+    const gallery = { ...entries[0], file: "src/pages/gallery.stories.tsx" };
+    expect(changedScope(config, [gallery], ["src/lib/other.ts"])).toEqual({
+      selected: [gallery], review: [{ file: gallery.file, reason: "dynamic" }], shared: false,
+    });
+    for (const file of ["src/providers.tsx", "src/tokens/colors.json", ".env.local", "src/tokens.css", "pottery.config.ts", "pnpm-lock.yaml"]) {
+      expect(changedScope(config, entries, [file])).toEqual({ selected: entries, review: [], shared: true });
+    }
+  });
+
+  it("never overwrites evidence for different ids with the same file-safe name", () => {
+    const long = "shared/".repeat(26);
+    const keys = ["첫 장", "둘째 장", long + "A", long + "B", "a/sp", "A_SP", "a-sp", "a_sp.1", ".", "..", "nul.png", "aux"];
+    const names = evidenceNames(keys);
+    expect(names).toEqual(evidenceNames([...keys].reverse()));
+    const paths = Array.from(names.values(), value => value.toLowerCase());
+    expect(new Set(paths).size).toBe(keys.length);
+    for (const path of paths) expect(path).not.toMatch(/^(?:[.]+|aux|nul.png)$|[/\\]|[.]$/);
+  });
+
+  it("counts unique targets, absent tags, untested targets and missing engines separately", () => {
+    const { conditions } = planConditions(DEFAULT_MATRIX, "full");
+    const key = conditions.find(c => c.only === "keyboard-flow")!;
+    const firefox = conditions.find(c => c.label === "engine:firefox")!;
+    const target = entries[0].id;
+    const run = { target, file: entries[0].file, condition: key.label, screenshot: "", findings: [] };
+    expect(coverageFor(entries, entries.slice(0, 2), [key, firefox], [run, run], new Map([[target, ["keyboard-flow"]], [entries[1].id, []]]), ["chromium"])).toEqual({
+      available: 3, selected: 2, outsideSelection: 1, review: [], shared: false, untested: [entries[1].id],
+      conditions: [
+        { label: key.label, tag: key.only, eligible: 1, executed: 1, withoutTag: 1, missing: 0, unavailable: false },
+        { label: firefox.label, eligible: 2, executed: 0, withoutTag: 0, missing: 2, unavailable: true },
+      ],
+    });
+  });
+});
+
 describe("runFlow", () => {
   it("plays each step in order, tapping under touch input", async () => {
     const { page, calls } = fakePage({ "button:Refund": {}, "label:Amount": {}, "label:Reason": {}, "option:/Damaged/": {}, "alertdialog:Refund 15,000원?": {} });
@@ -52,6 +106,16 @@ describe("runFlow", () => {
     ];
     expect(await runFlow(page, steps, true)).toBeNull();
     expect(calls).toEqual(["tap button:Refund", "fill label:Amount", "  = 15000", "tap label:Reason", "tap option:/Damaged/", "press Enter", "waitFor alertdialog:Refund 15,000원?"]);
+  });
+
+  it("opens the named disclosure on compact layouts and still fails a missing target", async () => {
+    const flow = [{ click: { role: "button", name: "Sort", reveal: { role: "button", name: "All columns" } } }];
+    const wide = fakePage({ "button:Sort": {} });
+    expect(await runFlow(wide.page, flow, false)).toBeNull();
+    expect(wide.calls).toEqual(["click button:Sort"]);
+    const narrow = fakePage({ "button:All columns": {} });
+    expect(await runFlow(narrow.page, flow, true)).toMatchObject({ severity: "error", message: expect.stringContaining("Sort") });
+    expect(narrow.calls).toEqual(["tap button:All columns"]);
   });
 
   it("chooses a native select's option directly", async () => {
@@ -134,15 +198,23 @@ describe("planConditions", () => {
       "lang:pseudo",
       "motion:reduce",
       "viewport:360 input:touch textScale:2 lang:ko",
+      "viewport:320 height:640 input:touch textScale:2 lang:ko",
+      "viewport:360 height:280 input:touch textScale:2 lang:ko",
+      "deviceScale:2",
+      "lang:page",
     ]);
-    expect(conditions[0]).toMatchObject({ viewport: 1280, input: "mouse", colorScheme: "light", lang: "en", motion: "full", engine: "chromium", gpu: "auto", cpu: "normal" });
+    expect(conditions[0]).toMatchObject({ viewport: 1280, input: "mouse", colorScheme: "light", lang: "en", motion: "full", engine: "chromium", gpu: "auto", cpu: "normal", deviceScale: 1 });
     expect(conditions[0].only).toBeUndefined();
-    // Immersive stories also run without a GPU, on a slow CPU and with reduced motion set by an attribute.
+    // Immersive stories also run without a GPU, on a slow CPU, with reduced motion set by an attribute and on a 2× screen.
     expect(conditions.filter((c) => c.only).map((c) => [c.label, c.only])).toEqual([
       ["density:compact", "density-aware"], ["input:keyboard", "keyboard-flow"],
       ["network:slow", "data-loading"],
       ["gpu:none", "immersive"], ["cpu:slow", "immersive"], ["motion:attr", "immersive"],
       ["viewport:360 input:touch textScale:2 lang:ko", "reflow"],
+      ["viewport:320 height:640 input:touch textScale:2 lang:ko", "narrow"],
+      ["viewport:360 height:280 input:touch textScale:2 lang:ko", "short"],
+      ["deviceScale:2", "immersive"],
+      ["lang:page", "page"],
     ]);
     expect(conditions.find((c) => c.label === "motion:attr")).toMatchObject({ motion: "attr", gpu: "auto", viewport: 1280 });
     // One axis changes; the rest stay at the baseline.
@@ -161,18 +233,87 @@ describe("planConditions", () => {
     }
   });
 
+  it("can exercise layout on untagged targets without fabricating keyboard, motion or network coverage", async () => {
+    const matrix = await loadMatrix(join(repo, "design-system"));
+    for (const set of ["pr", "full"] as const) {
+      const normal = planConditions(matrix, set);
+      const stress = planConditions(matrix, set, true);
+      expect(stress.conditions.map(c => c.label)).toEqual(normal.conditions.map(c => c.label));
+      const byTag = (tag: string) => stress.conditions.filter((_, i) => normal.conditions[i].only === tag);
+      for (const tag of ["narrow", "short", "reflow", "density-aware"]) {
+        expect(byTag(tag).length).toBeGreaterThan(0);
+        expect(byTag(tag).every(c => c.only === undefined)).toBe(true);
+      }
+      for (const tag of ["keyboard-flow", "data-loading", "immersive"]) {
+        expect(byTag(tag).length).toBeGreaterThan(0);
+        expect(byTag(tag).every(c => c.only === tag)).toBe(true);
+      }
+    }
+  });
+
+  it("covers the same devices, labels and tags after installing the package without devices.ts", async () => {
+    const matrix = await loadMatrix(join(repo, "design-system"));
+    for (const set of ["pr", "full"] as const) for (const stress of [false, true]) {
+      const source = planConditions(matrix, set, stress);
+      const packed = planConditions(DEFAULT_MATRIX, set, stress);
+      expect(packed.notChecked).toEqual(source.notChecked);
+      expect(packed.conditions.toSorted((a, b) => a.label.localeCompare(b.label)))
+        .toEqual(source.conditions.toSorted((a, b) => a.label.localeCompare(b.label)));
+    }
+  });
+
   it("adds overlaps and the other engines' baselines for the full set", () => {
     const { conditions } = planConditions(DEFAULT_MATRIX, "full");
     const labels = conditions.map((c) => c.label);
     expect(labels).toContain("viewport:360 input:touch textScale:2");
     expect(labels).toContain("colorScheme:dark contrast:high");
+    expect(conditions.filter(c => c.only === "short").map(c => [c.engine, c.height])).toEqual([
+      ["chromium", 280], ["webkit", 280], ["firefox", 280],
+    ]);
     expect(conditions.find((c) => c.label === "engine:webkit")).toMatchObject({ engine: "webkit", viewport: 1280 });
     expect(labels.filter((l) => l.startsWith("engine:"))).toEqual(["engine:webkit", "engine:firefox"]);
-    expect(conditions.filter(c => c.input === "keyboard").map(c => c.engine)).toEqual(["chromium", "webkit", "firefox"]);
+    for (const lang of ["en", "ko"]) {
+      const keys = conditions.filter(c => c.input === "keyboard" && c.lang === lang);
+      expect(keys.map(c => c.engine)).toEqual(["chromium", "webkit", "firefox"]);
+      expect(keys.every(c => c.only === "keyboard-flow")).toBe(true);
+    }
+    expect(labels).toContain("input:keyboard lang:ko engine:firefox");
+  });
+
+  it("keeps tag-specific keyboard overlaps distinct from the general keyboard flow", () => {
+    const matrix = { ...DEFAULT_MATRIX, overlaps: [{ input: "keyboard", lang: "ko", only: "short" }] };
+    for (const stress of [false, true]) {
+      const keys = planConditions(matrix, "full", stress).conditions
+        .filter(c => c.engine === "chromium" && c.lang === "ko" && c.input === "keyboard");
+      expect(keys.map(c => c.only)).toEqual(["short", "keyboard-flow"]);
+      expect(new Set(keys.map(c => c.label)).size).toBe(2);
+    }
+  });
+
+  it("respects the project's keyboard language and engines without duplicating overlaps or adding PR runs", () => {
+    const baseline = { ...DEFAULT_MATRIX.baseline, lang: "ko" };
+    const matrix = {
+      ...DEFAULT_MATRIX, baseline, sets: { full: { engines: ["chromium", "webkit"], scope: "all" } },
+      overlaps: [{ lang: "en", input: "keyboard" }],
+    };
+    const keys = (set: "pr" | "full") => planConditions(matrix, set, true).conditions
+      .filter(c => c.input === "keyboard").map(c => c.engine + "/" + c.lang).sort();
+    expect(keys("pr")).toEqual(["chromium/ko"]);
+    expect(keys("full")).toEqual(["chromium/en", "chromium/ko", "webkit/en", "webkit/ko"]);
+    const none = planConditions({ baseline, oneAxis: [] }, "full", true);
+    expect(none.conditions.some(c => c.input === "keyboard")).toBe(false);
   });
 });
 
 describe("pool", () => {
+  it("queues a newly discovered failing condition before unrelated checks", async () => {
+    const seen: string[] = [];
+    await pool(["baseline", "later"], 1, async (name, queue) => {
+      seen.push(name);
+      if (name === "baseline") queue("failed keyboard", true);
+    });
+    expect(seen).toEqual(["baseline", "failed keyboard", "later"]);
+  });
   it("runs jobs a few at a time, takes jobs queued while it runs, and keeps the queue's order", async () => {
     let active = 0;
     let most = 0;

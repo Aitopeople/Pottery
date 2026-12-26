@@ -39,11 +39,6 @@ export function srgbToLinear(c: number): number {
   return Math.sign(c) * (a <= 0.04045 ? a / 12.92 : ((a + 0.055) / 1.055) ** 2.4);
 }
 
-export function linearToSrgb(c: number): number {
-  const a = Math.abs(c);
-  return Math.sign(c) * (a <= 0.0031308 ? 12.92 * a : 1.055 * a ** (1 / 2.4) - 0.055);
-}
-
 const LINEAR_TO_LMS: Mat3 = [
   [0.4122214708, 0.5363325363, 0.0514459929],
   [0.2119034982, 0.6806995451, 0.1073969566],
@@ -345,7 +340,7 @@ export function isDark(el: Element): boolean {
 }
 
 /** Attributes whose change on `el` or an ancestor can change what tokens resolve to. */
-export const THEME_ATTRIBUTES = ["class", "style", "data-theme", "data-color-scheme"];
+export const THEME_ATTRIBUTES = ["class", "style", "data-theme", "data-color-scheme", "data-page-theme"];
 
 /**
  * Calls `onChange` (at most once per task) when the theme where `el` sits may have changed: one of

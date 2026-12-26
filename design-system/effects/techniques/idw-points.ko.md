@@ -6,8 +6,7 @@
 
 경계 없이 서로 흘러드는 부드러운 색면이다. 히어로 뒤의 "블롭" 배경, 앱 아이콘 뒤의 은은한 빛, 천천히
 색이 바뀌는 카드에 쓴다. [룩 표](../../../docs/plans/몰입형%20인터랙티브%20계획.md#52-룩--블록-대응)에서는
-**메시 블롭**의 생성기이고, **신의 빛줄기 히어로** 밑에 깔리는 `mesh-gradient`이며, **하프톤 인쇄**의 톤
-원본이다. 카탈로그의 `mesh-gradient`가 이 기법으로 만들어졌다.
+**메시 블롭**의 생성기이고 **하프톤 인쇄**의 톤 원본이다. 카탈로그의 `mesh-gradient`가 이 기법으로 만들어졌다.
 
 ## 원리
 
@@ -29,7 +28,7 @@ defineEffect({
   tier: "T1",
   description: { en: "Color points blended by inverse distance", ko: "역거리 가중으로 섞이는 색점" },
   props: {
-    colors: { type: "colors", default: ["--color-primary", "--color-info", "--color-graphic-2", "--color-surface-inverse"], min: 2, max: 8 },
+    colors: { type: "colors", default: ["--color-primary", "--color-info", "--color-glow-2", "--color-surface-inverse"], min: 2, max: 8 },
     power: { type: "number", default: 3.5, range: [1, 6] },
     warp: { type: "number", default: 0.08, range: [0, 0.2] },
     speed: { type: "number", default: 0.4, range: [0, 2] },
@@ -77,7 +76,7 @@ vec4 effect(Ctx c) {
 ## 비용
 
 실측(스케치 전체, 1280×720, SwiftShader, 평탄 기준선의 배수): 색 4개 그대로 **9.4×**다(실행마다 9×–12×). 점
-6개면 12.6×, 8개면 14.9×로 T1 상한 16×에 가깝다. 점을 빼면 스케치는 2.4×이고(워프, OKLab 변환, 출력 단계),
+6개면 12.6×, 8개면 14.9×로 T1 상한 24× 안이다. 점을 빼면 스케치는 2.4×이고(워프, OKLab 변환, 출력 단계),
 uniform 배열에서 읽는 점 하나가 1.6×쯤 더한다. `pattern.idwPoints`만 재면 상수 점 6개에 3.3×다. T1이고, 점 4개면
 가벼운 레이어 하나를 더 얹을 여유가 있지만 8개면 거의 없다.
 
@@ -105,7 +104,6 @@ uniform 배열에서 읽는 점 하나가 1.6×쯤 더한다. `pattern.idwPoints
 ## 조합
 
 - 워프에 [`fbm`](fbm.ko.md)을 더하면(`p += 0.05 * (noise_fbm(p * 4.0, 3) - 0.5)`) 가장자리가 유기적으로 흔들린다.
-- 위에 [`polar-rays`](polar-rays.ko.md)를 `blend="screen"`으로 얹으면 신의 빛줄기 히어로가 된다.
 - [`halftone-dither`](halftone-dither.ko.md)의 톤으로 넘기면 인쇄 룩이 된다.
 - 점 하나를 포인터로 쓸 수 있다. `cpu`에서 `frame.pointer`로 점 하나를 정한다(uv를 `coord_aspect` 단위로 바꾼다).
 

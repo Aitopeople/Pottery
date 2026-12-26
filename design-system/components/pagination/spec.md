@@ -1,6 +1,12 @@
 # Pagination
 
+Use PaginationLinks with href for shareable pages. Forward all anchor props from renderLink. Use Pagination with onPageChange for transient results.
+
 Moves between pages of a long table or list: Previous, five page numbers around the current page, a "3 / 12" summary and Next.
+
+## Caller decisions
+
+Choose page size, navigation labels and the source of page state. Set `pending` during requests to keep focus and prevent repeat requests. `visiblePages` defaults to 5. Zero keeps Previous, the summary and Next. → `Pending`, `Summary`
 
 ## Usage
 
@@ -11,7 +17,11 @@ Moves between pages of a long table or list: Previous, five page numbers around 
 
 ## Variants
 
-None. Pagination fills the width of its row and aligns its buttons to the end. The layout follows that width: below container `sm` the page numbers are hidden and only Previous · 3 / 12 · Next is shown; from `sm` up the numbers return.
+Pagination fills the width of its row and aligns its buttons to the end. The layout follows that width: below container `sm` the page numbers are hidden and only Previous · 3 / 12 · Next is shown; from `sm` up the numbers return.
+
+## Narrow screens
+
+Keep previous, current and next reachable. Test first, middle and last pages with the longest count and after filtering down to one page.
 
 ## States
 
@@ -19,6 +29,7 @@ None. Pagination fills the width of its row and aligns its buttons to the end. T
 - `first-page` — on page 1, Previous is disabled (`aria-disabled`) but stays focusable → `FirstPage`
 - `last-page` — on the last page, Next is disabled (`aria-disabled`) but stays focusable → `LastPage`
 - `few-pages` — five pages or fewer: every page number shows → `FewPages`
+- `no-pages` — `pageCount` is 0: no position shows, and Previous and Next are both disabled → `NoPages`
 - Hover tints a button with `color.surface.muted` (ghost Button); it is a pointer interaction, so it has no story.
 
 ## Accessibility
@@ -27,8 +38,8 @@ None. Pagination fills the width of its row and aligns its buttons to the end. T
 - Keyboard: `Tab` moves through Previous, the page numbers and Next in order. `Enter` and `Space` go to that page. A disabled Previous or Next stays in the Tab order and does nothing when pressed.
 - Focus: the Button focus ring (`color.focus`). Focus stays on the button that was pressed while the page changes. Pressing Next onto the last page (or Previous onto page 1) disables that button but keeps it focusable (`focusableWhenDisabled`, as in Carousel), so focus stays on it.
 - Name: Previous and Next are named "Previous page" and "Next page" by default; each page button is named by its number. If a screen has two paginations, tell them apart by the region around them.
-- Built-in text: English by default (`Pagination`, `Previous`, `Next`, `Previous page`, `Next page`); pass `labels` with only the entries to change, e.g. `labels={{ navigation: "페이지 이동", previous: "이전", next: "다음", previousPage: "이전 페이지", nextPage: "다음 페이지" }}`.
-- The "3 / 12" summary is plain text, not a live region: announce a new page's results elsewhere if they load asynchronously.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Pagination", "Previous", "Next", "Previous page", "Next page"). Pass `labels` with only the entries to change.
+- The "3 / 12" summary is a polite live region, so a page change is announced. Announce the new results elsewhere if they load asynchronously.
 
 ## Spacing
 

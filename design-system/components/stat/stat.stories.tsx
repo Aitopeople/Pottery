@@ -1,4 +1,4 @@
-import { Stat, StatGroup, type StatProps } from "@/components/ui/stat";
+import { formatStatValue, Stat, StatGroup, type StatProps } from "@/components/ui/stat";
 import { sample } from "@/lib/sample";
 
 export default { title: "Data display/Stat", component: Stat };
@@ -42,6 +42,20 @@ export const Missing = {
     <StatGroup label={thisMonth()}>
       <Stat label={sample({ en: "Visitors", ko: "방문자" })} value={null} previous={18240} hint={sample({ en: "Analytics not connected", ko: "분석 도구가 연결되지 않았어요" })} labels={labels()} />
     </StatGroup>
+  ),
+};
+
+export const CustomUnit = {
+  tags: ["reflow"],
+  render: () => (
+    <Stat
+      label={sample({ en: "Median response time", ko: "응답 시간 중앙값" })}
+      value={184.5}
+      previous={206}
+      format={(value, locale) => `${formatStatValue(value, "number", { locale })} ms`}
+      goodWhen="down"
+      labels={{ ...labels(), vsPrevious: sample({ en: "vs last week", ko: "지난주 대비" }) }}
+    />
   ),
 };
 
@@ -92,6 +106,18 @@ export const LargeNumber = {
       <Stat label={sample({ en: "Annual budget", ko: "연간 예산" })} value={128473920500} format="currency" previous={97310440000} labels={labels()} />
       <Stat label={sample({ en: "Annual budget", ko: "연간 예산" })} value={128473920500} format="compact" previous={97310440000} labels={labels()} />
       <Stat label={sample({ en: "Page views", ko: "페이지 조회" })} value={9876543210} previous={9123456789} labels={labels()} />
+    </StatGroup>
+  ),
+};
+
+export const DifferentLabels = {
+  tags: ["reflow", "narrow", "density-aware"],
+  render: () => (
+    <StatGroup label={thisMonth()} className="max-w-[44rem]">
+      <Stat label={sample({ en: "Visitors", ko: "방문자" })} value={274} previous={216} labels={labels()} />
+      <Stat label={sample({ en: "Visitors to our store and workshop in the last month", ko: "지난 한 달 동안 온라인 스토어와 오프라인 공방을 방문한 고객" })}
+        value={124} previous={92} hint={thisMonth()} labels={labels()} />
+      <Stat label={sample({ en: "Returns", ko: "반품" })} value={3} hint={thisMonth()} labels={labels()} />
     </StatGroup>
   ),
 };

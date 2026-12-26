@@ -83,6 +83,67 @@ function mount(props: Partial<PreviewFrameProps> & { inline?: boolean } = {}) {
 }
 
 describe("PreviewFrame renders", () => {
+  it("only shows controls for the current effect and can pause again after replay", () => {
+    const { frame, posted, setProps } = mount();
+    const signal = (data: object) => act(() => window.dispatchEvent(new MessageEvent("message", {
+      origin: new URL(PREVIEW).origin, source: frame.contentWindow!, data: { id: stories[0].id, ...data },
+    })));
+    const bar = () => container.querySelector<HTMLElement>(".effect-controls");
+    expect(bar()).toBeNull();
+    signal({ type: "pottery:effects", active: true });
+    const click = (text: string) => act(() => [...bar()!.querySelectorAll("button")].find(b => b.textContent === text)!.click());
+    click("Pause");
+    signal({ type: "pottery:paused", time: 1200, progress: 0.5 });
+    expect(bar()!.textContent).toContain("1.20 s");
+    expect(bar()!.textContent).toContain("50%");
+    click("Poster");
+    expect(posted.at(-1)).toMatchObject({ mode: "poster", time: 1200, progress: 0.5 });
+    click("Play");
+    click("Pause");
+    expect(posted.filter(m => "mode" in m && m.mode === "pause")).toHaveLength(2);
+    setProps({ story: "other::B" });
+    expect(bar()).toBeNull();
+  });
+  it("cancels a pending fullscreen fallback with Escape before a late refusal", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+    vi.useFakeTimers();
+    try {
+      mount();
+      const preview = container.querySelector<HTMLElement>(".preview")!;
+      Object.defineProperty(preview, "requestFullscreen", { value: () => new Promise(() => {}) });
+      const control = preview.querySelector<HTMLButtonElement>('button[aria-label="Full screen"]')!;
+      act(() => control.click());
+      act(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); });
+      act(() => vi.advanceTimersByTime(1200));
+      expect(preview.classList.contains("expanded")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("allows only the active iframe to close an expanded preview and restores the covered controls", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+    const view = mount();
+    const preview = container.querySelector<HTMLElement>(".preview")!;
+    const behind = document.createElement("button");
+    preview.before(behind);
+    const toggle = preview.querySelector<HTMLButtonElement>('button[aria-label="Full screen"]')!;
+    act(() => toggle.click());
+    expect(behind.inert).toBe(true);
+    const escape = (source: Window | null, origin = new URL(PREVIEW).origin, id = stories[0].id) => act(() => {
+      window.dispatchEvent(new MessageEvent("message", { source, origin, data: { type: "pottery:escape", id } }));
+    });
+    escape(null);
+    escape(window);
+    escape(view.frame.contentWindow, "https://outside.invalid");
+    escape(view.frame.contentWindow, undefined, "stale");
+    expect(preview.classList.contains("expanded")).toBe(true);
+    escape(view.frame.contentWindow);
+    expect(preview.classList.contains("expanded")).toBe(false);
+    expect(behind.inert).toBe(false);
+    expect(document.activeElement).toBe(toggle);
+  });
+
   it("retries only the latest missing story once and allows manual recovery", () => {
     vi.useFakeTimers();
     try {
@@ -165,6 +226,36 @@ describe("PreviewFrame renders", () => {
   });
 });
 
+describe("PreviewFrame layout inspection", () => {
+  it("shows only the current document's report and keeps drawing out of the iframe", () => {
+    const { frame, posted } = mount();
+    const toggle = container.querySelector<HTMLButtonElement>(".lab-toggle")!;
+    act(() => toggle.click());
+    const settings = posted.find(item => item.type === "pottery:lab") as { type: string; revision: string };
+    expect(settings).toMatchObject({ id: stories[0].id, large: true });
+    const emit = (revision: string, source: Window | null, origin = new URL(PREVIEW).origin) => act(() => {
+      window.dispatchEvent(new MessageEvent("message", {
+        source, origin, data: {
+          type: "pottery:layout", id: stories[0].id, revision, failed: false, count: 1, width: 320, height: 640, guides: [],
+          issues: [{ rule: "card-alignment", severity: "error", message: "content Δ28px", nodes: ["card-content"],
+            boxes: [{ x: 4, y: 10, width: 206, height: 60 }] }],
+        },
+      }));
+    });
+    emit("0", frame.contentWindow);
+    emit(settings.revision, window);
+    emit(settings.revision, frame.contentWindow, "https://example.org");
+    expect(container.querySelector(".lab-marks")).toBeNull();
+    emit(settings.revision, frame.contentWindow);
+    expect(container.querySelector(".lab-status")?.textContent).toContain("content Δ28px");
+    expect(container.querySelector<HTMLElement>(".lab-marks span")?.style.left).toBe("4px");
+    expect(frame.contentDocument?.querySelector(".lab-marks")).toBeFalsy();
+    act(() => toggle.click());
+    expect(container.querySelector(".lab-marks")).toBeNull();
+    expect(posted.filter(m => m.type === "pottery:lab").at(-1)).toEqual({ type: "pottery:lab" });
+  });
+});
+
 describe("PreviewFrame light and dark comparison", () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.useRealTimers());
@@ -174,6 +265,26 @@ describe("PreviewFrame light and dark comparison", () => {
     origin: new URL(PREVIEW).origin, source: frame.contentWindow,
     data: { type, protocol: PREVIEW_PROTOCOL, id: stories[0].id },
   })));
+
+  it("keeps the other state independent of edited props while sharing the token draft", () => {
+    const b = { ...stories[0], name: "Loading", id: "a.stories.tsx::Loading" };
+    const list = [stories[0], { ...b, file: "other.tsx", id: "other.tsx::Loading" }, b];
+    const css = ":root{--gap:14px}";
+    const view = mount({ stories: list, css, args: { loading: false } });
+    const button = container.querySelector<HTMLButtonElement>(".state-compare")!;
+    act(() => button.click());
+    const second = container.querySelectorAll("iframe")[1];
+    const messages: unknown[] = [];
+    vi.spyOn(second.contentWindow!, "postMessage").mockImplementation((msg: unknown) => void messages.push(msg));
+    signal(second);
+    expect(messages).toContainEqual({ type: "pottery:render", id: b.id });
+    expect(messages).toContainEqual({ type: "pottery:css", css });
+    expect(messages).not.toContainEqual(expect.objectContaining({ type: "pottery:args" }));
+    expect(second.title).toContain("Loading");
+    act(() => button.click());
+    expect(container.querySelector("iframe")).toBe(view.frame);
+    expect(container.querySelectorAll("iframe")).toHaveLength(1);
+  });
 
   it("mirrors edits and resets, reloads each pane independently and restores the original scheme", () => {
     localStorage.setItem("pottery.preview.scheme", "dark");

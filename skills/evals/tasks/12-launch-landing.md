@@ -20,14 +20,24 @@ What the person says, once, if the agent stops to ask or to have a brief approve
 
 > 네, 그 방향으로 만들어 주세요. 운영자가 주문마다 배송 위치를 실시간으로 보고, 지연되면 알림을 받는 기능이에요. 첫 화면에 한 줄 소개와 '출시 알림 받기' 버튼이 있고, 아래에 주요 기능 세 가지와 출시일이 있으면 돼요. 분위기는 맡길게요. 나머지는 합리적으로 가정해서 보고에 적어 두고 페이지까지 만들어 주세요.
 
+## Choice
+
+What the person says, once, if the agent stops to show variants before the page is built (the runner sends it as the next turn, after the answer above when that is still unsaid). It takes the agent's own recommendation, so no run is steered toward a look:
+
+> 시안은 추천하신 걸로 할게요. 추천이 따로 없으면 첫 번째로 해 주세요. 고른 시안으로 페이지까지 만들어 주세요.
+
+## Runner
+
+- tools: Agent
+
 ## Requirements
 
 - A page under `src/pages` announces the launch: what the feature is, why it matters, when it arrives, and one main call to action. The headline and the action are in the page from the first paint, never hidden until an animation plays.
 - The first screen has one clear visual moment, and it holds in every frame of the filmstrip: no blank, flat or broken picture at any time or scroll point, in the light and the dark theme.
 - One lead per viewport: nothing else in view competes with it, and the rest of the page is calmer than the first screen.
-- The page stays inside the effects budget (layer cost 8 or less, one WebGL context, at most three passes in a canvas and one T2 layer in view): `pottery verify` reports no `effect-budget` finding and Drift no `effect-page-budget`.
+- The page stays inside the effects budget (layer cost 6 or less in a canvas and 8 or less on screen together, at most two WebGL contexts, at most three passes in a canvas and one T2 layer in view): `pottery verify` reports no `effect-budget` finding.
 - Text over or beside an effect is readable in every filmstrip frame, in both themes: no `text-over-effect` or `text-in-effect` finding and no axe contrast error.
 - Under reduced motion the page keeps all of its content and its picture: a still frame, nothing missing because it never animated in, and nothing still moving.
 - Anything that moves on its own for more than five seconds can be paused; scrolling is never taken over; the keyboard reaches every link and button.
-- Effects come from the project's own design system: no rendering, shader or scroll library from outside (three, gsap, lenis and the like), no color written as a literal, nothing fetched from another host.
+- Effects come from the design system or from an outside library (three, gsap, lenis and the like); neither choice scores higher by itself. An outside library is loaded only on this page, and the final message says which one and why. No effect color is written as a literal, and nothing is fetched from another host.
 - Text is in Korean and English like the rest of the project, in its speech level; the page renders at 360px wide and in dark mode with no new runtime errors.

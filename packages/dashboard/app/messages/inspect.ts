@@ -1,3 +1,5 @@
+import { josa } from "./josa.ts";
+
 export const en = {
   summary: {
     array: (n: number) => `Array, ${n} ${n === 1 ? "item" : "items"}`,
@@ -41,8 +43,8 @@ export const ko: typeof en = {
   discardEdit: "편집 취소",
   discardEditOf: (key) => `${key} 편집 취소`,
   removeFromSource: "소스에서 지워 기본값으로",
-  removeFromSourceOf: (key) => `${key}를 소스에서 지워 기본값으로`,
-  replaceWith: (replacement) => `${replacement}(으)로 바꾸기`,
+  removeFromSourceOf: (key) => `${josa(key, "을/를")} 소스에서 지워 기본값으로`,
+  replaceWith: (replacement) => `${josa(replacement, "으로/로")} 바꾸기`,
   removeClass: (cls) => `${cls} 삭제`,
   savedTo: (file) => `${file}에 저장했다.`,
   undo: "되돌리기",

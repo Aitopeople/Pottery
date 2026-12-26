@@ -27,12 +27,21 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Collapsible",
+        "en": ["single disclosure", "expand details", "hide details"],
+        "ko": ["한 영역 접기", "세부 설명 펼치기", "추가 내용 열기"],
+        "when": {"en": "Let one trigger disclose a single region. Use Accordion for a series of headings.", "ko": "한 트리거로 한 영역을 열고 닫는다. 제목이 반복되는 목록에는 Accordion을 쓴다."}
+      }
+    ],
     "exports": [
       "Collapsible",
       "CollapsibleTrigger",
       "CollapsibleContent"
     ],
     "tokens": [
+      "spacing.touch",
       "spacing.lg",
       "spacing.xs",
       "radius.sm",

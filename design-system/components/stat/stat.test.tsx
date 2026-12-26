@@ -60,6 +60,24 @@ describe("statChange", () => {
 });
 
 describe("Stat", () => {
+  it("uses the caller’s unit, locale and rounding for both the value and its signed difference", () => {
+    document.documentElement.lang = "ko";
+    const seconds = (n: number, locale: string) => `${n.toFixed(1)}${locale === "ko" ? "초" : " s"}`;
+    const { rerender } = render(<Stat label="응답 시간" value={4.6} previous={5.1} format={seconds} goodWhen="down" labels={{ vsPrevious: "기준 대비" }} />);
+    expect(screen.getByText("4.6초")).toBeTruthy();
+    expect(document.querySelector('[data-slot="stat-change"]')?.textContent).toBe("기준 대비 −\u20600.5초");
+    expect(document.querySelector('[data-slot="stat"]')?.getAttribute("data-tone")).toBe("good");
+    rerender(<Stat label="응답 시간" value={4.6} previous={4.61} format={seconds} labels={{ noChange: "변화 없음" }} />);
+    expect(screen.getByText("변화 없음")).toBeTruthy();
+  });
+
+  it("does not present an invalid reading as a signed change", () => {
+    render(<Stat label="Latency" value={NaN} previous={3} format={() => { throw new Error("no reading"); }} />);
+    expect(screen.getByText("No data")).toBeTruthy();
+    expect(statChange(2, Infinity)).toBeNull();
+    expect(statChange(Number.MAX_VALUE, -Number.MAX_VALUE)).toBeNull();
+  });
+
   it("reads the change as words and a signed amount, in the order the labels give", () => {
     document.documentElement.lang = "ko";
     render(<Stat label="매출" value={48200000} format="currency" previous={44600000} labels={{ vsPrevious: "이전 대비" }} />);
@@ -67,7 +85,8 @@ describe("Stat", () => {
     // The word joiner after the sign keeps it on the amount's line; it is silent.
     expect(change.textContent).toBe("이전 대비 +\u20603,600,000원");
     expect(change.textContent?.replace("\u2060", "")).toBe("이전 대비 +3,600,000원");
-    expect(screen.getByText("48,200,000원")).toBeTruthy();
+    expect(screen.getByText("48,200,000원").querySelectorAll("wbr")).toHaveLength(2);
+    expect(change.querySelectorAll("wbr")).toHaveLength(2);
     expect(document.querySelector('[data-slot="stat"]')?.getAttribute("data-tone")).toBe("good");
   });
 

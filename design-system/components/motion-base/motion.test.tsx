@@ -1,5 +1,6 @@
 import * as React from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PauseToggle as EffectsPauseToggle } from "@/lib/effects";
@@ -232,6 +233,37 @@ describe("usePlayback", () => {
     intersect(true);
     expect(playing()).toBe("false");
     view.rerender(<Player paused={false} />);
+    expect(playing()).toBe("true");
+  });
+
+  it("respects a host's pause choice on return, even after visibility and motion changes", async () => {
+    function Host({ away }: { away: boolean }) {
+      const [paused, setPaused] = React.useState(false);
+      return away ? null : (
+        <>
+          <PauseToggle pressed={paused} onPressedChange={setPaused} />
+          <Player paused={paused} />
+        </>
+      );
+    }
+    const user = userEvent.setup();
+    const view = render(<Host away={false} />);
+    intersect(true);
+    expect(playing()).toBe("true");
+    await user.tab();
+    await user.keyboard(" ");
+    expect(playing()).toBe("false");
+    view.rerender(<Host away />);
+    expect(observers[0].disconnected).toBe(true);
+    view.rerender(<Host away={false} />);
+    intersect(true);
+    setVisibility("hidden");
+    setSystemReduced(true);
+    setVisibility("visible");
+    setSystemReduced(false);
+    expect(screen.getByRole("button").getAttribute("aria-pressed")).toBe("true");
+    expect(playing()).toBe("false");
+    await user.click(screen.getByRole("button"));
     expect(playing()).toBe("true");
   });
 

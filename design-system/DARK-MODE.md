@@ -1,6 +1,6 @@
 # Light and dark modes
 
-Use one component and semantic colors for both modes. Avoid per-page color inversions or `dark:` color overrides. The system follows the device preference unless you set `data-color-scheme="light"` or `"dark"` on the document root. Keep portals in the same scheme.
+Use one component and semantic colors for both modes. Avoid per-page color inversions or `dark:` color overrides. The system follows the device preference unless you set `data-color-scheme="light"` or `"dark"` on the document root. A section with the attribute also sets its text color; give it `bg-surface`. Popups opened from the section keep its scheme. For a portal of your own use `RegionPortal` from `@/lib/region-portal`.
 
 ## Surfaces
 
@@ -35,5 +35,7 @@ Brand seeds provide hue and chroma. Palette steps set the luminance. Edit both m
 Preserve photos and logos. Gallery images and local effect posters accept an optional `darkSrc` alongside `src`. Both images represent the same content. Use `scrim` for text over imagery or motion, and an opaque surface when the backdrop is unpredictable. Use `graphic.*` or `decor.*` for effects. Keep key information available in still and reduced-motion states.
 
 ## Review
+
+Compare a pair of cards with unequal titles and a table before and after paging. Keep the content, available width, direction and density constant between modes. A change to an outline, scrollbar or focus ring should leave the comparison lines and column boundaries in place. Check the selected state, drag insertion line and both ends of a long row with shadows disabled. For a faded cell, reveal and read the complete value using keyboard and touch.
 
 Compare the same story at the same width in both modes. Include selection with focus, open popups, errors and loading. Combine dark mode with narrow Korean layouts, larger text, keyboard use and high contrast. Try bright yellow, deep blue and neutral brand seeds. Record review results separately.

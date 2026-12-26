@@ -1,8 +1,10 @@
-import * as React from "react";
 import { Meter as Base } from "@base-ui/react/meter";
+import { useLabels } from "@/components/ui/pottery-provider";
 import { cn } from "@/lib/utils";
 
 const defaultLabels = { near: "Close to the limit", over: "Over the limit" };
+const koreanLabels: typeof defaultLabels = { near: "한도에 가까워요", over: "한도를 넘었어요" };
+const allLabels = { en: defaultLabels, ko: koreanLabels };
 
 export interface MeterProps {
   value: number;
@@ -16,7 +18,7 @@ export interface MeterProps {
    * `max`, `near` when the value's share of the range is at least `warnAt`. Without it there is none.
    */
   warnAt?: number;
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
   /** Names the bar when there is no visible `label`. */
   "aria-label"?: string;
@@ -24,7 +26,7 @@ export interface MeterProps {
 }
 
 export function Meter({ value, min = 0, max = 100, label, valueLabel, warnAt, labels, className, ...props }: MeterProps) {
-  const l = { ...defaultLabels, ...labels };
+  const l = useLabels(allLabels, labels);
   const status = warnAt === undefined ? undefined : value > max ? "over" : max > min && (value - min) / (max - min) >= warnAt ? "near" : undefined;
   const statusText = status && l[status];
   const valueText = valueLabel?.(value, max);

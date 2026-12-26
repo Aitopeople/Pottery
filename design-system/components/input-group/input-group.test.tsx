@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Field } from "@/components/ui/field";
 
@@ -64,5 +64,19 @@ describe("InputGroup states", () => {
     );
     expect(screen.getByRole("textbox").hasAttribute("data-invalid")).toBe(true);
     expect(frame().className).toContain("has-data-invalid:border-danger-fg");
+  });
+});
+
+describe("InputGroup IME", () => {
+  it("does not pass on the Enter that commits a composition", () => {
+    const onKeyDown = vi.fn();
+    render(<InputGroup><InputGroupInput aria-label="검색" onKeyDown={onKeyDown} /></InputGroup>);
+    const input = screen.getByRole("textbox", { name: "검색" });
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+    expect(onKeyDown).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.keyDown(input, { key: "a", isComposing: true });
+    expect(onKeyDown).toHaveBeenCalledTimes(2);
   });
 });

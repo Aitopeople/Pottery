@@ -1,8 +1,7 @@
-import { formatDateTime, josa } from "@/lib/format";
-import { sample } from "@/lib/sample";
+import { josa, type Format } from "@/lib/format";
 
-/** Forms and their stories use the same accessible names in each preview language. */
-export const formWords = () => sample({
+/** Forms and their stories use the same accessible names in each language. */
+export const formWords = (f: Format) => f.text({
   en: {
     signIn: "Sign in", signingIn: "Signing in…", sendLink: "Send reset link", sending: "Sending…",
     setPassword: "Save new password", saving: "Saving…", verifyCode: "Verify code", verifying: "Verifying…",
@@ -16,7 +15,7 @@ export const formWords = () => sample({
     sent: "If an account matches those details, you'll receive a password reset link.",
     expiredCode: "This code has expired. Request a new one.", resent: "A new code has been sent.",
     invalidCode: "That code didn't work. Check it and try again.", networkError: "Couldn't connect. Please try again.",
-    retryAt: (at: Date) => `Try again after ${formatDateTime(at)}.`,
+    retryAt: (at: Date) => `Try again after ${f.dateTime(at)}.`,
     attemptsLeft: (n: number) => `${n} ${n === 1 ? "attempt" : "attempts"} remaining.`,
     resendWait: (n: number) => `You can request another code in ${n} ${n === 1 ? "second" : "seconds"}.`,
     codeLength: (n: number) => `Enter all ${n} digits.`, digit: (n: number) => `Digit ${n}`,
@@ -35,7 +34,7 @@ export const formWords = () => sample({
     sent: "입력한 정보와 일치하는 계정이 있으면 비밀번호 재설정 링크를 보내 드려요.",
     expiredCode: "인증번호가 만료됐어요. 새 번호를 요청해 주세요.", resent: "새 인증번호를 보냈어요.",
     invalidCode: "인증번호가 맞지 않아요. 확인하고 다시 입력해 주세요.", networkError: "연결할 수 없어요. 다시 시도해 주세요.",
-    retryAt: (at: Date) => `${formatDateTime(at)} 이후에 다시 시도해 주세요.`,
+    retryAt: (at: Date) => `${f.dateTime(at)} 이후에 다시 시도해 주세요.`,
     attemptsLeft: (n: number) => `${n}번 더 시도할 수 있어요.`,
     resendWait: (n: number) => `${n}초 후에 인증번호를 다시 요청할 수 있어요.`,
     codeLength: (n: number) => `${n}자리를 모두 입력해 주세요.`, digit: (n: number) => `${n}번째 자리`,

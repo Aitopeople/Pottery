@@ -67,6 +67,83 @@ export function useReducedMotionPreference(ref?: React.RefObject<Element | null>
   return React.useSyncExternalStore(subscribeReduced, read, onServer);
 }
 
+/**
+ * Report CSS pixels on the stationary surface, including when the surface scrolls
+ * beneath a stationary pointer. Only the hovered element listens for layout changes.
+ * The callback can update decorative styles, never the measured element's geometry.
+ */
+export function useFinePointerPosition(
+  ref: React.RefObject<HTMLElement | null>,
+  apply: (element: HTMLElement, point: { x: number; y: number; width: number; height: number } | null) => void,
+) {
+  const reduced = useReducedMotionPreference(ref);
+  const report = React.useRef(apply);
+  React.useLayoutEffect(() => { report.current = apply; }, [apply]);
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el || reduced || typeof window.matchMedia !== "function") return;
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+    let events: AbortController | undefined;
+    let hover: AbortController | undefined;
+    let frame = 0;
+    let x = 0, y = 0;
+    const clear = () => {
+      if (!hover) return;
+      hover.abort();
+      hover = undefined;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      report.current(el, null);
+    };
+    const draw = () => {
+      frame = 0;
+      if (!hover) return;
+      const { left, top, width, height } = el.getBoundingClientRect();
+      const dx = x - left, dy = y - top;
+      if (!width || !height || dx < 0 || dy < 0 || dx > width || dy > height) return clear();
+      report.current(el, { x: dx, y: dy, width, height });
+    };
+    const schedule = () => {
+      if (hover && !frame) frame = requestAnimationFrame(draw);
+    };
+    const move = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      x = event.clientX;
+      y = event.clientY;
+      if (!hover) {
+        hover = new AbortController();
+        const { signal } = hover;
+        window.addEventListener("scroll", schedule, { signal, capture: true, passive: true });
+        window.addEventListener("resize", schedule, { signal, passive: true });
+        window.addEventListener("blur", clear, { signal });
+        if (typeof ResizeObserver !== "undefined") {
+          const resize = new ResizeObserver(schedule);
+          resize.observe(el);
+          signal.addEventListener("abort", () => resize.disconnect());
+        }
+      }
+      schedule();
+    };
+    const listen = () => {
+      events?.abort();
+      clear();
+      if (!fine.matches) return;
+      events = new AbortController();
+      const { signal } = events;
+      el.addEventListener("pointermove", move, { signal, passive: true });
+      el.addEventListener("pointerleave", clear, { signal });
+      el.addEventListener("pointercancel", clear, { signal });
+    };
+    listen();
+    fine.addEventListener?.("change", listen);
+    return () => {
+      fine.removeEventListener?.("change", listen);
+      events?.abort();
+      clear();
+    };
+  }, [ref, reduced]);
+}
+
 function subscribeVisibility(listener: () => void): () => void {
   document.addEventListener("visibilitychange", listener);
   return () => document.removeEventListener("visibilitychange", listener);
@@ -96,6 +173,7 @@ export function usePlayback(ref: React.RefObject<Element | null>, options: Playb
     if (!el) return;
     // Without IntersectionObserver nothing can say it is off screen; the other conditions still apply.
     if (typeof IntersectionObserver !== "function") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- a fallback that runs once, for an element that exists only after mount
       setInView(true);
       return;
     }

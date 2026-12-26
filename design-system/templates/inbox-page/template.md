@@ -10,7 +10,7 @@ Which messages still need my attention, and where can I follow up?
 ## Not for
 
 - Start approval workflows with `queue-page`.
-- Start live conversations or outgoing mail with `PageShell`.
+- Live conversations or outgoing mail: no template, just compose the conversation and its composer as one screen.
 
 ## Frame
 
@@ -34,7 +34,7 @@ Divide adjacent messages with quiet rules and keep the reading pane flat.
 
 ## Composition
 
-- Supply stable IDs and ISO timestamps with offsets. Show only messages the reader can access. Counts follow both filters.
+- Supply stable IDs and ISO timestamps with offsets. They show in the app's time zone. `contentIn(f)` returns the example in the reader's language; a product with one language can write plain strings. Show only messages the reader can access. Counts follow both filters.
 - Keep the selected message open when it leaves the unread set. Returning restores focus to the same row, the nearest match or search.
 - Without callbacks, changes last until unmount and a resource opens its description inline. No messages are sent. Pass `onOpenResource` to open an authorized destination.
 - With `onReadChange(id, read)`, update `content.messages` on success and reject on failure so the reader can retry. Pass `status` and `onRetry` from the loader.

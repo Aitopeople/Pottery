@@ -110,6 +110,32 @@ describe("ScrollScene", () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
+  it("unpins a clipped stage on a short viewport and pins again after rotation", () => {
+    let available = 250;
+    vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(() => available);
+    vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(() => 420);
+    const { container } = render(<ScrollScene id="short"><SceneStage><p>Long copy</p></SceneStage></ScrollScene>);
+    const scene = container.querySelector<HTMLElement>('[data-slot="scroll-scene"]')!;
+    expect(scene.dataset.unpinned).toBe("overflow");
+    expect(scene.dataset.layout).toBe("list");
+    available = 650;
+    act(() => { window.dispatchEvent(new Event("resize")); });
+    expect(scene.dataset.layout).toBe("scene");
+  });
+
+  it("stays pinned when a layer starts outside a wrapper that clips it", () => {
+    vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(() => 400);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(() => 400);
+    // The layer itself fits; a wrapper's scroll height also counts the part waiting below.
+    vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(function (this: Element) { return this.getAttribute("data-slot") === "scene-layer" ? 400 : 800; });
+    const layout = (id: string, children: React.ReactNode) => render(<ScrollScene id={id}><SceneStage>{children}</SceneStage></ScrollScene>)
+      .container.querySelector<HTMLElement>('[data-slot="scroll-scene"]')!.dataset.layout;
+    const layer = <SceneLayer from={{ y: "100%" }} to={{ y: 0 }}>Water</SceneLayer>;
+    expect(layout("clipped-layer", <div style={{ overflowY: "clip" }}>{layer}</div>)).toBe("scene");
+    expect(layout("open-layer", <div>{layer}</div>)).toBe("list");
+    expect(layout("clipped-text", <div style={{ overflowY: "clip" }}>Long copy</div>)).toBe("list");
+  });
+
   it("registers with the effects runtime under its id while mounted, so <EffectCanvas scene> gets progress", () => {
     const { unmount } = render(<Scene />);
     // Pinned: 0 at the scene's top, 1 when its bottom meets the viewport's bottom.
@@ -172,6 +198,20 @@ describe("ScrollScene", () => {
     expect(raf).not.toHaveBeenCalled();
     expect(scene.style.getPropertyValue("--scene-progress")).toBe("");
     expect(scene.dataset.step).toBe("ship");
+  });
+
+  it("reveals a partially obscured stage control without moving to a step", async () => {
+    const user = userEvent.setup();
+    const scroll = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    const { getByRole } = render(
+      <ScrollScene id="controls">
+        <SceneStage><button>Pause</button></SceneStage>
+      </ScrollScene>,
+    );
+    const pause = getByRole("button");
+    vi.spyOn(pause, "getBoundingClientRect").mockReturnValue(new DOMRect(0, window.innerHeight - 24, 36, 36));
+    await user.tab();
+    expect(scroll).toHaveBeenCalledWith({ top: 16, behavior: "instant" });
   });
 
   it("brings a step to the stage's center when the keyboard focuses something inside it", async () => {

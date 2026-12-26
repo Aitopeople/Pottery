@@ -1,13 +1,17 @@
 import type { ComponentType } from "react";
 import type { AddressResult } from "@/components/ui/address-field";
 import { ToastProvider } from "@/components/ui/toast";
-import { sample } from "@/lib/sample";
-import { content, samples } from "./content";
+import { createFormat } from "@/lib/format";
+import { contentIn, samplesIn } from "./content";
 import { FormPage, type SaveRecord } from "./page";
+
+const f = createFormat();
+const content = contentIn(f);
+const samples = samplesIn(f);
 
 /** The app's ToastProvider, which the saved notice needs. A product wraps the app in it once. */
 const withToasts = (Story: ComponentType) => (
-  <ToastProvider labels={sample({ en: undefined, ko: { close: "닫기", viewport: "알림" } })}>
+  <ToastProvider>
     <Story />
   </ToastProvider>
 );
@@ -31,9 +35,9 @@ const searchAddress = (query: string): Promise<AddressResult[]> =>
 
 // The flows find fields by their labels in content, so they still work when content.ts is rewritten.
 const fields = content.sections.flatMap((s) => s.fields);
-const labelOf = (name: string) => fields.find((f) => f.name === name)?.label ?? name;
+const labelOf = (name: string) => fields.find((item) => item.name === name)?.label ?? name;
 const messageOf = (name: string) => {
-  const field = fields.find((f) => f.name === name);
+  const field = fields.find((item) => item.name === name);
   return field && "errors" in field ? (field.errors?.valueMissing ?? name) : name;
 };
 
@@ -96,7 +100,7 @@ export const SaveFailed = {
   flow: () => [
     { fill: { label: labelOf(samples.changed.name), value: samples.changed.value } },
     { click: { role: "button", name: content.submit.edit.label } },
-    { waitFor: { role: "alert", name: sample({ en: "Couldn't save your changes", ko: "변경 사항을 저장하지 못했어요" }) } },
+    { waitFor: { role: "alert", name: f.text({ en: "Couldn't save your changes", ko: "변경 사항을 저장하지 못했어요" }) } },
   ],
 };
 
@@ -123,7 +127,7 @@ export const DiscardChanges = {
   args: { record: content.record },
   flow: () => [
     { fill: { label: labelOf(samples.changed.name), value: samples.changed.value } },
-    { click: { role: "button", name: sample({ en: "Cancel", ko: "취소" }) } },
-    { waitFor: { role: "alertdialog", name: sample({ en: "Discard your changes?", ko: "입력한 내용을 버릴까요?" }) } },
+    { click: { role: "button", name: f.text({ en: "Cancel", ko: "취소" }) } },
+    { waitFor: { role: "alertdialog", name: f.text({ en: "Discard your changes?", ko: "입력한 내용을 버릴까요?" }) } },
   ],
 };

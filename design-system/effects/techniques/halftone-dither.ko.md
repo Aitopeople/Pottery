@@ -6,8 +6,8 @@
 
 매끄러운 이미지를 프린터나 옛 화면이 그리듯 다시 그린다. 회전한 격자 위에서 어두울수록 커지는 점이거나, 두 토큰
 색으로 된 바둑판 같은 Bayer 무늬다. [룩 표](../../../docs/plans/몰입형%20인터랙티브%20계획.md#52-룩--블록-대응)에서는
-**하프톤 인쇄**, **레트로 디더**, 그리고 **3D 물결 그라디언트**의 고운 하프톤이다. 카탈로그의 `halftone`과
-`dither`가 이 기법으로 만들어졌다.
+**하프톤 인쇄**, **레트로 디더**, 그리고 **3D 물결 그라디언트**의 고운 하프톤이다. 카탈로그의 `halftone`,
+`dither`, `overprint`가 이 기법으로 만들어졌다.
 
 ## 원리
 
@@ -55,9 +55,9 @@ vec4 effect(Ctx c) {
     vec4 cell = finish_halftoneCell(c.px, p_size, p_angle);
     ink = finish_halftoneDot(cell.xy, tone(cell.zw, c));
   } else {
-    // Bayer: 굵은 장치 픽셀마다 톤을 순서 임계값과 비교한다.
-    vec2 dev = floor(gl_FragCoord.xy / p_pixel);
-    ink = step(finish_bayer(dev, 4), tone(c.px, c));
+    // Bayer: 굵은 칸마다 톤을 순서 임계값과 비교한다. 칸은 CSS px를 렌더 픽셀의 정수로 맞춘 크기다.
+    vec2 cell = floor(gl_FragCoord.xy / max(1.0, floor(p_pixel * c.pixelRatio + 0.5)));
+    ink = step(finish_bayer(cell, 4), tone(c.px, c));
   }
   return vec4(color_oklabToLinear(mix(p_colors[0].xyz, p_colors[1].xyz, ink)), 1.0);
 }
@@ -70,7 +70,7 @@ vec4 effect(Ctx c) {
 | `style` | halftone, bayer | 스크린 위의 점이거나 순서 무늬. 유니폼 스위치라 둘 다 컴파일된다. |
 | `size` | 4–40 | CSS px 단위의 하프톤 칸 크기. 6–10은 인쇄, 20 이상은 팝아트로 보인다. |
 | `angle` | 0–π/2 | 스크린 각도. 15°(0.26)가 단색 잉크의 전형적인 각도다. CMYK는 15°, 75°, 0°, 45°를 쓴다. |
-| `pixel` | 1–6 | 장치 픽셀 단위의 Bayer 칸. 1은 고운 질감, 3–4는 굵은 레트로다. |
+| `pixel` | 1–6 | CSS px 단위의 Bayer 칸. 1은 고운 질감, 3–4는 굵은 레트로다. |
 | Bayer 행렬 | 2, 4, 8 | 2는 거칠고 줄무늬가 지고, 4가 보통이며, 8은 무늬가 더 곱고 그라디언트가 매끄럽다. |
 | 톤 매핑 | smoothstep | 입력의 대비. 하프톤이 빈 종이와 꽉 찬 잉크까지 가려면 0–1 전 범위가 필요하다. |
 
@@ -90,8 +90,8 @@ vec4 effect(Ctx c) {
 - **반지름을 톤에 비례시킨다.** 중간 회색이 너무 밝게 나온다. 면적이 톤과 같아야 한다. 조각이 그렇게 한다.
 - **선형 휘도를 비교한다.** 무늬가 너무 어둡게 보인다. sRGB 같은 톤을 비교한다(입력이 빛이면 먼저
   `color_linearToSrgb`).
-- **굵은 디더에 CSS 픽셀을 쓴다.** 2× 화면에서는 칸이 의도한 크기의 절반이 된다. Bayer 칸에는 `gl_FragCoord`(장치
-  픽셀)를 쓴다.
+- **굵은 디더에 `gl_FragCoord`를 그대로 쓴다.** 렌더 픽셀을 세는 값이라 2× 화면에서는 칸이 의도한 크기의 절반이
+  된다. 칸 크기에 `c.pixelRatio`를 곱하고 반올림한다. 픽셀의 정수배가 아닌 칸은 크기가 들쭉날쭉해진다.
 - **점 가장자리에 `step`.** 점에 계단이 진다. `finish_halftoneDot`은 `fwidth`를 쓴다. 비균일 분기 밖에 둔다(여기서는
   유니폼으로 분기하므로 안전하다).
 - **스크린을 움직인다.** 멈춘 이미지 위로 격자가 움직이면 어른거린다. 톤을 움직이고 스크린은 고정한다.

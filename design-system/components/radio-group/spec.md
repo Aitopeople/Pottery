@@ -2,6 +2,10 @@
 
 Picks exactly one option from a short list that stays visible.
 
+## Caller decisions
+
+Name the question and define exclusive options and the initial value. Use CheckboxGroup for independent choices.
+
 ## Usage
 
 - Use when there are 2–4 options and all of them should be visible. For 5 or more, use Select.
@@ -12,6 +16,10 @@ Picks exactly one option from a short list that stays visible.
 ## Variants
 
 None. Items stack vertically; each RadioGroupItem renders the radio followed by its label text.
+
+## Narrow screens
+
+Stack wrapping labels and preserve arrow-key order. A tap on the text must choose its own option.
 
 ## States
 

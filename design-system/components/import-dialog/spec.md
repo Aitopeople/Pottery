@@ -2,6 +2,10 @@
 
 A dialog that adds rows in bulk from a file: download the template, choose the filled-in file, upload it, and see what was imported and what wasn't. The dialog runs the flow; the product reads the file and saves the rows.
 
+## Caller decisions
+
+Supply format, template, parsing, commit and partial failure policy. Use FileUpload for choosing files alone.
+
 ## Usage
 
 - Use on a list or queue page where people add or update many records at once: tracking numbers for a day's returns, a product price list. In Korean back offices this is often called 엑셀 일괄 등록; the built-in text says Import, because the product decides the format and sets `accept` (`.xlsx,.csv`).
@@ -15,6 +19,10 @@ A dialog that adds rows in bulk from a file: download the template, choose the f
 
 - `with-template` — the template step, then the file → `Open`
 - `no-template` — without `onDownloadTemplate`, only the file → `NoTemplate`
+
+## Narrow screens
+
+Reach failed rows and recovery from the last step with the keyboard. Preserve file identity when replacing a rejected upload.
 
 ## States
 
@@ -37,7 +45,7 @@ A dialog that adds rows in bulk from a file: download the template, choose the f
 - Keyboard: `Enter` or `Space` on the trigger opens it. `Tab` moves from the template button to the drop zone, the chosen file's remove button and the footer; `Enter` or `Space` on the drop zone opens the file dialog. `Escape` closes the dialog, and closing while uploading aborts `signal`.
 - Focus: on open, focus goes to the first button (the template, or the drop zone). With no file, Import file moves it to the drop zone. While uploading it stays on the Import button (`focusableWhenDisabled`), and comes back there after Stop or a failed upload. When the file is cleared (unreadable, empty, Import another file), focus goes to the empty drop zone. On a result it moves to Download failed rows, or to Import another file when there is no failure file, or to Close after a full success. On close, focus returns to the trigger.
 - Name: step headings say what each part is for, so the drop zone's own text needs no context.
-- Built-in text: English by default; pass `labels` with only the entries to change, and `labels.fileUpload` for the drop zone's text. Counts arrive formatted for `locale` ("1,284"), so functions only place them, for example `` labels={{ partialTitle: (ok, failed) => `${ok}건을 가져왔어요. ${failed}건은 가져오지 못했어요`, submit: "파일 가져오기" }} ``. `importDialogLabels` exports the English defaults. The stories carry a full Korean set.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language (every step, status and error). Pass `labels` with only the entries to change, and `labels.fileUpload` for the drop zone. Counts arrive formatted for the language ("1,284"), so functions only place them.
 
 ## Spacing
 

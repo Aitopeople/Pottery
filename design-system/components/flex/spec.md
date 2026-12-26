@@ -2,6 +2,10 @@
 
 A flex layout with control over direction, alignment, justification and wrapping.
 
+## Caller decisions
+
+Choose axis, distribution, alignment and wrapping. Prefer Stack for a simple sequence and Grid for shared column lines.
+
 ## Usage
 
 - Use when Stack is not enough: reversed direction (`row-reverse`, `column-reverse`), space-between or space-around justification.
@@ -12,6 +16,10 @@ A flex layout with control over direction, alignment, justification and wrapping
 ## Variants
 
 None. The layout comes from props: `direction` (`row` by default, `column`, `row-reverse`, `column-reverse`), `align` (`start`, `center`, `end`, `stretch`, `baseline`), `justify` (`start`, `center`, `end`, `between`, `around`), `wrap`, and `gap`.
+
+## Narrow screens
+
+Allow long content to shrink or wrap before actions collide. Compare the first and last baseline after wrapping.
 
 ## States
 

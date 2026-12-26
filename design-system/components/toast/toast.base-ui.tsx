@@ -1,18 +1,22 @@
 import * as React from "react";
 import { Toast } from "@base-ui/react/toast";
+import { useLabels } from "@/components/ui/pottery-provider";
 
 const defaultLabels = { close: "Close", viewport: "Notifications" };
+const koreanLabels: typeof defaultLabels = { close: "닫기", viewport: "알림" };
+const allLabels = { en: defaultLabels, ko: koreanLabels };
 const ToastScope = React.createContext(false);
 
 /**
  * Wrap the app once. Toasts render in a fixed viewport at the bottom right.
- * `labels` is built-in text, English by default; pass only the entries to change.
+ * `labels` is built-in text, in the current language by default; pass only the entries to change.
  */
 export function ToastProvider({ children, labels }: { children: React.ReactNode; labels?: Partial<typeof defaultLabels> }) {
   // A standalone example can also be mounted under the project's provider.
   // Keep its viewport, labels and keyboard shortcut in a single place.
-  if (React.useContext(ToastScope)) return <>{children}</>;
-  const l = { ...defaultLabels, ...labels };
+  const nested = React.useContext(ToastScope);
+  const l = useLabels(allLabels, labels);
+  if (nested) return <>{children}</>;
   return (
     <Toast.Provider>
       <ToastScope.Provider value={true}>{children}</ToastScope.Provider>
@@ -33,8 +37,11 @@ function ToastList({ labels }: { labels: typeof defaultLabels }) {
         <div>
           <Toast.Title className="cn-title" />
           <Toast.Description className="cn-description" />
+          {/* Renders nothing without `actionProps`. */}
+          <Toast.Action className="cn-action" />
         </div>
-        <Toast.Close className="cn-close" aria-label={labels.close}>
+        {/* Base UI hides it from screen readers while a stack is collapsed; this list is always open. */}
+        <Toast.Close className="cn-close" aria-label={labels.close} aria-hidden={false}>
           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="m3 3 6 6M9 3l-6 6" strokeLinecap="round" />
           </svg>
@@ -44,5 +51,5 @@ function ToastList({ labels }: { labels: typeof defaultLabels }) {
   ));
 }
 
-/** toast.add({ title, description }) */
+/** `toast.add({ title, description })`. `actionProps: { children: "Undo", onClick }` adds a button; it does not close the toast by itself. */
 export const useToast = Toast.useToastManager;

@@ -1,4 +1,4 @@
-import { render, type RenderResult } from "@testing-library/react";
+import { act, render, type RenderResult } from "@testing-library/react";
 import axe from "axe-core";
 import { createElement, type ComponentType, type ReactElement } from "react";
 
@@ -45,9 +45,13 @@ export function renderStory(mod: StoryModule, name: string, scheme: ColorScheme 
  * axe over the whole document (overlays render in portals outside the container). WCAG A/AA rules only:
  * page-level best practices (landmarks, one h1) do not apply to a component shown on its own.
  * color-contrast is off because jsdom does no layout or CSS cascade; token pairs are contrast-checked by
- * `pottery tokens build` instead, in light and dark.
+ * `pottery tokens build` instead, in light and dark. axe also skips aria-hidden-focus here: it needs
+ * elementFromPoint to tell what an open modal covers. `pottery verify` checks both in a browser.
  */
 export async function axeViolations(): Promise<string[]> {
+  // axe reads attributes once, then judges them in later tasks. A popup opened on mount still adjusts
+  // its focus stops in a MutationObserver, so let that finish: the check covers the settled page.
+  await act(() => new Promise<void>((done) => setTimeout(done, 0)));
   const result = await axe.run(document.body, {
     runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
     rules: { "color-contrast": { enabled: false } },

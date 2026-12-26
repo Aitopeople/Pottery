@@ -22,7 +22,7 @@ noise.
 | Prop | Range | Default | Bindable | What it does |
 | --- | --- | --- | --- | --- |
 | `shape` | a shape layer's id | — | — | The shape the metal fills. Without one it draws nothing |
-| `stops` | ramp, ≥ 2 stops | fg, fg-subtle, fg, fg-subtle, fg | — | One period of the bands; make the first and last the same color so the bands repeat seamlessly |
+| `stops` | ramp, ≥ 2 stops | fg to 0.5, fg-subtle from 0.72 to 0.86, fg | — | One period of the bands; make the first and last the same color so the bands repeat seamlessly |
 | `repetition` | 0.5–12 | 3 | — | Band periods across the canvas's height |
 | `bend` | 0–4 | 1.6 | — | How far the bands follow the outline inward |
 | `distortion` | 0–1.5 | 0.35 | `scroll`, `intro`, `pointer` | How much noise ripples the bands |
@@ -32,8 +32,9 @@ noise.
 | `bevel` | 2–200 | 24 | — | CSS px of the bevel made from distance, for shapes without an edge gradient |
 
 The default ramp runs between the two text tokens, `--color-fg` and `--color-fg-subtle`, so the metal is neutral
-steel in both themes: near-black and grey bands in the light theme, white and pale grey in the dark one. Every
-band, rim and middle, stays above 4.5:1 on a surface (5.6:1 or more measured), so a word or a mark in metal reads whole. A brand ramp
+steel in both themes: near-black with grey bands in the light theme, white with pale grey bands in the dark one. `--color-fg` holds half
+of each period, so the bands read as reflections on one metal. Every
+band, rim and middle, stays above 4.5:1 on a surface (5.3:1 or more measured), so a word or a mark in metal reads whole. A brand ramp
 (`BrandDisc` story) gives tinted metal.
 
 A ramp with surface colors in it (`--color-surface`, a `*-subtle` token) is brighter chrome, and its light
@@ -42,10 +43,7 @@ and had 52–78 % of its area under 3:1. Keep such a ramp for a shape that says 
 
 ## Budget
 
-Generator, tier T2: it renders at half resolution into its own pass and is upscaled onto the screen pass (two
-passes). Put `mask` on the layer with the same shape: the screen pass then cuts the upscaled metal with a
-full-resolution edge. One simplex noise and three ramp reads per pixel, inside the shape only. It reads `time`, so
-the canvas runs at 30 fps; under reduced motion it holds its still (1.8 s in). The governor is on.
+T2 generator, a half-size field and the screen pass. Use the same shape for the full-size mask to retain edge detail. Both the moving bands and the noise use `speed`. Zero stops both. Reduced motion uses the 1.8 s still.
 
 ## Accessibility
 

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { EffectCanvas } from "@/lib/effects";
+import { EffectHero, ScrollStudy, StudyCanvas } from "@/lib/effects/showcase";
 import { sample } from "@/lib/sample";
 import { PlasmaVolume } from "./plasma-volume";
 
@@ -20,17 +20,7 @@ const copy = {
  * A hero on the page's own background: the volume sits above the middle (`center`) and the copy below it. In
  * the dark theme the sheets glow; in the light theme they are drawn as ink.
  */
-const Hero = () => (
-  <section className="relative isolate flex min-h-[28rem] w-full flex-col items-center justify-end overflow-hidden rounded-xl bg-surface px-lg pt-3xl pb-2xl">
-    <EffectCanvas className="absolute inset-0 -z-10">
-      <PlasmaVolume />
-    </EffectCanvas>
-    <div className="flex max-w-(--container-sm) flex-col items-center gap-md text-center">
-      <h1 className="text-display-md font-semibold text-fg">{copy.title}</h1>
-      <p className="text-body-lg text-fg">{copy.body}</p>
-    </div>
-  </section>
-);
+const Hero = () => <EffectHero {...copy}><PlasmaVolume /></EffectHero>;
 
 export const Default = { render: () => <Hero /> };
 
@@ -45,7 +35,7 @@ export const ReducedMotion = {
 
 const Panel = (props: { children: ReactNode }) => (
   <div className="relative h-[20rem] w-full overflow-hidden rounded-xl bg-surface">
-    <EffectCanvas className="absolute inset-0">{props.children}</EffectCanvas>
+    <StudyCanvas className="absolute inset-0">{props.children}</StudyCanvas>
   </div>
 );
 
@@ -71,7 +61,7 @@ export const Filaments = {
 export const Corkscrew = {
   render: () => (
     <Panel>
-      <PlasmaVolume twist={1} center={[0.5, 0.5]} colors={["--color-primary", "--color-info", "--color-graphic-2"]} />
+      <PlasmaVolume twist={1} center={[0.5, 0.5]} colors={["--color-primary", "--color-info", "--color-glow-2"]} />
     </Panel>
   ),
 };
@@ -88,8 +78,10 @@ export const PointerTwist = {
 /** The volume thickens as the canvas passes through the viewport. */
 export const ScrollBound = {
   render: () => (
-    <Panel>
-      <PlasmaVolume density={{ bind: "scroll", to: [0.1, 0.9] }} center={[0.5, 0.5]} />
-    </Panel>
+    <ScrollStudy>
+      <Panel>
+        <PlasmaVolume density={{ bind: "scroll", to: [0.1, 0.9] }} center={[0.5, 0.5]} />
+      </Panel>
+    </ScrollStudy>
   ),
 };

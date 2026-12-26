@@ -1,16 +1,18 @@
 import type { CatalogTemplate, FindCatalog } from "../find/catalog.js";
+import { KO_NAMES } from "../find/glossary.js";
+import { pagePurpose, purposeFactor, WORK, type PagePurpose } from "./purpose.js";
 import type { TemplateContextField } from "./source.js";
-import { find, parseQuery, scoreDoc, singular, templateDoc, tokenize, wordScores, type Doc, type FindHit, type QueryWord } from "../find/search.js";
+import { AMBIGUITY_RATIO, find, parseQuery, scoreDoc, singular, templateDoc, tokenize, wordScores, type Doc, type FindHit, type QueryWord } from "../find/search.js";
 
 /**
- * `pottery build "<idea>"`: which page template to start from, ranked by the same engine as `pottery
- * find`. No model is asked; the idea's words are matched against each template's name, title,
+ * `pottery build "<idea>"`: whether a page template is worth looking at, ranked by the same engine as
+ * `pottery find`. No model is asked; the idea's words are matched against each template's name, title,
  * keywords, question and description, and the words it shares with what a template is not for count
- * against that template. When nothing fits well enough, the first pick is PageShell alone
- * (templates/README.md: a way out).
+ * against that template. Templates are examples, so `approach` says first whether the words are enough to
+ * start from one or the page is better composed from its own content (templates/README.md).
  */
 
-/** The PageShell component: where a page starts when no template fits. */
+/** The PageShell component: one layout a page composed without a template may use. */
 export const PAGE_SHELL = "page-shell";
 
 /** Below this, the best template is a guess: one keyword-level match (a keyword, a title word). */
@@ -29,7 +31,7 @@ export const MIN_PART_SCORE = 8;
 /** Words every page request uses; they say nothing about which page. */
 const GENERIC = new Set([
   "page", "screen", "view", "template", "build", "make", "create", "new", "app", "ui", "ones", "before",
-  "페이지", "화면", "템플릿", "만들기", "만들어", "만든다", "새", "한", "번", "더", "해", "전에", "찾기",
+  "페이지", "화면", "템플릿", "앱", "만들기", "만들어", "만든다", "새", "한", "번", "더", "해", "전에", "찾기",
 ]);
 
 export interface TemplateMismatch {
@@ -78,9 +80,26 @@ export interface TemplatePick {
   insteadOf?: { template: string; when: string };
 }
 
+/**
+ * `fits`: the words answer to a template. `one-word`: the best one shares a single word of several, usually
+ * the kind of page. `other-purpose`: the request shows something and the best template is a work screen.
+ * `not-for`: the closest template says the request is not for it. `no-match`, `low-score`, `no-templates`:
+ * nothing scored enough.
+ */
+export type ApproachReason = "fits" | "one-word" | "other-purpose" | "not-for" | "no-match" | "low-score" | "no-templates";
+
 export interface BuildPlan {
   idea: string;
-  /** The first pick: the best template, or PageShell when none fits. */
+  /** Direct component matches for the whole request, independent of optional page examples. */
+  components?: { name: string; description?: string; inspect: string }[];
+  /**
+   * How to use the picks. `template`: the first one answers this kind of request, an example worth reading.
+   * `compose`: lay the page out from its content; the picks are only the closest examples.
+   */
+  approach: { kind: "template" | "compose"; reason: ApproachReason };
+  /** Other templates within 10% of the first pick's score: the words do not decide between them. */
+  close: string[];
+  /** The first pick: the best template, or PageShell (one possible layout) when none scores enough. */
   recommendation: TemplatePick;
   /**
    * Up to two more, best first. What the template the idea looks most like names `instead` for the request
@@ -127,10 +146,12 @@ interface Scored {
   doc: Doc;
   fit: number;
   score: number;
+  /** How many words of the template's name the request says. */
+  named: number;
   mismatches: TemplateMismatch[];
 }
 
-function scoreTemplate(template: CatalogTemplate, query: QueryWord[], whole: string, terms: Set<string>): Scored {
+function scoreTemplate(template: CatalogTemplate, query: QueryWord[], whole: string, terms: Set<string>, purpose: PagePurpose | undefined): Scored {
   // A shared ListError or OverviewFilters is not a reason to start an invoice list
   // from billing or a filterable list from a dashboard. Still recognize named parts.
   const parts = Object.fromEntries(Object.entries(template.parts).filter(([name]) =>
@@ -144,8 +165,8 @@ function scoreTemplate(template: CatalogTemplate, query: QueryWord[], whole: str
     return whole.replace(/\s+/g, "").includes(keyword.replace(/\s+/g, ""));
   });
   const doc = templateDoc({ ...template, parts, keywords }, { notFor: false });
-  const fit = scoreDoc(doc, query, whole);
-  const { scores } = wordScores(doc, query);
+  const fit = Math.round(scoreDoc(doc, query, whole) * purposeFactor(purpose, template.surface) * 10) / 10;
+  const { scores, namesHit } = wordScores(doc, query);
   // A word counts against the template only when nothing the template is for uses it too:
   // "records" is in list-page's keywords and in its "one record's detail", and it is a list word.
   const free = query.filter((q, i) => scores[i] === 0 && telling(q));
@@ -156,7 +177,7 @@ function scoreTemplate(template: CatalogTemplate, query: QueryWord[], whole: str
     if (words.length) mismatches.push({ when, ...(instead ? { instead } : {}), words });
   }
   const score = Math.round((fit - NOT_FOR_PENALTY * mismatches.length) * 10) / 10;
-  return { template, doc, fit, score, mismatches };
+  return { template, doc, fit, score, named: namesHit.size, mismatches };
 }
 
 function templatePick(s: Scored, locale: "en" | "ko" | undefined): TemplatePick {
@@ -215,9 +236,24 @@ export function planBuild(catalog: FindCatalog, idea: string, options: BuildOpti
     return true;
   });
   const whole = idea.trim().toLowerCase();
+  // A prefix alone ("tab" in "table") or multiple mentions in a spec can score highly.
+  // Require a name, title or UI export match before ranking independent components.
+  const words = new Set(query.flatMap(q => q.variants.map(v => v.word)));
+  const candidates = catalog.components.filter(component => {
+    const lib = new Set(Object.values(component.modules ?? {}).flat());
+    const ui = component.exports.filter(name => !lib.has(name));
+    if (lib.size && !ui.length) return false;
+    return [component.name, component.title, ...ui, ...KO_NAMES[component.name] ?? []]
+      .some(name => tokenize(name).some(word => words.has(singular(word))));
+  });
+  const components = find({ ...catalog, components: candidates }, query.map(q => q.word).join(" "), { kind: "component", limit: 5, locale: options.locale })
+    .hits.filter(hit => !hit.deprecated && hit.score >= MIN_PART_SCORE)
+    .map(hit => ({ name: hit.id, description: hit.description, inspect: `pottery info ${hit.id} --json --brief --spec` }));
   const templates = catalog.templates ?? [];
-  // Stable sort: equal scores keep the catalog's (alphabetical) order.
-  const ranked = templates.map((t) => scoreTemplate(t, query, whole, terms)).sort((a, b) => b.score - a.score || b.fit - a.fit);
+  const purpose = pagePurpose(idea);
+  // Between equal scores the template named by the request comes first ("설정 화면": settings-page, not a page that
+  // mentions 재설정), then the catalog's (alphabetical) order.
+  const ranked = templates.map((t) => scoreTemplate(t, query, whole, terms, purpose)).sort((a, b) => b.score - a.score || b.fit - a.fit || b.named - a.named);
   const matched = ranked.filter((s) => s.fit > 0);
   const best = ranked[0];
   // A single keyword left after an explicit PageShell exclusion is weak evidence.
@@ -260,5 +296,18 @@ export function planBuild(catalog: FindCatalog, idea: string, options: BuildOpti
   const missing = uncovered.length
     ? find(catalog, uncovered.join(" "), { kind: "component", limit: 8, locale: options.locale }).hits.filter((h) => !have.has(h.id) && h.score >= MIN_PART_SCORE).slice(0, 5)
     : [];
-  return { idea, recommendation, alternatives, ...(fallback ? { fallback } : {}), uncovered, missing };
+
+  const covered = new Set(query.filter((q, i) => scores[i] > 0 && telling(q)).map((q) => q.word));
+  const close = fallback ? [] : ranked.slice(1).filter((s) => s.score >= best!.score * AMBIGUITY_RATIO).map((s) => s.template.name);
+  // "customer support inbox": the one word is the name of the page, and only one template has that name.
+  const heads = (s: Scored) => s.doc.nameWords.filter((n) => query.some((q) => q.variants.some((v) => v.word === n)));
+  const named = !!best && heads(best).some((n) => WORK.has(n) && ranked.every((s) => s === best || !s.doc.nameWords.includes(n)));
+  const oneWord = covered.size < 2 && !named && uncovered.length > (purpose || close.length ? 0 : 1);
+  const reason: ApproachReason = fallback === "no-templates" ? fallback
+    : fallback ? (!matched.length ? "no-match" : redirects.some((m) => m.instead === PAGE_SHELL) ? "not-for" : "low-score")
+    : purpose === "show" && best!.template.surface !== "marketing" ? "other-purpose"
+    : oneWord ? "one-word"
+    : "fits";
+  const approach = { kind: reason === "fits" ? ("template" as const) : ("compose" as const), reason };
+  return { idea, approach, close, components, recommendation, alternatives, ...(fallback ? { fallback } : {}), uncovered, missing };
 }

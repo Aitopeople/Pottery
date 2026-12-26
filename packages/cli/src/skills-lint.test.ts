@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { lintSkills } from "@ptry/core";
 import { describe, expect, it } from "vitest";
@@ -14,6 +14,46 @@ function cliCommands(): Record<string, string[]> {
   const names = [...help.split("Commands:")[1].split("For more info")[0].matchAll(/^\s{2}([a-z][\w-]*)/gm)].map((m) => m[1]);
   return Object.fromEntries(names.map((name) => [name, [...run(name, "--help").matchAll(/^\s{2}(?:-\w, )?(--[a-z][\w-]*)/gm)].map((m) => m[1])]));
 }
+
+it.each(["SKILL.md", "SKILL.ko.md"])("keeps component lookup independent of page examples in %s", file => {
+  const read = (skill: string) => readFileSync(join(repo, "skills", skill, file), "utf8");
+  const start = read("pottery");
+  const build = read("pottery-build");
+  expect(start).toContain("pottery find --kind component ");
+  expect(start).toContain("pottery info <name> --json --brief --spec");
+  expect(build.match(/^.*pottery find --kind template .*$/gm)).toEqual([expect.stringContaining("**B5**")]);
+  expect(build).not.toMatch(/`pottery build\b|`list-page`|`matched`/);
+  for (const skill of ["pottery-build", "pottery-extend", "pottery-review"]) {
+    expect(read(skill)).toContain("P13");
+  }
+});
+
+it("keeps local edits, page work and the full skill set within their reading budgets", () => {
+  // Count English entry files including discovery metadata, excluding on-demand references.
+  const { skills } = lintSkills(join(repo, "skills"), { commands: {} });
+  const words = (name: string) => readFileSync(join(repo, "skills", name, "SKILL.md"), "utf8").trim().split(/\s+/).length;
+  const page = ["pottery", "pottery-direction", "pottery-build", "pottery-states"];
+  expect(words("pottery")).toBeLessThanOrEqual(550);
+  expect(page.reduce((sum, name) => sum + words(name), 0)).toBeLessThanOrEqual(1_650);
+  expect(skills.reduce((sum, { name }) => sum + words(name), 0)).toBeLessThanOrEqual(5_500);
+});
+
+it.each(["SKILL.md", "SKILL.ko.md"])("links consumer review and pause behavior to their owning rules in %s", file => {
+  const rule = (skill: string, id: string) => readFileSync(join(repo, "skills", skill, file), "utf8")
+    .split("\n").find(line => line.startsWith(`- **${id}**`));
+  expect(rule("pottery-extend", "E6")).toContain(".pottery/extensions.md");
+  expect(rule("pottery-review", "R11")).toContain("pottery-extend` E6");
+  expect(rule("pottery-immersive", "I6")).toContain("pottery-motion` M9");
+});
+
+/** A page's frame is the project's choice: no skill may make one of these a requirement again. */
+it.each(["SKILL.md", "SKILL.ko.md"])("leaves the page's composition open in %s", file => {
+  const read = (skill: string) => readFileSync(join(repo, "skills", skill, file), "utf8");
+  expect(read("pottery")).toContain("pottery-direction");
+  expect(read("pottery-build")).toMatch(/\*\*B3\*\*.*(Semantic HTML|시맨틱 HTML)/);
+  expect(read("pottery-build")).toMatch(/\*\*B5\*\*.*(optional examples|선택해서 보는 예시)/);
+  expect(read("pottery-review")).toMatch(/PageShell.*(is not a defect|결함이 아니)/);
+});
 
 describe.runIf(existsSync(bin))("the skills in this repository", () => {
   const context = (input: string) => execFileSync(process.execPath, [join(repo, "packages/cli/skills/pottery/scripts/context.mjs")], { input, encoding: "utf8" });
@@ -45,9 +85,10 @@ describe.runIf(existsSync(bin))("the skills in this repository", () => {
   it("pass the skill format check against the built CLI", { timeout: 30_000 }, () => {
     const commands = cliCommands();
     expect(commands.verify).toContain("--changed");
+    expect(commands.verify).toContain("--stress");
     expect(commands.init).toContain("--no-skills");
     const { skills, problems } = lintSkills(join(repo, "skills"), { commands });
     expect(problems).toEqual([]);
-    expect(skills.map((s) => s.name)).toEqual(expect.arrayContaining(["pottery", "pottery-a11y", "pottery-build", "pottery-copy", "pottery-extend", "pottery-flow", "pottery-immersive", "pottery-motion", "pottery-review", "pottery-shape", "pottery-states", "pottery-variants"]));
+    expect(skills.map((s) => s.name)).toEqual(expect.arrayContaining(["pottery", "pottery-a11y", "pottery-build", "pottery-copy", "pottery-direction", "pottery-extend", "pottery-flow", "pottery-immersive", "pottery-motion", "pottery-review", "pottery-shape", "pottery-states", "pottery-variants"]));
   });
 });

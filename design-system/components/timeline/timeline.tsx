@@ -1,8 +1,8 @@
 import * as React from "react";
-import { formatDateTime } from "@/lib/format";
+import { useFormat, useLabels } from "@/components/ui/pottery-provider";
 import { cn } from "@/lib/utils";
 
-const defaultLabels = { empty: "No activity yet" };
+const text = { en: { empty: "No activity yet" }, ko: { empty: "아직 기록이 없어요" } };
 
 export interface TimelineProps extends Omit<React.ComponentProps<"ol">, "children"> {
   /** Names the list for screen readers: "Account history". */
@@ -11,8 +11,8 @@ export interface TimelineProps extends Omit<React.ComponentProps<"ol">, "childre
   children?: React.ReactNode;
   /** Shown in place of the list when there are no items. Defaults to `labels.empty`. */
   empty?: React.ReactNode;
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
-  labels?: Partial<typeof defaultLabels>;
+  /** Built-in text, in the current language. Pass only the entries to change. */
+  labels?: Partial<(typeof text)["en"]>;
 }
 
 const timeOf = (node: React.ReactNode): number => {
@@ -28,7 +28,7 @@ const timeOf = (node: React.ReactNode): number => {
  * first; items the same time keep their order.
  */
 export function Timeline({ label, empty, labels, className, children, ...props }: TimelineProps) {
-  const l = { ...defaultLabels, ...labels };
+  const l = useLabels(text, labels);
   const nodes = React.Children.toArray(children);
   const times = nodes.map(timeOf);
   // Non-element children keep their original order.
@@ -50,8 +50,10 @@ export function Timeline({ label, empty, labels, className, children, ...props }
 }
 
 export interface TimelineItemProps extends Omit<React.ComponentProps<"li">, "children"> {
-  /** When it happened. Written with `formatDateTime` in the reader's language, in a `<time>` element. */
+  /** When it happened. Written in the PotteryProvider's language and time zone, in a `<time>` element. */
   time: Date | number;
+  /** The zone to write the time in ("Asia/Seoul"), when it is not the provider's. */
+  timeZone?: string;
   /** Who did it: a person, or the system. */
   actor?: React.ReactNode;
   /** What happened, as a sentence: "Changed the plan from Free to Pro". */
@@ -59,7 +61,8 @@ export interface TimelineItemProps extends Omit<React.ComponentProps<"li">, "chi
 }
 
 /** One event: a marker on the line, who and when, then what happened. */
-export function TimelineItem({ time, actor, className, children, ...props }: TimelineItemProps) {
+export function TimelineItem({ time, timeZone, actor, className, children, ...props }: TimelineItemProps) {
+  const format = useFormat({ timeZone });
   const date = new Date(time);
   const hasTime = Number.isFinite(date.getTime());
   return (
@@ -75,7 +78,7 @@ export function TimelineItem({ time, actor, className, children, ...props }: Tim
             {actor != null && <span data-slot="timeline-actor" className="font-medium wrap-anywhere text-fg">{actor}</span>}
             {hasTime && (
               <time data-slot="timeline-time" dateTime={date.toISOString()} className="tabular-nums">
-                {formatDateTime(date)}
+                {format.dateTime(date)}
               </time>
             )}
           </p>

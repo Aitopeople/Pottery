@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
-import { formatDateTime } from "@/lib/format";
+import { useFormat } from "@/components/ui/pottery-provider";
 
 export interface StatusReferenceProps {
   /** The heading: "For support". */
@@ -11,7 +11,7 @@ export interface StatusReferenceProps {
   code?: number;
   /** What support needs to find this failure in the logs. */
   referenceId?: string;
-  /** When it happened, written in the reader's language. */
+  /** When it happened, written in the reader's language and the app's time zone. */
   at?: Date;
   /** The address that was asked for, in full. */
   path?: string;
@@ -22,6 +22,7 @@ export interface StatusReferenceProps {
  * they asked for. Below the ways out, quiet, and only what is known; nothing here is needed to move on.
  */
 export function StatusReference({ title, terms, code, referenceId, at, path }: StatusReferenceProps) {
+  const f = useFormat();
   const titleId = useId();
   if (code == null && !referenceId && !at && !path) return null;
   return (
@@ -38,7 +39,7 @@ export function StatusReference({ title, terms, code, referenceId, at, path }: S
         )}
         {at && (
           <DescriptionItem term={terms.time}>
-            <time dateTime={at.toISOString()}>{formatDateTime(at)}</time>
+            <time dateTime={at.toISOString()}>{f.dateTime(at)}</time>
           </DescriptionItem>
         )}
         {path && (

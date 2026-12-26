@@ -46,6 +46,23 @@ describe("Menubar keyboard", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "After" }));
   });
 
+  it("closes an open menu and leaves the bar with Tab and Shift+Tab, from any menu", async () => {
+    const user = userEvent.setup();
+    render(<><button type="button">Before</button><Example /></>);
+    for (const [name, item] of [["File", "New order"], ["View", "Compact"]]) {
+      for (const shift of [false, true]) {
+        screen.getByRole("menuitem", { name }).focus();
+        await user.keyboard("{Enter}");
+        await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: item })));
+        // Base UI's focus guards stay as it renders them.
+        expect(document.querySelectorAll('[data-base-ui-focus-guard]:not([tabindex="0"][aria-hidden="true"])')).toHaveLength(0);
+        await user.tab({ shift });
+        await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: shift ? "Before" : "After" }));
+      }
+    }
+  });
+
   it("opens a menu with Enter, moves through items, and closes with Escape", async () => {
     const user = userEvent.setup();
     render(<Example />);

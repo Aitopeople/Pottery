@@ -1,0 +1,21 @@
+{
+  "name": "edge-glint",
+  "title": "Edge glint",
+  "description": "A single sweep of light along a surface on hover, focus or explicit activation",
+  "i18n": {
+    "ko": {
+      "title": "가장자리 반짝임",
+      "description": "포인터를 올리거나 초점을 옮기거나 활성화할 때 표면 가장자리를 한 번 지나가는 빛"
+    }
+  },
+  "registryDependencies": ["motion-base"],
+  "files": [
+    { "path": "edge-glint.tsx", "target": "recipes/edge-glint.tsx", "type": "registry:ui" },
+    { "path": "edge-glint.stories.tsx", "target": "recipes/edge-glint.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "recipe": { "surface": "marketing", "weight": "light", "loops": false, "needs": [] }
+  }
+}

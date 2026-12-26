@@ -2,6 +2,10 @@
 
 Fills the leftover space in a flex container, pushing the siblings after it to the far end.
 
+## Caller decisions
+
+Choose which actions should separate on a flex line. Use Stack gap for constant spacing.
+
 ## Usage
 
 - Use to push just one element (or the elements after it) to the far end of a toolbar or header row, while the rest stay together.
@@ -12,6 +16,10 @@ Fills the leftover space in a flex container, pushing the siblings after it to t
 ## Variants
 
 None. Spacer takes no props.
+
+## Narrow screens
+
+Let the spacer collapse before content is squeezed. Remove it when a wrapped line would contain only the spacer.
 
 ## States
 

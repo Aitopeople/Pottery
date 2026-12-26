@@ -2,6 +2,10 @@
 
 A labelled list of checkboxes for selecting several values together, such as filters.
 
+## Caller decisions
+
+Name the group and define available values and selection limits. Use RadioGroup for one exclusive value.
+
 ## Usage
 
 - Use when people pick any number of options under one question: statuses to show, channels to notify.
@@ -13,6 +17,10 @@ A labelled list of checkboxes for selecting several values together, such as fil
 
 None. CheckboxGroupItem always renders a Checkbox followed by its text; for other layouts compose Checkbox inside CheckboxGroup yourself.
 CheckboxGroupItem takes `className` for its label row and passes other Checkbox props (`disabled`, `autoFocus`) on.
+
+## Narrow screens
+
+Use a column when labels wrap unevenly. Associate any limit error with the group and keep it reachable.
 
 ## States
 

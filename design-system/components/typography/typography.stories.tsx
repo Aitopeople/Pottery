@@ -9,6 +9,14 @@ export default {
 };
 
 export const Body = {};
+export const LandingScale = {
+  render: () => (
+    <div className="flex flex-col gap-section">
+      <Heading level={1} size="display-xl">{sample({ en: "Every contract in one place", ko: "계약부터 정산까지 한곳에서" })}</Heading>
+      <Heading size="display-lg">{sample({ en: "Approvals without the wait", ko: "승인 대기 시간을 줄입니다" })}</Heading>
+    </div>
+  ),
+};
 export const Scale = {
   render: () => (
     <div className="flex flex-col gap-xs">

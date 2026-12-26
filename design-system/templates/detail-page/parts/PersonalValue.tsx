@@ -1,5 +1,5 @@
 import { MaskedValue, type MaskedValueProps } from "@/components/ui/masked-value";
-import { sample } from "@/lib/sample";
+import { useFormat } from "@/components/ui/pottery-provider";
 
 export interface PersonalValueProps {
   /** What the value is ("Phone number"): names the group and the Show button. */
@@ -17,6 +17,7 @@ export interface PersonalValueProps {
  * the value plainly. The Show and Hide buttons say what they show, as several sit on one page.
  */
 export function PersonalValue({ term, value, masked, onReveal }: PersonalValueProps) {
+  const f = useFormat();
   const lower = term.toLowerCase();
   return (
     <MaskedValue
@@ -24,7 +25,7 @@ export function PersonalValue({ term, value, masked, onReveal }: PersonalValuePr
       value={value}
       masked={masked}
       onReveal={onReveal}
-      labels={sample<MaskedValueProps["labels"]>({
+      labels={f.text<MaskedValueProps["labels"]>({
         en: { reveal: `Show ${lower}`, hide: `Hide ${lower}` },
         ko: {
           reveal: `${term} 보기`,

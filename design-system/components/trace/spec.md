@@ -2,6 +2,10 @@
 
 A record of the steps an agent took, in order, with each step's status and optional details.
 
+## Caller decisions
+
+Supply the steps, status changes, disclosure policy and safe details. Use Timeline for a record history.
+
 ## Usage
 
 - Use to show what the agent did, in order, while it works and afterwards, so the user can check its reasoning or see where it failed.
@@ -12,6 +16,10 @@ A record of the steps an agent took, in order, with each step's status and optio
 ## Variants
 
 None. Each step's look comes from its `status` (see States).
+
+## Narrow screens
+
+Wrap step names and localize scrolling for wide details. Preserve reading position when a later step finishes.
 
 ## States
 
@@ -29,7 +37,7 @@ None. Each step's look comes from its `status` (see States).
 - Keyboard: `Tab` moves between steps that have details (others are skipped); `Enter` or `Space` opens a step's detail and closes it again. Opening another step closes the first.
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only. Focus stays on the title when its detail opens.
 - Name: the step title, then its status as visually hidden text ("Look up orders, Done"), then `duration` when given. The status icon itself is `aria-hidden`.
-- Built-in text: English by default (`Done`, `In progress`, `Failed`, `Not started`); pass `labels` with only the entries to change, e.g. `labels={{ done: "완료", running: "진행 중", error: "실패", pending: "대기" }}`.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Done", "In progress", "Failed", "Not started"). Pass `labels` with only the entries to change.
 
 ## Spacing
 

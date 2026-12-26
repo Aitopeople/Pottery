@@ -1,18 +1,20 @@
 // The HTTP server serves the compiled SPA alongside its own module.
 import { startDashboard, type DashboardServer } from "../dist/server/index.js";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, readFileSync } from "node:fs";
+import { testRun } from "../../../scripts/test-temp.mjs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { setLocale } from "@ptry/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { runFlow, runVerify, SETTLE } from "./verify.js";
+import { closeDashboard, runVerify } from "../test/verify.js";
+import { AXE_RUN, verifyInto, runFlow, SETTLE } from "./verify.js";
 import { readTransitions, transitionContext, type TransitionRecord, WATCH_TRANSITIONS } from "./view-transition.js";
 
 // Slow: starts the example's dev server and Chromium, and renders a story under every condition.
 // `pnpm test:slow` and CI run it; `pnpm test` does not.
 const example = join(resolve(import.meta.dirname, "../../.."), "examples/order-table");
 
-/** Playwright and its Chromium are optional; CI runs without them, so this renders only where they are installed. */
+/** Playwright and its Chromium are optional; CI explicitly installs Chromium on Linux with Node 26. */
 function chromiumInstalled(): boolean {
   try {
     const { chromium } = createRequire(import.meta.url)("playwright") as { chromium: { executablePath(): string } };
@@ -40,6 +42,24 @@ describe.runIf(chromiumInstalled())("SETTLE", () => {
       expect(await page.evaluate(() => getComputedStyle(document.querySelector("h1")!).opacity)).toBe("1");
       // Before the filter this ran out the 1.5 s deadline every time.
       expect(took).toBeLessThan(1_000);
+    } finally {
+      await browser.close();
+    }
+  });
+});
+
+describe.runIf(chromiumInstalled())("AXE_RUN", () => {
+  it("skips Base UI's focus guards in aria-hidden-focus, and nothing else", { timeout: 60_000 }, async () => {
+    const require = createRequire(import.meta.url);
+    const { chromium } = require("playwright") as typeof import("playwright");
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      await page.setContent(`<!doctype html><html lang="en"><title>Guards</title>
+        <span data-base-ui-focus-guard aria-hidden="true" tabindex="0"></span><span id="other" aria-hidden="true" tabindex="0"></span>`);
+      await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
+      const found = await page.evaluate<{ id: string; nodes: string[] }[]>(AXE_RUN);
+      expect(found.map((v) => [v.id, v.nodes])).toEqual([["aria-hidden-focus", ["#other"]]]);
     } finally {
       await browser.close();
     }
@@ -105,6 +125,56 @@ describe.runIf(chromiumInstalled())("a flow's scroll step", () => {
     expect(wrongFocus?.message).toContain("unexpected focus");
     const wrongSelection = await runFlow(page, [{ press: "Tab" }, { expectFocus: expected }], false);
     expect(wrongSelection?.message).toContain("unexpected selection");
+  });
+
+  it("checks actual values, checkbox states and expansion at the focused control", async () => {
+    await load('<input aria-label="Draft" value="kept"><input type="checkbox" aria-label="One"><button aria-expanded="false">More</button>');
+    const draft = { role: "textbox", name: "Draft" };
+    const box = { role: "checkbox", name: "One" };
+    const more = { role: "button", name: "More" };
+    expect(await runFlow(page, [{ press: "Tab" }, { expectFocus: { ...draft, value: "kept" } }], false)).toBeNull();
+    expect((await runFlow(page, [{ expectFocus: { ...draft, value: "" } }], false))?.message).toContain("unexpected value");
+    expect(await runFlow(page, [{ press: "Tab" }, { press: "Space" }, { expectFocus: { ...box, checked: true } }], false)).toBeNull();
+    expect((await runFlow(page, [{ expectFocus: { ...box, checked: false } }], false))?.message).toContain("unexpected checked");
+    expect(await runFlow(page, [{ press: "Tab" }, { expectFocus: { ...more, expanded: false } }], false)).toBeNull();
+    expect((await runFlow(page, [{ expectFocus: { ...more, expanded: true } }], false))?.message).toContain("unexpected expansion");
+  });
+
+  it("distinguishes a pressed toggle, a mixed selection and a button with no toggle state", async () => {
+    await load('<button aria-pressed="false" onclick="this.setAttribute(\'aria-pressed\',\'true\')">Bold</button><button aria-pressed="mixed">Group</button><button>Plain</button>');
+    const bold = { role: "button", name: "Bold", pressed: true };
+    expect((await runFlow(page, [{ press: "Tab" }, { expectFocus: bold }], false))?.message).toContain("unexpected pressed state");
+    expect(await runFlow(page, [{ press: "Space" }, { expectFocus: bold }], false)).toBeNull();
+    expect(await runFlow(page, [{ press: "Tab" }, { expectFocus: { role: "button", name: "Group", pressed: "mixed" } }], false)).toBeNull();
+    const plain = { role: "button", name: "Plain", pressed: false };
+    expect((await runFlow(page, [{ press: "Tab" }, { expectFocus: plain }], false))?.message).toContain("unexpected pressed state");
+  });
+
+  it("waits for the exiting dialog before resolving a same-name trigger and still rejects permanent duplicates", async () => {
+    const trigger = { role: "button", name: "Discard" };
+    await load(`
+      <style>@keyframes leave {to {opacity:0}}</style>
+      <button id="trigger">Discard</button>
+      <div role="alertdialog" onanimationend="this.remove(); document.querySelector('#trigger').focus()">
+        <button onkeydown="if(event.key==='Escape') this.parentNode.style.animation='leave 180ms'">Cancel</button>
+        <button>Discard</button>
+      </div>
+    `);
+    expect(await runFlow(page, [
+      { press: "Tab" }, { press: "Tab" }, { expectFocus: { role: "button", name: "Cancel" } },
+      { press: "Escape" }, { expectFocus: trigger },
+    ], false)).toBeNull();
+    await load("<button>Discard</button><button>Discard</button>");
+    expect((await runFlow(page, [{ press: "Tab" }, { expectFocus: trigger }], false))?.message).toContain("strict mode");
+  });
+
+  it("cannot certify an unreachable scroll edge on a non-scrolling or stuck viewport", async () => {
+    const viewport = { role: "region", name: "Panel", scrollEdge: "bottom" as const };
+    await load('<section aria-label="Panel" tabindex="0">Short</section>');
+    expect((await runFlow(page, [{ press: "Tab" }, { expectFocus: viewport }], false))?.message).toContain("no vertical scroll range");
+    await load('<section aria-label="Panel" tabindex="0" style="overflow:auto;height:90px"><div style="height:600px"></div></section>');
+    expect((await runFlow(page, [{ press: "Tab" }, { expectFocus: viewport }], false))?.message).toContain("scroll did not reach bottom");
+    expect(await runFlow(page, [{ press: "End" }, { expectFocus: viewport }], false)).toBeNull();
   });
 
   it("reports a wheel that does not move the page", { timeout: 30_000 }, async () => {
@@ -257,6 +327,25 @@ describe.runIf(chromiumInstalled())("view transitions", () => {
 });
 
 describe.runIf(chromiumInstalled())("runVerify in a browser", () => {
+  it("resumes a cancelled checkpoint without rendering the same clean evidence again", { timeout: 90000 }, async () => {
+    const copy = testRun("system");
+    const id = "src/components/ui/button.stories.tsx::Primary";
+    const options = { root: example, targets: [id], conditions: ["baseline"], resume: "fixed-button-v1" };
+    try {
+      await expect(verifyInto({ ...options, onRender() { throw new Error("cancel example"); } }, copy.dir))
+        .rejects.toThrow("cancel example");
+      const observed: string[] = [];
+      const report = await verifyInto({ ...options, onRender(run) { observed.push(run.target); } }, copy.dir);
+      expect(report.reuse).toEqual({ rendered: 0, reused: 1 });
+      expect(observed).toEqual([]);
+      expect(existsSync(join(copy.dir, report.runs[0].screenshot))).toBe(true);
+      expect(report.coverage?.conditions[0]).toMatchObject({ executed: 0, reused: 1, missing: 0 });
+      const changed = await verifyInto({ ...options, conditions: ["lang:ko"] }, copy.dir);
+      expect(changed.reuse).toEqual({ rendered: 1, reused: 0 });
+      expect(existsSync(join(copy.dir, report.runs[0].screenshot))).toBe(true);
+    } finally { copy.close(); }
+  });
+
   it("renders a story under every condition, with a screenshot each, and reports what it found", { timeout: 180_000 }, async () => {
     const id = "src/components/ui/button.stories.tsx::Primary";
     const report = await runVerify({ root: example, targets: [id] });
@@ -264,18 +353,38 @@ describe.runIf(chromiumInstalled())("runVerify in a browser", () => {
     expect(report.runs).toHaveLength(report.conditions.length);
     for (const run of report.runs) {
       expect(run.findings.filter((f) => f.kind === "render" || f.kind === "exception"), run.condition).toEqual([]);
-      expect(existsSync(join(example, run.screenshot))).toBe(true);
+      expect(existsSync(join(report.root, run.screenshot))).toBe(true);
     }
-    expect(existsSync(join(example, report.output, "report.json"))).toBe(true);
+    expect(existsSync(join(report.root, report.output, "report.json"))).toBe(true);
   });
 
   it("checks only matching stories when reflow is the sole condition", { timeout: 60_000 }, async () => {
     const condition = "viewport:360 input:touch textScale:2 lang:ko";
     const tagged = "src/components/ui/attachment.stories.tsx::Removable";
     const portal = "src/components/ui/command.stories.tsx::Dialog";
-    const report = await runVerify({ root: example, targets: [tagged, portal], conditions: [condition] });
+    const rendered: string[] = [];
+    const report = await runVerify({ root: example, targets: [tagged, portal], conditions: [condition],
+      onRender(snapshot) {
+        rendered.push(snapshot.target);
+        snapshot.findings.push({ kind: "flow", severity: "error", message: "only on the copy" });
+      },
+    });
+    expect(rendered).toEqual([tagged]);
     expect(report.runs.map((r) => [r.target, r.condition])).toEqual([[tagged, condition]]);
+    expect(report.coverage).toMatchObject({
+      selected: 2, untested: [portal], conditions: [
+        { label: condition, tag: "reflow", eligible: 1, executed: 1, withoutTag: 1, missing: 0, unavailable: false },
+      ],
+    });
     expect(report.runs[0].findings).toEqual([]);
+  });
+
+  it("rejects unmatched explicit targets and an empty tagged run", { timeout: 60_000 }, async () => {
+    const portal = "src/components/ui/command.stories.tsx::Dialog";
+    await expect(runVerify({ root: example, targets: [portal, "missing"] })).rejects.toMatchObject({ reason: "no-targets", detail: "missing" });
+    await expect(runVerify({ root: example, targets: [portal], conditions: ["fake"] })).rejects.toMatchObject({ reason: "no-conditions" });
+    await expect(runVerify({ root: example, targets: [portal], conditions: ["viewport:360 input:touch textScale:2 lang:ko"] }))
+      .rejects.toMatchObject({ reason: "no-conditions" });
   });
 
   it("plays a story's flow in every condition and checks where it leads", { timeout: 180_000 }, async () => {
@@ -283,7 +392,8 @@ describe.runIf(chromiumInstalled())("runVerify in a browser", () => {
     // then waits for a menu item: a flow that did not open the menu is reported as a flow error.
     const id = "src/pages/order-table.stories.tsx::RowActions";
     const report = await runVerify({ root: example, targets: [id] });
-    expect(report.runs).toHaveLength(report.conditions.length);
+    // A page story also runs with only the page's language set, which `conditions` leaves out like every tagged one.
+    expect(report.runs.map((r) => r.condition).sort()).toEqual([...report.conditions, "lang:page"].sort());
     for (const run of report.runs) expect(run.findings.filter((f) => f.severity === "error"), run.condition).toEqual([]);
   });
 });
@@ -291,15 +401,15 @@ describe.runIf(chromiumInstalled())("runVerify in a browser", () => {
 // Exercise the live editor against a disposable copy. Never write into the example or the shared theme.
 it.runIf(chromiumInstalled())("edits, resets and persists only validated dashboard changes", { timeout: 90_000 }, async () => {
   const { chromium } = createRequire(import.meta.url)("playwright") as typeof import("playwright");
-  const cache = join(example, ".pottery", "cache");
-  mkdirSync(cache, { recursive: true });
-  const dir = mkdtempSync(join(cache, "editor-"));
+  const copy = testRun("dashboard");
+  const dir = copy.dir;
   const root = join(dir, "examples/order-table");
   const system = join(dir, "design-system");
   const overrides = join(system, "tokens/overrides.json");
-  const browser = await chromium.launch();
+  let browser: import("playwright").Browser | undefined;
   let server: DashboardServer | undefined;
   try {
+    browser = await chromium.launch();
     for (const file of ["tokens", "registry", "dist/tokens.css", "package.json"]) {
       cpSync(resolve(example, "../../design-system", file), join(system, file), { recursive: true });
     }
@@ -368,10 +478,18 @@ it.runIf(chromiumInstalled())("edits, resets and persists only validated dashboa
     await button.waitFor({ state: "visible" });
     await expect.poll(curve).toBe("8px");
     expect(JSON.parse(readFileSync(overrides, "utf8"))["component.button.radius"]).toBe("{radius.lg}");
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(server.url + "#changes");
+    const detail = page.locator(".change-preview-card");
+    await detail.getByRole("button", { name: "Compare light and dark modes" }).click();
+    await detail.locator("iframe").nth(1).waitFor();
+    const clearance = () => detail.evaluate(el => {
+      const preview = el.querySelector(".frame-wrap")!.getBoundingClientRect();
+      return el.nextElementSibling!.getBoundingClientRect().top - preview.bottom;
+    });
+    expect(await clearance()).toBeGreaterThanOrEqual(0);
     expect(errors).toEqual([]);
   } finally {
-    await browser.close();
-    await server?.close();
-    rmSync(dir, { recursive: true, force: true });
+    await closeDashboard(copy, browser?.close(), server?.close());
   }
 });

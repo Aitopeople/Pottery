@@ -7,7 +7,7 @@ screen-printed poster or a risograph. Bolder and more editorial than a smooth gr
 
 A shape field from 0 to 1: a rolling `wave` (the first color on top, the last along the bottom), `ripple`s
 spreading from below the middle, a breathing `blob`, or a `sphere` lit by a light that circles it. A 3-octave
-fbm pushes the field and its edges around so no band is a clean curve. Per-device-pixel grain (a PCG hash, fixed
+fbm pushes the field and its edges around so no band is a clean curve. Grain of one CSS pixel (a PCG hash, fixed
 in place) is added to the field before it is cut into `steps` bands, so the grain shows only where it tips a
 pixel into the next band: at the edges. Each band takes its color from a ramp through `colors` in OKLab; band
 edges are antialiased with `fwidth` and widened by `softness`.
@@ -31,8 +31,8 @@ rolls along the bottom like a horizon. Keep text over the first colors of the ra
 
 ## Budget
 
-Generator, tier T1, one pass at full resolution (the grain has to be per device pixel, so this effect never
-renders small). Measured on SwiftShader at 1280×720: about 13–14× the baseline (T1 allows 16×). In
+Generator, tier T1, one pass at full resolution (the grain has hard edges, so this effect never
+renders small and the canvas takes the screen's resolution: `edges`). Measured on SwiftShader at 1280×720: about 13–14× the baseline (T1 allows 24× on this scale). In
 `pottery verify` on this machine's GPU it measured T1. 30 fps while it animates; the still is at 1.2 s with a
 2.5 s `firstFrameOffset`.
 

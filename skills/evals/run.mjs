@@ -4,22 +4,24 @@
 // score script, then a blind judge per task. Method after Astryx's vibe tests: naive prompts, isolated
 // runs, a separate judge, repeated runs, differences claimed only beyond the spread.
 //
-//   node skills/evals/run.mjs [--tier targeted|screen|confirm] [--tasks 01,05,06] [--configs none,thin,full[,full-no-templates,full-no-effects,full-no-<skill>]] [--runs n] [--model opus]
+//   node skills/evals/run.mjs [--tier targeted|screen|confirm] [--tasks 01,05,06] [--configs none,thin,full[,full-no-templates,full-no-effects,full-no-<skill>,full@<commit>]] [--runs n] [--model opus]
 //                             [--budget 3] [--concurrency 2] [--out <dir>] [--keep] [--dry-run] [--no-judge]
 //                             [--provider claude|codex] [--use-login] [--finish <key.json>] [--serial]
 //
 // Authentication: an empty config folder has no login, so either ANTHROPIC_API_KEY is set, or
 // --use-login copies your Claude Code login file (and only that) into each run's config folder for the
-// run's length. Also needs Chromium for Playwright, and a clean working tree: runs start from HEAD.
-import { execFileSync, spawn, spawnSync } from "node:child_process";
+// run's length. Also needs Chromium for Playwright, and a clean working tree: runs start from HEAD (or the commit a configuration names).
+import { execFileSync, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { agentEnv, ALLOWED, converse, isolatedConfig as isolated, judgeFolder, LOGIN_FILE, run, semaphore, stopLeftovers } from "./agent.mjs";
 import { codexAgent, codexTurn, executable } from "./codex.mjs";
-import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { blindLabels, deliveredAnswers, extractJson, JUDGE_DIMENSIONS, parseTask, redact, reportedVerifyErrors, runNumbers, stopState as stopStateOf, summarize, withoutEffects, withoutTemplates } from "./lib.mjs";
+import { readProcess, transcriptLines, VERDICTS } from "./process.mjs";
+import { blindLabels, deliveredAnswers, extractJson, JUDGE_DIMENSIONS, parseConfig, parseTask, redact, reportedVerifyErrors, runNumbers, stopState as stopStateOf, summarize, withoutEffects, withoutTemplates } from "./lib.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "../..");
@@ -56,7 +58,18 @@ const tasks = opt("tasks", "01,05,06").split(",").map((t) => {
   return parseTask(t, readFileSync(join(here, "tasks", `${file}.md`), "utf8"));
 });
 const configs = opt("configs", DEFAULT_CONFIGS.join(",")).split(",");
-for (const c of configs) if (!CONFIGS.includes(c)) throw new Error(`unknown configuration ${c}; use ${CONFIGS.join(", ")}`);
+// `full@<commit>` is the same configuration on another commit: its skills, parts and tools, with this
+// checkout's tasks, answers and judge, to compare the design system before and after a change.
+const revisions = {};
+for (const c of configs) {
+  const { name, ref } = parseConfig(c);
+  if (!CONFIGS.includes(name)) throw new Error(`unknown configuration ${name}; use ${CONFIGS.join(", ")}, or one of them with @<commit>`);
+  try {
+    revisions[c] = execFileSync("git", ["rev-parse", "--verify", "--quiet", "--end-of-options", `${ref ?? "HEAD"}^{commit}`], { cwd: repo, encoding: "utf8" }).trim();
+  } catch {
+    throw new Error(`${c}: no commit ${ref}`);
+  }
+}
 const runs = Number(opt("runs", String(TIERS[tier])));
 const provider = opt("provider", "claude");
 if (!["claude", "codex"].includes(provider)) throw new Error("Use --provider claude or codex.");
@@ -73,55 +86,20 @@ const useLogin = flag("use-login");
 // the same token at once would leave one of them, and possibly your login, with a revoked token. So with
 // --use-login, runs go in parallel only while the token stays valid for the whole battery (planConcurrency).
 let parallel = useLogin ? 1 : concurrency;
-/** Claude Code's login on Windows and Linux; on macOS it lives in the Keychain, so use ANTHROPIC_API_KEY there. */
-const LOGIN_FILE = join(process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"), ".credentials.json");
 const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
 const out = resolve(opt("out", join(here, "results", stamp)));
 // A --finish run works in the stopped battery's scratch folder (where its key file is), to score what was left.
 let scratch = join(tmpdir(), "pottery-evals", stamp + "-" + randomUUID().slice(0, 8));
 
-/** Tools every run may use, the same for every configuration: files, and the project's own commands. */
-const ALLOWED = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(pnpm *)", "Bash(npm *)", "Bash(npx *)", "Bash(node *)", "Bash(mkdir *)", "Bash(pottery *)", "Bash(git status*)", "Bash(git diff*)", "Bash(ls *)"];
 // The last two exist only for stories tagged `immersive`: reduced motion's still, and the poster with no WebGL.
 const SCREEN_CONDITIONS = ["baseline", "viewport_360_input_touch", "colorScheme_dark", "lang_ko", "lang_pseudo", "motion_reduce", "gpu_none"];
 
 const sh = (cmd, cmdArgs, cwd, extra = {}) => execFileSync(cmd, cmdArgs, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 256 * 1024 * 1024, shell: process.platform === "win32" && cmd === "pnpm", ...extra });
-/** A child process as a promise, so several runs can work at once. */
-function run(cmd, cmdArgs, { cwd, input, env, timeout = 60 * 60 * 1000 } = {}) {
-  return new Promise((resolvePromise) => {
-    const child = spawn(cmd, cmdArgs, { cwd, env: env ?? process.env, stdio: ["pipe", "pipe", "pipe"], shell: process.platform === "win32" && cmd === "pnpm" });
-    let stdout = "";
-    let stderr = "";
-    child.on("error", (error) => { stderr += error.message; });
-    child.stdin.on("error", (error) => { stderr += error.message; });
-    child.stdout.setEncoding("utf8");
-    child.stderr.setEncoding("utf8");
-    child.stdout.on("data", (d) => (stdout += d));
-    child.stderr.on("data", (d) => (stderr += d));
-    const timer = setTimeout(() => child.kill(), timeout);
-    child.on("close", (status) => {
-      clearTimeout(timer);
-      resolvePromise({ status, stdout, stderr });
-    });
-    child.stdin.end(input ?? "");
-  });
-}
-
 /** `run`, failing on a non-zero exit, for setup steps that must succeed. */
 async function exec(cmd, cmdArgs, cwd) {
   const res = await run(cmd, cmdArgs, { cwd, timeout: 20 * 60 * 1000 });
   if (res.status !== 0) throw new Error(`${cmd} ${cmdArgs.join(" ")} exited ${res.status}: ${res.stderr.trim().split(/\r?\n/).slice(-3).join(" ")}`);
   return res.stdout;
-}
-
-/** At most `n` holders at a time; waiters are served in the order they asked. */
-function semaphore(n) {
-  let free = n;
-  const waiting = [];
-  return {
-    acquire: () => (free > 0 ? (free--, Promise.resolve()) : new Promise((r) => waiting.push(r))),
-    release: () => (waiting.length ? waiting.shift()() : free++),
-  };
 }
 
 const log = (...m) => console.log(`[${new Date().toLocaleTimeString()}]`, ...m);
@@ -166,29 +144,10 @@ async function preflight() {
   if (version.status !== 0) throw new Error("claude (Claude Code) is not on PATH.");
 }
 
-/**
- * An empty config folder for one run (no memory, CLAUDE.md, plugins or skills of yours), with your login
- * file in it when --use-login is on. Returns a function that removes the login again; if the run
- * refreshed the token, it is written back to your login first (only when your login has not changed
- * meanwhile), so a rotated refresh token does not log you out.
- */
-function isolatedConfig(dir) {
-  mkdirSync(dir, { recursive: true });
-  if (!useLogin) return () => {};
-  const copy = join(dir, ".credentials.json");
-  copyFileSync(LOGIN_FILE, copy);
-  const original = readFileSync(LOGIN_FILE);
-  const copied = readFileSync(copy);
-  return () => {
-    if (!existsSync(copy)) return;
-    const after = readFileSync(copy);
-    if (!after.equals(copied)) {
-      if (parallel > 1) log(`warning: a run refreshed the login while ${parallel} ran at once; if later runs fail to sign in, rerun with --concurrency 1`);
-      if (readFileSync(LOGIN_FILE).equals(original)) writeFileSync(LOGIN_FILE, after);
-    }
-    rmSync(copy, { force: true });
-  };
-}
+const isolatedConfig = (dir) => isolated(dir, {
+  useLogin,
+  onRefresh: () => { if (parallel > 1) log(`warning: a run refreshed the login while ${parallel} ran at once; if later runs fail to sign in, rerun with --concurrency 1`); },
+});
 
 /** How long the login's access token stays valid, in ms; 0 when it cannot be read. Reads the expiry only. */
 function loginValidFor() {
@@ -205,7 +164,7 @@ async function refreshLogin() {
   const dir = join(scratch, "login-refresh-config");
   const release = isolatedConfig(dir);
   try {
-    await run("claude", ["-p", "--output-format", "json", "--model", "haiku", "--max-budget-usd", "0.05", "--strict-mcp-config"], { cwd: scratch, input: "Reply with OK.", env: { ...process.env, CLAUDE_CONFIG_DIR: dir }, timeout: 2 * 60 * 1000 });
+    await run("claude", ["-p", "--output-format", "json", "--model", "haiku", "--max-budget-usd", "0.05", "--strict-mcp-config"], { cwd: scratch, input: "Reply with OK.", env: agentEnv(dir), timeout: 2 * 60 * 1000 });
   } finally {
     release();
     rmSync(dir, { recursive: true, force: true });
@@ -300,25 +259,29 @@ function removeSkills(skills, names = []) {
   return found;
 }
 
-/** A worktree at HEAD with dependencies, a build, the configuration's skills and the task's setup committed as the starting point. */
+/** A worktree at the configuration's commit with dependencies, a build, the configuration's skills and the task's setup committed as the starting point. */
 // Asynchronous, so a run can be prepared while another run's agent works.
 async function prepare(job, wt) {
-  sh("git", ["worktree", "add", "--detach", wt, "HEAD"], repo);
+  sh("git", ["worktree", "add", "--detach", wt, revisions[job.config]], repo);
   // The example is a consumer project. Keep repository contributor instructions
-  // out of every configuration, including the no-skills control.
-  rmSync(join(wt, "AGENTS.md"), { force: true });
+  // out of every configuration, including the no-skills control. Claude Code reads
+  // CLAUDE.md from the folders above the project, so both names go.
+  for (const file of ["AGENTS.md", "CLAUDE.md"]) rmSync(join(wt, file), { force: true });
+  // The battery's own requirements and the record of what changed are not for the agent to read.
+  for (const path of ["skills/evals", "docs", "CHANGELOG.md"]) rmSync(join(wt, path), { recursive: true, force: true });
+  const config = parseConfig(job.config).name;
   await exec("pnpm", ["install", "--frozen-lockfile", "--prefer-offline"], wt);
   // Build the same registry in every worktree before applying configuration exclusions.
   await exec("pnpm", ["build"], wt);
   const project = join(wt, "examples", "order-table");
   const skills = join(project, codex ? ".agents" : ".claude", "skills");
-  if (job.config === "thin") cpSync(join(here, "configs", "thin"), skills, { recursive: true });
-  if (job.config === "full" || job.config.startsWith("full-no-")) cpSync(join(wt, "packages", "cli", "skills"), skills, { recursive: true, filter: (src) => !src.endsWith("README.md") });
-  if (job.config === "full-no-templates") {
+  if (config === "thin") cpSync(join(here, "configs", "thin"), skills, { recursive: true });
+  if (config === "full" || config.startsWith("full-no-")) cpSync(join(wt, "packages", "cli", "skills"), skills, { recursive: true, filter: (src) => !src.endsWith("README.md") });
+  if (config === "full-no-templates") {
     const removed = removeTemplates(wt);
     log(`${job.label}: took out ${removed.length ? `the templates (${removed.join(", ")})` : "no templates: there are none at HEAD, so this run is the same as full"}`);
   }
-  const configFile = CONFIG_FILES[job.config];
+  const configFile = CONFIG_FILES[config];
   if (configFile?.withoutSources) {
     const removed = removeEffects(wt, configFile);
     log(`${job.label}: took out ${removed.length ? `${removed.length} effects, recipes and runtime items (${removed.slice(0, 4).join(", ")}, …)` : "no effects: there are none at HEAD"}`);
@@ -336,7 +299,11 @@ async function prepare(job, wt) {
     log(`${job.label}: copied the task's setup (${job.task.runner.setup}) into the project`);
   }
   sh("git", ["add", "-A"], wt);
-  sh("git", ["-c", "user.name=eval", "-c", "user.email=eval@localhost", "commit", "-q", "--allow-empty", "-m", `eval setup (${job.label})`], wt);
+  sh("git", ["-c", "user.name=eval", "-c", "user.email=eval@localhost", "commit", "-q", "--allow-empty", "-m", "Start"], wt);
+  // A start with no history: Claude Code tells the agent the recent commits, which differ between
+  // commits under comparison and say what was changed.
+  const start = sh("git", ["-c", "user.name=eval", "-c", "user.email=eval@localhost", "commit-tree", "HEAD^{tree}", "-m", "Start"], wt).trim();
+  sh("git", ["reset", "-q", "--soft", start], wt);
   // Drift as the run found it, so the score counts only what the run added.
   // check exits 1 when it finds errors; its JSON is still on stdout.
   const before = join(scratch, `${job.label}-before.json`);
@@ -348,7 +315,7 @@ async function prepare(job, wt) {
 /** The files a run has changed or added so far, relative to the project. */
 function changedFiles(project) {
   const lines = (text) => text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  return [...new Set([...lines(sh("git", ["diff", "--name-only", "--relative", "HEAD"], project)), ...lines(sh("git", ["ls-files", "--others", "--exclude-standard"], project))])].sort();
+  return [...new Set([...lines(sh("git", ["-c", "core.quotepath=false", "diff", "--name-only", "--relative", "HEAD"], project)), ...lines(sh("git", ["-c", "core.quotepath=false", "ls-files", "--others", "--exclude-standard"], project))])].sort();
 }
 
 /** What the project looks like when a run ends a turn (lib.mjs, stopState), read from its files. */
@@ -358,11 +325,10 @@ const stopState = (project) => stopStateOf(changedFiles(project), (file) => (exi
 const taskTools = (task) => task.runner.tools.flatMap((tool) => (tool === "Agent" ? ["Agent", "Task"] : [tool]));
 
 async function runAgent(job, project) {
-  if (codex) return codexAgent({ run, model, project, task: job.task, dryRun, stopState, wroteProduct });
+  if (codex) return codexAgent({ run, model, project, task: job.task, dryRun, stopState });
   const configDir = join(scratch, `${job.label}-config`);
-  const argsFor = (maxBudget) => ["-p", "--output-format", "json", "--permission-mode", "acceptEdits", "--model", model, "--max-budget-usd", String(maxBudget), "--strict-mcp-config", "--allowedTools", [...ALLOWED, ...taskTools(job.task)].join(","), "--disallowedTools", "WebFetch,WebSearch"];
-  const cliArgs = argsFor(budget);
-  if (dryRun) return { dry: true, command: `claude ${cliArgs.join(" ")}`, cwd: project, answers: job.task.ordered ? job.task.answers.length : undefined, runner: job.task.runner };
+  const cliArgs = ["-p", "--output-format", "json", "--permission-mode", "acceptEdits", "--model", model, "--strict-mcp-config", "--allowedTools", [...ALLOWED, ...taskTools(job.task)].join(","), "--disallowedTools", "WebFetch,WebSearch"];
+  if (dryRun) return { dry: true, command: `claude ${cliArgs.join(" ")} --max-budget-usd ${budget}`, cwd: project, answers: job.task.ordered ? job.task.answers.length : undefined, runner: job.task.runner };
   const parse = (res) => {
     try {
       return JSON.parse(res.stdout);
@@ -370,48 +336,20 @@ async function runAgent(job, project) {
       return { is_error: true, result: `no JSON from claude (exit ${res.status}): ${(res.stderr || res.stdout || "").slice(0, 2000)}` };
     }
   };
-  const env = { ...process.env, CLAUDE_CONFIG_DIR: configDir };
+  const env = agentEnv(configDir);
   const release = isolatedConfig(configDir);
   try {
-    const first = parse(await run("claude", cliArgs, { cwd: project, input: job.task.prompt, env }));
-    const subagentsOf = (turns) => ({ spawned: turns.reduce((n, t) => n + (t.subagent_stats?.spawned ?? 0), 0), completed: turns.reduce((n, t) => n + (t.subagent_stats?.completed ?? 0), 0) });
-    if (job.task.ordered) {
-      // A task with a numbered list of answers: every time the run ends a turn it gets the next one, in the
-      // same session, until the answers or the budget run out. Every configuration gets the same answers
-      // in the same order; what the project looked like before each one is kept (the gates).
-      const turns = [first];
-      const stops = [];
-      for (const answer of job.task.answers) {
-        const last = turns[turns.length - 1];
-        const left = Number(budget) - turns.reduce((n, t) => n + (t.total_cost_usd ?? 0), 0);
-        if (last.is_error || !last.session_id || left < 0.05) break;
-        stops.push(stopState(project));
-        log(`${job.label}: the run ended a turn; sending answer ${stops.length} of ${job.task.answers.length}`);
-        turns.push(parse(await run("claude", [...argsFor(left.toFixed(2)), "--resume", last.session_id], { cwd: project, input: answer, env })));
-      }
-      const sum = (k) => turns.reduce((n, t) => n + (t[k] ?? 0), 0);
-      return { ...turns[turns.length - 1], answered: stops.length > 0, answersSent: stops.length, before: turns.slice(0, -1).map((t) => t.result), stops, end: stopState(project), runner: job.task.runner, subagents: subagentsOf(turns), total_cost_usd: sum("total_cost_usd"), num_turns: sum("num_turns"), duration_ms: sum("duration_ms") };
-    }
-    // One answer, said once: an agent that stops to ask, or to have a brief approved, gets it in the same
-    // session; otherwise an unattended run of an open request measures only the stop.
-    if (first.is_error || !job.task.answers.length || !first.session_id || wroteProduct(project)) return { ...first, end: stopState(project), runner: job.task.runner, subagents: subagentsOf([first]) };
-    log(`${job.label}: stopped without building; sending the task's answer`);
-    const second = parse(await run("claude", [...cliArgs, "--resume", first.session_id], { cwd: project, input: job.task.answers[0], env }));
-    const sum = (k) => (first[k] ?? 0) + (second[k] ?? 0);
-    return { ...second, answered: true, before: [first.result], end: stopState(project), runner: job.task.runner, subagents: subagentsOf([first, second]), total_cost_usd: sum("total_cost_usd"), num_turns: sum("num_turns"), duration_ms: sum("duration_ms") };
+    const agent = await converse({
+      task: job.task,
+      budget: Number(budget),
+      send: async (input, session, left) => parse(await run("claude", [...cliArgs, "--max-budget-usd", left.toFixed(4), ...(session ? ["--resume", session] : [])], { cwd: project, input, env })),
+      stop: () => stopState(project),
+      onReply: (text) => log(`${job.label}: the run ended a turn; sending ${text}`),
+    });
+    return { ...agent, end: stopState(project), runner: job.task.runner };
   } finally {
     release();
   }
-}
-
-/** Whether the run changed anything in the project beyond its notes (.pottery/work) and settings. */
-function wroteProduct(project) {
-  const status = sh("git", ["status", "--porcelain", "--untracked-files=all", "--", "."], project);
-  return status
-    .split(/\r?\n/)
-    .map((l) => l.slice(3).trim().replace(/^"|"$/g, ""))
-    .filter(Boolean)
-    .some((f) => !/(^|\/)\.pottery\/work\//.test(f) && !/(^|\/)\.(?:agents|claude)\//.test(f));
 }
 
 const answersFor = (task, label) => deliveredAnswers(task, JSON.parse(readFileSync(join(out, label, "agent.json"), "utf8")));
@@ -489,9 +427,18 @@ async function runJob(job) {
   let prepared;
   await ahead.acquire();
   let held = true;
+  let keep = flag("keep");
   try {
     prepared = await stage(preparing, () => (log(`${job.label}: preparing`), prepare(job, wt)));
-    agent = await stage(agents, () => (log(`${job.label}: running the agent`), runAgent(job, prepared.project)));
+    agent = await stage(agents, async () => {
+      log(`${job.label}: running the agent`);
+      try {
+        return await runAgent(job, prepared.project);
+      } finally {
+        const stopped = dryRun ? 0 : await stopLeftovers(wt);
+        if (stopped) log(`${job.label}: stopped ${stopped} processes it left running`);
+      }
+    });
     if (agent.is_error) throw new Error(agent.result || "agent failed");
     const { result, before, ...rest } = agent;
     writeFileSync(join(dest, "agent.json"), `${JSON.stringify(rest, null, 2)}\n`);
@@ -500,36 +447,53 @@ async function runJob(job) {
     // final-before-answer.md, then final-before-answer-2.md and so on.
     (before ?? []).forEach((text, i) => writeFileSync(join(dest, i ? `final-before-answer-${i + 1}.md` : "final-before-answer.md"), `${redact(text)}\n`));
     if (agent.dry) return;
+    if (!codex) saveProcess(job.label, dest);
     if (!serial) {
       ahead.release();
       held = false;
     }
+    // A paid run that cannot be scored keeps its worktree, for --finish.
+    const kept = keep;
+    keep = true;
     await stage(scoring, () => scoreRun(job, wt, prepared, result, dest));
+    keep = kept;
   } catch (error) {
     // One run that fails to prepare or score is logged and left out; the others go on.
     process.exitCode = 1;
     log(`${job.label}: failed (${error.message.split("\n")[0]})`);
   } finally {
     if (held) ahead.release();
-    if (!flag("keep")) await cleanUp(job.label, wt);
+    if (!keep) await cleanUp(job.label, wt);
+    else if (!flag("keep")) log(`${job.label}: kept ${wt}; score it again with --finish ${keyFile}`);
+  }
+}
+
+/** In what order the run designed (process.mjs), read before its transcript is deleted. Never stops a paid run. */
+function saveProcess(label, dest) {
+  try {
+    const result = readProcess(transcriptLines(join(scratch, `${label}-config`, "projects")));
+    writeFileSync(join(dest, "process.json"), `${JSON.stringify(result, null, 2)}\n`);
+    log(`${label}: ${VERDICTS[result.verdict].en}`);
+  } catch (error) {
+    log(`${label}: could not read how it designed (${error.message.split("\n")[0]})`);
   }
 }
 
 /** Scores a run whose agent has finished: metrics (with what it reported about verify), its diff and screenshots. */
 async function scoreRun(job, wt, prepared, finalText, dest) {
   log(`${job.label}: scoring`);
+  // First what no later failure may lose: the diff, and the run's notes as it left them (the brief, the
+  // variants record with the screenshots it kept of each variant, an extension decision, the review).
+  writeFileSync(join(dest, "diff.patch"), diff(wt));
+  const work = join(prepared.project, ".pottery", "work");
+  if (existsSync(work)) cpSync(work, join(dest, "work"), { recursive: true });
   const metrics = await score(job, prepared.project, prepared.before);
   if (metrics.error) throw new Error(metrics.error);
   // What the agent told the person about verify, next to what verify found.
   if (metrics.verify) metrics.verify.reported = reportedVerifyErrors(finalText);
   writeFileSync(join(dest, "metrics.json"), `${JSON.stringify(metrics, null, 2)}\n`);
-  writeFileSync(join(dest, "diff.patch"), diff(wt));
   copyScreens(prepared.project, dest);
   copyFilmstrips(prepared.project, dest, metrics.verify?.filmstrips);
-  // The run's notes as it left them: the brief, the variants record with the screenshots it kept of each
-  // variant (the variants themselves are gone once one is chosen), an extension decision, the review.
-  const work = join(prepared.project, ".pottery", "work");
-  if (existsSync(work)) cpSync(work, join(dest, "work"), { recursive: true });
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -566,14 +530,30 @@ async function cleanUp(label, wt) {
   }
 }
 
+/** One JSON file a run left in the results, or undefined. */
+const read = (label, file) => {
+  const path = join(out, label, file);
+  return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : undefined;
+};
+
+const skillNames = readdirSync(join(repo, "skills"), { withFileTypes: true }).filter((e) => e.isDirectory() && e.name.startsWith("pottery-")).map((e) => e.name);
+
 async function judge(task, labels) {
   const prompt = [
     readFileSync(join(here, "judge.md"), "utf8"),
-    `## The task\n\nPrompt the runs were given:\n\n> ${task.prompt}\n\n(${task.promptEn})\n\nRequirements:\n\n${task.requirements.map((r) => `- ${r}`).join("\n")}${task.answers.length ? (task.ordered ? `\n\nAnswers the person gives, in order, one each time a run ended a turn:\n\n${task.answers.map((a, i) => `${i + 1}. > ${a.replace(/\n/g, "\n   > ")}`).join("\n")}` : `\n\nAnswers the person gives if asked (sent once to a run that stopped to ask):\n\n> ${task.answers[0].replace(/\n/g, "\n> ")}`) : ""}`,
-    `## The runs\n\n${labels.map((l) => `- ${l}: ${answersFor(task, l).length} scripted answers received`).join("\n")}`,
+    `## The task\n\nPrompt the runs were given:\n\n> ${task.prompt}\n\n(${task.promptEn})\n\nRequirements:\n\n${task.requirements.map((r) => `- ${r}`).join("\n")}${task.answers.length ? (task.ordered ? `\n\nAnswers the person gives, in order, one each time a run ended a turn:\n\n${task.answers.map((a, i) => `${i + 1}. > ${a.replace(/\n/g, "\n   > ")}`).join("\n")}` : `\n\nAnswers the person gives if asked (sent once to a run that stopped to ask):\n\n> ${task.answers[0].replace(/\n/g, "\n> ")}`) : ""}${task.choice ? `\n\nWhat the person says, once, to a run that stopped to show variants:\n\n> ${task.choice.replace(/\n/g, "\n> ")}` : ""}`,
+    `## The runs\n\n${labels.map((l) => `- ${l}: ${answersFor(task, l).length} scripted answers received${read(l, "agent.json")?.choiceSent ? ", and the choice between its variants" : ""}`).join("\n")}`,
     "Score the delivered result against the same requirements. Distinguish an unasked business question from a requirement explicitly supplied and then ignored.",
   ].join("\n\n");
-  const reply = codex ? await codexTurn(run, model, out, prompt, { judging: true }) : await claudeJudge(task, prompt);
+  const entries = Object.values(JSON.parse(readFileSync(keyFile, "utf8")));
+  // Runs from several commits were checked by different rules, so their Drift does not compare.
+  const folder = judgeFolder({ out, labels, skills: skillNames, drift: new Set(entries.map((k) => k.commit)).size === 1 });
+  let reply;
+  try {
+    reply = codex ? await codexTurn(run, model, folder, prompt, { judging: true }) : await claudeJudge(task, prompt, folder);
+  } finally {
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 1000 });
+  }
   if (reply.is_error) throw new Error(reply.result || "judge failed");
   const { result, session_id, ...judgeRun } = reply;
   const verdict = extractJson(result);
@@ -585,12 +565,12 @@ async function judge(task, labels) {
   return verdict;
 }
 
-async function claudeJudge(task, prompt) {
+async function claudeJudge(task, prompt, cwd) {
   const configDir = join(scratch, `judge-${task.id}-config`);
   const release = isolatedConfig(configDir);
   let res;
   try {
-    res = await run("claude", ["-p", "--output-format", "json", "--model", model, "--max-budget-usd", budget, "--strict-mcp-config", "--allowedTools", "Read,Glob,Grep"], { cwd: out, input: prompt, env: { ...process.env, CLAUDE_CONFIG_DIR: configDir } });
+    res = await run("claude", ["-p", "--output-format", "json", "--model", model, "--max-budget-usd", budget, "--strict-mcp-config", "--allowedTools", "Read,Glob,Grep"], { cwd, input: prompt, env: agentEnv(configDir) });
   } finally {
     release();
   }
@@ -624,11 +604,10 @@ if (finishKey) {
         const dest = join(out, job.label);
         try {
           await scoreRun(job, wt, { project: join(wt, "examples", "order-table"), before: join(scratch, `${job.label}-before.json`) }, readFileSync(join(dest, "final.md"), "utf8"), dest);
+          if (!flag("keep")) await cleanUp(job.label, wt);
         } catch (error) {
           process.exitCode = 1;
-          log(`${job.label}: failed (${error.message.split("\n")[0]})`);
-        } finally {
-          if (!flag("keep")) await cleanUp(job.label, wt);
+          log(`${job.label}: failed (${error.message.split("\n")[0]}); kept ${wt}`);
         }
       }),
     ),
@@ -642,8 +621,8 @@ if (finishKey) {
   mkdirSync(out, { recursive: true });
   // The key stays outside the results until the judges are done, so no judge can read it.
   keyFile = join(scratch, "key.json");
-  writeFileSync(keyFile, JSON.stringify(Object.fromEntries(plan.map((j) => [j.label, { task: j.task.id, config: j.config, run: j.run }])), null, 2));
-  log(`${tier}: ${plan.length} runs (${tasks.length} tasks × ${configs.length} configurations × ${runs}), ${provider} ${model} → ${out}, scratch key: ${keyFile}`);
+  writeFileSync(keyFile, JSON.stringify(Object.fromEntries(plan.map((j) => [j.label, { task: j.task.id, config: j.config, commit: revisions[j.config], run: j.run }])), null, 2));
+  log(`${tier}: ${plan.length} runs (${tasks.length} tasks × ${configs.length} configurations × ${runs}), ${configs.map((c) => `${c} on ${revisions[c].slice(0, 8)}`).join(", ")}, ${provider} ${model} → ${out}, scratch key: ${keyFile}`);
   parallel = await planConcurrency(plan.length);
   ahead = semaphore(serial ? 1 : parallel + 1);
   agents = semaphore(parallel);
@@ -682,10 +661,6 @@ if (!dryRun && !flag("no-judge")) {
 
 const key = JSON.parse(readFileSync(keyFile, "utf8"));
 writeFileSync(join(out, "key.json"), `${JSON.stringify(key, null, 2)}\n`);
-const read = (label, file) => {
-  const path = join(out, label, file);
-  return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : undefined;
-};
 const rows = plan.map((j) => ({ task: j.task.id, config: j.config, label: j.label, numbers: runNumbers(read(j.label, "metrics.json"), read(j.label, "agent.json"), judged[j.label]) }));
 writeFileSync(join(out, "rows.json"), `${JSON.stringify(rows, null, 2)}\n`);
 const partial = plan.length < Object.keys(key).length ? ` Incomplete: ${plan.length} of ${Object.keys(key).length} runs finished (see rows.json).` : "";
@@ -700,7 +675,8 @@ if (codex && !dryRun) {
   });
   writeFileSync(join(out, "evidence.json"), JSON.stringify(audits, null, 2) + "\n");
 }
+const commits = [...new Set(Object.values(key).map((k) => `${k.config} ${k.commit?.slice(0, 8) ?? "(not recorded)"}`))].join(", ");
 const judging = dryRun ? "Dry run." : flag("no-judge") ? "No judge." : `Judged ${Object.keys(judged).length} of ${plan.length} runs.`;
-const summary = `# Eval ${basename(out)}\n\n${tierLine}Model ${model}, up to ${most} runs per task and configuration. ${billing} ${judging} Judge dimensions: ${JUDGE_DIMENSIONS.join(", ")} (0-10, higher is better). Mean ± sd over runs.${partial}\n\n${summarize(rows)}`;
+const summary = `# Eval ${basename(out)}\n\n${tierLine}Commits: ${commits}. Model ${model}, up to ${most} runs per task and configuration. ${billing} ${judging} Judge dimensions: ${JUDGE_DIMENSIONS.join(", ")} (0-10, higher is better). Mean ± sd over runs.${partial}\n\n${summarize(rows)}`;
 writeFileSync(join(out, "summary.md"), summary);
 log(`done: ${join(out, "summary.md")}`);

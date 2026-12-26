@@ -46,6 +46,10 @@ jobs:
       - name: Check component maturity gates
         working-directory: design-system
         run: node ../packages/cli/dist/index.js maturity
+      - name: Install and start Chromium for the rendered checks
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm exec node --input-type=module -e 'import { chromium } from "playwright"; const browser = await chromium.launch(); await browser.close()'
       - run: pnpm typecheck
       - run: pnpm test:all
 
@@ -61,6 +65,9 @@ jobs:
       # pnpm pack swaps workspace:* for the real version, and design-system's prepack writes drift-rules.js.
       - name: Pack the four packages
         run: pnpm --filter "./packages/*" --filter ./design-system pack --pack-destination "$RUNNER_TEMP/packs"
+
+      - name: Check the tarballs before publishing
+        run: pnpm exec node .github/scripts/check-packed.mjs "$RUNNER_TEMP/packs"
 
       # Skips a version that is already on npm, so a re-run after a partial publish finishes the rest.
       - name: Publish to npm

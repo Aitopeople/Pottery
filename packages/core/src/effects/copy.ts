@@ -1,9 +1,7 @@
-import { existsSync, mkdirSync } from "node:fs";
-import { dirname, join, posix } from "node:path";
+import { posix } from "node:path";
 import type { ResolvedConfig } from "../config.js";
-import { installComponents, installTarget, readRegistryIndex, readRegistryItem, type InstallResult } from "../registry/install.js";
+import { installCopy, installTarget, readRegistryIndex, readRegistryItem, rewriteImports, type InstallResult } from "../registry/install.js";
 import { copyLine } from "../registry/provenance.js";
-import { toPosix, writeFileAtomic } from "../util.js";
 import { camelCase, pascalCase } from "./source.js";
 
 /**
@@ -88,24 +86,13 @@ export function copyEffect(config: ResolvedConfig, from: string, name: string, o
   if (!entry.implementations[impl]) throw new Error(`"${from}" has no ${impl} implementation in registry v${index.version}`);
   const item = readRegistryItem(config.components.registry, index.version, impl, from);
   // effects/grain.ts → effects/film-grain.ts, effects/grain.stories.tsx → effects/film-grain.stories.tsx
-  const renamed = item.files.map((f) => {
+  const header = copyLine({ name, from, version: index.version, implementation: impl });
+  const files = item.files.map((f) => {
     const base = posix.basename(f.target);
     const target = posix.join(posix.dirname(f.target), base.startsWith(`${from}.`) ? name + base.slice(from.length) : base);
-    return { ...f, rel: installTarget(config, item.type, f.type, target) };
+    const body = rewriteImports(renameEffect(f.content.replace(/\r\n/g, "\n"), from, name), config);
+    return { rel: installTarget(config, item.type, f.type, target), body: `${header}\n${body}` };
   });
-  // Nothing is written, not even the runtime, when a file is in the way.
-  const inTheWay = renamed.filter((f) => existsSync(join(config.root, f.rel)));
-  if (inTheWay.length && !options.overwrite) throw new Error(`${inTheWay.map((f) => f.rel).join(", ")} already exists; pass --overwrite to replace it`);
-
-  const dependencies = item.registryDependencies.length ? installComponents(config, item.registryDependencies) : { installed: [], skipped: [], dependencies: [] };
-  const header = copyLine({ name, from, version: index.version, implementation: impl });
-  const files: string[] = [];
-  for (const f of renamed) {
-    const body = renameEffect(f.content.replace(/\r\n/g, "\n"), from, name).replaceAll('"@/components/ui/', `"${config.components.alias}/`);
-    const abs = join(config.root, f.rel);
-    mkdirSync(dirname(abs), { recursive: true });
-    writeFileAtomic(abs, `${header}\n${body}`);
-    files.push(toPosix(f.rel));
-  }
-  return { name, from, files, dependencies };
+  const dependencies = installCopy(config, item.registryDependencies, files, options.overwrite);
+  return { name, from, files: files.map(f => f.rel), dependencies };
 }

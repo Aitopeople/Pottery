@@ -4,7 +4,8 @@
   "description": "A code block with a copy button",
   "i18n": { "ko": { "description": "복사 버튼이 있는 코드 블록" } },
   "registryDependencies": [
-    "utils"
+    "utils",
+    "pottery-provider"
   ],
   "files": [
     {
@@ -23,6 +24,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "CodeBlock",
+        "en": ["copy code", "source snippet"],
+        "ko": ["코드 복사", "소스 코드 표시"],
+        "when": {"en": "Present a code sample with a copy action. Use Code for a short inline fragment.", "ko": "여러 줄의 소스를 표시하고 복사한다. 문장 안의 짧은 코드는 Code를 쓴다."}
+      }
+    ],
     "exports": [
       "CodeBlock"
     ],

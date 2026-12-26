@@ -11,7 +11,8 @@
     "@base-ui/react"
   ],
   "registryDependencies": [
-    "utils"
+    "utils",
+    "pottery-provider"
   ],
   "files": [
     {
@@ -31,6 +32,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Slider",
+        "en": ["drag to set value", "range slider"],
+        "ko": ["끌어서 값 선택", "범위 슬라이더", "값 조절 막대"],
+        "when": {"en": "Adjust within a range. Consider NumberField for precise entry.", "ko": "범위 안에서 값을 조절한다. 정밀한 수치 입력에는 NumberField도 검토한다."}
+      }
+    ],
     "exports": [
       "Slider"
     ],

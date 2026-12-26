@@ -2,6 +2,10 @@
 
 방향, 정렬, 양끝 배치, 줄바꿈까지 조정하는 flex 배치.
 
+## 사용자가 정하는 내용
+
+축과 분배, 정렬, 줄바꿈을 정한다. 단순 순서는 Stack, 여러 줄의 공통 열은 Grid를 우선한다.
+
 ## 사용
 
 - Stack으로 부족할 때 쓴다. 방향 반전(`row-reverse`, `column-reverse`), 양끝 정렬이나 균등 배치가 필요한 경우다.
@@ -12,6 +16,10 @@
 ## 변형
 
 없음. 배치는 prop으로 정한다: `direction`(기본 `row`, `column`, `row-reverse`, `column-reverse`), `align`(`start`, `center`, `end`, `stretch`, `baseline`), `justify`(`start`, `center`, `end`, `between`, `around`), `wrap`, `gap`.
+
+## 좁은 화면
+
+동작끼리 부딪히기 전에 긴 내용을 줄이거나 줄바꿈한다. 줄바꿈 뒤 첫 줄과 마지막 줄의 기준선을 본다.
 
 ## 상태
 

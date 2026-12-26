@@ -1,0 +1,59 @@
+{
+  "name": "landing-event",
+  "title": "Landing: one event",
+  "description": "A landing page for a workshop, a show or a market: the thing people will make or see, the date, place and price, and how the day goes",
+  "i18n": {
+    "ko": {
+      "title": "행사 하나를 알리는 랜딩",
+      "description": "워크숍, 전시, 장터를 알리는 랜딩 페이지. 만들거나 볼 것을 크게 보여 주고 날짜, 장소, 참가비와 하루의 순서를 함께 둔다"
+    }
+  },
+  "dependencies": ["@fontsource/black-han-sans@^5.3.1"],
+  "registryDependencies": ["button", "container", "effects", "overprint", "pottery-provider", "scene-steps", "scroll-scene", "typography"],
+  "files": [
+    { "path": "page.tsx", "target": "landing-event.tsx", "type": "registry:page" },
+    { "path": "theme.json", "target": "landing-event.json", "type": "registry:theme" },
+    { "path": "content.ts", "target": "landing-event/content.ts", "type": "registry:component" },
+    { "path": "parts/types.ts", "target": "landing-event/parts/types.ts", "type": "registry:component" },
+    { "path": "../shared/parts/landing.ts", "target": "shared/parts/landing.ts", "type": "registry:component" },
+    { "path": "../shared/parts/LandingFrame.tsx", "target": "shared/parts/LandingFrame.tsx", "type": "registry:component" },
+    { "path": "parts/EventDetails.tsx", "target": "landing-event/parts/EventDetails.tsx", "type": "registry:component" },
+    { "path": "parts/PlateScene.tsx", "target": "landing-event/parts/PlateScene.tsx", "type": "registry:component" },
+    { "path": "parts/DayPlan.tsx", "target": "landing-event/parts/DayPlan.tsx", "type": "registry:component" },
+    { "path": "page.stories.tsx", "target": "landing-event.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "template": {
+      "workflow": {
+        "en": {"task": "Decide whether to attend", "success": "Date, place, price and the plan are known", "recovery": "Read the refund deadline before booking"},
+        "ko": {"task": "참가 여부 결정", "success": "날짜, 장소, 참가비와 순서를 확인", "recovery": "예약 전에 환불 기한 확인"},
+        "stories": ["Default", "ReducedMotion"]
+      },
+      "question": "Is this worth a day of mine, and what do I need to know to come?",
+      "surface": "marketing",
+      "keywords": ["event landing", "workshop", "exhibition", "class sign-up page", "event page", "poster", "행사 페이지", "행사 안내", "워크숍", "전시 안내", "원데이 클래스", "포스터"],
+      "notFor": [
+        { "when": "a list of many events to browse", "instead": "card-grid" },
+        { "when": "choosing a slot on a calendar", "instead": "calendar-page" },
+        { "when": "the sign-up form itself", "instead": "form-page" },
+        { "when": "a product people use every week", "instead": "landing-output" },
+        { "when": "a service for one moment of every day", "instead": "landing-moment" }
+      ],
+      "parts": {"EventDetails": "required", "PlateScene": "example", "DayPlan": "optional"},
+      "context": [
+        { "key": "brand", "required": false, "en": "The product's name and where it links", "ko": "제품 이름과 연결할 곳" },
+        { "key": "theme", "required": false, "en": "The page's own colors and title font, and whether it holds one scheme", "ko": "이 페이지만 쓰는 색과 제목 서체, 한 가지 테마로 고정할지" },
+        { "key": "nav", "required": false, "en": "The header's one link", "ko": "머리글에 놓을 링크 하나" },
+        { "key": "hero", "required": true, "en": "What people take from the day, and the action", "ko": "그날 얻어 가는 것과 행동" },
+        { "key": "details", "required": true, "en": "Date, place and price", "ko": "날짜, 장소, 참가비" },
+        { "key": "steps", "required": false, "en": "The making of the picture, in order", "ko": "그림이 만들어지는 순서" },
+        { "key": "day", "required": false, "en": "The day's plan with times", "ko": "시각이 적힌 하루의 순서" },
+        { "key": "closing", "required": false, "en": "The last words and the same action again", "ko": "마지막 한마디와 같은 행동" },
+        { "key": "footer", "required": true, "en": "What the law and visitors expect at the bottom", "ko": "맨 아래에 있어야 할 안내와 링크" }
+      ],
+      "sampleTerms": ["Twotone Press", "risograph", "January 9", "두색 인쇄소", "리소그래프", "망원동", "1월 9일"]
+    }
+  }
+}

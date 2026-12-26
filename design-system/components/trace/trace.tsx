@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useLabels } from "@/components/ui/pottery-provider";
 import { cn } from "@/lib/utils";
 
 export interface TraceStep {
@@ -10,6 +11,8 @@ export interface TraceStep {
 
 // Screen-reader text for each status; the icon itself is decorative.
 const defaultLabels = { done: "Done", running: "In progress", error: "Failed", pending: "Not started" };
+const koreanLabels: typeof defaultLabels = { done: "완료", running: "진행 중", error: "실패", pending: "대기" };
+const allLabels = { en: defaultLabels, ko: koreanLabels };
 
 const ICON = { done: "✓", running: "…", error: "!", pending: "" } as const;
 const TONE = {
@@ -21,7 +24,7 @@ const TONE = {
 
 export interface TraceProps {
   steps: TraceStep[];
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
   /** Index of the step whose detail starts open. */
   defaultOpen?: number;
@@ -29,7 +32,7 @@ export interface TraceProps {
 }
 
 export function Trace({ steps, labels, defaultOpen, className }: TraceProps) {
-  const l = { ...defaultLabels, ...labels };
+  const l = useLabels(allLabels, labels);
   const id = React.useId();
   const [open, setOpen] = React.useState<number | undefined>(defaultOpen);
   return (
@@ -47,17 +50,17 @@ export function Trace({ steps, labels, defaultOpen, className }: TraceProps) {
                 aria-expanded={open === i}
                 aria-controls={open === i ? id + i : undefined}
                 onClick={() => setOpen(open === i ? undefined : i)}
-                className={"flex min-h-(--spacing-lg) min-w-(--spacing-lg) items-center justify-between gap-sm rounded-sm text-left text-body-sm text-fg " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"}
+                className={"flex flex-wrap min-h-(--spacing-lg) min-w-(--spacing-lg) items-center justify-between gap-sm rounded-sm text-left text-body-sm text-fg " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"}
               >
                 <StepText step={s} status={l[s.status]} />
               </button>
             ) : (
-              <div className="flex items-center justify-between gap-sm text-body-sm text-fg">
+              <div className="flex flex-wrap items-center justify-between gap-sm text-body-sm text-fg">
                 <StepText step={s} status={l[s.status]} />
               </div>
             )}
             {s.detail && open === i && (
-              <p id={id + i} className="mt-2xs rounded-sm bg-surface-subtle p-xs font-mono text-label-sm text-fg-subtle">
+              <p id={id + i} className="mt-2xs wrap-anywhere rounded-sm bg-surface-subtle p-xs font-mono text-label-sm text-fg-subtle">
                 {s.detail}
               </p>
             )}
@@ -72,13 +75,13 @@ export function Trace({ steps, labels, defaultOpen, className }: TraceProps) {
 function StepText({ step, status }: { step: TraceStep; status: string }) {
   return (
     <>
-      <span className={cn(step.status === "pending" && "text-fg-subtle")}>
+      <span data-slot="trace-title" className={cn("min-w-0 wrap-anywhere", step.status === "pending" && "text-fg-subtle")}>
         {step.title}
         <span className="sr-only">{", " + status}</span>
       </span>
       {/* A space between title and duration in the accessible name; the flex container drops it visually. */}
       {step.duration && " "}
-      {step.duration && <span className="shrink-0 text-label-sm text-fg-subtle tabular-nums">{step.duration}</span>}
+      {step.duration && <span data-slot="trace-duration" className="min-w-0 max-w-full wrap-anywhere text-label-sm text-fg-subtle tabular-nums">{step.duration}</span>}
     </>
   );
 }

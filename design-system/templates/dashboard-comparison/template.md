@@ -12,18 +12,18 @@ Answers "how do A and B differ?" for two segments or two periods: both side by s
 
 | Request | Start from instead |
 | --- | --- |
-| A public pricing page that compares plans | `PageShell` with the product's marketing layout |
+| A public pricing page that compares plans | No template, just the product's marketing layout |
 | How things stand overall, with changes from the period before | `dashboard-overview` |
-| One metric explored in depth (its drivers, its distribution, cohorts) | `PageShell` alone: that metric's chart at full width, then its breakdowns as sections |
+| One metric explored in depth (its drivers, its distribution, cohorts) | No template: that metric's chart at full width, then its breakdowns as sections |
 | One record's detail (an order, a customer, a campaign) | `detail-page` |
 | A list people work through (orders to ship, tickets to answer) | `list-page`, or `queue-page` when each item moves on stage by stage |
-| More than three sides at once (every region, every plan) | `dashboard-overview` with the segment in its breakdown table, or one chart of all sides from `PageShell` alone |
+| More than three sides at once (every region, every plan) | `dashboard-overview` with the segment in its breakdown table, or no template and one chart of all sides |
 
 ## Frame
 
 Group the measures, chart and table in one comparison with headings and space.
 
-`PageShell` fixes these; a page does not change them.
+`PageShell` supplies these. Change them when the page's content asks for another layout.
 
 - Width `default` (`container.2xl`), one column, no sidebar unless the product's navigation needs one.
 - Header: a plain title and, under it, what is compared and over which period ("Website vs Mobile app · December to date").
@@ -39,8 +39,8 @@ Group the measures, chart and table in one comparison with headings and space.
 | `ComparisonChart` | Required | Both sides in one chart, bars side by side per group, with a switch between measures inside the card | It is the answer: neighbouring bars are compared at a glance, two separate charts are not |
 | `ComparisonKpis` | Optional | Side A's totals in a `StatGroup`, each with its gap to B and B's own total as the hint | Keep it when the gap in totals is itself the answer; it then goes first |
 | `DifferenceTable` | Optional | Each group's value on both sides and the gap, largest gap first | The exact numbers behind the chart, for people who act on a specific group |
-| `DashboardSkeleton` | Required | Placeholders in each section's size while the figures load (from `dashboard-overview`) | Nothing jumps when the data arrives |
-| `LoadError` | Required | What failed, what to do, and Try again, in place of the sections (from `dashboard-overview`) | A failure has a next step; the filters stay so the person can change what they asked |
+| `DashboardSkeleton` | Required | Placeholders in each section's size while the figures load (shared with `dashboard-overview`) | Nothing jumps when the data arrives |
+| `LoadError` | Required | What failed, what to do, and Try again, in place of the sections (shared with `dashboard-overview`) | A failure has a next step; the filters stay so the person can change what they asked |
 
 ## Context
 
@@ -56,7 +56,7 @@ Group the measures, chart and table in one comparison with headings and space.
 
 ## Composition
 
-- **Adapt `content.ts`, not the parts.** The title, the periods, the measures and their units, the groups and the empty state are in `content.ts`, with the sample figures; the page and its parts only lay them out. A measure the brief does not name is asked about or marked as an assumption, never kept from the example.
+- **Adapt `content.ts`, not the parts.** The title, the periods, the measures and their units, the groups and the empty state are in `content.ts`, with the sample figures; the page and its parts only lay them out. `contentIn(f)` returns it in the reader's language; a product with one language can write plain strings. A measure the brief does not name is asked about or marked as an assumption, never kept from the example.
 
 - **Answer, then explanation, then detail.** The comparison chart answers the question; the gap table gives its exact numbers. When totals are kept, they go above the chart, because then the gap in totals is the answer and the chart explains where it comes from.
 - **Both sides in one chart.** A and B sit side by side in each group of one chart, A first in the first chart color and B in the second. Two charts next to each other make the eye jump and hide differences in scale.
@@ -71,7 +71,7 @@ Group the measures, chart and table in one comparison with headings and space.
 - **Pick the chart by the question.** Comparing groups across two sides is bars side by side. Comparing two trends over time is two lines in one chart; comparing parts of a whole is a stacked bar or a table. Bars run sideways when the group names are long.
 - **One unit per axis.** Cost and tasks never share an axis; switch between measures instead. Both sides always share the axis, which is what makes them comparable.
 - **Chart colors in order, two sides only.** A takes `chartColors[0]` and B `chartColors[1]`; the legend names both, so color is never the only key. More than three sides need another page (see Not for).
-- **Numbers as raw values.** Pass numbers to `Stat` with a `format`; write every other number, date and amount through `@/lib/format`. `Stat`'s `previous` holds side B here, and its change label says so ("vs Website").
+- **Numbers as raw values.** Pass numbers to `Stat` with a `format`; write every other number, date and amount with `useFormat()`. `Stat`'s `previous` holds side B here, and its change label says so ("vs Website").
 
 ## States
 

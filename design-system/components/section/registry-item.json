@@ -27,6 +27,15 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Section",
+        "en": ["page section", "space between sections"],
+        "ko": ["구역 간격", "페이지 구역", "본문 섹션"],
+        "when": {"en": "Separate page sections. Use a local gap for repeated content inside each section.", "ko": "페이지의 큰 구역을 나눈다. 구역 안의 항목 간격은 별도로 정한다."}
+      }
+    ],
+    "classNameAccepts": {"Section": ["background", "border", "radius", "shadow", "color", "typography", "opacity", "outline", "motion"]},
     "exports": [
       "Section"
     ],

@@ -46,7 +46,7 @@ const Logo = (props: { className?: string }) => (
 
 const Stage = (props: { children: ReactNode }) => (
   <section className="relative isolate flex min-h-[18rem] w-full items-center justify-center overflow-hidden rounded-xl bg-surface-subtle p-xl">
-    <EffectCanvas className="absolute inset-0 -z-10">{props.children}</EffectCanvas>
+    <EffectCanvas poster="--color-surface-subtle" className="absolute inset-0 -z-10">{props.children}</EffectCanvas>
     <Logo />
   </section>
 );

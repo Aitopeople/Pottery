@@ -2,20 +2,20 @@ import { useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { PageShell } from "@/components/ui/page-shell";
 import { Pagination } from "@/components/ui/pagination";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { VStack } from "@/components/ui/stack";
-import { formatCount, josa } from "@/lib/format";
-import { sample } from "@/lib/sample";
-import { useTableQuery } from "@/lib/table-query";
-import { content as exampleContent, type Row } from "./content";
-import { BulkActions } from "./parts/BulkActions";
-import { cardKeys, fieldColumns, fieldText } from "./parts/FieldColumns";
+import { josa, type Format } from "@/lib/format";
+import { useTableQuery, type TableQueryRouter } from "@/lib/table-query";
+import { contentIn, type Row } from "./content";
+import { BulkActions } from "../shared/parts/BulkActions";
+import { cardKeys, fieldColumns, fieldText } from "../shared/parts/FieldColumns";
 import { ListDetail, type ListDetailProps } from "./parts/ListDetail";
-import { ListEmpty } from "./parts/ListEmpty";
-import { ListError } from "./parts/ListError";
-import { ALL, ListToolbar } from "./parts/ListToolbar";
-import { RecordTable, selectedTotal, useRecordSelection } from "./parts/RecordTable";
-import { ResponsiveRecords } from "./parts/ResponsiveRecords";
-import { sampleQuery } from "./parts/sampleQuery";
+import { ListEmpty } from "../shared/parts/ListEmpty";
+import { ListError } from "../shared/parts/ListError";
+import { ALL, ListToolbar } from "../shared/parts/ListToolbar";
+import { RecordTable, selectedTotal, useRecordSelection } from "../shared/parts/RecordTable";
+import { ResponsiveRecords } from "../shared/parts/ResponsiveRecords";
+import { sampleQuery } from "../shared/parts/sampleQuery";
 import type { ListContent } from "./parts/types";
 
 export interface ListPageProps {
@@ -27,6 +27,8 @@ export interface ListPageProps {
   fetching?: boolean;
   /** Load again after an error. */
   onRetry?: () => void;
+  /** The app's router, so links and Back change the list. See `TableQueryRouter` in `@/lib/table-query`. */
+  router?: TableQueryRouter;
   /** The search when the address bar has none. */
   defaultQuery?: string;
   /** Rows per page. */
@@ -50,10 +52,10 @@ const capitalize = (word: string) => word.charAt(0).toUpperCase() + word.slice(1
  * The page, sort, search and filter live in the URL (`useTableQuery`), so a reload, a shared link and Back
  * bring the same list back. The page never fetches: it passes `q.state` to the loader, and shows what comes back.
  */
-const sampleDetail: ListDetailProps["load"] = async id => {
-  const row = exampleContent.rows.find(item => exampleContent.rowId(item) === id);
+const sampleDetail = (f: Format, content: ListContent<Row>): ListDetailProps["load"] => async id => {
+  const row = content.rows.find(item => content.rowId(item) === id);
   if (!row) return "missing";
-  const columns = fieldColumns({ ...exampleContent, rowActions: [] });
+  const columns = fieldColumns(f, { ...content, rowActions: [] });
   return { content: <dl className="flex flex-col gap-sm">
     {columns.slice(1).map(col => <div key={col.key} className="flex flex-wrap justify-between gap-xs">
       <dt className="text-fg-subtle">{col.header}</dt>
@@ -62,23 +64,27 @@ const sampleDetail: ListDetailProps["load"] = async id => {
   </dl> };
 };
 
-export function ListPage({ content, responsive = content ? false : "lookup",
-  loadDetail = !content || content === exampleContent ? sampleDetail : undefined, ...props }: ListPageProps) {
-  return <ListView content={content ?? exampleContent} responsive={responsive} loadDetail={loadDetail} {...props} />;
+export function ListPage({ content: given, responsive = given ? false : "lookup", loadDetail, ...props }: ListPageProps) {
+  const f = useFormat();
+  const content = useMemo(() => given ?? contentIn(f), [given, f]);
+  // The sample's loader reads the sample's rows. Your own content brings its own loader.
+  const sampleLoad = useMemo(() => (given ? undefined : sampleDetail(f, content)), [given, f, content]);
+  return <ListView content={content} responsive={responsive} loadDetail={loadDetail ?? sampleLoad} {...props} />;
 }
 
 /** The same list over another record type, as in the member story. */
-export function ListView<T>({ content, status = "ready", fetching = false, onRetry = () => {}, defaultQuery = "", pageSize = 8, responsive, summary, amount, filterLabels, loadDetail }:
+export function ListView<T>({ content, status = "ready", fetching = false, onRetry = () => {}, router, defaultQuery = "", pageSize = 8, responsive, summary, amount, filterLabels, loadDetail }:
   Omit<ListPageProps, "content"> & {
     content: ListContent<T>;
     summary?: (matched: T[]) => string;
     amount?: (row: T) => number;
     filterLabels?: { label: string; allLabel: string };
   }) {
+  const f = useFormat();
   const { entity, text, fields, rows: records, rowId, statuses = [], bulkActions = [], defaultSort } = content;
   const q = useTableQuery<ListFilters>(
     { page: 1, pageSize, sort: defaultSort ?? null, tab: null, filters: { q: defaultQuery, status: ALL } },
-    { sync: "url", allowed: { sortKeys: fields.filter((f) => f.sortable).map((f) => f.key) } },
+    { sync: "url", router, allowed: { sortKeys: fields.filter((field) => field.sortable).map((field) => field.key) } },
   );
   const query = q.state.filters.q ?? "";
   const filter = q.state.filters.status || ALL;
@@ -86,11 +92,11 @@ export function ListView<T>({ content, status = "ready", fetching = false, onRet
   // ↓ Your loader goes here, given q.state: useQuery({ queryKey: ["…", q.state], queryFn: () => api.list(q.state) }),
   //   SWR, or a route loader. Its pending, error and fetching flags are `status` and `fetching` above.
   //   sampleQuery stands in for the server, so the template runs on content.rows alone.
-  const statusField = fields.find((f) => f.kind === "status")?.key;
+  const statusField = fields.find((field) => field.kind === "status")?.key;
   // Add every filter here. Derive any summary from matched before sorting and paging.
   const matched = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const searched = fields.filter((f) => f.searchable).flatMap((f) => (f.secondary ? [f.key, f.secondary] : [f.key]));
+    const searched = fields.filter((field) => field.searchable).flatMap((field) => (field.secondary ? [field.key, field.secondary] : [field.key]));
     return records.filter(
       (r) =>
         (filter === ALL || !statusField || String(r[statusField]) === filter) &&
@@ -119,19 +125,19 @@ export function ListView<T>({ content, status = "ready", fetching = false, onRet
   // The page's own sentences, written from what one row is.
   const { one, other } = entity.en;
   const { noun, counter } = entity.ko;
-  const tableLabel = sample({ en: capitalize(other), ko: `${noun} 목록` });
-  const loadingLabel = sample({ en: `Loading ${other}`, ko: `${josa(noun, "을/를")} 불러오고 있어요` });
+  const tableLabel = f.text({ en: capitalize(other), ko: `${noun} 목록` });
+  const loadingLabel = f.text({ en: `Loading ${other}`, ko: `${josa(noun, "을/를")} 불러오고 있어요` });
   const selectedWords = { en: { one: `${one} selected`, other: `${other} selected` }, ko: { noun: `선택한 ${noun}`, counter } };
 
-  const search = (next: string) => q.setFilters((f) => ({ ...f, q: next }));
-  const narrow = (next: string) => q.setFilters((f) => ({ ...f, status: next }));
+  const search = (next: string) => q.setFilters((old) => ({ ...old, q: next }));
+  const narrow = (next: string) => q.setFilters((old) => ({ ...old, status: next }));
 
   const header = {
       title: text.title,
       // While loading, a blank line (a no-break space, which does not collapse) holds the count's place so the
       // toolbar does not move when it arrives.
       description: status === "loading" ? " " : status === "ready" && !firstUse
-        ? summary && !fetching ? summary(matched) : formatCount(total, entity)
+        ? summary && !fetching ? summary(matched) : f.count(total, entity)
         : undefined,
       actions: text.create && <Button>{text.create}</Button>,
       filters:
@@ -140,12 +146,12 @@ export function ListView<T>({ content, status = "ready", fetching = false, onRet
             query={query}
             onQueryChange={search}
             searchPlaceholder={text.searchPlaceholder}
-            searchLabel={sample({ en: `Search ${other}`, ko: `${noun} 검색` })}
+            searchLabel={f.text({ en: `Search ${other}`, ko: `${noun} 검색` })}
             filter={
               statusField && statuses.length > 0
                 ? {
-                    label: filterLabels?.label ?? sample({ en: `${capitalize(one)} status`, ko: `${noun} 상태` }),
-                    allLabel: filterLabels?.allLabel ?? sample({ en: "All statuses", ko: "모든 상태" }),
+                    label: filterLabels?.label ?? f.text({ en: `${capitalize(one)} status`, ko: `${noun} 상태` }),
+                    allLabel: filterLabels?.allLabel ?? f.text({ en: "All statuses", ko: "모든 상태" }),
                     options: statuses.map((s) => ({ value: s.value, label: s.label })),
                     value: filter,
                     onChange: narrow,
@@ -157,7 +163,7 @@ export function ListView<T>({ content, status = "ready", fetching = false, onRet
   };
   function list(...detail: Parameters<ListDetailProps["children"]> | []) {
     const [trigger, active, open] = detail;
-    const columns = fieldColumns<T>({
+    const columns = fieldColumns<T>(f, {
       ...content,
       rowActions: content.rowActions?.map(action =>
         open && action.id === "view" && !action.onSelect ? { ...action, onSelect: (row: T) => open(rowId(row)) } : action),
@@ -167,8 +173,8 @@ export function ListView<T>({ content, status = "ready", fetching = false, onRet
     return <>
       {status === "error" ? (
         <ListError
-          title={sample({ en: `Couldn't load ${other}`, ko: `${josa(noun, "을/를")} 불러오지 못했어요` })}
-          description={sample({
+          title={f.text({ en: `Couldn't load ${other}`, ko: `${josa(noun, "을/를")} 불러오지 못했어요` })}
+          description={f.text({
             en: "The connection to the server was lost. Check your network and try again.",
             ko: "서버와 연결이 끊겼어요. 네트워크를 확인하고 다시 시도해 주세요.",
           })}
@@ -186,18 +192,19 @@ export function ListView<T>({ content, status = "ready", fetching = false, onRet
       ) : (
         <VStack gap="md">
           {selected.length > 0 && (
-            <BulkActions summary={amount ? selectedTotal(rows.filter(row => selected.includes(rowId(row))).map(amount)) : formatCount(selected.length, selectedWords)}>
+            <BulkActions summary={amount ? selectedTotal(f, rows.filter(row => selected.includes(rowId(row))).map(amount)) : f.count(selected.length, selectedWords)}>
               {bulkActions.map((action) => (
                 <Button key={action.id} variant="secondary" size="sm" onClick={() => action.onSelect?.(selected)}>
                   {action.label(selected.length)}
                 </Button>
               ))}
               <Button variant="ghost" size="sm" onClick={() => setSelected([])}>
-                {sample({ en: "Clear selection", ko: "선택 해제" })}
+                {f.text({ en: "Clear selection", ko: "선택 해제" })}
               </Button>
             </BulkActions>
           )}
           <Records
+            compareKeys={responsive === false ? fields.filter(field => field.compare).map(field => field.key) : undefined}
             primaryKeys={responsive === "lookup" ? cardKeys(content) : undefined}
             label={tableLabel}
             columns={columns}
@@ -208,27 +215,29 @@ export function ListView<T>({ content, status = "ready", fetching = false, onRet
             sort={q.state.sort}
             onSortChange={q.setSort}
             loading={status === "loading" || fetching}
+            reserveRows={pageCount > 1 ? q.state.pageSize : undefined}
             loadingRows={status === "loading" ? q.state.pageSize : undefined}
             loadingLabel={loadingLabel}
           />
           {!active && status === "ready" && pageCount > 1 && (
             <Pagination
+              pending={fetching}
               page={Math.min(page, pageCount)}
               pageCount={pageCount}
               onPageChange={setPage}
-              labels={sample({ en: undefined, ko: { navigation: `${noun} 목록 페이지`, previous: "이전", next: "다음", previousPage: "이전 페이지", nextPage: "다음 페이지" } })}
+              labels={f.text({ en: undefined, ko: { navigation: `${noun} 목록 페이지`, previous: "이전", next: "다음", previousPage: "이전 페이지", nextPage: "다음 페이지" } })}
             />
           )}
         </VStack>
       )}
       {status !== "error" && !firstUse && (
         <span role="status" className="sr-only">
-          {status === "loading" || fetching ? loadingLabel : narrowed ? formatCount(total, entity) : ""}
+          {status === "loading" || fetching ? loadingLabel : narrowed ? f.count(total, entity) : ""}
         </span>
       )}
     </>;
   }
   return loadDetail
     ? <ListDetail {...header} ids={rows.map(rowId)} load={loadDetail} suspended={status !== "ready" || fetching}>{list}</ListDetail>
-    : <PageShell {...header}>{list()}</PageShell>;
+    : <PageShell scrollbarGutter="stable" {...header}>{list()}</PageShell>;
 }

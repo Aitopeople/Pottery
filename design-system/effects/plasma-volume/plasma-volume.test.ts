@@ -16,7 +16,9 @@ describe("plasma-volume", () => {
   it("marches 40 steps, within T2's 64 and over T1's 24", () => {
     expect(effect.glsl).toMatch(/const int STEPS = 40;/);
     const asT1 = defineEffect({ ...effect, name: "plasma-volume-t1", tier: "T1" } as Parameters<typeof defineEffect>[0]) as unknown as EffectDefinition;
-    expect(() => planTree([node({}, asT1)], env)).toThrow(/40 steps/);
+    const costly = (e?: EffectDefinition) => planTree([node({}, e)], env).warnings.filter((w) => w.cost).map((w) => w.message);
+    expect(costly()).toEqual([]);
+    expect(costly(asT1)).toEqual([expect.stringContaining("40 steps")]);
   });
 
   it("declares the ink theme", () => {

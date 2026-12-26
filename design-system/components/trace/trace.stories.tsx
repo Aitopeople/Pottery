@@ -29,6 +29,19 @@ export default {
 
 export const Default = {};
 
+export const LongStep = {
+  tags: ["reflow", "narrow"],
+  args: {
+    defaultOpen: 0,
+    steps: [{
+      title: sample({ en: "Validating the exported document", ko: "내보내기 문서의 무결성을 확인하는 중" }),
+      detail: "report-2026-12-123456789012345678901234567890",
+      duration: sample({ en: "1 hour 24 minutes 30 seconds", ko: "1시간 24분 30초" }),
+      status: "done",
+    }],
+  },
+};
+
 export const Failed = {
   args: {
     steps: [

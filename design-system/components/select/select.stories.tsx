@@ -36,6 +36,7 @@ export const WithValue = {
 };
 export const Disabled = { args: { disabled: true } };
 export const Open = {
+  tags: ["narrow", "short", "reflow"],
   args: {
     defaultOpen: true,
     defaultValue: "todo",
@@ -52,5 +53,19 @@ export const Invalid = {
       <Select options={statuses} placeholder={sample({ en: "Task status", ko: "작업 상태" })} aria-label={sample({ en: "Task status", ko: "작업 상태" })} />
       <FieldError match>{sample({ en: "Choose a task status", ko: "작업 상태를 선택해 주세요" })}</FieldError>
     </Field>
+  ),
+};
+
+export const Described = {
+  tags: ["reflow", "narrow"],
+  render: () => (
+    <div className="flex max-w-[22rem] flex-col gap-xs">
+      <label id="status-label" htmlFor="status-choice">{sample({ en: "Status", ko: "작업 상태" })}</label>
+      <Select id="status-choice" aria-labelledby="status-label" aria-describedby="status-help"
+        defaultValue="todo" options={statuses.map((option, i) => i ? option : {
+          ...option, description: sample({ en: "Ready to begin when assigned", ko: "담당자를 정하면 시작할 수 있어요" }),
+        })} />
+      <p id="status-help">{sample({ en: "Choose the current step", ko: "현재 단계를 골라 주세요" })}</p>
+    </div>
   ),
 };

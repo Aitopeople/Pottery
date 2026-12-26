@@ -80,6 +80,55 @@ describe("layout-only-classname", () => {
     expect(texts(`<UI.Badge className="font-mono" />`, "layout-only-classname")).toEqual(["font-mono"]);
   });
 
+  it("reviews partial classes and still checks complete neighbours and independent expressions", () => {
+    const code = IMPORTS + 'const a = <Button className={`bg-${tone} text-${on ? "primary" : "danger"} p-lg ${ok && "rounded-md"}`} />;';
+    const out = checkTsx(code, ctx());
+    expect(out.findings.map(hit => hit.text)).toEqual(["p-lg", "rounded-md"]);
+    expect(out.findings[0].column).toBe(code.split("\n").at(-1)!.indexOf("p-lg") + 1);
+    expect(out.review.map(item => item.text)).toEqual([expect.stringContaining("bg-${tone}")]);
+    const split = checkTsx(IMPORTS + 'const a = <Button className={`${prefix}rounded-md ${size}p-lg`} />;', ctx());
+    expect(split.findings).toEqual([]);
+    expect(split.review).toHaveLength(1);
+  });
+
+  it("follows only reachable class map entries and leaves unresolved lookups for review", () => {
+    const map = IMPORTS + 'const styles = { ok: { row: "flex", cell: "bg-primary" }, bad: { row: "rounded-md", cell: "p-lg" } } as const;\n';
+    const check = (expression: string) => checkTsx(map + `const a = <Button className={${expression}} />;`, ctx());
+    expect(check('styles.ok["row"]').findings).toEqual([]);
+    expect(check("styles[key].row").findings.map(hit => hit.text)).toEqual(["rounded-md"]);
+    expect(check("styles.ok[key]").findings.map(hit => hit.text)).toEqual(["bg-primary"]);
+    expect(check("styles.missing").review).toHaveLength(1);
+  });
+
+  it("follows only literal, unshadowed class bindings and checks the actual component", () => {
+    const check = (before: string, expression = "row") =>
+      checkTsx(IMPORTS + before + " const node = <Button className={" + expression + "} />;", ctx());
+    const local = 'const row = "mt-md bg-primary" satisfies string;';
+    expect(check(local).findings.map(f => f.text)).toEqual(["bg-primary"]);
+    expect(check(local).review).toEqual([]);
+    expect(check(local, 'cn("ms-xs", open && row)').findings.map(f => f.text)).toEqual(["bg-primary"]);
+    for (const prefix of ['let row = "mt-md";', 'const row = getStyle();', 'const row = `mt-${size}`;']) {
+      expect(check(prefix).review).toHaveLength(1);
+    }
+    for (const expression of ["(row) =>", "({row}) =>", "({options: {className: row}}) =>", "([row]) =>", "(row = other) =>"]) {
+      const code = IMPORTS + local + " const F = " + expression + " <Button className={row} />;";
+      expect(checkTsx(code, ctx()).review, expression).toHaveLength(1);
+    }
+  });
+
+  it("holds unresolved map leaves, spreads and cycles while checking resolvable neighbours", () => {
+    const out = checkTsx(IMPORTS + `
+      const hot = "bg-primary";
+      const variants = { warm: on ? hot : "mt-sm", cold: fromProps(), loop: variants.loop };
+      const node = <Button className={cn(variants.warm, variants.cold, variants.loop, { [key]: ok, ...props })} />;`, ctx());
+    expect(out.findings.map(f => f.text)).toEqual(["bg-primary"]);
+    expect(out.review.map(r => r.text)).toEqual(["fromProps()", "variants.loop", "key", "...props"]);
+    const shadow = checkTsx(IMPORTS + `
+      const styles = { row: "flex" };
+      const render = (styles) => <Button className={styles.row} />;`, ctx());
+    expect(shadow.review.map(r => r.text)).toEqual(["styles.row"]);
+  });
+
   it("does not check raw elements or project components", () => {
     expect(texts(`<div className="rounded-full bg-primary" />`, "layout-only-classname")).toEqual([]);
     expect(texts(`<OrderRow className="rounded-full bg-primary" />`, "layout-only-classname")).toEqual([]);
@@ -105,6 +154,16 @@ describe("layout-only-classname", () => {
     const index = loadUsageIndex(systemDir);
     expect(index.get("box")?.classNameAccepts?.Box).toContain("background");
     expect(index.get("popover")?.classNameAccepts?.PopoverTrigger).toEqual(["*"]);
+    // Layout parts have no look of their own, so the caller gives them one, though not to what is inside ("*" would).
+    // Section and Container keep their padding.
+    for (const [item, name] of [["stack", "HStack"], ["flex", "Flex"], ["grid", "GridItem"], ["simple-grid", "SimpleGrid"], ["wrap", "Wrap"]] as const) {
+      expect(index.get(item)?.classNameAccepts?.[name], name).toEqual(expect.arrayContaining(["background", "border", "padding", "radius"]));
+      expect(index.get(item)?.classNameAccepts?.[name], name).not.toContain("*");
+    }
+    for (const [item, name] of [["section", "Section"], ["container", "Container"]] as const) {
+      expect(index.get(item)?.classNameAccepts?.[name]).toContain("background");
+      expect(index.get(item)?.classNameAccepts?.[name]).not.toContain("padding");
+    }
   });
 });
 
@@ -251,6 +310,15 @@ describe("removal before a token swap on a design-system component", () => {
     expect(hit.candidates!.slice(1).some((c) => c.replacement === "p-md" && !c.recommended)).toBe(true);
   });
 
+  it("uses the export's spec for aliased cells while keeping the JSX name and import in the report", () => {
+    for (const [binding, local] of [["{ TableCell as Cell }", "Cell"], ["* as Grid", "Grid.TableCell"]]) {
+      const jsx = `import ${binding} from "@/components/ui/table"; const row = <${local} className="p-[16px] text-right" />;`;
+      const out = checkTsx(jsx, ctx({ spec }));
+      expect(out.findings.find(f => f.rule === "arbitrary-value")?.candidates?.[0]).toMatchObject({ reason: "already-applied", recommended: true });
+      expect(out.findings.find(f => f.text === "text-right")).toMatchObject({ element: local, message: expect.stringContaining("pottery info table --spec") });
+    }
+  });
+
   it("keeps the token swap recommended on a raw element, where nothing applies the token", () => {
     const raw = `export const A = () => <td className="p-[16px]">x</td>;\n`;
     const hit = checkTsx(raw, ctx({ spec: new Map([["td", new Map([["padding", "spacing.md"]])]]) })).findings.find((f) => f.rule === "arbitrary-value")!;
@@ -267,5 +335,94 @@ describe("the item an import belongs to", () => {
     expect(itemOfPath("effects/grain.ts")).toBe("grain");
     expect(itemOfPath("recipes/scene-expand")).toBe("scene-expand");
     expect(itemOfPath("card/card")).toBe("card");
+  });
+});
+
+describe("responsive Grid spans", () => {
+  const grid = (jsx: string, disabled = false) => {
+    const result = checkTsx(
+      'import R, { Fragment as Group } from "react"; import { Grid as G, GridItem as Cell } from "@/components/ui/grid"; import * as Layout from "@/components/ui/grid"; const view = ' + jsx,
+      ctx(disabled ? { rules: resolveRules({ severity: { "grid-span": "off" } }) } : {}),
+    );
+    expect(result.findings.filter(f => f.rule === "parse-error")).toEqual([]);
+    return { issues: result.findings.filter(f => f.rule === "grid-span"), review: result.review };
+  };
+
+  it.each([
+    ['<G><Cell span={8} /></G>', "base"],
+    ['<G columns={2}>{<Cell span={3} />}</G>', "base"],
+    ['<G columns={1}>{[<Cell key="a" span={2} />]}</G>', "base"],
+    ['<G columns={2}>{true && <Cell span={3} />}</G>', "base"],
+    ['<G columns={{base:4,md:2}}><Cell span={{md:3 as const}} /></G>', "md"],
+    ['<G columns={{base:4,md:2,lg:4}}><><Cell span={{base:3,lg:4}} /></></G>', "md"],
+    ['<Layout.Grid columns={2}><Layout.GridItem span={{lg:3}} /></Layout.Grid>', "lg"],
+    ['<G columns={{base:2,md:6} as const}><Cell span={{base:3,md:6}} /></G>', "base"],
+    ['<G columns={2}><Group><Cell span={3} /></Group></G>', "base"],
+    ['<G columns={2}><R.Fragment><Cell span={3} /></R.Fragment></G>', "base"],
+    ['<G columns={3} children={<Cell span={4} />} />', "base"],
+    ['<G columns={2} className="flex-1"><Cell className="relative" span={3} /></G>', "base"],
+  ])("identifies the first implicit track in %s", (jsx, at) => {
+    const { issues, review } = grid(jsx);
+    expect(issues).toHaveLength(1);
+    expect(issues[0]).toMatchObject({ severity: "warn", element: "GridItem", message: expect.stringContaining(at) });
+    expect(review).toEqual([]);
+  });
+
+  it.each([
+    '<G columns={{base:1,md:2}}><Cell span={{base:1,md:2}} /></G>',
+    '<G><Cell span={{base:4,md:8,lg:12}} /></G>',
+    '<G columns={1}><div><Cell span={3} /></div></G>',
+    '<G columns={1}><G columns={3}><Cell span={3} /></G></G>',
+    '<Grid columns={1}><GridItem span={5} /></Grid>',
+    '<G columns={fromData}><Cell /></G>',
+    '<G columns={1}>{false && <Cell span={2}/>}</G>',
+    '<G columns={1}>{ready && <Cell span={1} />}</G>',
+    '<G columns={1}>{list.map(x => <div><Cell span={2} /></div>)}</G>',
+    '<G columns={2}>{ready ? <Cell span={2} /> : <Cell />}</G>',
+    '<G columns={1}><NotAFragment><Cell span={2} /></NotAFragment></G>',
+    '<G columns={1} children={<Cell span={2} />}><Cell span={1}/></G>',
+    '<G columns={1}>{rows.map(row => { const render = () => <Cell span={2}/>; return <div>{render()}</div>; })}</G>',
+  ])("allows separate layout owners and matching tracks in %s", jsx => {
+    expect(grid(jsx)).toEqual({ issues: [], review: [] });
+  });
+
+  it.each([
+    '<G columns={count}><Cell span={3} /></G>',
+    '<G columns={2}>{ready && <Cell span={3} />}</G>',
+    '<G columns={1}>{list.map(x => <Cell key={x.id} span={2} />)}</G>',
+    '<G columns={1}>{ready ? <Cell /> : <Cell span={3} />}</G>',
+    '<G columns={1} style={{gridTemplateColumns:"1fr 1fr"}}><Cell span={2} /></G>',
+    '<G columns={1}><Cell span={2} style={{gridColumn:"auto"}} /></G>',
+    '<G columns={1}><Cell span={2} className={userClasses} /></G>',
+    '<G {...attrs} columns={1}><Cell span={3} /></G>',
+    '(G) => <G columns={1}><Cell span={2} /></G>',
+    '({ Cell }) => <G columns={1}><Cell span={2} /></G>',
+    '<G columns={1}><Cell span={getSpan()} /></G>',
+    '<G columns={1}><Cell span={4} {...item} /></G>',
+    '<G columns={1} className="md:grid-cols-3"><Cell span={{md:3}} /></G>',
+    '<G columns={{base:1, md:other}}><Cell span={{base:1,md:2}} /></G>',
+    '<G columns={1}>{rows.map(row => { if (row.ready) return <Cell span={2} />; return null; })}</G>',
+    '<G columns={1}>{rows?.map(row => <Cell span={2}/> )}</G>',
+    '<G columns={1} className="flex"><Cell span={2} /></G>',
+    '<G columns={1} style={{display:"flex"}}><Cell span={2} /></G>',
+    '<G columns={1}><Cell className="md:col-auto" span={{md:2}} /></G>',
+    '<G columns={1}><Cell className="absolute" span={2} /></G>',
+    '<G columns={1}><Cell style={{position: "fixed"}} span={2} /></G>',
+    '<G columns={1}><Cell hidden={hidden} span={2} /></G>',
+    '(Group) => <G columns={1}><Group><Cell span={2}/></Group></G>',
+  ])("holds uncertain tracks for review without inventing an error in %s", jsx => {
+    const { issues, review } = grid(jsx);
+    expect(issues).toHaveLength(0);
+    expect(review).toContainEqual(expect.objectContaining({ reason: expect.stringContaining("GridItem") }));
+    expect(grid(jsx, true).review.some(r => r.reason.includes("GridItem"))).toBe(false);
+  });
+
+  it("matches the exact grid boundaries for every numeric column/span pair", () => {
+    for (let columns = 1; columns <= 12; columns++) {
+      const cells = Array.from({ length: 12 }, (_, i) => `<Cell span={${i + 1}} />`);
+      const { issues, review } = grid(`<G columns={${columns}}>\n${cells.join("\n")}\n</G>`);
+      expect(review).toEqual([]);
+      expect(issues.map(f => f.line)).toEqual(cells.slice(columns).map((_, i) => columns + i + 2));
+    }
   });
 });

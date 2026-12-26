@@ -27,7 +27,6 @@ export const COSTS: Record<ChunkId, { ms: number; relative: number }> = {
   "noise.voronoi": { ms: 63.6, relative: 13.6 },
   "pattern.idwPoints": { ms: 15.5, relative: 3.3 },
   "pattern.ribbon": { ms: 6.5, relative: 1.4 },
-  "pattern.polarRays": { ms: 10.4, relative: 2.2 },
   "pattern.metaball": { ms: 24.4, relative: 5.2 },
   "pattern.triWarp": { ms: 21.6, relative: 4.6 },
   "pattern.hashCells": { ms: 55.7, relative: 11.9 },

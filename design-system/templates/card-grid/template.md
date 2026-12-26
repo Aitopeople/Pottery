@@ -12,7 +12,7 @@ Which project do I recognize by its cover and want to open or save?
 - To attach an image to a new record, use `form-page`.
 - Compare fields across rows with `list-page`.
 - Give one record a full screen with `detail-page`.
-- Start a static showcase with `PageShell` alone.
+- A static showcase needs no template: compose it around the work.
 
 ## Frame
 
@@ -38,6 +38,7 @@ Give each independent entry a single outline without a resting shadow.
 
 ## Composition
 
+- Adapt `content.ts`. `contentIn(f)` writes it in the reader's language; a product with one language can write plain strings.
 - Give every item a unique stable ID, a short title, a category and a description. Search covers titles and categories. The count includes only projects that pass all filters.
 - Supply decorative, non-interactive React content in `cover`, or an `image` with `src` and `alt`. The sample uses `art` only when neither is present. Remove the sample artwork and its import when replacing it.
 - Set `image.darkSrc` when a cover needs an alternate dark image. Both versions share the same description. A failed dark image falls back to `src`.

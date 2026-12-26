@@ -36,7 +36,8 @@ vec4 effect(Ctx c, sampler2D below) {
   float b = texture(below, uv + shift * p_dispersion).b;
   vec4 col = vec4(r, g.g, b, g.a);
   // A highlight on each flute's lit side and a dark seam where flutes meet.
-  float spec = exp(-pow((x + 0.2) / 0.09, 2.0)) * p_highlight;
+  float q = (x + 0.2) / 0.09;
+  float spec = exp(-q * q) * p_highlight;
   float seam = smoothstep(0.4, 0.5, abs(x)) * 0.3 * p_highlight;
   col.rgb *= 1.0 - seam;
   col.rgb += vec3(spec) * max(col.a, 0.2);

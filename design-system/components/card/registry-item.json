@@ -28,8 +28,23 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "CardGroup",
+        "en": ["align cards", "compare cards", "card alignment", "align card footers"],
+        "ko": ["카드 정렬", "카드 비교", "카드 내부 정렬", "카드 하단 정렬", "카드 버튼 맞추기"],
+        "when": {"en": "Choose compare for corresponding values, footer for actions or independent for natural heights.", "ko": "대응 값은 compare, 동작 끝선은 footer, 자연 높이는 independent를 고른다."}
+      },
+      {
+        "export": "Card",
+        "en": ["group related content", "single card"],
+        "ko": ["관련 내용 묶기", "개별 카드"],
+        "when": {"en": "Keep related content and actions together. Use CardGroup to align corresponding slots across cards.", "ko": "관련된 내용과 동작을 한 단위로 묶는다. 여러 카드의 대응 위치는 CardGroup에서 조정한다."}
+      }
+    ],
     "exports": [
       "Card",
+      "CardGroup",
       "CardHeader",
       "CardTitle",
       "CardDescription",

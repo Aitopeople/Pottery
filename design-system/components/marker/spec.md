@@ -2,6 +2,10 @@
 
 A citation number inside an agent's answer that links to its source.
 
+## Caller decisions
+
+Choose the citation order, source name and destination. Use a regular link for standalone navigation.
+
 ## Usage
 
 - Attach the evidence for an agent answer as a number at the end of the sentence it supports. Numbers follow the order of the source list.
@@ -11,6 +15,10 @@ A citation number inside an agent's answer that links to its source.
 ## Variants
 
 None. One look: a small `color.primary.subtle` pill with the number in `color.primary.fg`.
+
+## Narrow screens
+
+Keep the marker close to its sentence. Ensure adjacent citations can be reached independently by keyboard and touch.
 
 ## States
 
@@ -24,7 +32,7 @@ None. One look: a small `color.primary.subtle` pill with the number in `color.pr
 - Keyboard: `Tab` reaches each marker in reading order; `Enter` follows the link. (`Space` does not: it is a link, not a button.)
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only.
 - Name: built in as `Source {index}: {title}` (or `Source {index}` without `title`), so a screen reader hears more than a bare number. The visible number stays part of the name. `title` also shows as the native tooltip.
-- Built-in text: the name is English by default ("Source 1: <title>"); pass `aria-label` in your product's language, for example `aria-label="출처 1: 물류센터 출고 기록"`, keeping the number in it.
+- Built-in text: the name follows the page's language ("Source 1: <title>", "출처 1: <title>"). `aria-label` replaces it; keep the number in it.
 - `autoFocus` focuses the marker on mount; Marker does it itself, since React only auto-focuses form controls.
 
 ## Spacing

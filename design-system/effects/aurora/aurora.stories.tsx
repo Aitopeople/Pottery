@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { EffectCanvas } from "@/lib/effects";
+import { EffectHero, ScrollStudy, StudyCanvas } from "@/lib/effects/showcase";
 import { sample } from "@/lib/sample";
 import { Aurora } from "./aurora";
 
@@ -20,17 +20,7 @@ const copy = {
  * A hero on the page's own background: the curtains hang across the top and the copy sits below their hems.
  * In the dark theme they glow; in the light theme they are ink veils, and the text color is the page's in both.
  */
-const Hero = () => (
-  <section className="relative isolate flex min-h-[28rem] w-full flex-col items-center justify-end overflow-hidden rounded-xl bg-surface px-lg pt-3xl pb-2xl">
-    <EffectCanvas className="absolute inset-0 -z-10">
-      <Aurora />
-    </EffectCanvas>
-    <div className="flex max-w-(--container-sm) flex-col items-center gap-md text-center">
-      <h1 className="text-display-md font-semibold text-fg">{copy.title}</h1>
-      <p className="text-body-lg text-fg">{copy.body}</p>
-    </div>
-  </section>
-);
+const Hero = () => <EffectHero {...copy}><Aurora /></EffectHero>;
 
 export const Default = { render: () => <Hero /> };
 
@@ -45,7 +35,7 @@ export const ReducedMotion = {
 
 const Panel = (props: { children: ReactNode }) => (
   <div className="relative h-[20rem] w-full overflow-hidden rounded-xl bg-surface">
-    <EffectCanvas className="absolute inset-0">{props.children}</EffectCanvas>
+    <StudyCanvas className="absolute inset-0">{props.children}</StudyCanvas>
   </div>
 );
 
@@ -80,7 +70,7 @@ export const SharpHems = {
 export const BrandColors = {
   render: () => (
     <Panel>
-      <Aurora colors={["--color-primary", "--color-info", "--color-graphic-2", "--color-graphic-3"]} />
+      <Aurora colors={["--color-primary", "--color-info", "--color-glow-2", "--color-glow-3"]} />
     </Panel>
   ),
 };
@@ -97,8 +87,10 @@ export const RiseOnIntro = {
 /** The curtains swing harder as the canvas passes through the viewport. */
 export const ScrollBound = {
   render: () => (
-    <Panel>
-      <Aurora amplitude={{ bind: "scroll", to: [0.1, 1] }} />
-    </Panel>
+    <ScrollStudy>
+      <Panel>
+        <Aurora amplitude={{ bind: "scroll", to: [0.1, 1] }} />
+      </Panel>
+    </ScrollStudy>
   ),
 };

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "scheme": "dark",
+  "overrides": {
+    "color.surface.default": "#120f14",
+    "color.surface.subtle": "#1d1820",
+    "color.surface.raised": "#1d1820",
+    "color.surface.muted": "#2b2430",
+    "color.fg.default": "#f7efe9",
+    "color.fg.subtle": "#b9aba9",
+    "color.line.subtle": "#2b2430",
+    "color.line.default": "#463b4a",
+    "color.line.strong": "#8d7f8f",
+    "color.line.interactive": "#ff8a5c",
+    "color.primary.default": "#ff8a5c",
+    "color.primary.hover": "#ffa680",
+    "color.primary.pressed": "#ffbfa3",
+    "color.primary.fg": "#ffa680",
+    "color.primary.subtle": "#3d2018",
+    "color.on-primary": "#1c0d07",
+    "color.focus": "#ffa680",
+    "color.glow.1": "#ff8a5c",
+    "color.glow.2": "#6d5f86",
+    "color.glow.3": "#4b4266"
+  }
+}

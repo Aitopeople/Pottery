@@ -28,6 +28,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "CheckboxGroup",
+        "en": ["check several options", "visible multiple choices", "checkbox list"],
+        "ko": ["여러 항목 체크", "복수 체크", "체크 목록"],
+        "when": {"en": "Show all options for multiple choices. Consider Combobox when they need to be searchable.", "ko": "선택지를 모두 펼치고 여러 개를 체크한다. 검색이 필요하면 Combobox를 검토한다."}
+      }
+    ],
     "exports": [
       "CheckboxGroup",
       "CheckboxGroupItem"

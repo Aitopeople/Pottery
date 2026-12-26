@@ -1,6 +1,7 @@
+import { calendarDay } from "@/lib/format";
 import type { TableQueryState } from "@/lib/table-query";
-import { fieldText } from "../../list-page/parts/FieldColumns";
-import { sampleQuery } from "../../list-page/parts/sampleQuery";
+import { fieldText } from "../../shared/parts/FieldColumns";
+import { sampleQuery } from "../../shared/parts/sampleQuery";
 import { fromDay, type QueueFilters } from "./QueueSearch";
 import type { QueueContent } from "./types";
 
@@ -21,7 +22,7 @@ export interface QueueResult<T> {
 }
 
 /** Does the row match the search panel's conditions? The tab is not one of them: the counts cover every stage. */
-function matches<T>(content: QueueContent<T>, row: T, filters: Partial<QueueFilters>): boolean {
+function matches<T>(content: QueueContent<T>, row: T, filters: Partial<QueueFilters>, timeZone?: string): boolean {
   const needle = (filters.q ?? "").trim().toLowerCase();
   if (needle) {
     const keys = content.fields.filter((f) => f.searchable).flatMap((f) => (f.secondary ? [f.key, f.secondary] : [f.key]));
@@ -33,17 +34,18 @@ function matches<T>(content: QueueContent<T>, row: T, filters: Partial<QueueFilt
   const from = fromDay(filters.from);
   const to = fromDay(filters.to);
   if (basis && (from || to)) {
-    const at = row[basis.key] as unknown as Date;
-    if (from && at < from) return false;
-    if (to && at >= new Date(to.getFullYear(), to.getMonth(), to.getDate() + 1)) return false;
+    // The day the reader sees in the row, which another time zone may put a day apart.
+    const day = calendarDay(row[basis.key] as unknown as Date, timeZone);
+    if (from && day < from) return false;
+    if (to && day > to) return false;
   }
   return true;
 }
 
-export function sampleQueue<T>(content: QueueContent<T>, rows: T[], state: TableQueryState<QueueFilters>): QueueResult<T> {
+export function sampleQueue<T>(content: QueueContent<T>, rows: T[], state: TableQueryState<QueueFilters>, timeZone?: string): QueueResult<T> {
   const statusKey = content.fields.find((f) => f.kind === "status")?.key;
   const stageOf = (row: T) => (statusKey ? String(row[statusKey]) : "");
-  const found = rows.filter((row) => matches(content, row, state.filters));
+  const found = rows.filter((row) => matches(content, row, state.filters, timeZone));
   const counts = Object.fromEntries(content.statuses.map((s) => [s.value, found.filter((row) => stageOf(row) === s.value).length]));
   return { ...sampleQuery(found, state, (row) => !state.tab || stageOf(row) === state.tab), counts };
 }

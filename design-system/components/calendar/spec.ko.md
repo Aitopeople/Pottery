@@ -2,6 +2,10 @@
 
 날짜 하나나 기간을 고르는 월 단위 달력. react-day-picker로 만들었다.
 
+## 사용자가 정하는 내용
+
+허용 날짜, 선택 방식과 언어를 정한다. 입력과 팝업이 필요한 날짜 선택은 DatePicker를 쓴다.
+
 ## 사용
 
 - 날짜를 화면에 펼쳐 둘 때 쓴다: 예약 화면, 배송 일정, 계속 열려 있는 기간 필터.
@@ -13,6 +17,10 @@
 
 - `single` — `mode="single"`, 날짜 하나 → `Default`
 - `range` — `mode="range"`. 양 끝은 `color.primary.default`, 사이 날짜는 `color.primary.subtle` → `Range`
+
+## 좁은 화면
+
+가장 긴 월 이름, 일곱 요일의 열 정렬과 경계에서 달을 넘길 때의 초점을 확인한다.
 
 ## 상태
 
@@ -28,7 +36,7 @@
 - 키보드: `Tab`은 이전 달·다음 달 버튼을 거쳐 그리드의 선택한 날짜(없으면 오늘)로 간다. Tab 순서에는 날짜 하나만 들어간다. `ArrowLeft`/`ArrowRight`로 하루, `ArrowUp`/`ArrowDown`으로 한 주, `Home`/`End`로 주의 처음이나 끝(로캘의 첫 요일 기준. 영어와 한국어 모두 일요일), `PageUp`/`PageDown`으로 한 달, `Shift`+`PageUp`/`PageDown`으로 한 해를 옮긴다. `Enter`나 `Space`로 포커스한 날짜를 고른다. 비활성 날짜는 건너뛴다.
 - 날짜와 이전 달·다음 달 버튼은 `:focus-visible`에서 2px 간격을 두고 두께 2px의 `color.focus` 링을 그린다. `autoFocus`를 주면 마운트할 때 선택한 날짜(없으면 오늘)에 포커스한다.
 - 이름: 그리드와 날짜 이름은 react-day-picker의 로캘이 만든다. 달력의 용도가 분명하지 않으면 둘러싼 영역에 제목이나 레이블을 붙인다.
-- 내장 문구: 영어가 기본이다(달·요일 이름, "Go to the Previous Month", "Today, …"). 다른 언어로 보이려면 `react-day-picker/locale`의 로캘을 `locale`로 넘긴다. 예: `locale={ko}`. 스크린 리더 문구만 바꾸려면 react-day-picker의 `labels`를 넘긴다.
+- 내장 문구: PotteryProvider나 페이지의 언어에 따라 한국어나 영어로 쓴다(달·요일 이름, "이전 달로 이동", "오늘, …"). "오늘"은 PotteryProvider의 시간대로 정한다. 다른 언어로 보이려면 `react-day-picker/locale`의 로캘을 `locale`로 넘긴다. 예: `locale={ja}`. 스크린 리더 문구만 바꾸려면 react-day-picker의 `labels`를 넘긴다.
 
 ## 간격
 

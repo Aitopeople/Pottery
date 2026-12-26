@@ -13,9 +13,9 @@ together with everything that reads it.
 
 | Principle | What it means |
 | --- | --- |
-| Frame fixed, composition by principle | The frame lives in `PageShell`, a component: a page that needs another frame changes the component, which Drift reports (`modified-component`). Sections are content: add, drop and reorder them by the template's principles |
+| An example, not a frame to fit into | A template shows one page that works: its states, its behavior and one layout. The layout comes from `PageShell` (landing pages have `LandingFrame`), and a page built from it may change that layout, add, drop and reorder sections, or take only a part. What stays is what the states and the behavior protect |
 | Brief before template | The job and the breadboard decide the structure; the template is picked to fit them, never the other way round |
-| A way out | When no template fits, start from `PageShell` alone. Every template says when not to use it |
+| No template is an answer | Most kinds of page have no template here, and none is needed: compose the page from its content with components, grid and flex. `PageShell` is one layout such a page may use. Every template says when not to use it. In `notFor`, `"instead": "page-shell"` means "no template" (the value is kept for older readers), and `pottery build` says so |
 | Variants by question | A kind of page has variants by the question it answers (`dashboard-overview`, `dashboard-comparison`), so picking one is a decision |
 | Measured | The evals include a request no template fits; a template that makes that request score lower on `fit` is a regression |
 | Context in one place | People and agents bring their own context (the entity, its fields, its states, its actions). Everything a template knows about its example domain lives in `content.ts`, so adapting a template means rewriting that one file. A blank in the context is asked about or marked as an assumption, never filled with the example's value |
@@ -27,19 +27,27 @@ together with everything that reads it.
 
 ```
 design-system/templates/<name>/
-  page.tsx               the assembled page; frame from PageShell, sections from parts/
+  page.tsx               the assembled page; frame from PageShell (LandingFrame on a landing), sections from parts/
   content.ts             the example domain: entity names, fields, states, actions, sample rows (below)
-  parts/<Part>.tsx       named sections (KpiStrip, ListToolbar …): the block candidates
+  parts/<Part>.tsx       named sections (KpiStrip, RecordSummary …): the block candidates
   page.stories.tsx       a story per state; states after a click are stories with a flow
   template.md            the spec, in English (agents read it)
   template.ko.md         the Korean copy, same sections and rows
   registry-item.json     authoring metadata (below)
 ```
 
+A part that two or more templates use lives in `design-system/templates/shared/parts/` instead. That folder is not
+a template and has no registry item: each template lists the shared files it needs, with what they import, as
+`{ "path": "../shared/parts/ListError.tsx", "target": "shared/parts/ListError.tsx" }`. So adding one template
+writes its own folder and `shared/`, never another template's. `list-page` and `form-page` keep a `parts/types.ts` that re-exports
+the shared types, so a product's `content.ts` imports the same path as before.
+
 Template names are kebab-case and say the page's job: `list-page`, `dashboard-overview`,
 `dashboard-comparison`, `settings-page`. Part names are PascalCase and say what the part shows.
 
-Sample text uses `sample({ en, ko })`; numbers, money and dates go through `@/lib/format`. Pages import
+Text, numbers, money and dates go through `useFormat()` in components (`f.text({ en, ko })`, `f.money(…)`), and
+`content.ts` and files of sentences are functions of it (`contentIn(f)`). `sample()` is for stories only: it knows
+the preview's language, not the product's. Pages import
 design-system components through `@/components/ui/<name>`, like every other source in the design system.
 
 ## registry-item.json
@@ -55,7 +63,8 @@ The same authoring shape as a component's, with three differences:
   "registryDependencies": ["page-shell", "table", "empty", "skeleton", "alert", "pagination"],
   "files": [
     { "path": "page.tsx", "target": "list-page.tsx", "type": "registry:page" },
-    { "path": "parts/ListToolbar.tsx", "target": "list-page/parts/ListToolbar.tsx", "type": "registry:component" },
+    { "path": "parts/ListDetail.tsx", "target": "list-page/parts/ListDetail.tsx", "type": "registry:component" },
+    { "path": "../shared/parts/ListToolbar.tsx", "target": "shared/parts/ListToolbar.tsx", "type": "registry:component" },
     { "path": "page.stories.tsx", "target": "list-page.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
@@ -80,7 +89,8 @@ The same authoring shape as a component's, with three differences:
 }
 ```
 
-- File types: `registry:page` (the page), `registry:component` (a part), `registry:example` (stories).
+- File types: `registry:page` (the page), `registry:component` (a part), `registry:example` (stories), `registry:theme`
+  (`theme.json`, the page theme of a template with colors of its own).
   These match shadcn's registry file types.
 - The built item's `type` is `registry:block`, as in shadcn, and the template metadata is under
   `meta.pottery.template`. The registry index lists templates with their `template` metadata, so `find`,
@@ -110,8 +120,8 @@ the page read typed values from it and never name the domain themselves.
 ```ts
 // list-page/content.ts
 import type { ListContent } from "./parts/types";
-export const content: ListContent<Order> = {
-  entity: { one: sample({ en: "order", ko: "주문" }), many: sample({ en: "orders", ko: "주문" }) },
+export const contentIn = (f: Format): ListContent<Order> => ({
+  entity: { one: f.text({ en: "order", ko: "주문" }), many: f.text({ en: "orders", ko: "주문" }) },
   fields: [/* column definitions: key, header, cell, searchable, align */],
   statuses: [/* value, label, tone */],
   rowActions: [/* id, label, tone */],
@@ -137,16 +147,21 @@ knows where it came from.
 
 ## Where `pottery add <template>` installs
 
-Targets are relative to the project's first `preview.pages` folder (`src/pages` by default):
+Targets are relative to the project's first `preview.pages` folder (`src/pages` by default, `src/screens` in Next.js, where every file under `src/pages` is a route):
 
 | File type | Installs to |
 | --- | --- |
 | `registry:page` | `src/pages/<target>` |
-| `registry:component` | `src/pages/<target>` (so `src/pages/list-page/parts/ListToolbar.tsx`) |
+| `registry:theme` | `pottery/themes/<target>`; `add` also writes `pottery/themes.css` and its import |
+| `registry:component` | `src/pages/<target>` (so `src/pages/list-page/parts/ListDetail.tsx`, and `src/pages/shared/parts/ListToolbar.tsx` for a shared part) |
 | `registry:example` | `src/pages/<target>` |
 
 `registryDependencies` install as components do. `pottery.lock` records a template like a component
 (name, version, file hashes), so `modified` works the same way.
+
+When a new version ships a part at another path, `add` leaves the old file on disk. If the team edited it, the
+update is held and the message names the new path, since the edit has to be carried over; `--overwrite` updates
+and still keeps the edited file. Keep a moved part's file name, which is how `add` finds where it went.
 
 ## template.md
 
@@ -154,10 +169,10 @@ Sections, in this order (the Korean copy has the same sections and the same numb
 
 1. `# <Title>` and one line: the question this page answers.
 2. `## Use when`: the requests it fits, as bullets.
-3. `## Not for`: requests it does not fit, each with what to start from instead (another template, or
-   `PageShell` alone).
-4. `## Frame`: what `PageShell` fixes here (width, header, filters row, sidebar or not) and where each state
-   shows. Not to be changed on a page.
+3. `## Not for`: requests it does not fit, each with what to do instead (another template, or
+   `no template` and what the page is made of).
+4. `## Frame`: what `PageShell` supplies here (width, header, filters row, sidebar or not) and where each state
+   shows. A page may change it when its content asks for another layout.
 5. `## Parts`: a table `| Part | Required, optional or example | What it shows | Why |`.
 6. `## Context`: a table `| Context | content.ts | Example here | Required |`: what the request has to say,
    where it goes, and the example domain's value. The same rows as `meta.template.context`.
@@ -173,14 +188,15 @@ Sections, in this order (the Korean copy has the same sections and the same numb
   actions={<Button>New order</Button>} // optional, the header's end; wraps under the title when narrow
   filters={<ListToolbar … />}          // optional, one row under the header: page-wide filters only
   sidebar={<Sidebar … />}              // optional, navigation; without it the page is one column
-  width="default"                      // "default" | "wide" | "full": the content's max width
+  width="default"                      // "default" | "narrow" | "md" | "lg" | "wide" | "full": the content's max width
+  spacing="page"                       // "page" | "none": "none" leaves the vertical spacing to the sections
 >
   <Section>…</Section>                 // children are the page's sections
 </PageShell>
 ```
 
 `PageShell` owns the header, the filters row, the content width, the gutters and the space between
-sections; a page passes content, never layout classes. `width` maps to the container tokens (`default` is
+sections; with `spacing="none"` the sections own their spacing. A page that needs another layout is its own `<main>`. `width` maps to the container tokens (`default` is
 `container.2xl`, `wide` is none with gutters, `full` has no max width).
 
 ## Stat (`@/components/ui/stat`)
@@ -225,7 +241,9 @@ q.state;                       // { page, pageSize, sort, tab, filters }
 q.setPage(2); q.setSort(s); q.setTab("collecting"); q.setFilters({ from, to, ids }); q.reset();
 ```
 
-It never fetches: the page passes `q.state` to whatever loads its data.
+It never fetches: the page passes `q.state` to whatever loads its data. An app with a client-side router passes
+`router: { search, replace }`, so its links and Back change the list too (`TableQueryRouter` has the React Router
+and Next.js forms).
 
 **SearchPanel** (`search-panel`, new): the condition panel on top of a Korean back-office list.
 
@@ -307,7 +325,7 @@ The four templates already shipped move to `content.ts`, `## Context`, structure
 ## Batch 3: the components the next templates stand on
 
 The next templates (`members-page`, `form-wizard`, `billing-page`, `auth-page`) need these first. The design,
-its reasons and what was left out are in `docs/plans/템플릿 3차 묶음 설계안.md`; this section and the next are
+its reasons and what was left out are in `docs/plans/archive/템플릿 3차 묶음 설계안.md`; this section and the next are
 what the work is built against. The props below are the contract; a component may add props, never rename or
 drop these.
 
@@ -424,7 +442,7 @@ are parts of their templates. There is no `permission-table`, `invite-dialog`, `
 
 Each declares `meta.template.surface` as in the table. The stories, `## Context` rows, `notFor`, keywords and
 sample terms of each are in the design document (§2.1 to §2.4); what follows fixes the names other work
-depends on. A part marked "from" is imported by path from the template that owns it and is not edited.
+depends on. A part marked "shared" is imported by path from `shared/parts`.
 
 Every service a page calls is a prop that returns a promise. A promise that rejects means the service could
 not be reached, and the page says so and keeps what was typed; a refusal the service decided is a resolved
@@ -436,8 +454,8 @@ members, pending invitations and (with `RoleTable`) roles, each with its count.
 | Part | Role |
 | --- | --- |
 | `MemberTable`, `RoleControl`, `InviteDialog`, `PendingInvites`, `RemoveMember` | required |
-| `ListEmpty`, `ListError` (from `list-page`) | required |
-| `ListToolbar` (from `list-page`), `RoleTable`, `SeatUsage` | optional |
+| `ListEmpty`, `ListError` (shared) | required |
+| `ListToolbar` (shared), `RoleTable`, `SeatUsage` | optional |
 | `MemberContact` (a phone number behind `MaskedValue`; Korean example only) | example |
 
 ```ts
@@ -452,22 +470,22 @@ revokeInvite(inviteId: string): Promise<void>;
 
 `content.guard` names the role that must keep at least one member. The page works out from the rows who is the
 last one and blocks changing or removing them, saying why and what to do first; the service may still refuse.
-`onRevealContact(memberId)` authorizes a contact reveal and lets the product log access.
+Rows carry contacts masked. `revealContact(memberId): Promise<string | null>` is where the server checks permission, logs
+access and answers the full value, or `null` to refuse; without it contacts stay masked.
 `onManageSeats()` opens the product’s billing screen. Pass `now` to anchor activity and invitation expiry to a fixed time.
 
 Must ship: `PendingInvites`, `InvitePartial`, `LastAdminBlocked`.
 
-**`form-wizard`** (`FormWizard`). `PageShell`, default width, the form no wider than `container.md` as in
-`form-page`. Three to five steps; the last is a review, not input.
+**`form-wizard`** (`FormWizard`). `PageShell` with `width="md"`, one column. Three to five steps; the last is a review, not input.
 
 | Part | Role |
 | --- | --- |
 | `WizardSteps` (Stepper), `StepForm`, `StepBar`, `ReviewStep` | required |
-| `SaveError` (from `settings-page`), `DiscardChanges` (from `form-page`) | required |
-| `ResumeNotice`, `WizardDone`, `SettingsLoading` (from `settings-page`), `ListError` (from `list-page`) | optional |
+| `SaveError`, `DiscardChanges` (shared) | required |
+| `ResumeNotice`, `WizardDone`, `SettingsLoading` (shared), `ListError` (shared) | optional |
 | `BusinessIdentity` (`BusinessNumberField` with `onVerify`; Korean example only) | example |
 
-`StepForm` renders a step with `FormSection`, `FormFields` and `validate` from `form-page`; `content.steps`
+`StepForm` renders a step with `FormSection`, `FormFields` and `validate`, shared with `form-page`; `content.steps`
 holds each step's sections in the shape of `form-page`'s `sections`.
 
 ```ts
@@ -482,13 +500,13 @@ field and `verifyBusiness` for the Korean example’s business lookup.
 
 Must ship: `EarlierStepError`, `Resumed`, `SaveDraft`.
 
-**`billing-page`** (`BillingPage`). `PageShell`, default width. In this order: what needs doing, how things
+**`billing-page`** (`BillingPage`). `PageShell` with `width="lg"`. In this order: what needs doing, how things
 stand, the record.
 
 | Part | Role |
 | --- | --- |
 | `BillingNotice`, `CurrentPlan`, `UsageMeters`, `InvoiceTable`, `BillingLoading` | required |
-| `ListError` (from `list-page`) | required |
+| `ListError` (shared) | required |
 | `PaymentMethod`, `PlanOptions` | optional |
 | `TaxDetails` (tax-invoice details with a business number; Korean example only) | example |
 
@@ -533,7 +551,7 @@ required context, so the page's rules are the server's. Must ship: `SignInWrong`
 `ResetExpiredLink`, `VerifyResend`.
 
 **Korean parts.** `MemberContact`, `BusinessIdentity`, `TaxDetails` and the Korean sign-in providers in
-`ProviderButtons` come from `sample({ en: [], ko: […] })` in `content.ts` and render only in the Korean
+`ProviderButtons` come from `f.text({ en: [], ko: […] })` in `content.ts` and render only in the Korean
 stories; each template has a test that the English page renders none of them. No provider's name is in the
 code, and no brand's logo or colour ships.
 
@@ -547,16 +565,37 @@ edit the same file.
 invoices for finance (does not fit `billing-page`), 21 an operator's sign-in (fits `auth-page`), 22 asking for
 the password again before a refund (does not).
 
+## Batch 4: the landing pages
+
+| Template | The question | Example domain | Lead |
+| --- | --- | --- | --- |
+| `landing-output` | What would this product hand me, and why should I believe it? | A bakery's nightly work sheet | The product's own output, no canvas |
+| `landing-moment` | When do I have to act, and what happens if I don't? | A tide alert | `FlowField` cut to the curve |
+| `landing-event` | Is this worth a day of mine, and what do I need to know to come? | A one-day print workshop | `Overprint` |
+| `landing-demo` | What does it do when I try it, and where does it stop? | A noise filter for calls | `LineWaves` driven by a slider |
+
+All four declare `surface: "marketing"`. They are pages people arrive at, so they use `LandingFrame`
+(`shared/parts/LandingFrame.tsx`) instead of `PageShell`: a header over the first screen, the sections, a closing that
+repeats the hero's action, and a footer. The header and the closing are drawn only when the content has `brand` or `nav`
+and `closing`: a page that opens or ends its own way leaves them out and keeps the page theme, scheme and popups. The page's `content` extends `LandingContent` (`shared/parts/landing.ts`).
+
+- `content.theme.colors` sets color tokens on the page's root element, so components and effects inside it follow and
+  the rest of the product does not. Components take no color props for it. A product whose theme already has these
+  colors leaves it out. `content.theme.scheme` holds a light or dark scheme.
+- Actions are links. A landing template fetches nothing and submits nothing.
+- The first screen's text is in the HTML from the start; only sections below it use `ScrollReveal`.
+- Each page has one lead picture, and at most one T2 layer in view. Stories are tagged `immersive`.
+
 ## Working on templates in parallel
 
 Several branches build on this contract at once. To merge cleanly:
 
 - Do not commit generated output: `design-system/registry/**` and `examples/**` copies are rebuilt once,
   when the branches are merged.
-- Edit only your own template's or component's folder. A part imported from another template is read, not
-  changed: wrap it in your own template, and leave a note for the merge about what it lacked.
+- Edit only your own template's or component's folder. A part in `shared/parts/` is read, not changed: wrap it
+  in your own template, and leave a note for the merge about what it lacked.
 - A component whose contract here turns out to be short of what a template needs is changed in this file
   first, not in the template's branch.
 - New user-facing strings need English and Korean, as everywhere in the repository.
-- A part that two templates need is written once, in the template that needs it first, and imported by
-  path from the other; promoting it to a block is a later decision.
+- A part that two templates need is written once: move it to `shared/parts/` when the second one needs it, and
+  list it in both. Never import it from another template's folder.

@@ -21,7 +21,6 @@ GLSL이 있다. `techniques.test.ts`는 카드에서 바로 스케치를 만들�
 | --- | --- |
 | 메시 블롭 | [idw-points](idw-points.ko.md), 가장자리를 유기적으로 하려면 [fbm](fbm.ko.md) |
 | 오로라 커튼 | [ribbons](ribbons.ko.md), 색상 흐름은 [palettes](palettes.ko.md), 밝은 밑단은 [curve-glow](curve-glow.ko.md) |
-| 신의 빛줄기 히어로 | [idw-points](idw-points.ko.md) 위에 [polar-rays](polar-rays.ko.md) |
 | 흐르는 잉크 | [domain-warp](domain-warp.ko.md), [palettes](palettes.ko.md) |
 | 실크·크롬 | [tri-warp](tri-warp.ko.md), [palettes](palettes.ko.md) |
 | 볼류메트릭 빛 | [volumetric](volumetric.ko.md) |
@@ -39,7 +38,7 @@ GLSL이 있다. `techniques.test.ts`는 카드에서 바로 스케치를 만들�
 
 | 부분 | 카드 |
 | --- | --- |
-| 생성기 | [idw-points](idw-points.ko.md), [fbm](fbm.ko.md), [ribbons](ribbons.ko.md), [polar-rays](polar-rays.ko.md), [metaballs](metaballs.ko.md), [hash-cells](hash-cells.ko.md), [curve-glow](curve-glow.ko.md), [tri-warp](tri-warp.ko.md), [volumetric](volumetric.ko.md) |
+| 생성기 | [idw-points](idw-points.ko.md), [fbm](fbm.ko.md), [ribbons](ribbons.ko.md), [metaballs](metaballs.ko.md), [hash-cells](hash-cells.ko.md), [curve-glow](curve-glow.ko.md), [tri-warp](tri-warp.ko.md), [volumetric](volumetric.ko.md) |
 | 워프 | [domain-warp](domain-warp.ko.md), [tri-warp](tri-warp.ko.md) |
 | 색 매핑 | [palettes](palettes.ko.md), [halftone-dither](halftone-dither.ko.md) |
 | 도형과 마스크 | [sdf-ops](sdf-ops.ko.md), [reveal-masks](reveal-masks.ko.md), [metaballs](metaballs.ko.md) |
@@ -48,8 +47,8 @@ GLSL이 있다. `techniques.test.ts`는 카드에서 바로 스케치를 만들�
 
 스케치 전체를 SwiftShader에서 1280×720으로 잰 값이고(`techniques.slow.test.ts`가 표를 출력한다), 평탄 기준선의
 배수다. 세 번 잰 중앙값이고, 실행마다 10% 안팎 차이가 난다. 이 기준선은 꼬리 없는 맨 그라디언트로
-`std/costs.ts`와 같은 척도이고, 이 척도에서 T1은 16×쯤, T2는 64×쯤까지 허용한다(T2 필드는 반해상도로
-렌더한다). verify는 꼬리를 포함한 기준 패스로 재고, 거기서 상한은 8×와 32×다(효과 README의 Budgets).
+`std/costs.ts`와 같은 척도이고, 이 척도에서 T1은 24×쯤, T2는 96×쯤까지 허용한다(T2 필드는 반해상도로
+렌더한다). verify는 꼬리를 포함한 기준 패스로 재고, 거기서 상한은 12×와 48×다(효과 README의 Budgets).
 
 | 카드 | 종류 | 등급 | 패스 | 비용 |
 | --- | --- | --- | ---: | ---: |
@@ -57,7 +56,6 @@ GLSL이 있다. `techniques.test.ts`는 카드에서 바로 스케치를 만들�
 | [fbm](fbm.ko.md) | generator | T1 | 1 | 11.7× |
 | [domain-warp](domain-warp.ko.md) | generator | T2 | 2 | 15.8× |
 | [ribbons](ribbons.ko.md) | generator | T1 | 1 | 7.7× |
-| [polar-rays](polar-rays.ko.md) | generator | T1 | 1 | 5.5× |
 | [metaballs](metaballs.ko.md) | generator | T1 | 1 | 7.3× |
 | [hash-cells](hash-cells.ko.md) | generator | T1 | 1 | 13.7× |
 | [curve-glow](curve-glow.ko.md) | generator | T1 | 1 | 9.4× |

@@ -2,6 +2,10 @@
 
 The browser's own `<select>`, styled to match the other inputs.
 
+## Caller decisions
+
+Choose native option values, labels and form behavior. Use Select for a custom popup and Combobox for filtering.
+
 ## Usage
 
 - Use when there are many options or mobile is the main platform: the operating system's picker is fast and familiar there.
@@ -11,6 +15,10 @@ The browser's own `<select>`, styled to match the other inputs.
 ## Variants
 
 None. One style at `spacing.control-md` height; change the width with `className`.
+
+## Narrow screens
+
+Check the longest selected value in the native control and system picker. Provide the full value nearby if a platform clips it.
 
 ## States
 
@@ -25,7 +33,7 @@ None. One style at `spacing.control-md` height; change the width with `className
 - Role: native `<select>` (`combobox` role in the accessibility tree), so screen readers and the platform picker handle the options.
 - Keyboard: `Tab` focuses it. The browser handles the rest: `ArrowUp`/`ArrowDown` change the option (or open the list, depending on the platform), `Alt`+`ArrowDown` or `Space` opens the list, typing a letter jumps to a matching option, `Escape` closes.
 - Focus: `color.focus` outline, 2px, inset by 1px, on `:focus-visible` only.
-- Name: pass `aria-label`, or point a Label at it with `htmlFor`/`id`. Pair `aria-invalid` with a visible error message linked by `aria-describedby`.
+- Name: inside a Field it takes FieldLabel, FieldDescription, FieldError, `name` and the disabled state on its own. Elsewhere pass `aria-label`, or point a Label at it with `htmlFor`/`id`, and pair `aria-invalid` with a visible error message linked by `aria-describedby`.
 - The chevron is decorative (`aria-hidden`).
 
 ## Spacing

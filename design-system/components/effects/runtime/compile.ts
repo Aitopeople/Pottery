@@ -21,7 +21,7 @@ import {
   type Tier,
   type UniformField,
 } from "../types";
-import { chunkOrder, LOOP_BOUND, loopSteps, readAuthor, renderAuthor, type AuthorCode, type Bound, type StdRegistry } from "./compile-glsl";
+import { chunkOrder, LOOP_BOUND, LOOP_MAX, loopSteps, readAuthor, renderAuthor, type AuthorCode, type Bound, type StdRegistry } from "./compile-glsl";
 import { STD } from "../std/index";
 
 export type { StdRegistry };
@@ -57,6 +57,17 @@ function propsMatch(effect: Pick<EffectDefinition, "props">, layerProps: Record<
     if (typeof value === "number" && spec?.type === "int") value = Math.round(value);
     return value === want;
   });
+}
+
+/** Re-evaluate at plan time even when the program key is unchanged. A bound control can start moving later. */
+function usesClock({ code, node, tier }: Info): boolean {
+  const { effect, props } = node;
+  if (!code.reads.has("time") && !(effect.cpu && !effect.cpuInput && tier !== "T0")) return false;
+  return !effect.timeInputs || effect.timeInputs.some((key) => !propsMatch(effect, props, { [key]: 0 }));
+}
+
+function followsPointer({ code, node }: Info): boolean {
+  return (code.readsPointer || node.effect.cpuInput === "pointer") && pointerApplies(node.effect, node.props);
 }
 
 /** Whether an effect's GLSL reads `c.pointer`. False for code the compiler cannot read (its error is planTree's to report). */
@@ -105,9 +116,10 @@ const CTX_STRUCT = `struct Ctx {
   float progress; // 0-1, the canvas's scroll scene
   vec2 pointer;   // uv of the smoothed pointer; (-1,-1) when there is none
   float dark;     // 1 in a dark theme
+  float pixelRatio; // px of this pass per CSS px: gl_FragCoord.xy / c.pixelRatio is in CSS px
 };
 Ctx pottery_ctx(vec2 uv) {
-  return Ctx(uv, uv * u_res, u_res, u_aspect, u_time, u_seed, u_reveal, u_progress, u_pointer, u_dark);
+  return Ctx(uv, uv * u_res, u_res, u_aspect, u_time, u_seed, u_reveal, u_progress, u_pointer, u_dark, u_pixelRatio * POTTERY_PASS_SCALE);
 }`;
 
 function prelude(env: CompileEnv): string {
@@ -158,6 +170,40 @@ vec3 pottery_clipColor(vec3 c) {
   return c;
 }`;
 
+/**
+ * A lit layer (`isLit`) where nothing lies under it in the canvas, in a dark theme. Its color is light on its way to
+ * the page, and the browser adds the canvas to the page in sRGB. Read as coverage, a faint glow (bright color, low
+ * alpha) would come out darker than it was computed, and light brighter than its alpha would be cut to grey. So its
+ * alpha rises to the brightest channel as the page will show it, and its color is rewritten to encode back to exactly
+ * the light. Over an opaque layer (`under` = 1) light still adds in linear RGB. Applied before mask and opacity, which
+ * then fade it like anything else. The half level above the brightest channel is room for the output dither.
+ * `pottery_litScreen` is the same light written straight to the screen, for a canvas with nothing over it: encoded once
+ * instead of three times (about one baseline pass on SwiftShader).
+ */
+const LIT = `vec3 pottery_linear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
+float pottery_litAlpha(vec3 shown, float a) {
+  float peak = max(shown.r, max(shown.g, shown.b));
+  return clamp(max(a, peak + min(peak, 0.5 / 255.0)), 0.0, 1.0);
+}
+vec4 pottery_lit(vec4 s, float under) {
+  if (u_dark < 0.5) return s;
+  vec3 shown = pottery_srgb(clamp(s.rgb, 0.0, 1.0));
+  float a = pottery_litAlpha(shown, s.a);
+  vec4 page = a > 0.0 ? vec4(pottery_linear(shown / a) * a, a) : vec4(0.0);
+  return mix(page, s, clamp(under, 0.0, 1.0));
+}
+vec4 pottery_litScreen(vec4 s) {
+  if (u_dark < 0.5) return pottery_encode(s);
+  vec3 shown = pottery_srgb(clamp(s.rgb, 0.0, 1.0));
+  return vec4(shown, pottery_litAlpha(shown, s.a));
+}`;
+
+/** Linear premultiplied to what the browser composites: sRGB, premultiplied. */
+const ENCODE = `vec4 pottery_encode(vec4 c) {
+  float a = clamp(c.a, 0.0, 1.0);
+  return vec4(pottery_srgb(clamp(c.a > 0.0 ? c.rgb / c.a : vec3(0.0), 0.0, 1.0)) * a, a);
+}`;
+
 const blendFn = (mode: Blend) => (mode === "normal" ? "pottery_over" : `pottery_blend_${mode.replace("-", "_")}`);
 
 function blendSource(mode: Exclude<Blend, "normal">): string {
@@ -199,6 +245,8 @@ interface Info {
 
 const isBinding = (v: unknown): v is { bind: string } => typeof v === "object" && v !== null && !Array.isArray(v) && typeof (v as { bind?: unknown }).bind === "string";
 
+/** Its dark picture is light, not paint: declared with `lit`, or by a light theme that turns the light into ink. */
+const isLit = (L: Info) => L.kind === "generator" && (L.node.effect.lit === true || L.node.effect.themes?.light === "ink");
 const visible = (L: Info) => L.node.common.visible !== false;
 const hasTransform = (L: Info) => {
   const t = L.node.common.transform;
@@ -247,17 +295,24 @@ class PassBuilder {
   readonly inputs: { pass: PassBuilder; prev: boolean; sampler: string }[] = [];
   readonly lines: string[] = [];
   readonly blends = new Set<Blend>();
+  /** A lit layer is composited here, so the pass needs `pottery_lit`. */
+  lit = false;
+  /** The first layer, when it is lit: its lines start at `from`. If the pass ends with it, it goes straight to the screen. */
+  first: { from: number; out: string; img: string; k: string } | null = null;
   /** Standard chunks the compiler's own lines call, beside the layers' `uses`. */
   readonly chunks = new Set<string>();
   out = "vec4(0.0)";
   id = "";
   private n = 0;
+  readonly kind: "screen" | "texture" | "history";
+  readonly scale: 1 | 0.5 | 0.35;
+  mipmaps: MipFilter | false;
 
-  constructor(
-    readonly kind: "screen" | "texture" | "history",
-    readonly scale: 1 | 0.5 | 0.35,
-    public mipmaps: MipFilter | false,
-  ) {}
+  constructor(kind: "screen" | "texture" | "history", scale: 1 | 0.5 | 0.35, mipmaps: MipFilter | false) {
+    this.kind = kind;
+    this.scale = scale;
+    this.mipmaps = mipmaps;
+  }
 
   v(type: string, expr: string): string {
     const name = `v${this.n++}`;
@@ -341,8 +396,8 @@ export function planTree(layers: LayerNode[], env: CompileEnv, std: StdRegistry 
           if (!ok) throw err(`prop "${name}" is part of the shader's source and needs a ${spec.type === "enum" ? `value from ${spec.options.join(", ")}` : spec.type}`);
         }
       }
-      info.changes = code.readsChanging || reveal !== "none" || bound || (!!effect.cpu && effect.tier !== "T0");
-      checkLoops(info);
+      info.changes = usesClock(info) || followsPointer(info) || code.reads.has("progress") || code.reads.has("reveal") || reveal !== "none" || bound;
+      checkLoops(info, warnings);
       return info;
     });
 
@@ -572,9 +627,20 @@ export function planTree(layers: LayerNode[], env: CompileEnv, std: StdRegistry 
   /** Put a self-contained layer's image over what is below. */
   const compose = (p: PassBuilder, L: Info, below: string, img: string, uv: UV): string => {
     const k = strength(p, L, uv);
+    const bare = below === "vec4(0.0)";
+    const from = p.lines.length;
+    const drawn = img;
+    // Only straight on the canvas: inside a group, what lies under the group is not known here.
+    if (isLit(L) && roots.includes(L)) {
+      p.lit = true;
+      img = p.v("vec4", `pottery_lit(${img}, ${bare ? "0.0" : `${below}.a`})`);
+    }
     const s = k ? p.v("vec4", `${img} * ${k}`) : img;
     const mode = L.node.common.blend;
-    if (mode === "normal" && below === "vec4(0.0)") return s;
+    if (mode === "normal" && bare) {
+      if (img !== drawn) p.first = { from, out: s, img: drawn, k };
+      return s;
+    }
     p.blends.add(mode);
     return p.v("vec4", `${blendFn(mode)}(${below}, ${s})`);
   };
@@ -664,6 +730,9 @@ export function planTree(layers: LayerNode[], env: CompileEnv, std: StdRegistry 
     return c;
   };
 
+  const edged = (L: Info): boolean => L.kind === "shape" || L.node.effect.edges === true || refsOf(L).length > 0;
+  const hasEdges = (p: PassBuilder): boolean => [...p.code].some(edged) || p.inputs.some((i) => !i.prev && hasEdges(i.pass));
+
   const specs: PassSpec[] = passes.map((p) => ({
     id: p.id,
     fragment: "",
@@ -678,6 +747,7 @@ export function planTree(layers: LayerNode[], env: CompileEnv, std: StdRegistry 
     ],
     block: { name: "U", byteSize: 0, fields: [] },
     cacheable: isCacheable(p),
+    ...(hasEdges(p) && { edges: true as const }),
   }));
   passes.forEach((p, i) => {
     const { fragment, block } = writePass(p, env, std);
@@ -694,14 +764,22 @@ export function planTree(layers: LayerNode[], env: CompileEnv, std: StdRegistry 
   }
   // A preprocess input is keyed without its layer id: its sampler name already says where it goes.
   const inputKey = (i: { sampler: string; from: string }) => `${i.sampler}<${i.from.startsWith("pre:") ? "pre" : i.from}`;
-  const key = hash(specs.map((s) => `${s.id}|${s.scale}|${JSON.stringify(s.target)}|${s.inputs.map(inputKey).join(",")}|${s.fragment}`).join("\n"));
-  return { key, tier, cost, passes: specs, animated: [...used].some((L) => L.changes), warnings };
+  const key = hash(specs.map((s) => `${s.id}|${s.scale}|${s.edges ? "edges" : ""}|${JSON.stringify(s.target)}|${s.inputs.map(inputKey).join(",")}|${s.fragment}`).join("\n"));
+  const activity = { time: false, pointer: false, progress: false, reveal: false };
+  for (const layer of used) {
+    const { code, reveal } = layer;
+    activity.time ||= usesClock(layer);
+    activity.pointer ||= followsPointer(layer);
+    activity.progress ||= code.reads.has("progress");
+    activity.reveal ||= code.reads.has("reveal") || reveal !== "none";
+  }
+  return { key, tier, cost, passes: specs, activity, animated: [...used].some((L) => L.changes), warnings };
 }
 
 // ---------------------------------------------------------------------------------------------------------
 // Loops
 
-function checkLoops(L: Info): void {
+function checkLoops(L: Info, warnings: EffectCompileWarning[]): void {
   const { code, node } = L;
   const def = node.effect;
   const resolve = (b: Bound): number | undefined => {
@@ -723,8 +801,9 @@ function checkLoops(L: Info): void {
     if (typeof own === "string") throw err(own);
     const chain = [...l.parents.map((p) => steps[p] as number), own];
     const total = chain.reduce((a, b) => a * b, 1);
-    if (total > limit)
-      throw err(`this loop runs ${total} steps${chain.length > 1 ? ` (${chain.join(" × ")})` : ""}; a ${def.tier} effect may run ${limit}. Use fewer steps or declare a higher tier`);
+    const runs = `this loop runs ${total} steps${chain.length > 1 ? ` (${chain.join(" × ")})` : ""}`;
+    if (total > LOOP_MAX) throw err(`${runs}; no effect may run more than ${LOOP_MAX}`);
+    if (total > limit) warnings.push({ layer: node.id, effect: def.name, line: l.tok.line, column: l.tok.col, cost: true, message: `${runs}; a ${def.tier} effect is meant to stay within ${limit}. Use fewer steps or declare a higher tier` });
   });
 }
 
@@ -859,6 +938,8 @@ function writePass(p: PassBuilder, env: CompileEnv, std: StdRegistry): { fragmen
     if (modes.includes("color")) lines.push(...COLOR_HELPERS.split("\n"));
     for (const m of modes) lines.push(...blendSource(m).split("\n"));
   }
+  if (p.kind === "screen" || p.lit) lines.push(...ENCODE.split("\n"));
+  if (p.lit) lines.push(...LIT.split("\n"));
   const chunkIds: string[] = [...p.chunks];
   for (const L of layers) for (const id of L.node.effect.uses) chunkIds.push(id);
   for (const id of chunkOrder(chunkIds, std)) lines.push(`// std: ${id}`, ...std[id].glsl.split("\n"));
@@ -877,15 +958,10 @@ function writePass(p: PassBuilder, env: CompileEnv, std: StdRegistry): { fragmen
       lines.push(`float ${ident}(Ctx c) { return ${S ? `${S.prefix}effect(c)` : "1e5"}; }`);
       lines.push(`float ${ident}_edge(Ctx c) { return ${S?.code.hasEdge ? `${S.prefix}edge(c)` : "-1.0"}; }`);
     }
-  lines.push("void main() {", "  vec2 pottery_uv = gl_FragCoord.xy / max(u_renderRes * POTTERY_PASS_SCALE, vec2(1.0));", ...p.lines);
+  const direct = p.kind === "screen" && p.first?.out === p.out ? p.first : null;
+  lines.push("void main() {", "  vec2 pottery_uv = gl_FragCoord.xy / max(u_renderRes * POTTERY_PASS_SCALE, vec2(1.0));", ...(direct ? p.lines.slice(0, direct.from) : p.lines));
   if (p.kind === "screen") {
-    lines.push(
-      `  vec4 pottery_c = ${p.out};`,
-      "  vec3 pottery_s = pottery_c.a > 0.0 ? pottery_c.rgb / pottery_c.a : vec3(0.0);",
-      "  float pottery_a = clamp(pottery_c.a, 0.0, 1.0);",
-      "  pottery_out = vec4(pottery_srgb(clamp(pottery_s, 0.0, 1.0)) * pottery_a, pottery_a);",
-      `  ${DITHER_LINE}`,
-    );
+    lines.push(direct ? `  pottery_out = pottery_litScreen(${direct.img})${direct.k ? ` * (${direct.k})` : ""};` : `  pottery_out = pottery_encode(${p.out});`, `  ${DITHER_LINE}`);
   } else if (env.floatTargets) {
     lines.push(`  pottery_out = ${p.out};`);
   } else {

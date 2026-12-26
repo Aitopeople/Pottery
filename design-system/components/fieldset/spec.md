@@ -2,6 +2,10 @@
 
 Groups related Fields under a title, such as an address or a payment method.
 
+## Caller decisions
+
+Provide the group question and related controls. Use Field to label a single control.
+
 ## Usage
 
 - Use for groups of inputs that need a title: shipping address, recipient, refund account.
@@ -13,6 +17,10 @@ Groups related Fields under a title, such as an address or a payment method.
 
 - `plain` → `Plain`. Use the legend and spacing to group fields on a form without an outer frame or padding.
 - `outlined` → `Default`. Retain a frame for an isolated group of fields. Both variants keep the same legend and disabled behavior.
+
+## Narrow screens
+
+Let the legend wrap within the available width. Check that the last item and any group error stay in reading order.
 
 ## States
 

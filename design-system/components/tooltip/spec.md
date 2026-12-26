@@ -2,6 +2,10 @@
 
 Shows the name of an icon-only button.
 
+## Caller decisions
+
+Supply a short optional explanation. Provide a visible label or Popover for necessary information.
+
 ## Usage
 
 - Use to show the name of an icon-only button. The button still needs an `aria-label` with the same text.
@@ -12,11 +16,15 @@ Shows the name of an icon-only button.
 
 None. `side` (`top` by default, or `bottom`, `left`, `right`) sets placement, and `delay` (300ms by default) the hover delay.
 
+## Narrow screens
+
+Check focus and pointer at the screen edge. A touch user must be able to complete the same task without hovering.
+
 ## States
 
 - `default` — hidden; only the trigger shows → `Default`
 - `focus-visible` — keyboard focus on the trigger shows the tooltip at once, without the delay → `FocusVisible`
-- Hover shows it after `delay` and hides it when the pointer leaves. It is a pointer interaction, so it has no story.
+- Hover shows it after `delay` and hides it when the pointer leaves. While another tooltip is open, or for 400ms after it closed, the next one skips the delay. This covers every Tooltip on the page and needs no provider. It is a pointer interaction, so it has no story.
 
 ## Motion
 

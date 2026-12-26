@@ -2,6 +2,10 @@
 
 한 틀 안에 토글을 모아 하나(`multiple`이면 여러 개)를 누른다.
 
+## 사용자가 정하는 내용
+
+단일·복수 선택과 해제 허용 여부를 정한다. 표시 패널을 바꾸는 경우 Tabs를 쓴다.
+
 ## 사용
 
 - 보기 방식처럼 짧은 선택지 2~4개에 쓴다. 폼 안의 선택은 Radio Group.
@@ -13,6 +17,11 @@
 
 - `single` — 기본값. 한 항목을 누르면 다른 항목의 눌림이 풀린다 → `Default`
 - `multiple` — ToggleGroup에 `multiple`. 여러 항목을 함께 누를 수 있다 → `Multiple`
+- `vertical` — `orientation="vertical"`. 항목을 같은 너비로 한 줄씩 쌓는다 → `Vertical`
+
+## 좁은 화면
+
+선택지가 한 줄의 남는 너비를 나눠 갖는다. 여러 줄에 걸친 선택지를 화살표 키로 확인한다. 문구가 길어지거나 선택지 하나가 없어져도 선택과 보이는 초점을 유지한다.
 
 ## 상태
 
@@ -31,7 +40,7 @@
 ## 접근성
 
 - 역할: ToggleGroup은 `<div role="group">`이고, ToggleGroupItem은 `aria-pressed`를 가진 네이티브 `<button>`(Base UI Toggle)이다. 그룹 이름은 `aria-label`이나 `aria-labelledby`로 준다.
-- 키보드: 그룹 전체가 `Tab` 정지점 하나다. `ArrowLeft`와 `ArrowRight`로 항목 사이를 옮기고, 끝에서는 반대쪽 끝으로 돌아간다. `Home`과 `End`는 첫 항목과 마지막 항목으로 간다. `Enter`와 `Space`로 포커스된 항목을 누른다.
+- 키보드: 그룹 전체가 `Tab` 정지점 하나다. `ArrowLeft`와 `ArrowRight`(세로면 `ArrowUp`과 `ArrowDown`)로 항목 사이를 옮기고, 끝에서는 반대쪽 끝으로 돌아간다. `Home`과 `End`는 첫 항목과 마지막 항목으로 간다. `Enter`와 `Space`로 포커스된 항목을 누른다.
 - 포커스: `:focus-visible`에서만 `color.focus` 링, 두께 2px, 오프셋 2px.
 - 이름: 각 항목의 텍스트. 아이콘만 있으면 `aria-label`을 준다. 모든 ToggleGroupItem에 `value`를 준다.
 

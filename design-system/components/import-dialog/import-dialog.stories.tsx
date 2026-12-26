@@ -110,6 +110,14 @@ const importFile = () => ({
 
 /** Closed: only the trigger shows. It opens the dialog, and focus comes back to it on close. */
 export const Default = {
+  keyboardFlow: () => {
+    const trigger = { role: "button", name: labels().trigger };
+    return [
+      { press: "Tab" }, { expectFocus: { ...trigger, expanded: false } },
+      { press: "Enter" }, { expectFocus: { role: "button", name: labels().downloadTemplate } },
+      { press: "Escape" }, { expectFocus: { ...trigger, expanded: false } },
+    ];
+  },
   args: { defaultOpen: false, accept, maxSizeMB: 10, withTemplate: true },
   argTypes: { accept: { options: [accept, ".xlsx", ".csv"] }, maxSizeMB: { control: { type: "number", min: 1, max: 100, step: 1 } } },
   render: ({ withTemplate, ...args }: { defaultOpen: boolean; accept: string; maxSizeMB: number; withTemplate: boolean }) => (

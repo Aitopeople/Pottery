@@ -21,6 +21,7 @@ dependency.
 | --- | --- |
 | `useReducedMotionPreference(ref?)` | True under `prefers-reduced-motion: reduce`, or with `data-motion="reduce"` on `ref`'s element, an ancestor, `<body>` or `<html>`. Without `ref` it reads the page. Subscribes with `useSyncExternalStore` |
 | `readReducedMotion(el?)` | The same test, once, outside React (in an event handler or an effect) |
+| `useFinePointerPosition(ref, apply)` | While a fine pointer hovers, read input, scroll and resize once per frame. The callback receives the element and local CSS pixel coordinates and size, then null when tracking ends. Keep text and controls stationary. |
 | `usePlayback(ref, { paused?, rootMargin? })` | True when the element is in view (IntersectionObserver), the tab is visible, motion is not reduced and `paused` is not set |
 | `<PauseToggle>`, `pauseLabels` | The one pause control (see Pause control) |
 | `spring.gentle`, `spring.snappy` | Spring timings in Motion's `transition` shape |
@@ -45,8 +46,12 @@ dependency.
 
 - `usePlayback` is false on the server and until the element is first seen. A recipe stops its loop when it
   turns false and keeps the last frame; it does not reset.
-- `paused` comes from the recipe's own state, set by `<PauseToggle onPressedChange>`. The choice is not
-  stored, as the effects runtime does.
+- Pass the same state to `<PauseToggle pressed onPressedChange>` and `usePlayback(ref, { paused })`.
+  To keep a user's choice when they come back, hold it per scene above the route and restore it before
+  starting the loop. The hook does not store it. Keep the control clear of text and sticky actions.
+- When WebGL is unavailable or motion is reduced, keep the content and links usable without the canvas.
+  Hide controls for unavailable scenes. On unmount, release listeners and GPU resources even if an
+  asynchronous scene finishes loading after the user leaves.
 - Without IntersectionObserver the element counts as in view; the other three conditions still apply.
 
 ## Pause control

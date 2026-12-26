@@ -24,6 +24,14 @@ export default {
 };
 
 export const Default = {
+  keyboardFlow: () => {
+    const field = { role: "textbox", name: sample({ en: "Copies", ko: "인쇄 매수" }) };
+    return [
+      { press: "Tab" }, { expectFocus: { ...field, value: "1" } },
+      { press: "ArrowUp" }, { expectFocus: { ...field, value: "2" } },
+      { press: "ArrowDown" }, { expectFocus: { ...field, value: "1" } },
+    ];
+  },
   args: { format: "decimal" },
   argTypes: { format: { options: ["decimal", "percent", "unit"] } },
   render: ({ format, ...args }: Omit<NumberFieldProps, "format"> & { format: "decimal" | "percent" | "unit" }) => (

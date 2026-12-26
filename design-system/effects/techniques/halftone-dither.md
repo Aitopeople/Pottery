@@ -7,7 +7,7 @@ Turning a continuous tone into dots or a pattern of two colors: print screens, c
 A smooth image redrawn the way a printer or an old screen would: dots that grow with darkness on a rotated grid,
 or a checker-like Bayer pattern of two token colors. In the [look table](../../../docs/plans/몰입형%20인터랙티브%20계획.md#52-룩--블록-대응)
 it is **하프톤 인쇄** (halftone print), **레트로 디더** (retro dither) and the fine halftone of
-**3D 물결 그라디언트** (3D wave gradient). The catalog's `halftone` and `dither` are built on it.
+**3D 물결 그라디언트** (3D wave gradient). The catalog's `halftone`, `dither` and `overprint` are built on it.
 
 ## The idea
 
@@ -56,9 +56,9 @@ vec4 effect(Ctx c) {
     vec4 cell = finish_halftoneCell(c.px, p_size, p_angle);
     ink = finish_halftoneDot(cell.xy, tone(cell.zw, c));
   } else {
-    // Bayer: compare the tone with an ordered threshold per chunky device pixel.
-    vec2 dev = floor(gl_FragCoord.xy / p_pixel);
-    ink = step(finish_bayer(dev, 4), tone(c.px, c));
+    // Bayer: compare the tone with an ordered threshold per chunky cell: CSS px, in whole rendered pixels.
+    vec2 cell = floor(gl_FragCoord.xy / max(1.0, floor(p_pixel * c.pixelRatio + 0.5)));
+    ink = step(finish_bayer(cell, 4), tone(c.px, c));
   }
   return vec4(color_oklabToLinear(mix(p_colors[0].xyz, p_colors[1].xyz, ink)), 1.0);
 }
@@ -71,7 +71,7 @@ vec4 effect(Ctx c) {
 | `style` | halftone, bayer | Dots on a screen, or an ordered pattern. A uniform switch, so both are compiled. |
 | `size` | 4–40 | Halftone cell size in CSS px. 6–10 reads as print; 20+ as pop art. |
 | `angle` | 0–π/2 | Screen angle. 15° (0.26) is the classic single-ink angle; CMYK uses 15°, 75°, 0°, 45°. |
-| `pixel` | 1–6 | Bayer cell in device pixels. 1 is fine texture; 3–4 chunky retro. |
+| `pixel` | 1–6 | Bayer cell in CSS px. 1 is fine texture; 3–4 chunky retro. |
 | Bayer matrix | 2, 4, 8 | 2 is coarse and stripy; 4 the usual; 8 smoother gradients with finer patterns. |
 | tone mapping | smoothstep | Contrast of the input. Halftones need the full 0–1 range to reach empty paper and solid ink. |
 
@@ -91,8 +91,9 @@ Measured (whole sketch, 1280×720, SwiftShader, multiple of the flat baseline): 
 - **Radius proportional to the tone.** Mid greys come out too light; area must match the tone. The chunk does this.
 - **Comparing linear luminance.** Patterns look too dark. Compare an sRGB-like tone (`color_linearToSrgb` first when
   the input is light).
-- **CSS pixels for chunky dither.** On a 2× screen the cells are half the intended size. Use `gl_FragCoord` (device
-  pixels) for Bayer cells.
+- **Bare `gl_FragCoord` for chunky dither.** It counts rendered pixels, so on a 2× screen the cells are half the
+  intended size. Multiply the cell by `c.pixelRatio` and round it: a cell that is not a whole number of pixels comes
+  out uneven.
 - **`step` on the dot edge.** Aliased dots; `finish_halftoneDot` uses `fwidth`. Keep it outside non-uniform branches
   (here the branch is on a uniform, which is safe).
 - **Animating the screen.** A moving grid over a still image swims; move the tone, keep the screen fixed.

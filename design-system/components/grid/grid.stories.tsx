@@ -12,9 +12,22 @@ export const Default = {
       <GridItem span={4}>
         <Cell label="span 4" />
       </GridItem>
-      <GridItem span={8}>
-        <Cell label="span 8" />
+      <GridItem span={{ base: 4, lg: 8 }}>
+        <Cell label="4 → 8" />
       </GridItem>
+    </Grid>
+  ),
+};
+
+export const Container = {
+  tags: ["narrow", "reflow"],
+  args: { align: "start" },
+  argTypes: { align: { options: ["start", "stretch"] } },
+  render: ({ align }: import("react").ComponentProps<typeof Grid>) => (
+    <Grid container align={align} gap={{ base: "xs", md: "sm", lg: "md" }}>
+      {[8, 4, 6, 6].map((n, i) => (
+        <GridItem key={i} containerSpan={n as 8 | 4 | 6}><Cell label={String(n)} /></GridItem>
+      ))}
     </Grid>
   ),
 };

@@ -2,6 +2,10 @@
 
 Joins related buttons into one block, so they read as a set of actions on the same target.
 
+## Caller decisions
+
+Group related independent actions and choose their order. ToggleGroup represents a persistent selection.
+
 ## Usage
 
 - Use for two to four side-by-side actions on the same target, such as zoom in and out or the parts of a split button.
@@ -12,6 +16,10 @@ Joins related buttons into one block, so they read as a set of actions on the sa
 ## Variants
 
 None. Variant and size come from the Buttons inside.
+
+## Narrow screens
+
+If the group does not fit, move secondary actions to an accessible menu. Preserve action names and order.
 
 ## States
 

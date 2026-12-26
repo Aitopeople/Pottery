@@ -77,10 +77,10 @@ Both are read-only, offline and deterministic. Run them in a product project (wi
   },
   "rules": {
     "tokenRequired": [
-      {"category":"color","severity":"error","properties":["color","background-color","border-color"]},
+      {"category":"color","severity":"warn","properties":["color","background-color","border-color"]},
       {"category":"motion","severity":"warn","properties":["transition","transition-duration","animation-duration","transition-timing-function","animation-timing-function"]}
     ],
-    "severity": {"hardcoded":"error","arbitrary-value":"error","raw-html":"warn"},
+    "severity": {"hardcoded":"warn","arbitrary-value":"warn","raw-html":"warn"},
     "rawHtml": ["button","input","select","textarea","dialog"],
     "verify": ["pottery check"]                 // in a design system: tokens build, registry build, maturity
   },
@@ -110,9 +110,9 @@ Text search scores add up each word's best match (name 10, title or export 8, wh
 
 ## Page templates: `add` and `build`
 
-A page template is a whole page to start from (the design system's `templates/README.md`). `pottery add list-page` installs it like a component: the page, its parts and its stories go under the first `preview.pages` folder (`src/pages/list-page.tsx`, `src/pages/list-page/parts/ListToolbar.tsx`, `src/pages/list-page.stories.tsx`), the components it uses go to the components folder, and `pottery.lock` records it with `"kind": "template"`, so `info` reports edited files the same way. Each installed template file starts with one line saying where it came from, `// pottery: list-page@0.2.0 base-ui sha256:3f9a1c2b7d4e (edit freely; pottery.lock compares against this)`: the hash is the start of the sha256 `pottery.lock` records for the file without that line, so editing or deleting the line alone is not a change.
+A page template is a finished example of one kind of page, which a page may start from and does not have to (the design system's `templates/README.md`). `pottery add list-page` installs it like a component: the page, its parts and its stories go under the first `preview.pages` folder (`src/pages/list-page.tsx`, `src/pages/list-page/parts/ListDetail.tsx`, `src/pages/list-page.stories.tsx`; parts several templates use go to `src/pages/shared/parts/`), the components it uses go to the components folder, and `pottery.lock` records it with `"kind": "template"`, so `info` reports edited files the same way. Each installed template file starts with one line saying where it came from, `// pottery: list-page@0.2.0 base-ui sha256:3f9a1c2b7d4e (edit freely; pottery.lock compares against this)`: the hash is the start of the sha256 `pottery.lock` records for the file without that line, so editing or deleting the line alone is not a change.
 
-`pottery build "<idea>"` picks the template to start from. It ranks the templates with the `find` engine over each one's name, title, keywords (English and Korean), part names, question and description; words the idea shares only with what a template is not for (`notFor`) count against it. When no template scores 8 (one keyword-level match) after that, the first pick is `PageShell` alone. A `notFor` entry the idea touches shows with what the template says to start from instead (`instead`), and that pick leads the alternatives. Under the first pick come the context it needs from the brief (`meta.template.context`, the required ones marked) and the example words to replace in its `content.ts` (`sampleTerms`). No model is asked; the same idea gives the same answer.
+`pottery build "<idea>"` says whether a template fits or the page is better laid out for its content (`approach`), and names the closest one. It ranks the templates with the `find` engine over each one's name, title, keywords (English and Korean), part names, question and description; words the idea shares only with what a template is not for (`notFor`) count against it, and so does a purpose that differs: an idea for a page that shows or persuades halves the score of a template people work in, and a screen for working on such pages ("landing page editor") halves the landing templates'. Words any page has ("page", "screen", "app") say nothing. `approach.kind` is `compose` when no template scores 8 after that, when a single word carried the match and is not the name of one template alone ("support inbox"), or when the purpose or a `notFor` entry rules the best one out; `approach.reason` says which. `recommendation` is still filled in then, with the closest example, or `PageShell` as one possible layout; the text output leaves PageShell out unless a template sends the idea there. `close` lists templates within 10% of the first, so a near tie does not read as a decision. A `notFor` entry the idea touches shows with what the template says to start from instead (`instead`), and that pick leads the alternatives. Under the first pick come the context it needs from the brief (`meta.template.context`, the required ones marked) and the example words to replace in its `content.ts` (`sampleTerms`). No model is asked; the same idea gives the same answer.
 
 ```jsonc
 // pottery build "invoice list with bulk actions and a due date picker" --json
@@ -121,6 +121,8 @@ A page template is a whole page to start from (the design system's `templates/RE
   "recommendation": {"kind":"template","name":"list-page","score":36.5,"fit":36.5,"question":"Which records are there, and what can I do with them?","install":"pottery add list-page","installed":false,"maturity":"experimental","mismatches":[],"required":["ListToolbar"],"optional":["BulkActions"],"examples":["RowPreview"],
     "context":[{"key":"entity","required":true,"en":"What one row is","ko":"한 행이 무엇인지"}, …],   // fill from the brief; ask or mark an assumption
     "sampleTerms":["order","orders","주문", …]},                 // the example's words: none survives in the page
+  "approach": {"kind":"template","reason":"fits"}, // "compose" with other-purpose, not-for, one-word, low-score, no-match or no-templates
+  "close": [],                                  // templates within 10% of the first pick
   "alternatives": [                             // up to two; what a notFor names instead first; PageShell fills in when fewer templates match
     {"kind":"template","name":"dashboard-overview","score":4,"fit":12,"mismatches":[{"when":"one record's detail","instead":"detail-page","insteadAvailable":false,"words":["detail"]}], …},
     {"kind":"page-shell","name":"page-shell","install":"pottery add page-shell", …}

@@ -10,19 +10,21 @@ low)`, clamped to 0–1. `t` is looked up on the `stops` ramp in OKLab (`color.r
 the result replaces the color, keeping the coverage below. Hue and chroma below are discarded: only lightness
 survives. Where nothing is below, it draws nothing.
 
-The default ramp follows the theme: in a dark theme `--color-surface-inverse` is light and
-`--color-primary-subtle` dark, so the map turns over with the tokens. Over a field drawn with the same tokens
-the two turns cancel and the picture keeps its look; for a fixed look, use tokens that do not change with the
-theme (`--color-graphic-*`).
+Shadows take the darker end of the ramp in every theme. In a dark theme `--color-surface-inverse` is light and
+`--color-primary-subtle` dark, so the ramp would run the other way and the sun would come out darker than the
+sky; when the last stop is darker than the first, the ramp is read from its other end. The colors still follow
+the theme; for a fixed look, use tokens that do not change with it (`--color-glow-*`). For a negative on
+purpose, set `invert`: listing the stops from light to dark does not make one.
 
 ## Props
 
 | Prop | Range | Default | Bindable | What it does |
 | --- | --- | --- | --- | --- |
-| `stops` | 2–8 stops `{ color, at }`, `at` 0–1 ascending | inverse surface 0, primary 0.55, primary subtle 1 | — | The ramp: shadows take the first stop, highlights the last |
+| `stops` | 2–8 stops `{ color, at }`, `at` 0–1 ascending | inverse surface 0, primary 0.55, primary subtle 1 | — | The ramp: shadows take the darker end, highlights the lighter |
 | `low` | 0–1 | 0 | — | The lightness that maps to the start of the ramp |
 | `high` | 0–1 | 1 | — | The lightness that maps to the end. Bring `low` and `high` together for more contrast |
 | `stepped` | boolean | `false` | — | Hold each stop's color until the next: posterized bands (they alias at their edges) |
+| `invert` | boolean | `false` | — | A negative: shadows take the lighter end |
 
 ## Budget
 

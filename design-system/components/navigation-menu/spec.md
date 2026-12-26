@@ -2,6 +2,10 @@
 
 Top site navigation with expandable submenus.
 
+## Caller decisions
+
+Choose site destinations, current location and grouping. Menubar is for commands.
+
 ## Usage
 
 - Use for primary navigation at the top of a site. Keep submenus to one level.
@@ -10,6 +14,10 @@ Top site navigation with expandable submenus.
 ## Variants
 
 None.
+
+## Narrow screens
+
+Retain every destination and the active indication in a collapsed menu. Check dismissal and focus after navigation.
 
 ## States
 

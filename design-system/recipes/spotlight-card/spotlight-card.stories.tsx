@@ -50,6 +50,9 @@ export const Pointer = {
 /** Keyboard focus inside a card lights its border from the centre, as hover does. */
 export const Keyboard = {
   render: () => <Grid />,
+  keyboardFlow: () => plans().flatMap(item => [
+    { press: "Tab" }, { expectFocus: { role: "button", name: choose(item.name) } },
+  ]),
   flow: () => [{ press: "Tab" }, { press: "Tab" }],
 };
 

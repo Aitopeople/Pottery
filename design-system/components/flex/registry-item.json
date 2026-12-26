@@ -23,6 +23,15 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Flex",
+        "en": ["flex alignment", "flexible row"],
+        "ko": ["유연한 정렬", "늘어나는 가로 배치", "축 정렬"],
+        "when": {"en": "Control alignment and growth on one axis. Stack is simpler when only spacing matters.", "ko": "한 축의 정렬과 늘어남을 함께 제어한다. 간격만 필요하면 Stack이 간단하다."}
+      }
+    ],
+    "classNameAccepts": {"Flex": ["padding", "background", "border", "radius", "shadow", "color", "typography", "opacity", "outline", "motion"]},
     "exports": [
       "Flex"
     ],

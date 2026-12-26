@@ -1,5 +1,5 @@
 import { BusinessNumberField, type BusinessVerifyResult, isValidBusinessNumber } from "@/components/ui/business-number-field";
-import { sample } from "@/lib/sample";
+import { useFormat } from "@/components/ui/pottery-provider";
 import type { WizardIdentity } from "./types";
 
 export interface BusinessIdentityProps<V> {
@@ -27,9 +27,10 @@ export function checkIdentity<V>(identity: WizardIdentity<V>, raw: unknown): str
  * A Korean business registration number in the step that asks who the business is: ten digits shown as
  * 000-00-00000, the check digit tested when focus leaves, and the business's status looked up with the
  * product's provider (`verify`), never a named service. The example's content gives it only in Korean
- * (`sample({ en: [], ko: [...] })`), so an English page has none; a product without one deletes this part.
+ * (`f.text({ en: [], ko: [...] })`), so an English page has none; a product without one deletes this part.
  */
 export function BusinessIdentity<V>({ identity, id, value, onChange, error, disabled, verify }: BusinessIdentityProps<V>) {
+  const f = useFormat();
   return (
     <BusinessNumberField
       id={id}
@@ -42,7 +43,7 @@ export function BusinessIdentity<V>({ identity, id, value, onChange, error, disa
       invalid={Boolean(error)}
       required={identity.required}
       disabled={disabled}
-      labels={sample({
+      labels={f.text({
         en: undefined,
         ko: {
           hint: "사업자등록증에 적힌 10자리 숫자예요",

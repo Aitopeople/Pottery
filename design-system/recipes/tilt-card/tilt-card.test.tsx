@@ -51,6 +51,30 @@ function move(el: HTMLElement, x: number, y: number, pointerType = "mouse") {
 }
 
 describe("TiltCard", () => {
+  it("resolves a fresh origin after scrolling inside the same card", () => {
+    render(<TiltCard>studio</TiltCard>);
+    move(card(), 100, 25);
+    expect(card().style.getPropertyValue("--tilt-y")).toBe("-0.500");
+    vi.spyOn(card(), "getBoundingClientRect").mockReturnValue(new DOMRect(0, -50, 200, 100));
+    fireEvent.scroll(window);
+    expect(card().style.getPropertyValue("--tilt-y")).toBe("0.500");
+    move(card(), 101, 25);
+    expect(card().style.getPropertyValue("--tilt-y")).toBe("0.500");
+  });
+
+  it("tracks ancestor scrolling until the card leaves the pointer and unsubscribes", () => {
+    render(<div><TiltCard>studio</TiltCard></div>);
+    const read = vi.spyOn(card(), "getBoundingClientRect");
+    move(card(), 100, 25);
+    read.mockReturnValue(new DOMRect(0, -100, 200, 100));
+    fireEvent.scroll(card().parentElement!);
+    expect(card().dataset.tilting).toBeUndefined();
+    read.mockClear();
+    fireEvent.scroll(window);
+    fireEvent.resize(window);
+    expect(read).not.toHaveBeenCalled();
+  });
+
   it("turns only the media: the frame, the text and the controls have no transform", () => {
     render(
       <TiltCard>

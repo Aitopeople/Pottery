@@ -14,6 +14,11 @@
   ],
   "files": [
     {
+      "path": "showcase.tsx",
+      "target": "effects/showcase.tsx",
+      "type": "registry:lib"
+    },
+    {
       "path": "../../effects/THIRD-PARTY-NOTICES.md",
       "target": "effects/THIRD-PARTY-NOTICES.md",
       "type": "registry:lib"
@@ -36,6 +41,11 @@
     {
       "path": "canvas.tsx",
       "target": "effects/canvas.tsx",
+      "type": "registry:lib"
+    },
+    {
+      "path": "shape.ts",
+      "target": "effects/shape.ts",
       "type": "registry:lib"
     },
     {
@@ -134,11 +144,6 @@
       "type": "registry:lib"
     },
     {
-      "path": "std/costs.ts",
-      "target": "effects/std/costs.ts",
-      "type": "registry:lib"
-    },
-    {
       "path": "std/finish.ts",
       "target": "effects/std/finish.ts",
       "type": "registry:lib"
@@ -177,6 +182,8 @@
     "exports": [
       "defineEffect",
       "layer",
+      "placedShape",
+      "placedShapeProps",
       "EffectCanvas",
       "PauseToggle",
       "pauseLabels",

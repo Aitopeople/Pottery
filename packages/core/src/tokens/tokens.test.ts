@@ -1,7 +1,7 @@
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, readFileSync, writeFileSync } from "node:fs";
+import { removeTemp, temp } from "../../test/template-system.js";
 import { join, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { buildTokens, HandEditedError } from "./build.js";
 import { contrastExact, contrastRatio, generateScale } from "./color.js";
 import { previewCss, renderTokensCss } from "./css.js";
@@ -10,8 +10,10 @@ import { readTokenSource, writeOverrides } from "./source.js";
 
 const templateDir = resolve(import.meta.dirname, "../../../../design-system");
 
+afterEach(removeTemp);
+
 function tempSystem(): string {
-  const dir = mkdtempSync(join(tmpdir(), "pottery-tokens-"));
+  const dir = temp("pottery-tokens-");
   cpSync(join(templateDir, "tokens"), join(dir, "tokens"), { recursive: true });
   return dir;
 }
@@ -163,6 +165,11 @@ describe("reduced motion", () => {
     expect(css).toMatch(/\[data-motion="reduce"\] \{[^}]*--motion-offset-enter: 0px;/);
   });
 
+  it("defines the variants that follow the product's attributes", () => {
+    const css = renderTokensCss(set);
+    for (const name of ["dark", "not-dark", "motion-reduce", "motion-safe"]) expect(css).toContain(`@custom-variant ${name} {`);
+  });
+
   it("keeps the reduced values ahead of the preview's important tokens", () => {
     expect(previewCss(set)).toMatch(/\[data-motion="reduce"\] \{[^}]*--motion-scale-enter: 1 !important;/);
   });
@@ -172,5 +179,18 @@ describe("reduced motion", () => {
     expect(byPath.get("transition-duration.fast")?.cssVar).toBe("--transition-duration-fast");
     expect(byPath.get("ease.out")?.cssVar).toBe("--ease-out");
     expect(byPath.get("default.transition-duration")?.light).toBe(byPath.get("transition-duration.fast")?.light);
+  });
+});
+
+describe("type scale", () => {
+  it("keeps small text at 12px whatever the ratio, without raising a smaller base", () => {
+    const { seeds, definitions } = readTokenSource(templateDir);
+    const sizes = (type: { base: number; ratio: number }) => {
+      const { primitives } = generateTokens({ seeds: { ...seeds, type }, definitions, overrides: {} });
+      return ["n2", "n1", "0", "6"].map((step) => primitives.find((p) => p.path === `font-size.${step}`)?.value);
+    };
+    expect(sizes({ base: 16, ratio: 1.125 })).toEqual(["13px", "14px", "16px", "32px"]);
+    expect(sizes({ base: 16, ratio: 1.333 })).toEqual(["12px", "12px", "16px", "90px"]);
+    expect(sizes({ base: 10, ratio: 1.25 })).toEqual(["10px", "10px", "10px", "38px"]);
   });
 });

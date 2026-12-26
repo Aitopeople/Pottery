@@ -1,11 +1,11 @@
 {
   "name": "chromatic",
   "title": "Chromatic aberration",
-  "description": "Colored fringes that grow toward the edges, like a lens splitting red and blue",
+  "description": "Split red and blue toward the edges of a lens or along a chosen direction",
   "i18n": {
     "ko": {
       "title": "색수차",
-      "description": "가장자리로 갈수록 커지는 색 번짐. 렌즈가 빨강과 파랑을 갈라놓듯"
+      "description": "렌즈 가장자리로 갈수록 또는 지정한 한 방향으로 빨강과 파랑을 분리한다"
     }
   },
   "registryDependencies": ["effects"],

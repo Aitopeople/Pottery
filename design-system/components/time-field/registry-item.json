@@ -12,6 +12,7 @@
   ],
   "registryDependencies": [
     "utils",
+    "pottery-provider",
     "button",
     "popover",
     "select",
@@ -35,6 +36,14 @@
       "base-ui": "experimental"
     },
     "interactive": true,
+    "roles": [
+      {
+        "export": "TimeField",
+        "en": ["time entry", "pick hours and minutes"],
+        "ko": ["시간 입력", "시각 선택", "시 분 입력"],
+        "when": {"en": "Collect hours and minutes. Leave the date and time zone interpretation to the caller.", "ko": "시와 분을 받는다. 날짜나 시간대 해석은 사용처가 정한다."}
+      }
+    ],
     "exports": [
       "TimeField"
     ],

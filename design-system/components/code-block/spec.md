@@ -2,6 +2,10 @@
 
 A block of code or commands with its language and a copy button.
 
+## Caller decisions
+
+Supply the source, language and any copy behavior. Use Typography for inline code.
+
 ## Usage
 
 - Use for code or commands suggested by the agent, or any snippet the user is expected to copy and run.
@@ -12,6 +16,10 @@ A block of code or commands with its language and a copy button.
 ## Variants
 
 None. Pass `language` for the label in the header.
+
+## Narrow screens
+
+Keep long lines inside a local horizontal region with keyboard access. Copy the source without display-only breaks.
 
 ## States
 
@@ -27,7 +35,7 @@ None. Pass `language` for the label in the header.
 - Keyboard: `Tab` moves to the copy button; `Enter` and `Space` copy the code to the clipboard. When a line is wider than the block, the next `Tab` reaches the code area, which scrolls with the arrow keys.
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only; the scrolling code area gets the same ring inset by 2px. Focus stays on the button after copying.
 - Name: the button's visible label, `Copy`, then `Copied` after a copy. The result is also announced through the status region. A code area that scrolls is a `role="region"` named "<language> code" ("Code" without a language). The figure's name comes from its caption (the language and the button text).
-- Built-in text: English by default (`Copy`, `Copied`, `Couldn't copy`, and the code area's name). To show it in another language, pass `labels` with only the entries to change, for example `` labels={{ copy: "복사", copied: "복사됨", copyFailed: "복사 실패", region: (language) => (language ? `${language} 코드` : "코드") }} ``.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Copy", "Copied", "Couldn't copy" and the code area's name). Pass `labels` with only the entries to change.
 - `autoFocus` focuses the copy button on mount. Without `language` the header reads `labels.noLanguage` ("code").
 
 ## Spacing

@@ -1,7 +1,8 @@
 import * as React from "react";
 import { motion } from "motion/react";
+import { useLocale } from "@/components/ui/pottery-provider";
 import { PotteryMotionConfig } from "@/components/ui/recipes/motion-config";
-import { formatCompact, formatLocale, formatMoney, type FormatLocale } from "@/lib/format";
+import { formatCompact, formatLocale, formatMoney, formatNumber, numberGroups, type FormatLocale } from "@/lib/format";
 import { useSpring, type SpringTransition } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +27,7 @@ export function formatRollValue(value: number, format: NumberRollFormat = "numbe
   if (typeof format === "function") return format(value, l);
   if (format === "compact") return formatCompact(value, l);
   if (format === "money") return formatMoney(value, { currency, locale: l });
-  return new Intl.NumberFormat(l === "ko" ? "ko-KR" : "en-US").format(value);
+  return formatNumber(value, l);
 }
 
 export interface NumberRollProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, "children"> {
@@ -34,7 +35,7 @@ export interface NumberRollProps extends Omit<React.HTMLAttributes<HTMLSpanEleme
   value: number;
   /** How to write it: `number` (default), `compact` (만/억 in Korean), `money`, or a function. */
   format?: NumberRollFormat;
-  /** `en` or `ko`; the page's language when not given. */
+  /** `en` or `ko`; the PotteryProvider's or the page's when not given. */
   locale?: FormatLocale;
   /** The currency for `format="money"`. Default `KRW`. */
   currency?: string;
@@ -63,12 +64,11 @@ function Digit({ digit, transition }: { digit: number; transition: SpringTransit
 export function NumberRoll({ value, format = "number", locale, currency, live = "off", className, ...props }: NumberRollProps) {
   const ref = React.useRef<HTMLSpanElement>(null);
   const transition = useSpring("gentle", ref);
-  const text = formatRollValue(value, format, locale, currency);
-  // By code point: formatted numbers have no character made of several (no emoji, no combining marks).
-  const chars = Array.from(text, (c) => c);
+  const text = formatRollValue(value, format, useLocale(locale), currency);
+  const groups = numberGroups(text);
   return (
     <PotteryMotionConfig scope={ref}>
-      <span ref={ref} data-slot="number-roll" className={cn("inline-flex tabular-nums", className)} {...props}>
+      <span ref={ref} data-slot="number-roll" className={cn("inline-flex min-w-0 max-w-full tabular-nums", className)} {...props}>
         {/* React 19 hoists this into <head> once, however many numbers the page renders. */}
         <style href="pottery-number-roll" precedence="default">
           {CSS}
@@ -76,11 +76,18 @@ export function NumberRoll({ value, format = "number", locale, currency, live = 
         <span className="sr-only" aria-live={live === "polite" ? "polite" : undefined}>
           {text}
         </span>
-        <span aria-hidden="true" className="inline-flex">
-          {chars.map((c, i) => {
-            // Keyed from the right, so the ones stay the ones when the number grows a digit.
-            const key = chars.length - i;
-            return IS_DIGIT.test(c) ? <Digit key={`d${key}`} digit={Number(c)} transition={transition} /> : <span key={`c${key}`}>{c}</span>;
+        <span aria-hidden="true" className="flex min-w-0 flex-wrap">
+          {groups.map((group, index) => {
+            const chars = Array.from(group);
+            // Group from the right too, so 999 → 1,000 retains the ones column.
+            return (
+              <span key={groups.length - index} className="flex min-w-0 max-w-full flex-wrap">
+                {chars.map((c, i) => {
+                  const key = chars.length - i;
+                  return IS_DIGIT.test(c) ? <Digit key={`d${key}`} digit={Number(c)} transition={transition} /> : <span key={`c${key}`}>{c}</span>;
+                })}
+              </span>
+            );
           })}
         </span>
       </span>

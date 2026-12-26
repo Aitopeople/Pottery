@@ -1,8 +1,16 @@
 import * as React from "react";
-import { useLabelableContext, useLabelableId } from "@base-ui/react/internals/labelable-provider";
+import { Field as BaseField } from "@base-ui/react/field";
 import { Calendar, type CalendarProps } from "@/components/ui/calendar";
+import { Button } from "@/components/ui/button";
+import { FormValue, useFormReset } from "@/components/ui/form-value";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useLabels, useLocale } from "@/components/ui/pottery-provider";
+import { languageOf } from "@/lib/format";
 import { cn } from "@/lib/utils";
+
+const text = { en: { placeholder: "Pick a date", clear: "Clear" }, ko: { placeholder: "날짜 선택", clear: "지우기" } };
+
+const pad = (n: number) => String(n).padStart(2, "0");
 
 export interface DatePickerProps {
   /** Pass undefined to clear a controlled date. Omit value to keep local state. */
@@ -10,6 +18,12 @@ export interface DatePickerProps {
   defaultValue?: Date;
   onChange?: (date: Date | undefined) => void;
   placeholder?: string;
+  /** Submits the date as `"YYYY-MM-DD"` under this name in a form. */
+  name?: string;
+  /** Block submitting without a date, and leave out the Clear button. */
+  required?: boolean;
+  /** Built-in text, in the current language. Pass only the entries to change. */
+  labels?: { clear?: string };
   disabled?: boolean;
   /** Marks the value as wrong: a danger border and `aria-invalid`. Inside an invalid Field the border shows on its own; pass this too so screen readers hear it. */
   invalid?: boolean;
@@ -18,7 +32,7 @@ export interface DatePickerProps {
   autoFocus?: boolean;
   className?: string;
   "aria-label"?: string;
-  /** Language of the calendar and of the date shown in the trigger, from `react-day-picker/locale`. English when unset. */
+  /** Language of the calendar and of the date shown in the trigger, from `react-day-picker/locale`. The PotteryProvider's or the page's by default. */
   locale?: CalendarProps["locale"];
   /** The earliest month the calendar reaches; the year list starts there. 100 years before this year by default. */
   startMonth?: Date;
@@ -28,23 +42,40 @@ export interface DatePickerProps {
   captionLayout?: "dropdown" | "label";
 }
 
-const formatDate = (d: Date, locale: CalendarProps["locale"]) => new Intl.DateTimeFormat(locale?.code ?? "en-US", { dateStyle: "medium" }).format(d);
-
 /** January of the year `years` away from this one. */
 const yearsFromNow = (years: number, edge: "start" | "end" = "start") => new Date(new Date().getFullYear() + years, edge === "start" ? 0 : 11, 1);
 
+/** What a Field gives the control inside it: the id its label points at, and the ids of the label and the descriptions. */
+type FieldIds = Pick<React.ComponentProps<"input">, "id" | "aria-labelledby" | "aria-describedby">;
+
 export function DatePicker(props: DatePickerProps) {
-  const { value, defaultValue, onChange, placeholder = "Pick a date", locale, disabled, invalid, defaultOpen = false, autoFocus, className, startMonth, endMonth, captionLayout = "dropdown" } = props;
+  // Field.Control is Base UI's public way to read these ids. Disabled, it registers nothing with the form: FormValue does that.
+  return <BaseField.Control disabled render={(ids) => <DatePickerControl {...props} ids={ids} />} />;
+}
+
+function DatePickerControl({ ids, ...props }: DatePickerProps & { ids: FieldIds }) {
+  const { value, defaultValue, onChange, locale, name, required, labels, disabled, invalid, defaultOpen = false, autoFocus, className, startMonth, endMonth, captionLayout = "dropdown" } = props;
   const controlled = "value" in props;
   const [open, setOpen] = React.useState(defaultOpen);
   const [inner, setInner] = React.useState<Date | undefined>(defaultValue);
   const date = controlled ? value : inner;
-  const format = (d: Date) => formatDate(d, locale);
+  const trigger = React.useRef<HTMLButtonElement>(null);
+  useFormReset(trigger, () => setInner(defaultValue));
+  const choose = (next: Date | undefined) => {
+    if (!controlled) setInner(next);
+    // Pressing the chosen day again keeps it: nothing changed.
+    if (next?.getTime() !== date?.getTime()) onChange?.(next);
+    setOpen(false);
+  };
+  const language = useLocale(locale && languageOf(locale.code));
+  const { placeholder, clear } = useLabels(text, { placeholder: props.placeholder, clear: labels?.clear }, language);
+  const tag = locale?.code ?? (language === "ko" ? "ko-KR" : "en-US");
+  // The chosen day is local midnight, so no time zone applies: one would move it to the day before.
+  const format = (d: Date) => new Intl.DateTimeFormat(tag, { dateStyle: "medium" }).format(d);
   // Inside a Field, take the id FieldLabel's `htmlFor` points at, so clicking the label reaches the
   // trigger. The name always holds the visible text (WCAG 2.5.3): the label plus the chosen date, or the
   // placeholder while there is none.
-  const id = useLabelableId();
-  const { labelId, getDescriptionProps } = useLabelableContext();
+  const labelId = ids["aria-labelledby"];
   const valueId = React.useId();
   const ariaLabel = props["aria-label"];
   const shown = date ? format(date) : placeholder;
@@ -53,9 +84,17 @@ export function DatePicker(props: DatePickerProps) {
   const named = ariaLabel && !ariaLabel.toLowerCase().includes(shown.toLowerCase()) ? ariaLabel + ", " + shown : ariaLabel;
   return (
     <Popover open={open} onOpenChange={setOpen}>
+      <FormValue
+        name={name}
+        required={required}
+        disabled={disabled}
+        value={date ? [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join("-") : ""}
+        onFocus={() => trigger.current?.focus()}
+      />
       <PopoverTrigger
-        {...getDescriptionProps({})}
-        id={id}
+        ref={trigger}
+        id={ids.id}
+        aria-describedby={ids["aria-describedby"]}
         data-slot="date-picker"
         disabled={disabled}
         autoFocus={autoFocus}
@@ -71,9 +110,16 @@ export function DatePicker(props: DatePickerProps) {
           <path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" strokeLinecap="round" />
         </svg>
       </PopoverTrigger>
-      <PopoverContent fit align="start">
+      <PopoverContent
+        fit
+        align="start"
+        aria-label={ariaLabel ?? (labelId ? undefined : placeholder)}
+        aria-labelledby={ariaLabel ? undefined : labelId}
+        className="flex flex-col gap-sm"
+      >
         <Calendar
           mode="single"
+          required
           locale={locale}
           autoFocus
           selected={date}
@@ -81,12 +127,13 @@ export function DatePicker(props: DatePickerProps) {
           captionLayout={captionLayout}
           startMonth={startMonth ?? (captionLayout === "dropdown" ? yearsFromNow(-100) : undefined)}
           endMonth={endMonth ?? (captionLayout === "dropdown" ? yearsFromNow(10, "end") : undefined)}
-          onSelect={(d) => {
-            if (!controlled) setInner(d);
-            onChange?.(d);
-            setOpen(false);
-          }}
+          onSelect={choose}
         />
+        {date && !required && (
+          <Button variant="ghost" size="sm" className="self-end" onClick={() => choose(undefined)}>
+            {clear}
+          </Button>
+        )}
       </PopoverContent>
     </Popover>
   );

@@ -1,17 +1,28 @@
 # Select
 
+Forward a label via id or aria-labelledby and a hint via aria-describedby. Use option.description for supplementary text. Keep labels distinct without it.
+
 Picks one value from a list that opens in a popup.
+
+## Caller decisions
+
+Provide option labels, values, ordering, availability and initial selection. Specify the empty choice and how changes affect dependent values.
 
 ## Usage
 
 - Use when there are 5 or more options or screen space is tight. For 4 or fewer, consider RadioGroup.
 - When the list is long enough that people need to search it, use Combobox. When values outside the list are allowed, use Autocomplete.
+- `name` submits the chosen value with the form around it, and `required` stops the submit while nothing is chosen.
 - On mobile-first screens or for very long plain lists, NativeSelect gives the platform picker.
 - Write the placeholder as the thing being chosen ("Order status"), not an instruction.
 
 ## Variants
 
 `size` sets the minimum trigger height (sm, md or lg). Long values wrap.
+
+## Narrow screens
+
+Keep the chosen value identifiable with the popup closed. Open near an edge and check the longest option, last option and keyboard return.
 
 ## States
 
@@ -20,7 +31,7 @@ Picks one value from a list that opens in a popup.
 - `open` — the popup lists the options, the selected one checked, with a disabled option → `Open`
 - `focus-visible` — focus ring after keyboard focus → `FocusVisible`
 - `disabled` — `disabled` prop; renders `data-disabled`, 50% opacity, not focusable
-- `invalid` — inside an invalid Field the trigger's border turns `color.danger.fg` (`data-invalid`) → `Invalid`
+- `invalid` — inside an invalid Field (`data-invalid`), or with `aria-invalid`, the trigger's border turns `color.danger.fg`; in forced colors it is dashed → `Invalid`
 - Hover tints the trigger with `color.surface.subtle` and the pointed option with `color.surface.muted`; it is a pointer interaction, so it has no story.
 
 ## Motion
@@ -34,7 +45,7 @@ Picks one value from a list that opens in a popup.
 - Keyboard: `Tab` focuses the trigger. `Enter`, `Space`, `ArrowDown` or `ArrowUp` open the list. In the list, `ArrowDown`/`ArrowUp` move the highlight, `Home`/`End` jump to the first or last option, and typing a letter jumps to the next option that starts with it. `Enter` or `Space` picks the highlighted option and closes the list. `Escape` closes without changing the value. Disabled options can be highlighted but not picked.
 - Focus: `color.focus` ring, 2px, on `:focus-visible` only. Opening moves focus into the list onto the selected option; closing returns it to the trigger.
 - Name: pass `aria-label`, or put the Select inside a Field with a FieldLabel. The placeholder is not a label.
-- Built-in text: the `placeholder` is "Select" by default; pass one in your product's language, e.g. `placeholder="주문 상태"`.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Select"). Pass `placeholder` with only the entries to change.
 
 ## Spacing
 

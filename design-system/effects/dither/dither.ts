@@ -2,7 +2,7 @@ import { defineEffect, layer } from "@/lib/effects";
 
 /**
  * Dither: ordered (Bayer 2×2, 4×4 or 8×8) dithering of the layers below to a palette of token colors, on a
- * grid of `pixel` device pixels. The palette is a ramp from its first color to its last: the lightness below,
+ * grid of `pixel` CSS pixels. The palette is a ramp from its first color to its last: the lightness below,
  * placed between the first and last colors' own lightness, picks the two neighbouring colors and the Bayer
  * threshold picks one of them, so list the colors dark to light (or light to dark: the ends set the
  * direction). Two colors give the classic two-tone look. Spec: effect.md.
@@ -11,6 +11,7 @@ export const dither = defineEffect({
   name: "dither",
   kind: "pointwise",
   tier: "T1",
+  edges: true,
   description: { en: "Ordered Bayer dithering of the layers below to a palette of token colors", ko: "아래 레이어를 토큰 색 팔레트로 Bayer 순서 디더링한다" },
   mood: ["retro", "pixel", "graphic", "bold"],
   props: {
@@ -32,8 +33,9 @@ vec4 effect(Ctx c, vec4 below) {
   float l = color_linearToOklab(straight).x;
   float t = clamp(((l - l0) / (abs(span) > 1e-3 ? span : 1e-3) - 0.5) * p_contrast + 0.5, 0.0, 1.0);
   int size = p_matrix == 0 ? 2 : p_matrix == 1 ? 4 : 8;
-  // Device pixels: a cell stays the same number of screen pixels on every display.
-  float threshold = finish_bayer(floor(gl_FragCoord.xy / max(p_pixel, 1.0)), size);
+  // CSS px, rounded to whole rendered pixels: the same size on every display, and every cell as large as the next.
+  float cell = max(1.0, floor(p_pixel * c.pixelRatio + 0.5));
+  float threshold = finish_bayer(floor(gl_FragCoord.xy / cell), size);
   float bands = float(max(p_colors_count - 1, 1));
   float f = t * bands;
   // The last color is reached exactly at t = 1.

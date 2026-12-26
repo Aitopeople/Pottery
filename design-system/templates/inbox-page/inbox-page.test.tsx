@@ -3,9 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { play, type Step } from "../../test/play";
 import { renderStory, storyNames, type StoryModule } from "../../test/stories";
-import { content } from "./content";
+import { PotteryProvider } from "@/components/ui/pottery-provider";
+import { createFormat } from "@/lib/format";
+import { contentIn } from "./content";
 import { InboxPage } from "./page";
 
+const content = contentIn(createFormat());
 const [first, second] = content.messages;
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 
@@ -100,7 +103,7 @@ it.each([0, 1])("plays the inbox flows with %i read messages and no resources in
   try {
     vi.resetModules();
     const messages = [{ ...first, read: true, resource: undefined }].slice(0, count);
-    vi.doMock("./content", () => ({ content: { title: "Updates", messages } }));
+    vi.doMock("./content", () => ({ contentIn: () => ({ title: "Updates", messages }) }));
     const stories = await import("./page.stories") as unknown as StoryModule;
     const played = [];
     for (const name of storyNames(stories)) {
@@ -116,5 +119,26 @@ it.each([0, 1])("plays the inbox flows with %i read messages and no resources in
   } finally {
     vi.doUnmock("./content");
     vi.resetModules();
+  }
+});
+
+/** Everything the page says: its text, and the names and hints only some readers get. */
+const said = () => [document.body.textContent, ...[...document.querySelectorAll("[aria-label], [placeholder]")].flatMap((n) => [n.getAttribute("aria-label"), n.getAttribute("placeholder")])].join(" ");
+
+it("writes everything in Korean on a Korean page", async () => {
+  document.documentElement.lang = "ko";
+  try {
+    const user = userEvent.setup();
+    render(<PotteryProvider timeZone="Asia/Seoul"><InboxPage /></PotteryProvider>);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("받은편지함");
+    expect(screen.getByText("메시지 4개 · 안 읽음 2개")).toBeTruthy();
+    expect(screen.getByText("6월 18일")).toBeTruthy();
+    expect(said()).not.toMatch(/[a-z]{2}/i);
+    await user.click(button(/전시기획팀/));
+    expect(screen.getByText("6월 18일 (목) 오후 4:10")).toBeTruthy();
+    expect(button("읽음으로 표시")).toBeTruthy();
+    expect(said()).not.toMatch(/[a-z]{2}/i);
+  } finally {
+    document.documentElement.lang = "en";
   }
 });

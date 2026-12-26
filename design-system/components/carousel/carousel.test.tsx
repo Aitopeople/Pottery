@@ -8,6 +8,7 @@ import { Carousel, CarouselItem } from "@/components/ui/carousel";
 const embla = vi.hoisted(() => {
   const handlers: Record<string, (() => void)[]> = {};
   const api = {
+    options: undefined as unknown,
     prev: false,
     next: true,
     inView: [0] as number[],
@@ -16,8 +17,8 @@ const embla = vi.hoisted(() => {
     slideNodes: () => api.nodes,
     canScrollPrev: () => api.prev,
     canScrollNext: () => api.next,
-    scrollPrev: (() => {}) as () => void,
-    scrollNext: (() => {}) as () => void,
+    scrollPrev: (() => {}) as (jump?: boolean) => void,
+    scrollNext: (() => {}) as (jump?: boolean) => void,
     on(event: string, fn: () => void) {
       (handlers[event] ??= []).push(fn);
       return api;
@@ -32,7 +33,7 @@ const embla = vi.hoisted(() => {
   };
   return api;
 });
-vi.mock("embla-carousel-react", () => ({ default: () => [() => {}, embla] }));
+vi.mock("embla-carousel-react", () => ({ default: (options: unknown) => ((embla.options = options), [() => {}, embla]) }));
 
 function Notices() {
   return (
@@ -129,5 +130,28 @@ describe("Carousel keyboard", () => {
       expect(button(name).textContent).toBe("");
       expect(button(name).querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
     }
+  });
+});
+
+describe("Carousel direction and motion", () => {
+  beforeEach(() => {
+    embla.next = true;
+    embla.scrollNext = vi.fn();
+  });
+
+  it("tells Embla the reading direction", () => {
+    render(<div dir="rtl"><Notices /></div>);
+    expect(embla.options).toMatchObject({ direction: "rtl" });
+  });
+
+  it("slides by default and jumps under reduced motion", async () => {
+    const user = userEvent.setup();
+    render(<div data-testid="scope"><Notices /></div>);
+    expect(embla.options).toMatchObject({ direction: "ltr" });
+    await user.click(button("Next slide"));
+    expect(embla.scrollNext).toHaveBeenLastCalledWith(false);
+    screen.getByTestId("scope").dataset.motion = "reduce";
+    await user.click(button("Next slide"));
+    expect(embla.scrollNext).toHaveBeenLastCalledWith(true);
   });
 });

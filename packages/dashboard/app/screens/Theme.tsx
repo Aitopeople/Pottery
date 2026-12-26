@@ -80,6 +80,18 @@ const sansOptions = (m: ThemeMessages) => [
   { label: "Noto Sans KR", value: '"Noto Sans KR", "Apple SD Gothic Neo", system-ui, sans-serif' },
   { label: m.systemFont, value: 'system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif' },
 ];
+/** Titles follow the text around them until a font is picked. The families fall back to what the reader's device has. */
+const displayOptions = (m: ThemeMessages) => [
+  { label: m.sameAsBody, value: "inherit" },
+  ...sansOptions(m),
+  { label: m.systemSerif, value: 'ui-serif, "Noto Serif KR", "Apple Myungjo", Batang, Georgia, serif' },
+];
+const trackingOptions = (m: ThemeMessages) => [
+  { label: m.sameAsBody, value: "inherit" },
+  { label: "-0.02em", value: "-0.02em" },
+  { label: "-0.04em", value: "-0.04em" },
+  { label: "0.02em", value: "0.02em" },
+];
 const monoOptions = (m: ThemeMessages) => [
   { label: "JetBrains Mono", value: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' },
   { label: "D2Coding", value: "D2Coding, ui-monospace, SFMono-Regular, Menlo, monospace" },
@@ -92,6 +104,12 @@ const RATIOS = [
   { label: "1.25 — Major Third", value: "1.25" },
   { label: "1.333 — Perfect Fourth", value: "1.333" },
 ];
+/** The smallest and largest text the scale gives, and whether the 12px floor (`MIN_FONT_SIZE` in core) holds a small step. */
+export function typeRange(base: number, ratio: number): [number, number, boolean] {
+  const smallest = Math.round(base / ratio ** 2);
+  const floor = Math.min(12, base);
+  return [Math.max(smallest, floor), Math.round(base * ratio ** 6), smallest < floor];
+}
 const COLOR_SEEDS = ["primary", "neutral", "danger", "warning", "success", "info"] as const;
 
 function fontLabel(options: { label: string; value: string }[], value: string, custom: string) {
@@ -181,7 +199,24 @@ function BaseTab({ state, seeds, patch, setPatch, edits, setEdit }: { edits: Edi
             </Row>
           );
         })}
-        <Row label={m.typeScale} changed={changed("type", "ratio")} hint={m.typeScaleHint}>
+        {([
+          { path: "font.display", label: m.displayFont, hint: m.displayFontHint, options: displayOptions(m) },
+          { path: "tracking.display", label: m.displayTracking, hint: m.displayTrackingHint, options: trackingOptions(m) },
+        ]).map(({ path, label, hint, options }) => {
+          const token = state.tokens.semantic.find((t) => t.path === path);
+          if (!token) return null;
+          const edit = edits[path];
+          const active = edit === null ? "inherit" : edit ?? token.light;
+          const value = typeof active === "object" ? active.light : active;
+          return (
+            <Row key={path} label={label} hint={hint} changed={edit !== undefined}>
+              <Select label={label} value={value} options={fontLabel(options, value, m.customFont)} onChange={(v) => {
+                if (v !== value && options.some((o) => o.value === v)) setEdit(path, v === token.light ? undefined : v === "inherit" ? null : v);
+              }} />
+            </Row>
+          );
+        })}
+        <Row label={m.typeScale} changed={changed("type", "ratio")} hint={m.typeScaleHint(...typeRange(seeds.type.base, seeds.type.ratio))}>
           <Select
             label={m.typeScale}
             value={String(seeds.type.ratio)}
@@ -357,7 +392,7 @@ export function AdvancedRow({ error, token, current, edit, onEdit, usedBy, easin
     </Row>;
   }
   if (token.type === "shadow" || token.type === "fontFamily") {
-    const presets = token.name === "sans" ? sansOptions(m) : token.name === "mono" ? monoOptions(m) : [];
+    const presets = token.name === "sans" ? sansOptions(m) : token.name === "mono" ? monoOptions(m) : token.name === "display" ? displayOptions(m) : [];
     return <ThemeValue {...{ token, current, edit, label, hint, onEdit, error, presets }} />;
   }
   const ms = token.type === "duration" ? parseDuration(light) : undefined;
@@ -540,7 +575,7 @@ export function ThemeScreen(props: TokenEditorProps) {
   }, [active, editor.panel]);
   const { edits, setEdit, patch, setPatch, tokens, previewCss, discard, changeCount } = editor;
   const [replay, setReplay] = useState(0);
-  const [story, setStory] = useState(() => state.stories.find((s) => s.title.startsWith("Pages/"))?.id ?? state.stories[0]?.id ?? "");
+  const [story, setStory] = useState(() => state.stories.find(s => s.file.includes("components/ui/") && s.name === "Default")?.id ?? state.stories[0]?.id ?? "");
 
   const seeds = useMemo(() => {
     const merged = structuredClone(state.seeds);

@@ -83,6 +83,21 @@ export const Default = {
   ),
 };
 
+export const CustomHeading = {
+  tags: ["reflow"],
+  render: () => (
+    <PageShell width="narrow">
+      <article className="flex min-w-0 flex-col gap-sm wrap-anywhere">
+        <p className="text-label-sm text-fg-subtle">{sample({ en: "Field notes", ko: "현장 기록" })}</p>
+        <h1 className="text-page-title font-semibold text-fg">
+          {sample({ en: "How the city sounds before sunrise", ko: "해가 뜨기 전 도시에서 들리는 소리" })}
+        </h1>
+        <p className="text-body-sm text-fg">{sample({ en: "The first train crossed the bridge just before dawn.", ko: "동이 트기 직전에 첫차가 다리를 건넜어요." })}</p>
+      </article>
+    </PageShell>
+  ),
+};
+
 /** Navigation beside the content from lg up; below lg it opens from the menu button before the title. */
 export const WithSidebar = {
   render: () => (
@@ -164,6 +179,24 @@ export const WidthFull = {
       <Section aria-label={sample({ en: "Task board", ko: "작업 보드" })}>
         <div className="flex h-[16rem] items-center justify-center border-y border-line bg-surface-muted text-body-sm text-fg-subtle">{sample({ en: "Task board", ko: "작업 보드" })}</div>
       </Section>
+    </PageShell>
+  ),
+};
+
+/** `spacing="none"` with `width="full"`: the page fills the window and lays itself out; the shell keeps the landmark and the navigation. */
+export const SpacingNone = {
+  tags: ["reflow"],
+  render: () => (
+    <PageShell width="full" spacing="none" sidebar={<Nav />} labels={shellLabels()} className="h-dvh">
+      <div className="grid min-h-0 flex-1 md:grid-cols-[2fr_1fr]">
+        <section aria-labelledby="page-shell-draft" className="flex min-w-0 flex-col justify-end gap-sm overflow-y-auto bg-surface-muted p-lg">
+          <h1 id="page-shell-draft" className="text-page-title font-semibold wrap-anywhere text-fg">{sample({ en: "Morning river, take four", ko: "아침 강, 네 번째 녹음" })}</h1>
+          <p className="text-body-sm text-fg">{sample({ en: "Recorded at 05:40 by the east bank", ko: "05:40, 동쪽 강변에서 녹음" })}</p>
+        </section>
+        <aside aria-label={sample({ en: "Notes", ko: "메모" })} className="min-w-0 border-t border-line p-lg md:border-t-0 md:border-s">
+          <p className="text-body-sm wrap-anywhere text-fg">{sample({ en: "Wind picks up after the second minute.", ko: "2분이 지나면 바람 소리가 커져요." })}</p>
+        </aside>
+      </div>
     </PageShell>
   ),
 };

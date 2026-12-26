@@ -8,7 +8,8 @@
     }
   },
   "registryDependencies": [
-    "utils"
+    "utils",
+    "pottery-provider"
   ],
   "files": [
     {
@@ -27,6 +28,14 @@
     "maturity": {
       "base-ui": "experimental"
     },
+    "roles": [
+      {
+        "export": "DescriptionList",
+        "en": ["key value pairs", "read only attributes", "record details"],
+        "ko": ["항목과 값", "속성 이름과 값", "상세 정보 목록"],
+        "when": {"en": "Describe the properties of one subject. Use Table to compare several subjects across columns.", "ko": "한 대상의 속성을 읽는 용도다. 여러 대상을 열별로 대조하려면 Table을 쓴다."}
+      }
+    ],
     "exports": [
       "DescriptionList",
       "DescriptionItem"

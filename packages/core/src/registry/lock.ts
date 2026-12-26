@@ -41,9 +41,12 @@ export function readLock(root: string): Lockfile | undefined {
   return existsSync(file) ? readJson<Lockfile>(file) : undefined;
 }
 
+export function sortedLock(lock: Lockfile) {
+  return { ...lock, components: Object.fromEntries(Object.entries(lock.components).sort(([a], [b]) => a.localeCompare(b))) };
+}
+
 export function writeLock(root: string, lock: Lockfile): void {
-  const sorted = { ...lock, components: Object.fromEntries(Object.entries(lock.components).sort(([a], [b]) => a.localeCompare(b))) };
-  writeJsonPreserving(join(root, LOCK_FILE), sorted);
+  writeJsonPreserving(join(root, LOCK_FILE), sortedLock(lock));
 }
 
 export interface ComponentStatus {

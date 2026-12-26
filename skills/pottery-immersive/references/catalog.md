@@ -2,13 +2,13 @@
 
 <!-- Generated from each effect's `defineEffect` and `registry-item.json` (`design-system/effects/*/`) and each recipe's `registry-item.json` (`design-system/recipes/*/`) by `node design-system/scripts/effects-catalog.mjs`. Do not edit; change the effect or the recipe. -->
 
-The 36 effects and 19 recipes of Pottery's default design system, as of the CLI these skills came with. A project's registry may differ: `pottery find --kind effect` and `pottery find --kind recipe` list what it has, and each effect's `effect.md` says when not to use it.
+The 39 effects and 21 recipes of Pottery's default design system, as of the CLI these skills came with. A project's registry may differ: `pottery find --kind effect` and `pottery find --kind recipe` list what it has, and each effect's `effect.md` says when not to use it.
 
 How to read it:
 
 - **Kind** says what a layer reads, and so what it costs. `generator`, `shape`, `pointwise` and `warp` fold into one shader. A `gather` renders the layers below to a texture first (one more pass); a `history` keeps the previous frame (two more).
-- **Tier**: T0 does not move, T1 is one pass at full resolution, T2 is a half-resolution field, T3 is an explicit opt-in. Page cost adds T1 = 1, T2 = 3, T3 = 5 per layer (T0 = 0).
-- A mark such as "T1 with `levels={1}`" beside a tier means the layer counts as that lower tier in the page budget in that configuration (its cost, and the one-T2-layer-per-viewport rule). It still renders as its own tier.
+- **Tier**: T0 does not move, T1 is one pass at full resolution, T2 is a half-resolution field, T3 is an explicit opt-in. Cost adds T1 = 1, T2 = 3, T3 = 5 per layer (T0 = 0).
+- A mark such as "T1 with `levels={1}`" beside a tier means the layer counts as that lower tier in the budget in that configuration (its cost, and the one-T2-layer-per-viewport rule). It still renders as its own tier.
 - **Light theme**: `ink` draws ink on paper in a light theme instead of light on dark; `own` has another treatment of its own; `—` is one picture in both themes. An effect that fills with token colors follows the theme through its tokens, but one that draws light (a glow, a beam, neon) belongs on a surface that is dark in both themes.
 - **Passes** is the effect alone in a canvas. For a stack, `data-passes` and the filmstrip say the count.
 - A prop reads `name` range (default). **Binds** lists the bindings the prop takes in place of a value (`time`, `pointer`, `scroll`, `intro`, `scroll-velocity`); without it, the prop takes values only.
@@ -22,15 +22,17 @@ How to read it:
 | Effect | Kind | Tier | Passes | Light theme | Mood | What it draws |
 | --- | --- | --- | ---: | --- | --- | --- |
 | `aurora` | generator | T1 | 1 | `ink` | dreamy, night, calm, atmospheric | Curtains of light that sway across the top of a section |
+| `aurora-volume` | generator | T2 | 2 | `ink` | dramatic, night, dreamy, atmospheric | Folded curtains of light that stand in depth across a night sky |
 | `dot-field` | generator | T1 | 1 | — | technical, minimal, playful, precise | A grid of dots that parts around the pointer |
 | `flow-field` | generator | T2; T1 with `levels={1}` | 2 | — | fluid, organic, dramatic, premium | Ink-like folds of color that flow and curl |
 | `grain-gradient` | generator | T1 | 1 | — | editorial, analog, bold, texture | Banded color shapes with grainy, printed edges |
-| `light-rays` | generator | T1 | 1 | `ink` | dramatic, cinematic, hopeful, atmospheric | Shafts of light fanning out from a source |
+| `light-trails` | generator | T1 | 1 | `ink` | light, technical, flow, speed | Points of light sweep along curved paths with soft, tapering tails |
 | `line-waves` | generator | T1 | 1 | `ink` | calm, technical, elegant, night | Thin lines of light waving across a section |
 | `liquid-metal` | generator | T2 | 2 | — | premium, futuristic, bold, metal | Chrome bands flowing over a shape, bending around its outline |
 | `mesh-gradient` | generator | T1 | 1 | — | calm, premium, soft, airy | Soft color fields drifting into each other |
 | `metaballs` | generator | T1 | 1 | — | playful, fluid, friendly, soft | Soft blobs that drift and melt into each other |
 | `neon` | generator | T1 | 1 | — | night, retro, bold, glow | A neon tube along a shape's outline: white-hot core, colored halo, optional flicker |
+| `overprint` | generator | T1 | 1 | `own` | print, graphic, editorial, playful | A sun and two ridges printed from two ink plates, with a third color where they overlap |
 | `paper-texture` | generator | T0 | 1 | — | warm, crafted, editorial, calm | A still sheet of paper with grain, fibers and folds |
 | `plasma-volume` | generator | T2 | 2 | `ink` | dramatic, futuristic, energetic, night | Glowing sheets of plasma twisting through depth |
 | `silk` | generator | T1 | 1 | `own` | luxurious, calm, premium, fluid | A sheet of satin folding slowly under a studio light |
@@ -53,9 +55,10 @@ How to read it:
 | `ripple` | warp | T1 | 1 | — | water, playful, calm, interactive | Concentric waves pushing the layers below out from a point, the pointer or a scroll-driven front |
 | `swirl` | warp | T1 | 1 | — | psychedelic, playful, bold, motion | Twists the layers below around a center, or wraps them into polar coordinates |
 | `bloom` | gather | T2 | 2 | — | glow, dreamy, cinematic, neon | A soft glow spilling from the bright parts of the layers below |
-| `chromatic` | gather | T1 | 2 | — | glitch, cinematic, retro, motion | Colored fringes that grow toward the edges, like a lens splitting red and blue |
+| `chromatic` | gather | T1 | 2 | — | glitch, cinematic, retro, motion | Split red and blue toward the edges of a lens or along a chosen direction |
 | `fluted-glass` | gather | T2 | 2 | — | premium, architectural, calm, glass | Reeded glass over the layers below: refraction per flute, dispersion, highlights |
 | `pixelate` | gather | T1 | 2 | — | retro, pixel, playful, glitch | Big square or round pixels of the layers below |
+| `progressive-blur` | gather | T2 | 2 | — | soft, depth, focus, glass | Soften one edge of the layers below and keep the rest in focus |
 | `trail` | history | T2 | 3 | — | playful, interactive, bold | The pointer paints a fading stroke over the layers below |
 
 ## Props
@@ -66,11 +69,30 @@ How to read it:
 
 `<Aurora>` · generator · T1 · passes 1. Curtains of light that sway across the top of a section.
 
-- `colors`: 2–8 color tokens (`--color-graphic-3`, `--color-graphic-2`, `--color-graphic-1`)
+Set all of `speed` to 0 to stop this layer's clock.
+
+- `colors`: 2–8 color tokens (`--color-glow-3`, `--color-info`, `--color-glow-1`)
 - `amplitude`: 0–1 (0.5). binds: `pointer`, `scroll`, `intro`
 - `softness`: 0–1 (0.35)
 - `height`: 0.1–1 (0.6). binds: `scroll`, `intro`
 - `reach`: 0–1 (0.5)
+- `rays`: 0–1 (0.5). Variation in the height of the rays
+- `speed`: 0–2 (0.5)
+
+- In a light theme it draws ink on paper instead of light on dark, so it works on a page in either theme.
+
+#### `aurora-volume`
+
+`<AuroraVolume>` · generator · T2 · passes 2. Folded curtains of light that stand in depth across a night sky.
+
+Set all of `speed` to 0 to stop this layer's clock.
+
+- `colors`: 1–3 color tokens (`--color-glow-3`, `--color-info`, `--color-glow-1`)
+- `height`: 0.1–1 (0.6). binds: `scroll`, `intro`
+- `folds`: 0–1 (0.7). binds: `pointer`, `scroll`
+- `rays`: 0–1 (0.6). Contrast of the fine vertical rays
+- `brightness`: 0–2 (1). binds: `scroll`, `intro`
+- `haze`: 0–1 (0.2)
 - `speed`: 0–2 (0.5)
 
 - In a light theme it draws ink on paper instead of light on dark, so it works on a page in either theme.
@@ -78,6 +100,8 @@ How to read it:
 #### `dot-field`
 
 `<DotField>` · generator · T1 · passes 1. A grid of dots that parts around the pointer.
+
+Set all of `speed` to 0 to stop this layer's clock.
 
 - `colors`: 1–8 color tokens (`--color-line-strong`, `--color-primary`)
 - `spacing`: 8–64 (24)
@@ -91,17 +115,21 @@ How to read it:
 
 `<FlowField>` · generator · T2; T1 with `levels={1}` · passes 2. Ink-like folds of color that flow and curl.
 
-- `colors`: 2–8 color tokens (`--color-decor-1-soft`, `--color-decor-2`, `--color-decor-2-soft`, `--color-decor-1`)
+Set all of `speed` to 0 to stop this layer's clock.
+
+- `colors`: 2–8 color tokens (`--color-decor-1-soft`, `--color-surface`, `--color-decor-1`, `--color-decor-2`)
 - `scale`: 0.5–4 (1.6)
 - `warp`: 0–3 (1.4). binds: `scroll`, `intro`, `pointer`
 - `levels`: 1–2, whole (2). compile-time
 - `speed`: 0–2 (0.4)
 
-- With `levels={1}` it counts as T1 in the page budget (its cost and the one-T2-layer-per-viewport rule); it still renders as T2.
+- With `levels={1}` it counts as T1 in the budget (its cost and the one-T2-layer-per-viewport rule); it still renders as T2.
 
 #### `grain-gradient`
 
 `<GrainGradient>` · generator · T1 · passes 1. Banded color shapes with grainy, printed edges.
+
+Set all of `speed` to 0 to stop this layer's clock.
 
 - `shape`: `"wave"` | `"ripple"` | `"blob"` | `"sphere"` (`"wave"`). compile-time
 - `colors`: 2–8 color tokens (`--color-surface`, `--color-decor-1-soft`, `--color-decor-2`, `--color-primary`)
@@ -110,18 +138,19 @@ How to read it:
 - `grain`: 0–1 (0.5). binds: `scroll`, `intro`
 - `speed`: 0–2 (0.5)
 
-#### `light-rays`
+#### `light-trails`
 
-`<LightRays>` · generator · T1 · passes 1. Shafts of light fanning out from a source.
+`<LightTrails>` · generator · T1 · passes 1. Points of light sweep along curved paths with soft, tapering tails.
 
-- `colors`: 1–4 color tokens (`--color-graphic-2`, `--color-graphic-1`)
-- `origin`: [x, y] -0.5–1.5 ([0.5, 1.1]). binds: `pointer`, `scroll`, `intro`
-- `spread`: 0–1 (0.45). binds: `scroll`, `intro`
-- `intensity`: 0–2 (1). binds: `scroll`, `intro`, `pointer`
-- `bloom`: 0–1 (0.5)
-- `density`: 0–1 (0.5)
-- `follow`: 0–1 (0.3)
-- `speed`: 0–2 (0.5)
+Set all of `speed` to 0 to stop this layer's clock.
+
+- `colors`: 1–6 color tokens (`--color-glow-1`, `--color-info`, `--color-glow-3`)
+- `count`: 3–24, whole (14)
+- `width`: 0.5–4 (1.2)
+- `bend`: 0–1 (0.65). binds: `pointer`, `scroll`, `intro`
+- `tail`: 0.05–0.65 (0.3)
+- `speed`: 0–2 (0.45)
+- `progress`: 0–1 (0). binds: `scroll`, `intro`
 
 - In a light theme it draws ink on paper instead of light on dark, so it works on a page in either theme.
 
@@ -129,7 +158,9 @@ How to read it:
 
 `<LineWaves>` · generator · T1 · passes 1. Thin lines of light waving across a section.
 
-- `colors`: 1–8 color tokens (`--color-graphic-3`, `--color-graphic-2`, `--color-graphic-1`)
+Set all of `speed` to 0 to stop this layer's clock.
+
+- `colors`: 1–8 color tokens (`--color-glow-3`, `--color-glow-2`, `--color-glow-1`)
 - `count`: 1–12, whole (7)
 - `amplitude`: 0–1 (0.5). binds: `pointer`, `scroll`, `intro`
 - `spread`: 0–1 (0.35). binds: `scroll`, `intro`
@@ -144,8 +175,10 @@ How to read it:
 
 `<LiquidMetal>` · generator · T2 · passes 2. Chrome bands flowing over a shape, bending around its outline.
 
+Set all of `speed` to 0 to stop this layer's clock.
+
 - `shape`: the `id` of a shape layer in the same canvas. The shape the metal fills
-- `stops`: 2–8 stops of `{ color, at }` (`--color-fg` at 0, `--color-fg-subtle` at 0.3, `--color-fg` at 0.5, `--color-fg-subtle` at 0.78, `--color-fg` at 1). One period of the bands; make the first and last the same color so they repeat seamlessly
+- `stops`: 2–8 stops of `{ color, at }` (`--color-fg` at 0, `--color-fg` at 0.5, `--color-fg-subtle` at 0.72, `--color-fg-subtle` at 0.86, `--color-fg` at 1). One period of the bands; make the first and last the same color so they repeat seamlessly
 - `repetition`: 0.5–12 (3). Band periods across the canvas's height
 - `bend`: 0–4 (1.6). How far the bands follow the outline inward
 - `distortion`: 0–1.5 (0.35). binds: `scroll`, `intro`, `pointer`; How much noise ripples the bands
@@ -161,20 +194,24 @@ How to read it:
 
 `<MeshGradient>` · generator · T1 · passes 1. Soft color fields drifting into each other.
 
-- `colors`: 2–8 color tokens (`--color-decor-1-soft`, `--color-decor-2`, `--color-decor-2-soft`, `--color-decor-3`, `--color-decor-1-soft`, `--color-decor-2`)
-- `count`: 2–8, whole (6)
-- `swirl`: -1–1 (0.35). binds: `pointer`, `scroll`
-- `distortion`: 0–1 (0.6). binds: `scroll`, `intro`
-- `speed`: 0–2 (0.4)
+Set all of `speed` to 0 to stop this layer's clock.
+
+- `colors`: 2–8 color tokens (`--color-decor-1-soft`, `--color-surface`, `--color-decor-1`, `--color-decor-2`)
+- `count`: 2–8, whole (4)
+- `swirl`: -1–1 (0.1). binds: `pointer`, `scroll`
+- `distortion`: 0–1 (0.8). binds: `scroll`, `intro`
+- `speed`: 0–2 (0.6)
 
 #### `metaballs`
 
 `<Metaballs>` · generator · T1 · passes 1. Soft blobs that drift and melt into each other.
 
-- `colors`: 1–8 color tokens (`--color-primary`, `--color-info`, `--color-graphic-2`)
-- `count`: 1–8, whole (6)
-- `size`: 0.04–0.3 (0.1). binds: `scroll`, `intro`
-- `gooeyness`: 0–1 (0.5). binds: `scroll`, `intro`
+Set all of `speed` to 0 to stop this layer's clock.
+
+- `colors`: 1–8 color tokens (`--color-primary`, `--color-info`, `--color-glow-2`)
+- `count`: 1–8, whole (8)
+- `size`: 0.04–0.3 (0.12). binds: `scroll`, `intro`
+- `gooeyness`: 0–1 (0.7). binds: `scroll`, `intro`
 - `reach`: 0–1 (0.6)
 - `speed`: 0–2 (0.4)
 
@@ -182,15 +219,28 @@ How to read it:
 
 `<Neon>` · generator · T1 · passes 1. A neon tube along a shape's outline: white-hot core, colored halo, optional flicker.
 
+Set all of `flicker` to 0 to stop this layer's clock.
+
 - `shape`: the `id` of a shape layer in the same canvas. The shape layer the tube follows
 - `color`: one color token (`--color-primary`)
 - `width`: 0–48 (3). Tube width in CSS px; 0 lights the whole shape
 - `glow`: 2–80 (22). binds: `scroll`, `intro`, `pointer`; Halo radius in CSS px; it reaches nothing at twice this
 - `intensity`: 0–3 (1). binds: `scroll`, `intro`, `pointer`
-- `flicker`: 0–1 (0.15). How often and how deep the tube dims
+- `flicker`: 0–1 (0.15). Depth of the smooth, gentle dip
 
 - Reads a shape layer: give `shape` that layer's `id`. Without one there is no outline to draw on.
 - Installs with: `shape-rounded-box`, `text-mask`.
+
+#### `overprint`
+
+`<Overprint>` · generator · T1 · passes 1. A sun and two ridges printed from two ink plates, with a third color where they overlap.
+
+- `colors`: 2–2 color tokens (`--color-graphic-5`, `--color-graphic-1`)
+- `second`: 0–1 (1). binds: `scroll`, `intro`
+- `slip`: 0–40 (5). binds: `scroll`, `intro`
+- `size`: 4–40 (9)
+
+- In a light theme it draws another picture of its own, so it works on a page in either theme.
 
 #### `paper-texture`
 
@@ -207,7 +257,9 @@ How to read it:
 
 `<PlasmaVolume>` · generator · T2 · passes 2. Glowing sheets of plasma twisting through depth.
 
-- `colors`: 1–3 color tokens (`--color-graphic-1`, `--color-graphic-2`, `--color-graphic-3`)
+Set all of `speed` to 0 to stop this layer's clock.
+
+- `colors`: 1–3 color tokens (`--color-glow-1`, `--color-info`, `--color-glow-3`)
 - `density`: 0–1 (0.5). binds: `scroll`, `intro`
 - `twist`: -1–1 (0.4). binds: `pointer`, `scroll`
 - `center`: [x, y] -0.5–1.5 ([0.5, 0.7])
@@ -218,6 +270,8 @@ How to read it:
 #### `silk`
 
 `<Silk>` · generator · T1 · passes 1. A sheet of satin folding slowly under a studio light.
+
+Set all of `speed` to 0 to stop this layer's clock.
 
 - `colors`: 1–8 color tokens (`--color-primary`, `--color-info`)
 - `detail`: 1–8, whole (5)
@@ -231,6 +285,8 @@ How to read it:
 #### `starfield`
 
 `<Starfield>` · generator · T1 · passes 1. Layers of stars drifting at different depths.
+
+Set all of `speed`, `twinkle` to 0 to stop this layer's clock.
 
 - `colors`: 1–8 color tokens (`--color-fg`, `--color-info`, `--color-warning`)
 - `density`: 0.05–1 (0.45). binds: `scroll`, `intro`
@@ -325,8 +381,8 @@ How to read it:
 `<CursorLight>` · pointwise · T1 · passes 1. A soft light that follows the pointer over the layers below.
 
 - `color`: one color token (`--color-decor-glow`). The light's color; the glow token or another strong one, since a subtle one turns dark in the dark theme
-- `radius`: 20–1200 (240). binds: `scroll`, `intro`; Light radius in CSS px
-- `strength`: 0–2 (0.8). binds: `pointer`, `scroll`, `intro`
+- `radius`: 20–1200 (260). binds: `scroll`, `intro`; Where the light ends, in CSS px
+- `strength`: 0–2 (0.9). binds: `pointer`, `scroll`, `intro`
 - `follow`: `true` | `false` (`true`). Sit on the pointer; false holds the light at position
 - `position`: [x, y] ([0.5, 0.6]). binds: `pointer`, `scroll`, `intro`; Where the light rests, in uv (y up)
 - `idle`: 0–1 (0). Strength at rest with no pointer, as a fraction
@@ -348,10 +404,13 @@ How to read it:
 - `low`: 0–1 (0)
 - `high`: 0–1 (1)
 - `stepped`: `true` | `false` (`false`)
+- `invert`: `true` | `false` (`false`). A negative: shadows take the lighter end of the ramp
 
 #### `grain`
 
 `<Grain>` · pointwise · T1 · passes 1. Film grain over the layers below, or over the page when nothing is below.
+
+Set all of `amount` to 0 to stop this layer's clock.
 
 - `amount`: 0–0.3 (0.06). binds: `scroll`, `intro`
 
@@ -413,6 +472,8 @@ How to read it:
 
 `<Ripple>` · warp · T1 · passes 1. Concentric waves pushing the layers below out from a point, the pointer or a scroll-driven front.
 
+Set all of `speed` to 0 to stop this layer's clock.
+
 - `center`: [x, y] 0–1 ([0.5, 0.5])
 - `follow`: `true` | `false` (`false`)
 - `amplitude`: 0–0.05 (0.012). binds: `scroll`, `intro`, `scroll-velocity`
@@ -438,17 +499,20 @@ How to read it:
 
 - `intensity`: 0–3 (1). binds: `scroll`, `intro`, `pointer`
 - `threshold`: 0–1 (0.1)
+- `knee`: 0–0.5 (0.08). Soft transition around the luminance threshold
 - `radius`: 0–1 (0.5)
 
 - Installs with: `tone`.
 
 #### `chromatic`
 
-`<Chromatic>` · gather · T1 · passes 2. Colored fringes that grow toward the edges, like a lens splitting red and blue.
+`<Chromatic>` · gather · T1 · passes 2. Split red and blue toward the edges of a lens or along a chosen direction.
 
 - `amount`: 0–0.04 (0.008). binds: `scroll`, `intro`, `pointer`, `scroll-velocity`
-- `falloff`: 0–4 (1.5)
-- `center`: [x, y] 0–1 ([0.5, 0.5])
+- `mode`: `"radial"` | `"directional"` (`"radial"`). Lens fringes or a uniform directional split
+- `angle`: -180–180 (0). shown when `mode` = `directional`; Direction in degrees in directional mode
+- `falloff`: 0–4 (1.5). shown when `mode` = `radial`
+- `center`: [x, y] 0–1 ([0.5, 0.5]). shown when `mode` = `radial`
 
 #### `fluted-glass`
 
@@ -468,6 +532,14 @@ How to read it:
 - `shape`: `"square"` | `"circle"` (`"square"`). compile-time
 - `gap`: 0–0.6 (0)
 
+#### `progressive-blur`
+
+`<ProgressiveBlur>` · gather · T2 · passes 2. Soften one edge of the layers below and keep the rest in focus.
+
+- `edge`: `"bottom"` | `"top"` | `"left"` | `"right"` (`"bottom"`)
+- `radius`: 0–48 (20). binds: `scroll`, `intro`, `pointer`
+- `extent`: 0.05–1 (0.52). binds: `scroll`, `intro`
+
 ### History
 
 #### `trail`
@@ -483,7 +555,9 @@ How to read it:
 
 | Recipe | Surface | Weight | Loops | Reads scroll | Needs | What it does |
 | --- | --- | --- | --- | --- | --- | --- |
-| `marquee` | marketing | heavy | yes | no | — | A logo rail that scrolls sideways on its own: the copy is aria-hidden and inert, it pauses on hover, focus, off screen and in a hidden tab, has a pause toggle, and is a static list under reduced motion |
+| `art-stage` | marketing | heavy | yes | no | — | A place for one picture of the page's own, drawn in 2D or WebGL. The stage owns the context, size, clock, pause, reduced motion and fallback; what is drawn is free |
+| `edge-glint` | marketing | light | no | no | — | A single sweep of light along a surface on hover, focus or explicit activation |
+| `marquee` | marketing | heavy | yes | no | — | A pausable logo rail with an inert decorative copy. Interactive children and reduced motion use one stationary, wrapping list |
 | `motion-config` | app | light | no | no | `motion` | PotteryMotionConfig: Motion's MotionConfig with reduced motion taken from the motion base (system setting or data-motion="reduce"). Every recipe that uses Motion renders under it |
 | `motion-highlight` | app | light | no | no | `motion` | A highlight shared by a segmented control, toolbar, menu or nav list that slides to the selected item (or the hovered and keyboard-focused one) with Motion's layoutId. The keyboard gets the same slide; instant under reduced motion |
 | `number-roll` | app | light | no | no | `motion` | A number whose changed digits roll to the new value, written by @/lib/format (만/억, 원). Still on the first render, read as one value, tabular figures, instant under reduced motion |

@@ -24,6 +24,8 @@ const iconSizes = {
 export interface ButtonProps extends Omit<React.ComponentProps<typeof BaseButton>, "className"> {
   variant?: keyof typeof variants;
   size?: keyof typeof sizes;
+  /** Align a text action with adjacent content while preserving its minimum target height. */
+  flush?: boolean;
   /** Square control for a single icon. Supply aria-label or aria-labelledby. */
   iconOnly?: boolean;
   /** Keep focus while an in-flight action blocks duplicate activation. */
@@ -31,11 +33,12 @@ export interface ButtonProps extends Omit<React.ComponentProps<typeof BaseButton
   className?: string;
 }
 
-export function Button({ variant = "primary", size = "md", iconOnly = false, loading = false, className, ...props }: ButtonProps) {
+export function Button({ variant = "primary", size = "md", flush = false, iconOnly = false, loading = false, className, ...props }: ButtonProps) {
   return (
     <BaseButton
       data-slot="button"
       data-icon-only={iconOnly || undefined}
+      data-flush={flush && !iconOnly || undefined}
       className={cn("cn-root", variants[variant], iconOnly ? iconSizes[size] : sizes[size], className)}
       {...props}
       disabled={loading || props.disabled}

@@ -1,10 +1,10 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { createRequire } from "node:module";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { generateTokens, loadConfig, previewCss, readProjectTokens, toPosix, type ResolvedConfig } from "@ptry/core";
+import { affectedSources, componentAliases, CONFIG_FILES, storyConditionHints, findFiles, generateTokens, loadConfig, previewCss, readProjectTokens, toPosix, type ResolvedConfig } from "@ptry/core";
 import {
   assembleFilmstrip,
   budgetFindings,
@@ -12,9 +12,12 @@ import {
   captureTransitionRow,
   compileFindings,
   compileTimeFindings,
+  compileWarningFindings,
   contextLossFindings,
   describeStill,
   FILMSTRIP_CONDITIONS,
+  canvasReadings,
+  type CanvasReading,
   type FilmstripRow,
   filmstripStills,
   IMMERSIVE,
@@ -28,10 +31,12 @@ import {
   offscreenIdleFindings,
   pausedIdleFindings,
   pointerIdleFindings,
+  posterTextFindings,
   pointerStills,
   readProbe,
   reducedIdleFindings,
   restlessCanvases,
+  softEdgeFindings,
   type StillSample,
   stillFindings,
   summarizeMeasures,
@@ -42,8 +47,10 @@ import {
   WATCH_STATES,
 } from "./immersive.js";
 import { encodePng } from "./png.js";
+import { verificationFingerprint, verificationHistory } from "./verify-history.js";
 import { t } from "./messages.js";
-import { listPages, listStories, PREVIEW_PATH, startPreviewServer, type StoryEntry } from "./preview.js";
+import { pageLanguageFindings, READ_TEXTS, type PageTexts } from "./page-language.js";
+import { listPages, listStories, PAGE_PREFIX, PREVIEW_PATH, startPreviewServer, type StoryEntry } from "./preview.js";
 import { readTransitions, transitionContext, transitionFindings, WATCH_TRANSITIONS } from "./view-transition.js";
 
 /**
@@ -67,14 +74,19 @@ export interface Condition {
   /** `baseline`, or the axes that differ from it: `viewport:360 input:touch`. */
   label: string;
   viewport: number;
+  /** A short window or split view can expose unreachable controls even at the same width. */
+  height?: number;
   input: "mouse" | "touch" | "keyboard";
   density?: "regular" | "compact";
   network?: "normal" | "slow";
   colorScheme: "light" | "dark";
   contrast: "regular" | "high";
   textScale: number;
-  /** `pseudo`: sample() text accented and padded to the length a translation may reach. */
-  lang: "en" | "ko" | "pseudo";
+  /**
+   * `pseudo`: sample() text accented and padded to the length a translation may reach. `page`: Korean by
+   * `<html lang="ko">` alone, as in a product, without the preview's own language.
+   */
+  lang: "en" | "ko" | "pseudo" | "page";
   /** `attr`: `<html data-motion="reduce">` with the media query left at no-preference. */
   motion: "full" | "reduce" | "attr";
   engine: "chromium" | "webkit" | "firefox";
@@ -82,7 +94,9 @@ export interface Condition {
   gpu: "auto" | "none";
   /** `slow`: the main thread throttled 4× (Chromium). */
   cpu: "normal" | "slow";
-  /** Runs only for targets with this tag (`immersive` or `reflow`), as `devices.ts` says with `only`. */
+  /** Device pixels per CSS pixel. 2 shows what a canvas draws on a high-density screen, where it may be softer than the text around it. */
+  deviceScale: number;
+  /** Runs only for targets with this tag (`immersive` or `reflow`), as `devices.ts` says with `only`. `page` is every page and the stories beside one. */
   only?: string;
 }
 
@@ -93,14 +107,17 @@ export interface VerifyFinding {
     | "console"
     | "axe"
     | "overflow"
+    | "layout"
     | "clipped"
     | "flow"
     // Immersive stories (design-system/effects/README.md, Stills and verify):
     | "effect-compile"
+    | "effect-frame"
     | "effect-budget"
     | "effect-tier"
     | "effect-compile-time"
     | "effect-idle"
+    | "effect-control"
     | "context-loss"
     | "effect-not-blank"
     | "text-over-effect"
@@ -109,7 +126,9 @@ export interface VerifyFinding {
     | "pointer-gated"
     | "no-third-party"
     // A flow that starts a view transition (view-transition.ts):
-    | "view-transition";
+    | "view-transition"
+    // A Korean page whose own code keeps text in English (page-language.ts):
+    | "language";
   severity: "error" | "warn";
   message: string;
   /** axe rule id. */
@@ -119,28 +138,37 @@ export interface VerifyFinding {
 }
 
 export interface VerifyRun {
+  canvases?: CanvasReading[];
   target: string;
   file: string;
   condition: string;
   /** Relative to the project root. */
   screenshot: string;
+  /** Retained successful render, never counted as a fresh execution. */
+  reused?: true;
   findings: VerifyFinding[];
 }
 
 export interface VerifyReport {
   root: string;
   set: VerifySet;
+  quick?: true;
+  reuse?: { rendered: number; reused: number };
+  /** Layout stress runs regardless of authored tags. */
+  stress?: true;
   conditions: string[];
   /** Conditions that run only for targets with a tag: `{ immersive: ["gpu:none", …] }`. */
   onlyFor: Record<string, string[]>;
   /** Axes in the matrix this release cannot run yet; a report must not claim them. */
   notChecked: string[];
   targets: string[];
+  /** Present on new reports. Older saved reports had only run and target totals. */
+  coverage?: VerifyCoverage;
   runs: VerifyRun[];
   /** `--effect`: the effect whose stories these are. */
   effect?: string;
   /** The filmstrip of each immersive story (README, Stills and verify), relative to the project root, with what its default row measured. */
-  filmstrips: { target: string; png: string; json: string; measured: Measured }[];
+  filmstrips: { target: string; png: string; json: string; measured: Measured; samples?: { time: number; progress: number; canvases: CanvasReading[] }[] }[];
   /** Folder with the screenshots and report.json, relative to the project root. */
   output: string;
   summary: { targets: number; runs: number; errors: number; warnings: number };
@@ -155,21 +183,29 @@ export interface VerifyOptions {
    * says otherwise: the loop of writing an effect, looking at it and fixing it.
    */
   effect?: string;
-  /** Only targets next to uncommitted changes (and, with `base`, changes since that ref). */
+  /** Intermediate PR check. Keep locked conditions, authored flows and tagged probes. */
+  quick?: boolean;
+  /** Stable identity for external inputs (fixtures, installed dependencies and environment). */
+  resume?: string;
+  /** Include changed modules, paired stories and transitive consumers. */
   changed?: boolean;
   base?: string;
   set?: VerifySet;
+  /** Expand only layout axes. Keyboard and network still require authored scenarios. */
+  stress?: boolean;
   /** Preview server port to start from; it moves to a free one when taken. */
   port?: number;
   /** Only the conditions with these labels (`baseline`, `motion:reduce`, …). A tag's conditions are found from the first one. */
   conditions?: string[];
   onProgress?: (done: number, total: number) => void;
+  /** A detached snapshot after each render, in completion order. Filmstrip checks and coverage belong to the final report. */
+  onRender?: (snapshot: VerifyRun) => void;
 }
 
 /** Why verify could not start; the CLI turns it into a message in the user's language. */
 export class VerifySetupError extends Error {
   constructor(
-    readonly reason: "playwright" | "browser" | "git" | "no-targets" | "no-effect",
+    readonly reason: "playwright" | "browser" | "git" | "no-targets" | "no-effect" | "no-conditions" | "options" | "inputs",
     readonly detail = "",
   ) {
     super(`${reason}${detail ? `: ${detail}` : ""}`);
@@ -194,6 +230,9 @@ export const DEFAULT_MATRIX: DeviceMatrix = {
   sets: { pr: { engines: ["chromium"], scope: "affected" }, full: { engines: ["chromium", "webkit", "firefox"], scope: "all" } },
 };
 
+/** The tag of a target that is a screen of the product, given by where its file is (`pageTargets`), not by its author. */
+const PAGE_TAG = "page";
+
 /**
  * Axes Pottery adds to the matrix: every target is also seen in Korean, pseudo-translated (text grown to
  * what a translation may reach, so cut-off and overflowing text shows before anyone translates) and
@@ -203,22 +242,30 @@ const POTTERY_AXES: Record<string, string | number>[] = [
   { lang: "ko" }, { lang: "pseudo" }, { motion: "reduce" },
   // Probe the interaction between enlarged Korean text and touch layouts only where it matters.
   { viewport: 360, input: "touch", textScale: 2, lang: "ko", only: "reflow" },
+  { viewport: 320, height: 640, input: "touch", textScale: 2, lang: "ko", only: "narrow" },
+  { viewport: 360, height: 280, input: "touch", textScale: 2, lang: "ko", only: "short" },
+  // A canvas sizes itself by the screen's pixels: a blurry one shows only here.
+  { deviceScale: 2, only: "immersive" },
+  // `lang:ko` sets the preview's own language, which a product does not have. Pages also run as the product serves them.
+  { lang: "page", only: PAGE_TAG },
 ];
 
 /** Axis values this release renders. Anything else in the matrix is reported as not checked. */
 const SUPPORTED: Record<string, (value: string | number) => boolean> = {
+  height: (v) => typeof v === "number" && Number.isInteger(v) && v > 0,
   viewport: (v) => typeof v === "number" && v > 0,
   input: (v) => v === "mouse" || v === "touch" || v === "keyboard",
   colorScheme: (v) => v === "light" || v === "dark",
   contrast: (v) => v === "regular" || v === "high",
   textScale: (v) => typeof v === "number" && v > 0,
-  lang: (v) => v === "en" || v === "ko" || v === "pseudo",
+  lang: (v) => v === "en" || v === "ko" || v === "pseudo" || v === "page",
   motion: (v) => v === "full" || v === "reduce" || v === "attr",
   engine: (v) => v === "chromium" || v === "webkit" || v === "firefox",
   gpu: (v) => v === "auto" || v === "none",
   cpu: (v) => v === "normal" || v === "slow",
   density: (v) => v === "regular" || v === "compact",
   network: (v) => v === "normal" || v === "slow",
+  deviceScale: (v) => v === 1 || v === 2,
 };
 
 const axisLabel = (axes: Record<string, string | number>) =>
@@ -233,13 +280,14 @@ const axisLabel = (axes: Record<string, string | number>) =>
  * it and runs only for targets carrying that tag. Keyboard checks need explicit steps and assertions.
  * Unsupported conditions are returned in `notChecked`.
  */
-export function planConditions(matrix: DeviceMatrix, set: VerifySet): { conditions: Condition[]; notChecked: string[] } {
-  const base: Record<string, string | number> = { lang: "en", motion: "full", gpu: "auto", cpu: "normal", ...matrix.baseline };
+export function planConditions(matrix: DeviceMatrix, set: VerifySet, stress = false): { conditions: Condition[]; notChecked: string[] } {
+  const base: Record<string, string | number> = { lang: "en", motion: "full", gpu: "auto", cpu: "normal", deviceScale: 1, ...matrix.baseline };
   const conditions: Condition[] = [];
   const notChecked: string[] = [];
-  const add = (axes: Record<string, string | number>) => {
-    const label = axisLabel(axes);
-    const { only = axes.input === "keyboard" ? "keyboard-flow" : undefined, ...rest } = axes;
+  const add = (axes: Record<string, string | number>, label = axisLabel(axes)) => {
+    const { only: tag = axes.input === "keyboard" ? "keyboard-flow" : undefined, ...rest } = axes;
+    // Stress widens layout probes, never a keyboard scenario requiring specific steps.
+    const only = stress && axes.input !== "keyboard" && ["reflow", "narrow", "short", "density-aware"].includes(String(tag)) ? undefined : tag;
     const merged = { ...base, ...rest };
     const unsupported = Object.entries(merged).filter(([k, v]) => !SUPPORTED[k]?.(v));
     if (unsupported.length) return void notChecked.push(only === undefined ? label || "baseline" : `${label} (${only})`);
@@ -250,9 +298,30 @@ export function planConditions(matrix: DeviceMatrix, set: VerifySet): { conditio
   if (set === "full") {
     for (const axes of matrix.overlaps ?? []) add(axes);
     const engines = matrix.sets?.full?.engines ?? ["chromium"];
+    for (const engine of engines) {
+      if (engine === base.engine) continue;
+      for (const axes of POTTERY_AXES.filter(axis => axis.height)) add({ ...axes, engine });
+    }
     for (const engine of engines) if (engine !== base.engine) add({ engine });
-    if (conditions.some(c => c.label === "input:keyboard")) {
-      for (const engine of engines) if (engine !== base.engine) add({ input: "keyboard", engine });
+    if (conditions.some(c => c.label === "input:keyboard" && c.only === "keyboard-flow")) {
+      // A translated control can have a different focus order (e.g. AM/PM before the hour).
+      // Keep existing labels for the baseline language and reuse matching project overlaps.
+      const keyboardEngines = new Set([base.engine, ...engines]);
+      for (const lang of new Set([base.lang, "en", "ko"])) {
+        for (const engine of keyboardEngines) {
+          const axes: Record<string, string | number> = { input: "keyboard" };
+          if (lang !== base.lang) axes.lang = lang;
+          if (engine !== base.engine) axes.engine = engine;
+          const values = { ...base, ...axes };
+          const planned = conditions.some(c => c.only === "keyboard-flow" && Object.entries(c).every(
+            ([key, value]) => key === "label" || key === "only" || values[key] === value,
+          ));
+          if (planned) continue;
+          // A project may already use this label for a narrower tag. Keep its evidence separate.
+          const label = axisLabel(axes);
+          add(axes, conditions.some(c => c.label === label) ? label + " (keyboard-flow)" : label);
+        }
+      }
     }
   }
   return { conditions, notChecked };
@@ -275,18 +344,20 @@ export function changedFiles(root: string, base?: string): string[] {
       throw new VerifySetupError("git", args.join(" "));
     }
   };
+  // NUL-separated paths preserve Hangul, whitespace, and both sides of a rename.
+  const diff = (ref: string) => git("diff", "-z", "--name-only", "--relative", "--no-renames", "--end-of-options", ref, "--");
   const lines = [
-    git("diff", "--name-only", "--relative", "HEAD"),
-    git("ls-files", "--others", "--exclude-standard"),
-    ...(base ? [git("diff", "--name-only", "--relative", `${base}...HEAD`)] : []),
+    diff("HEAD"),
+    git("ls-files", "-z", "--others", "--exclude-standard"),
+    ...(base ? [diff(`${base}...HEAD`)] : []),
   ];
-  return [...new Set(lines.flatMap((l) => l.split(/\r?\n/)).map((l) => l.trim()).filter(Boolean))];
+  return [...new Set(lines.flatMap(l => l.split("\0")).filter(Boolean))];
 }
 
 /**
  * Targets named on the command line (an id, a file, or a folder), or those whose file changed or sits
  * in the folder of a changed file: a component's stories live next to it, a page next to its parts.
- * A page that imports a changed component from elsewhere is not picked up; name it.
+ * changedScope adds importers when the project root and alias are available.
  */
 export function selectTargets(entries: StoryEntry[], { targets = [], changed }: { targets?: string[]; changed?: string[] }): StoryEntry[] {
   const names = targets.map((t) => toPosix(t).replace(/\/$/, ""));
@@ -297,6 +368,85 @@ export function selectTargets(entries: StoryEntry[], { targets = [], changed }: 
     if (changed && !(changedFiles.has(e.file) || changedDirs.has(dirname(e.file)))) return false;
     return true;
   });
+}
+
+/** Pair known stems in flat installs. Retain folder fallback for unpaired conventional layouts. */
+export function changedScope(config: Pick<ResolvedConfig, "root" | "components" | "styles" | "preview">,
+  entries: StoryEntry[], changed: string[]) {
+  const { components, preview } = config;
+  const shared = [config.styles.global, preview.setup, preview.viteConfig].filter((f): f is string => !!f)
+    .map(f => toPosix(relative(config.root, resolve(config.root, f))));
+  const all = changed.some(file => shared.includes(file)
+    || /^(?:devices\.[cm]?[jt]s|(?:public|\.storybook)\/)/.test(file)
+    || /(^|\/)(?:tokens|providers?|themes?)(?:\/|\.)|(?:^|\/)\.env(?:\.|$)|^(?:yarn\.lock|package-lock\.json|pnpm-workspace\.yaml)$/i.test(file)
+    || /^(?:package\.json|pnpm-lock\.yaml|pottery\.lock|(?:tsconfig(?:\..*)?\.json)|(?:pottery|vite|tailwind|postcss)\.config\.[cm]?[jt]s|\.storybook\/preview\.[cm]?[jt]sx?|\.pottery\/preview\.[jt]sx?)$/.test(file)
+    || /\.(?:css|less|s[ac]ss)$/.test(file));
+  if (all) return { selected: entries, review: [], shared: true };
+  const aliases = componentAliases(components);
+  const setup = [...new Set([...shared, ...CONFIG_FILES, ".pottery/preview.tsx", ".pottery/preview.jsx",
+    ...["ts", "mts", "js", "mjs"].map(ext => "vite.config." + ext),
+    ...["tsx", "ts", "jsx", "js", "mjs"].map(ext => ".storybook/preview." + ext)])]
+    .filter(f => /\.[cm]?[jt]sx?$/.test(f) && existsSync(resolve(config.root, f)));
+  const source = affectedSources(config.root, [...entries.map(entry => entry.file), ...setup], changed, aliases);
+  const imported = new Set(source.affected);
+  if (setup.some(file => imported.has(file))) return { selected: entries, review: source.review, shared: true };
+
+  const stem = (file: string) => file.replace(/(?:\.stories)?\.[cm]?[jt]sx?$/, "");
+  const known = new Set(entries.map(e => stem(e.file)));
+  const paired = new Set<string>();
+  const fallback: string[] = [];
+  for (const file of changed.map(toPosix)) {
+    if (known.has(stem(file))) paired.add(stem(file));
+    else fallback.push(file);
+  }
+  const nearby = new Set(selectTargets(entries, { changed: fallback }));
+  return {
+    selected: entries.filter(e => paired.has(stem(e.file)) || nearby.has(e) || imported.has(e.file)),
+    review: source.review, shared: false,
+  };
+}
+
+export interface VerifyCoverage {
+  available: number;
+  selected: number;
+  outsideSelection: number;
+  untested: string[];
+  review: { file: string; reason: string }[];
+  shared: boolean;
+  conditions: {
+    label: string;
+    tag?: string;
+    eligible: number;
+    executed: number;
+    reused?: number;
+    withoutTag: number;
+    missing: number;
+    unavailable: boolean;
+  }[];
+}
+
+/** Runs and declarations are independent evidence. A missing engine is not a failed UI assertion. */
+export function coverageFor(entries: StoryEntry[], targets: StoryEntry[], conditions: Condition[],
+  runs: VerifyRun[], tags: Map<string, string[]>, installed: string[], review: VerifyCoverage["review"] = [], shared = false): VerifyCoverage {
+  const ran = new Set(runs.map(run => run.target));
+  const counts = new Map<string, Set<string>>();
+  const cached = new Map<string, Set<string>>();
+  for (const run of runs) {
+    const bucket = run.reused ? cached : counts;
+    if (!bucket.has(run.condition)) bucket.set(run.condition, new Set());
+    bucket.get(run.condition)!.add(run.target);
+  }
+  return {
+    available: entries.length, selected: targets.length, outsideSelection: entries.length - targets.length,
+    untested: targets.filter(target => !ran.has(target.id)).map(target => target.id), review, shared,
+    conditions: conditions.map(({ label, only, engine }) => {
+      const eligible = only ? targets.filter(t => tags.get(t.id)?.includes(only)).length : targets.length;
+      const executed = counts.get(label)?.size ?? 0;
+      const reused = cached.get(label)?.size ?? 0;
+      return { label, ...(only ? { tag: only } : {}), eligible, executed, withoutTag: targets.length - eligible,
+        ...(reused ? { reused } : {}), missing: Math.max(0, eligible - executed - reused), unavailable: !installed.includes(engine) };
+    }),
+  };
 }
 
 /** `InkBloom` and `ink-bloom` name the same effect: files are kebab-case, layer components PascalCase. */
@@ -327,12 +477,14 @@ export interface PwPage {
   screenshot(options: { path?: string; fullPage?: boolean; clip?: { x: number; y: number; width: number; height: number } }): Promise<Uint8Array>;
   addInitScript(script: string): Promise<void>;
   close(): Promise<void>;
+  locator(selector: string): PwLocator;
   getByRole(role: string, options: { name: string | RegExp; exact?: boolean }): PwLocator;
   getByLabel(text: string | RegExp): PwLocator;
   keyboard: { press(key: string): Promise<void> };
   mouse: { move(x: number, y: number, options?: { steps?: number }): Promise<void>; wheel(deltaX: number, deltaY: number): Promise<void> };
 }
 export interface PwLocator {
+  isVisible(): Promise<boolean>;
   click(options: { timeout: number }): Promise<void>;
   tap(options: { timeout: number }): Promise<void>;
   fill(value: string, options: { timeout: number }): Promise<void>;
@@ -373,7 +525,9 @@ async function loadPlaywright(root: string): Promise<Playwright> {
 const AXE_PATH = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 
 /** WCAG A/AA, the same tags as the design system's own axe tests, plus contrast, which needs a real browser. */
-const AXE_RUN = `(async () => {
+export const AXE_RUN = `(async () => {
+  // Base UI's focus guards take Tab only to pass it on, and stay hidden from screen readers on purpose.
+  window.axe.configure({ rules: [{ id: "aria-hidden-focus", selector: '[aria-hidden="true"]:not([data-base-ui-focus-guard])' }] });
   const result = await window.axe.run(document.body, {
     runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
     resultTypes: ["violations"],
@@ -414,33 +568,6 @@ export const SETTLE = `(async () => {
   await frame();
 })()`;
 
-/** Elements reaching past the right edge, when the document scrolls sideways. */
-const OVERFLOW = `(() => {
-  const html = document.documentElement;
-  if (html.scrollWidth <= html.clientWidth + 1) return null;
-  const width = html.clientWidth;
-  const describe = (el) => el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + (el.getAttribute("data-pottery-name") ? "[" + el.getAttribute("data-pottery-name") + "]" : "");
-  const wide = [...document.querySelectorAll("#root *, [data-base-ui-portal] *")].filter((el) => el.getBoundingClientRect().right > width + 1);
-  const outermost = wide.filter((el) => !wide.includes(el.parentElement));
-  return { scrollWidth: html.scrollWidth, width, nodes: outermost.slice(0, 5).map(describe) };
-})()`;
-
-/** Text cut off inside its box: a clipped or ellipsized element whose content is wider than it. */
-const CLIPPED = `(() => {
-  const out = [];
-  for (const el of document.querySelectorAll("#root *, [data-base-ui-portal] *")) {
-    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
-    const style = getComputedStyle(el);
-    // Visually hidden text (sr-only) is a 1px clipped box on purpose.
-    if (el.clientWidth <= 1 || el.clientHeight <= 1 || style.clipPath !== "none" || (style.clip && style.clip !== "auto")) continue;
-    if (style.overflowX === "visible" && style.textOverflow !== "ellipsis") continue;
-    if (el.scrollWidth <= el.clientWidth + 1) continue;
-    out.push(el.tagName.toLowerCase() + (el.getAttribute("data-pottery-name") ? "[" + el.getAttribute("data-pottery-name") + "]" : "") + " “" + el.textContent.trim().slice(0, 40) + "”");
-    if (out.length === 5) break;
-  }
-  return out;
-})()`;
-
 /** A name in a flow step: text (a case-insensitive substring, as Playwright matches it) or a RegExp the preview flattened. */
 export type FlowName = string | { regex: string; flags: string };
 /**
@@ -455,9 +582,13 @@ export type ScrollTarget = "top" | "bottom" | { y: number } | { progress: number
 export type PointerTarget = { x: number; y: number } | { role: string; name: FlowName; at?: [number, number] };
 /** One step of a story's flow, as the preview exposes it (`window.__POTTERY_FLOW__`). */
 export type FlowStep =
-  | { expectFocus: { role: string; name: FlowName; within?: boolean; selected?: boolean; text?: string } }
-  | { click: { role: string; name: FlowName } }
-  | { fill: { label: FlowName; value: string } }
+  | { expectFocus: {
+      role: string; name: FlowName; within?: boolean; selected?: boolean; text?: string;
+      expanded?: boolean; checked?: boolean | "mixed"; pressed?: boolean | "mixed"; value?: string; scrollEdge?: "top" | "bottom";
+    } }
+  /** At a compact breakpoint, a disclosure may have to be opened first. The named target is always required. */
+  | { click: { role: string; name: FlowName; reveal?: { role: string; name: FlowName } } }
+  | { fill: { label: FlowName; value: string; role?: string } }
   | { select: { label: FlowName; option: FlowName } }
   | { press: string }
   | { waitFor: { role: string; name: FlowName } }
@@ -490,7 +621,10 @@ const showPoint = (to: PointerTarget) =>
 
 export function describeStep(step: FlowStep): string {
   if ("expectFocus" in step) return `focus ${step.expectFocus.role} ${showName(step.expectFocus.name)}`;
-  if ("click" in step) return `click ${step.click.role} ${showName(step.click.name)}`;
+  if ("click" in step) {
+    const { role, name, reveal } = step.click;
+    return `click ${role} ${showName(name)}` + (reveal ? ` via ${reveal.role} ${showName(reveal.name)} when collapsed` : "");
+  }
   if ("fill" in step) return `fill ${showName(step.fill.label)}`;
   if ("select" in step) return `select ${showName(step.select.option)} in ${showName(step.select.label)}`;
   if ("press" in step) return `press ${step.press}`;
@@ -670,22 +804,57 @@ export async function runFlow(page: FlowPage, steps: FlowStep[], touch: boolean)
     try {
       if ("expectFocus" in step) {
         const expected = step.expectFocus;
-        const target = page.getByRole(expected.role, { name: toName(expected.name), exact: true });
-        await target.waitFor({ state: "visible", ...options });
+        // During an exit transition a dialog action and its trigger can both match.
+        // Settle first, then require the same unique, visible and focused target as usual.
         await page.evaluate(SETTLE);
-        const mismatch = await target.evaluate((el, goal) => {
+        const target = page.getByRole(expected.role, { name: toName(expected.name), exact: true });
+        if (!(await target.isVisible())) {
+          await target.waitFor({ state: "visible", ...options });
+          await page.evaluate(SETTLE);
+        }
+        const mismatch = await target.evaluate(async (el, goal) => {
+          if (goal.scrollEdge) {
+            // Observe native scrolling. Do not focus the scroller or move it from the assertion.
+            const end = () => el.scrollHeight - el.clientHeight;
+            if (end() < 1) return "no vertical scroll range";
+            const until = performance.now() + 1500;
+            while (Math.abs(el.scrollTop - (goal.scrollEdge === "bottom" ? end() : 0)) > 1) {
+              if (performance.now() > until) return "scroll did not reach " + goal.scrollEdge;
+              await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+            }
+          }
           const focused = el.ownerDocument.activeElement;
           if (goal.within ? !el.contains(focused) : el !== focused) return "unexpected focus";
           if (goal.selected !== undefined && el.getAttribute("aria-selected") !== String(goal.selected)) return "unexpected selection";
+          if (goal.expanded !== undefined && el.getAttribute("aria-expanded") !== String(goal.expanded)) return "unexpected expansion";
+          if (goal.pressed !== undefined && el.getAttribute("aria-pressed") !== String(goal.pressed)) return "unexpected pressed state";
+          if (goal.checked !== undefined) {
+            const state = el instanceof HTMLInputElement && ["checkbox", "radio"].includes(el.type)
+              ? (el.indeterminate ? "mixed" : String(el.checked))
+              : el.getAttribute("aria-checked");
+            if (state !== String(goal.checked)) return "unexpected checked state";
+          }
+          if (goal.value !== undefined && (!("value" in el) || el.value !== goal.value)) return "unexpected value";
           if (goal.text !== undefined && el.textContent?.trim() !== goal.text) return "unexpected text";
           return "";
         }, expected, options);
         if (mismatch) throw new Error(mismatch);
+        const obscured = await page.evaluate<string | null>("window.__POTTERY_FOCUS__?.() ?? null");
+        if (obscured) throw new Error("focus " + obscured);
       } else if ("click" in step) {
-        const target = page.getByRole(step.click.role, { name: toName(step.click.name) });
+        const { role, name, reveal } = step.click;
+        const target = page.getByRole(role, { name: toName(name) });
+        if (reveal && !(await target.isVisible())) {
+          const disclosure = page.getByRole(reveal.role, { name: toName(reveal.name) });
+          await (touch ? disclosure.tap(options) : disclosure.click(options));
+        }
         await (touch ? target.tap(options) : target.click(options));
       } else if ("fill" in step) {
-        await page.getByLabel(toName(step.fill.label)).fill(step.fill.value, options);
+        // A group or a list can legitimately share the input's name. Keep strict matching:
+        // a second textbox with the same name must still fail instead of picking the first.
+        const label = toName(step.fill.label);
+        const field = step.fill.role ? page.getByRole(step.fill.role, { name: label, exact: true }) : page.getByLabel(label);
+        await field.fill(step.fill.value, options);
       } else if ("select" in step) {
         const field = page.getByLabel(toName(step.select.label));
         // A native <select> takes the option directly; the design system's Select is a button and a list.
@@ -716,7 +885,22 @@ export async function runFlow(page: FlowPage, steps: FlowStep[], touch: boolean)
 }
 
 const viewportHeight = (width: number) => (width <= 480 ? 800 : width <= 1024 ? 1024 : 900);
-const safe =(text: string) => text.replace(/[^a-zA-Z0-9.-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 120) || "_";
+/** Keep readable paths, even when several Korean story ids, long paths or
+ * case variants share a slug on disk. Pass the full inventory before filtering. */
+export function evidenceNames(keys: string[]): Map<string, string> {
+  const names = new Map<string, string>();
+  const used = new Set<string>();
+  for (const key of [...new Set(keys)].sort()) {
+    const raw = key.replace(/[^a-zA-Z0-9.-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 116).replace(/\.+$/, "") || "_";
+    const slug = /^(?:con|prn|aux|nul|(?:com|lpt)[0-9])(?:\.|$)/i.test(raw) ? "_" + raw : raw;
+    let name = slug;
+    let i = 0;
+    while (used.has(name.toLowerCase())) name = `${slug}_${++i}`;
+    used.add(name.toLowerCase());
+    names.set(key, name);
+  }
+  return names;
+}
 
 /**
  * A run, the tags its story carries (which decide the conditions limited to a tag) and its filmstrip
@@ -736,14 +920,14 @@ interface RunResult {
 
 async function contextFor(browser: PwBrowser, condition: Condition): Promise<PwContext> {
   const context = await browser.newContext({
-    viewport: { width: condition.viewport, height: viewportHeight(condition.viewport) },
-    // One device pixel per CSS pixel: pixel measurements (two pixels inside a letter) mean the same everywhere.
-    deviceScaleFactor: 1,
+    viewport: { width: condition.viewport, height: condition.height ?? viewportHeight(condition.viewport) },
+    // One device pixel per CSS pixel unless the condition says so: pixel measurements (two pixels inside a letter) mean the same everywhere.
+    deviceScaleFactor: condition.deviceScale,
     hasTouch: condition.input === "touch",
     colorScheme: condition.colorScheme,
     reducedMotion: condition.motion === "reduce" ? "reduce" : "no-preference",
     contrast: condition.contrast === "high" ? "more" : "no-preference",
-    locale: condition.lang === "ko" ? "ko-KR" : "en-US",
+    locale: condition.lang === "ko" || condition.lang === "page" ? "ko-KR" : "en-US",
   });
   if (condition.gpu === "none") await context.addInitScript(NO_GPU);
   if (condition.motion === "attr") await context.addInitScript(MOTION_ATTR);
@@ -797,16 +981,23 @@ function readTags(page: PwPage) {
   return page.evaluate<string[]>("Array.isArray(window.__POTTERY_TAGS__) ? window.__POTTERY_TAGS__ : []");
 }
 
-async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, condition: Condition, axePath: string, out: string, root: string, compactCss: () => string): Promise<RunResult> {
+/** Pages, and the stories in the folders pages are kept in, where `pottery add` puts a template's. */
+export function pageTargets(config: Pick<ResolvedConfig, "root" | "components" | "preview">, targets: StoryEntry[]): Set<string> {
+  const files = new Set(findFiles(config.root, config.preview.pages, ["**/node_modules/**"]));
+  const components = `${toPosix(config.components.dir).replace(/\/$/, "")}/`;
+  return new Set(targets.filter((e) => e.id.startsWith(PAGE_PREFIX) || (files.has(e.file) && !e.file.startsWith(components))).map((e) => e.id));
+}
+
+async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, condition: Condition, axePath: string, screenshot: string, root: string, compactCss: () => string): Promise<RunResult> {
   const context = await contextFor(browser, condition);
   const findings: VerifyFinding[] = [];
-  const screenshot = `${out}/${safe(target.id)}/${safe(condition.label)}.png`;
   const requests: string[] = [];
   let tags: string[] = [];
   let filmstrip: FilmstripRow | undefined;
   let transition: FilmstripRow | undefined;
   let stillsLater = false;
   let restless: string[] = [];
+  let canvases: CanvasReading[] | undefined;
   const { open, playFlow } = storyOpener(baseUrl, target, condition);
   const stills = storyOpener(baseUrl, target, condition, true);
   try {
@@ -842,7 +1033,8 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
     tags = await readTags(page);
     const immersive = tags.includes(IMMERSIVE);
     // A story with a flow is checked where its steps lead, not where it starts.
-    const stuck = await playFlow(page);
+    // `lang:page` compares renders of the starting state: a flow finds its targets by the text being checked.
+    const stuck = condition.lang === "page" ? null : await playFlow(page);
     if (stuck) findings.push(stuck);
     if (condition.network === "slow" && delayed === 0) {
       findings.push({ kind: "flow", severity: "warn", message: "network:slow did not observe a fetch or XHR request" });
@@ -853,30 +1045,52 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
     if (transitions.length) findings.push(...transitionFindings(transitions, await transitionContext(page)));
     const failed = await page.evaluate<string | null>(`(() => { const el = document.querySelector("[data-pottery-error]"); return el ? el.textContent.split("\\n")[0].slice(0, 300) : null; })()`);
     if (failed) findings.push({ kind: "render", severity: "error", message: failed });
-    const overflow = await page.evaluate<{ scrollWidth: number; width: number; nodes: string[] } | null>(OVERFLOW);
-    if (overflow) findings.push({ kind: "overflow", severity: "error", message: `${overflow.scrollWidth}px > ${overflow.width}px`, nodes: overflow.nodes });
-    const clipped = await page.evaluate<string[]>(CLIPPED);
-    if (clipped.length) findings.push({ kind: "clipped", severity: "warn", message: "text cut off inside its box", nodes: clipped });
     if (!failed) {
+      findings.push(...await page.evaluate<VerifyFinding[]>("window.__POTTERY_LAYOUT__()"));
+      // An initially open panel can be focused before text zoom changes its layout.
+      // After a flow, check only explicit focus steps so a deliberate scroll remains valid.
+      if (condition.input !== "keyboard") {
+        const focus = await page.evaluate<string | null>(`(() => {
+          const el = document.activeElement;
+          if (window.__POTTERY_FLOW__ || !el?.matches(":focus-visible") || !el.closest('[role="dialog"],[role="alertdialog"]')) return null;
+          return window.__POTTERY_FOCUS__();
+        })()`);
+        if (focus) findings.push({ kind: "flow", severity: "error", rule: "focus-obscured", message: "initial focus " + focus });
+      }
       await page.addScriptTag({ path: axePath });
       const violations = await page.evaluate<{ id: string; impact: string | null; help: string; nodes: string[] }[]>(AXE_RUN);
       for (const v of violations) findings.push({ kind: "axe", severity: v.impact === "critical" || v.impact === "serious" ? "error" : "warn", rule: v.id, message: v.help, nodes: v.nodes });
     }
     // The effects runtime's probe, on immersive stories; a page without one skips these checks.
     const probe = immersive && !failed ? await readProbe(page) : null;
+    if (probe?.canvases.length) canvases = canvasReadings(probe.canvases);
     const plain = condition.gpu === "auto" && condition.cpu === "normal";
     if (probe) {
-      findings.push(...compileFindings(probe), ...budgetFindings(probe, { coarse: condition.input === "touch", viewportHeight: viewportHeight(condition.viewport) }));
+      findings.push(...compileFindings(probe), ...budgetFindings(probe, { coarse: condition.input === "touch", viewportHeight: condition.height ?? viewportHeight(condition.viewport), deviceScale: condition.deviceScale }), ...softEdgeFindings(probe, condition.deviceScale));
+      if (condition.label === "baseline") findings.push(...compileWarningFindings(probe));
       if (condition.label === "baseline") findings.push(...compileTimeFindings(probe, await page.evaluate<{ id: string | null; state: string }[]>("window.__POTTERY_FX_STATES__ || []")));
       if (condition.motion !== "full") findings.push(...(await reducedIdleFindings(page, probe)));
     }
     mkdirSync(join(root, dirname(screenshot)), { recursive: true });
     await page.screenshot({ path: join(root, screenshot), fullPage: true });
+    if (immersive && !failed && condition.gpu === "none") findings.push(...await posterTextFindings(page));
+    if (!failed && condition.lang === "page") {
+      findings.push(...await pageLanguageFindings(await page.evaluate<PageTexts>(READ_TEXTS), async (lang) => {
+        const other = await context.newPage();
+        try {
+          await storyOpener(baseUrl, target, { ...condition, lang }).open(other);
+          await other.evaluate(SETTLE);
+          return await other.evaluate<PageTexts>(READ_TEXTS);
+        } finally {
+          await other.close();
+        }
+      }));
+    }
     // These change the page (pause, scroll, lose the context), so they run after its screenshot.
     if (probe && condition.label === "baseline") {
       restless = await restlessCanvases(page, probe);
       if (condition.input !== "touch") findings.push(...(await pointerIdleFindings(page, probe)));
-      findings.push(...(await pausedIdleFindings(page, probe)), ...(await offscreenIdleFindings(page)));
+      findings.push(...(await pausedIdleFindings(page, probe, condition.input === "touch")), ...(await offscreenIdleFindings(page)));
       findings.push(...(await contextLossFindings(page, probe)));
     }
     if (immersive) findings.push(...thirdPartyFindings(requests, new URL(baseUrl).origin));
@@ -897,7 +1111,7 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
   } finally {
     await context.close();
   }
-  return { run: { target: target.id, file: target.file, condition: condition.label, screenshot, findings }, tags, filmstrip, transition, stillsLater, restless };
+  return { run: { target: target.id, file: target.file, condition: condition.label, screenshot, ...(canvases && { canvases }), findings }, tags, filmstrip, transition, stillsLater, restless };
 }
 
 /** The default filmstrip row of one story and its tier measurement, taken with nothing else drawing. */
@@ -960,22 +1174,31 @@ async function captureFilmstripRow(
  * Run jobs with at most `limit` at a time. A job may queue more (a story's tagged conditions are known
  * once its first run has read its tags); results come back in the order the jobs were queued.
  */
-export async function pool<J, T>(initial: J[], limit: number, job: (item: J, queue: (more: J) => void) => Promise<T>): Promise<T[]> {
+export async function pool<J, T>(initial: J[], limit: number, job: (item: J, queue: (more: J, urgent?: boolean) => void) => Promise<T>): Promise<T[]> {
   const items = [...initial];
   const results: T[] = [];
   let next = 0;
   let running = 0;
   const waiting: (() => void)[] = [];
   const wake = () => waiting.splice(0).forEach((resolve) => resolve());
-  const queue = (more: J) => (items.push(more), wake());
-  await Promise.all(
+  const queue = (more: J, urgent = false) => {
+    if (urgent) items.splice(next, 0, more);
+    else items.push(more);
+    wake();
+  };
+  let cancelled = false;
+  const workers = await Promise.allSettled(
     Array.from({ length: limit }, async () => {
       for (;;) {
+        if (cancelled) return;
         if (next < items.length) {
           const i = next++;
           running++;
           try {
             results[i] = await job(items[i], queue);
+          } catch (error) {
+            cancelled = true;
+            throw error;
           } finally {
             running--;
             wake();
@@ -987,53 +1210,146 @@ export async function pool<J, T>(initial: J[], limit: number, job: (item: J, que
       }
     }),
   );
+  const failure = workers.find(worker => worker.status === "rejected");
+  if (failure) throw failure.reason;
   return results;
 }
 
-export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
+async function prepareVerify(options: VerifyOptions) {
+  if (options.quick && (options.stress || options.set === "full" || options.effect !== undefined || options.conditions)) {
+    throw new VerifySetupError("options", "--quick");
+  }
+  if (options.resume !== undefined) {
+    if (typeof options.resume !== "string" || !options.resume.trim()) throw new VerifySetupError("options", "empty-key");
+    if (options.effect !== undefined) throw new VerifySetupError("options", "--resume");
+  }
   const config: ResolvedConfig = await loadConfig(options.root);
   const set = options.set ?? "pr";
   const all = [...listStories(config.root), ...listPages(config)];
-  const changed = options.changed || options.base ? changedFiles(config.root, options.base) : undefined;
+  const changed = options.changed || options.base || (options.quick && !options.targets?.length) ? changedFiles(config.root, options.base) : undefined;
   const own = options.effect === undefined ? all : effectTargets(all, options.effect);
   if (options.effect !== undefined && !own.length) throw new VerifySetupError("no-effect", effectFileName(options.effect));
-  const targets = selectTargets(own, { targets: options.targets, changed });
+  const missing = options.targets?.filter(name => !selectTargets(own, { targets: [name] }).length);
+  if (missing?.length) throw new VerifySetupError("no-targets", missing.join(" "));
+  const named = selectTargets(own, { targets: options.targets });
+  const scope = changed ? changedScope(config, named, changed) : undefined;
+  const targets = scope?.selected ?? named;
   if (!targets.length) throw new VerifySetupError("no-targets", [...(options.targets ?? []), ...(changed ? ["--changed"] : [])].join(" "));
   // An effect is looked at under the filmstrip's conditions: the default, dark, reduced motion, a phone.
-  const only = options.conditions ?? (options.effect === undefined ? undefined : Object.keys(FILMSTRIP_CONDITIONS));
+  const only = options.conditions ?? (options.effect === undefined || options.stress ? undefined : Object.keys(FILMSTRIP_CONDITIONS));
 
-  const { conditions, notChecked } = planConditions(await loadMatrix(config.systemDir), set);
+  const matrix = await loadMatrix(config.systemDir);
+  const { conditions, notChecked } = planConditions(matrix, set, options.stress);
+  const quick = !!options.quick && !scope?.shared && !scope?.review.length;
+  const requested = conditions.filter(c => {
+    if (only) return only.includes(c.label);
+    if (!quick || c.only || matrix.locked?.includes(c.label) ||
+        ["baseline", "viewport:360 input:touch", "lang:ko", "contrast:high", "textScale:2", "input:keyboard"].includes(c.label)) return true;
+    notChecked.push(c.label + " (--quick)");
+    return false;
+  });
+  const unknown = only?.filter(label => !conditions.some(c => c.label === label));
+  if (unknown?.length || !requested.length) throw new VerifySetupError("no-conditions", (unknown ?? []).join(", "));
+  return { config, set, all, targets, scope, only, conditions, requested, notChecked, quick, pages: pageTargets(config, targets) };
+}
+
+/** Estimate before launching browsers. Never import a story or trust hints as execution evidence. */
+export async function planVerify(options: VerifyOptions) {
+  const { config, all, targets, scope, requested, notChecked, set, quick, pages } = await prepareVerify(options);
+  const files = new Map<string, Map<string, string[]>>();
+  const unknown: string[] = [];
+  let estimatedRuns = 0, rawBytes = 0;
+  const rows = targets.map(({ id, file, name }) => {
+    if (!id.startsWith("page:") && !files.has(file)) files.set(file, storyConditionHints(file, readFileSync(join(config.root, file), "utf8")));
+    const tags = id.startsWith("page:") ? [] : files.get(file)!.get(name);
+    if (!tags) unknown.push(id);
+    const conditions = requested.filter(c => c.only === PAGE_TAG ? pages.has(id) : !c.only || !tags || tags.includes(c.only));
+    estimatedRuns += conditions.length;
+    for (const c of conditions) rawBytes += c.viewport * (c.height ?? viewportHeight(c.viewport)) * c.deviceScale ** 2 * 4;
+    return { id, conditions: conditions.map(c => c.label) };
+  });
+  // Sample only the verifier's own directory. PNG sizes vary with page height and content.
+  const samples: number[] = [];
+  const cache = join(config.root, OUTPUT_DIR);
+  if (existsSync(cache)) {
+    for (const folder of readdirSync(cache, { withFileTypes: true })) {
+      if (!folder.isDirectory()) continue;
+      for (const f of readdirSync(join(cache, folder.name), { withFileTypes: true })) {
+        if (f.isFile() && f.name.endsWith(".png")) samples.push(statSync(join(cache, folder.name, f.name)).size);
+        if (samples.length >= 128) break;
+      }
+      if (samples.length >= 128) break;
+    }
+  }
+  const estimatedPngBytes = samples.length ? Math.ceil(estimatedRuns * samples.reduce((a, b) => a + b, 0) / samples.length) : null;
+  return { plan: true, set, quick, stress: !!options.stress, available: all.length, selected: targets.length,
+    shared: !!scope?.shared, review: scope?.review ?? [], notChecked, unknown, targets: rows, estimatedRuns,
+    rawViewportBytes: rawBytes, estimatedPngBytes, pngSamples: samples.length };
+}
+
+export function runVerify(options: VerifyOptions): Promise<VerifyReport> {
+  return verifyInto(options);
+}
+
+/** Browser tests use an empty private directory so they never replace a user's last report. */
+export async function verifyInto(options: VerifyOptions, evidenceRoot?: string): Promise<VerifyReport> {
+  const { config, set, all, targets, scope, only, conditions, requested, notChecked, quick, pages } = await prepareVerify(options);
   const playwright = await loadPlaywright(config.root);
-  const engines = [...new Set(conditions.map((c) => c.engine))];
+  const engines = [...new Set<Condition["engine"]>(["chromium", ...requested.map((c) => c.engine)])];
   const installed = engines.filter((engine) => existsSync(playwright[engine].executablePath()));
   if (!installed.includes("chromium")) throw new VerifySetupError("browser", "chromium");
   for (const engine of engines) if (!installed.includes(engine)) notChecked.push(`engine:${engine} (not installed)`);
-  const runnable = conditions.filter((c) => installed.includes(c.engine) && (!only || only.includes(c.label)));
+  const runnable = requested.filter(c => installed.includes(c.engine));
+  if (!runnable.length) throw new VerifySetupError("no-conditions", only?.join(", "));
 
-  const out = OUTPUT_DIR;
-  rmSync(join(config.root, out), { recursive: true, force: true });
-  const browsers = new Map<Condition["engine"], PwBrowser>();
+  const evidence = evidenceRoot ?? config.root;
+  const fingerprint = () => verificationFingerprint(config, {
+    set, quick, stress: options.stress, targets: targets.map(t => t.id), requested, installed,
+    port: options.port,
+  }, installed.map(e => playwright[e].executablePath()));
+  const stamp = options.resume ? fingerprint() : undefined;
+  const history = verificationHistory(evidence, OUTPUT_DIR, options.resume, stamp);
+  const out = history.output;
+  const browsers = new Map<string, Promise<PwBrowser>>();
+  // Emulating a device scale does not reach `devicePixelContentBoxSize`, which canvases size themselves by: Chromium has to start with it.
+  const browserFor = ({ engine, deviceScale }: Pick<Condition, "engine" | "deviceScale">) => {
+    const scale = engine === "chromium" ? deviceScale : 1;
+    const key = `${engine} ${scale}`;
+    if (!browsers.has(key)) {
+      const args = ["--force-color-profile=srgb", ...(scale === 1 ? [] : [`--force-device-scale-factor=${scale}`])];
+      browsers.set(key, playwright[engine].launch(engine === "chromium" ? { args } : {}));
+    }
+    return browsers.get(key)!;
+  };
   let server: Awaited<ReturnType<typeof startPreviewServer>> | undefined;
-  try {
-    // Colors are measured from screenshots (contrast, blankness): keep them sRGB whatever the display's profile is.
-    for (const engine of installed) browsers.set(engine, await playwright[engine].launch(engine === "chromium" ? { args: ["--force-color-profile=srgb"] } : {}));
+  let ready: Promise<void> | undefined;
+  let baseUrl = "";
+  // A complete checkpoint must not launch browsers or warm Vite. Share one startup on concurrent misses.
+  const start = () => ready ??= (async () => {
+    for (const engine of installed) await browserFor({ engine, deviceScale: 1 });
     server = await startPreviewServer(config, options.port ?? 4180, []);
-    const port = (server.httpServer?.address() as AddressInfo).port;
-    const baseUrl = `http://127.0.0.1:${port}`;
+    baseUrl = `http://127.0.0.1:${(server.httpServer?.address() as AddressInfo).port}`;
+  })();
+  try {
+    if (!options.resume) await start();
     // Conditions limited to a tag run once a story's first run has shown it carries the tag.
     const always = runnable.filter((c) => !c.only);
     const tagged = runnable.filter((c) => c.only);
     const jobs = targets.flatMap((target) => always.map((condition, i) => ({ target, condition, first: i === 0 })));
     // A targeted recheck can request just a tagged condition. Discover its stories
     // without running a baseline audit or counting untagged stories as checked.
+    const declared = new Map<string, string[]>();
+    const own = (target: StoryEntry) => (pages.has(target.id) ? [PAGE_TAG] : []);
     const probe = tagged[0];
     if (!always.length && probe) {
-      const matches = await pool(targets, 4, async (target) => {
-        const context = await contextFor(browsers.get(probe.engine)!, probe);
+      await start();
+      const matches = await pool(targets, 3, async (target) => {
+        const context = await contextFor(await browserFor(probe), probe);
         try {
           const page = await context.newPage();
           await storyOpener(baseUrl, target, probe, true).open(page);
-          const tags = await readTags(page);
+          const tags = [...await readTags(page), ...own(target)];
+          declared.set(target.id, tags);
           return tagged.filter((c) => tags.includes(c.only!)).map((condition) => ({ target, condition, first: false }));
         } finally {
           await context.close();
@@ -1041,7 +1357,12 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
       });
       jobs.push(...matches.flat());
     }
+    if (!jobs.length) throw new VerifySetupError("no-conditions", runnable.map(c => c.label).join(", "));
+    const priority = (job: typeof jobs[number]) => history.priority(job.target.id, job.condition.label, job.first);
+    jobs.sort((a, b) => priority(a) - priority(b));
     let done = 0;
+    // A selection matching no tagged stories must leave the last usable evidence intact.
+    if (!evidenceRoot && !options.resume) rmSync(join(evidence, out), { recursive: true, force: true });
     let total = jobs.length;
     let compact: string | undefined;
     const compactCss = () => {
@@ -1050,14 +1371,23 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
       source.seeds.density = "compact";
       return compact = previewCss(generateTokens(source));
     };
-    const results = await pool(jobs, 4, async ({ target, condition, first }, queue) => {
-      const result = await runOne(browsers.get(condition.engine)!, baseUrl, target, condition, AXE_PATH, out, config.root, compactCss);
+    const folders = evidenceNames(all.map(t => t.id));
+    const files = evidenceNames(conditions.map(c => c.label));
+    const results = await pool(jobs, 3, async ({ target, condition, first }, queue) => {
+      const suffix = `${folders.get(target.id)}/${files.get(condition.label)}.png`;
+      const cached = history.lookup(target.id, condition.label, suffix);
+      if (!cached) await start();
+      const result: RunResult = cached ?? await runOne(await browserFor(condition), baseUrl, target, condition, AXE_PATH, out + "/" + suffix, evidence, compactCss);
+      if (!cached) history.record(result.run, result.tags);
       if (first) {
-        for (const extra of tagged.filter((c) => result.tags.includes(c.only!))) {
-          queue({ target, condition: extra, first: false });
+        const tags = [...result.tags, ...own(target)];
+        declared.set(target.id, tags);
+        for (const extra of tagged.filter((c) => tags.includes(c.only!))) {
+          queue({ target, condition: extra, first: false }, history.priority(target.id, extra.label, false) === 0);
           total++;
         }
       }
+      if (!cached) options.onRender?.(structuredClone(result.run));
       options.onProgress?.(++done, total);
       return { ...result, order: [targets.indexOf(target), runnable.indexOf(condition)] };
     });
@@ -1066,11 +1396,15 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
     for (const result of results.filter((r) => r.stillsLater)) {
       const target = targets.find((t) => t.id === result.run.target)!;
       const condition = runnable.find((c) => c.label === result.run.condition)!;
-      await runStills(browsers.get(condition.engine)!, baseUrl, target, condition, result);
+      await runStills(await browserFor(condition), baseUrl, target, condition, result);
+    }
+    if (stamp && fingerprint() !== stamp) {
+      history.invalidate();
+      throw new VerifySetupError("inputs");
     }
     const runs = results.map((r) => r.run);
+    const coverage = coverageFor(all, targets, requested, runs, declared, installed, scope?.review, scope?.shared);
     for (const c of tagged) {
-      if (c.input !== "keyboard" && c.density !== "compact" && c.network !== "slow") continue;
       const missed = targets.length - runs.filter(r => r.condition === c.label).length;
       if (missed) notChecked.push(`${c.label} (${missed}/${targets.length} without ${c.only})`);
     }
@@ -1080,22 +1414,28 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
     for (const target of targets) {
       const rows = results.filter((r) => r.run.target === target.id).flatMap((r) => [r.filmstrip, r.transition].filter((x): x is FilmstripRow => !!x));
       if (!rows.length) continue;
-      const dir = `${FILMSTRIP_DIR}/${safe(target.id)}`;
-      rmSync(join(config.root, dir), { recursive: true, force: true });
-      mkdirSync(join(config.root, dir), { recursive: true });
+      const dir = `${options.resume ? out + "/filmstrips" : FILMSTRIP_DIR}/${folders.get(target.id)}`;
+      if (!evidenceRoot) rmSync(join(evidence, dir), { recursive: true, force: true });
+      mkdirSync(join(evidence, dir), { recursive: true });
       const { image, json } = assembleFilmstrip(target.id, rows);
-      writeFileSync(join(config.root, dir, "filmstrip.png"), encodePng(image));
-      writeFileSync(join(config.root, dir, "filmstrip.json"), `${JSON.stringify(json, null, 2)}\n`);
-      filmstrips.push({ target: target.id, png: `${dir}/filmstrip.png`, json: `${dir}/filmstrip.json`, measured: json.measured });
+      writeFileSync(join(evidence, dir, "filmstrip.png"), encodePng(image));
+      writeFileSync(join(evidence, dir, "filmstrip.json"), `${JSON.stringify(json, null, 2)}\n`);
+      const samples = json.frames.flatMap(({ condition, pointer, time, progress, canvases }) =>
+        condition === "default" && !pointer && canvases?.length ? [{ time, progress, canvases }] : []);
+      filmstrips.push({ target: target.id, png: `${dir}/filmstrip.png`, json: `${dir}/filmstrip.json`, measured: json.measured, ...(samples.length && { samples }) });
     }
     const report: VerifyReport = {
-      root: config.root,
+      root: evidence,
       set,
+      ...(options.stress ? { stress: true as const } : {}),
+      ...(quick ? { quick: true as const } : {}),
+      ...(options.resume ? { reuse: { rendered: runs.filter(r => !r.reused).length, reused: runs.filter(r => r.reused).length } } : {}),
       ...(options.effect === undefined ? {} : { effect: effectFileName(options.effect) }),
       conditions: always.map((c) => c.label),
       onlyFor: Object.fromEntries([...new Set(tagged.map((c) => c.only!))].map((tag) => [tag, tagged.filter((c) => c.only === tag).map((c) => c.label)])),
       notChecked,
       targets: targets.map((t) => t.id),
+      coverage,
       runs,
       filmstrips,
       output: out,
@@ -1106,11 +1446,12 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
         warnings: findings.filter((f) => f.severity === "warn").length,
       },
     };
-    mkdirSync(join(config.root, out), { recursive: true });
-    writeFileSync(join(config.root, out, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
+    mkdirSync(join(evidence, out), { recursive: true });
+    writeFileSync(join(evidence, out, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
     return report;
   } finally {
-    await server?.close();
-    for (const browser of browsers.values()) await browser.close();
+    const closed = await Promise.allSettled([server?.close(), ...Array.from(browsers.values(), browser => browser.then(b => b.close()))]);
+    const failure = closed.find(result => result.status === "rejected");
+    if (failure) throw failure.reason;
   }
 }

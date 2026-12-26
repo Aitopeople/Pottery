@@ -28,6 +28,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Spacer",
+        "en": ["fill remaining space", "push siblings apart"],
+        "ko": ["남는 공간 채우기", "양끝 밀기"],
+        "when": {"en": "Consume spare flex space between siblings. Use a parent gap for uniform spacing.", "ko": "flex의 빈 공간을 차지해 형제를 민다. 일정한 간격은 부모의 gap으로 둔다."}
+      }
+    ],
     "exports": [
       "Spacer"
     ],

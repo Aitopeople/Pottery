@@ -4,6 +4,14 @@ import { sample } from "@/lib/sample";
 export default { title: "Data Display/Collapsible", component: Collapsible };
 
 export const Default = {
+  keyboardFlow: () => {
+    const trigger = { role: "button", name: sample({ en: "Search tips", ko: "검색 팁" }) };
+    return [
+      { press: "Tab" }, { expectFocus: { ...trigger, expanded: false } },
+      { press: "Enter" }, { expectFocus: { ...trigger, expanded: true } },
+      { press: "Space" }, { expectFocus: { ...trigger, expanded: false } },
+    ];
+  },
   args: { defaultOpen: false },
   render: (args: import("react").ComponentProps<typeof Collapsible>) => (
     <Collapsible {...args}>

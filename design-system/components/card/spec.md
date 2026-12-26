@@ -1,6 +1,12 @@
 # Card
 
+In a grid use heightMode content for independent panels or stretch for aligned comparisons. Check both short and long neighbors.
+
 Group information and actions about one subject.
+
+## Caller decisions
+
+Choose the related content, heading and actions. Use a surface only when grouping needs a boundary. A card does not require a title, icon, link or action.
 
 ## Usage
 
@@ -9,6 +15,12 @@ Group information and actions about one subject.
 - Don't nest cards inside cards: separate groups inside a card with Separator or headings.
 - Don't use a card for each row of a list: use Item, or Table for records with columns. For "nothing here yet", use Empty.
 
+## CardGroup
+
+For related cards choose how much to align. The default `align="independent"` preserves each natural height. `align="footer"` aligns the bottom edge of actions within each row. `align="compare"` shares title, description, content start and footer tracks within a row. These choices are shown in `Independent`, `FooterAligned` and `Comparison` with identical data. `Stress` checks two independent rows, long numbers, optional descriptions and actions of different lengths.
+
+Pass `Card` as each direct child. For comparison use one `CardHeader` with a title followed by an optional `CardDescription`, one `CardContent` and an optional `CardFooter`. Keep the same padding for peers. Use `columns={2}`, `{3}` (default) or `{4}` to set a maximum. Group width, not window width, determines when two, three and four columns fit (34, 52 and 70rem). CSS subgrid shares space without copying text or changing reading order. Use StatGroup for a strip of metrics.
+
 ## Variants
 
 - `flat` → `Flat`. A heading and spacing connect content on one page. No padding or frame.
@@ -16,6 +28,10 @@ Group information and actions about one subject.
 - `outlined` → `Outlined`. Give independent objects a single edge on `color.surface.raised`.
 - `elevated` → `Elevated`. Lift a moving object with `color.surface.floating` and `shadow.drag`.
 - Omitting `variant` preserves the original outline and `shadow.sm`. Choose explicitly in new screens.
+
+## Narrow screens
+
+CardGroup follows its container. A single column returns to natural spacing. Test one long title, an omitted description and the last row with one child.
 
 ## States
 

@@ -1,0 +1,48 @@
+{
+  "name": "pottery-provider",
+  "title": "Pottery Provider",
+  "description": "Sets the language and time zone components write in, the same on the server and in the browser",
+  "i18n": {
+    "ko": {
+      "description": "컴포넌트가 쓰는 언어와 시간대를 정한다. 서버와 브라우저가 같은 글을 쓴다"
+    }
+  },
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "pottery-provider.tsx",
+      "target": "pottery-provider.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "pottery-provider.stories.tsx",
+      "target": "pottery-provider.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "roles": [
+      {
+        "export": "PotteryProvider",
+        "en": ["app language", "time zone", "locale provider", "server rendered dates"],
+        "ko": ["앱 언어 설정", "시간대 설정", "언어 제공자", "서버 렌더링 날짜"],
+        "when": {"en": "Put one at the root of the app. Pass the reader's language and the product's time zone.", "ko": "앱의 가장 바깥에 한 번 둔다. 읽는 사람의 언어와 제품의 시간대를 넘긴다."}
+      }
+    ],
+    "exports": [
+      "PotteryProvider",
+      "useFormat",
+      "useLabels",
+      "useLocale",
+      "useTimeZone"
+    ],
+    "tokens": [],
+    "client": true
+  }
+}

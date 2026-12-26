@@ -1,0 +1,55 @@
+{
+  "name": "editable",
+  "title": "Editable",
+  "description": "Edit and save one value in place, keeping a failed draft available for retry",
+  "i18n": {
+    "ko": {
+      "description": "한 값을 그 자리에서 수정하고 저장한다. 실패한 초안으로 다시 시도할 수 있다"
+    }
+  },
+  "registryDependencies": [
+    "utils",
+    "pottery-provider",
+    "input",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "editable.tsx",
+      "target": "editable.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "editable.stories.tsx",
+      "target": "editable.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "roles": [
+      {
+        "export": "Editable",
+        "en": ["inline editing", "inline edit", "edit in place", "edit a value inline"],
+        "ko": ["인라인 편집", "바로 수정", "제자리 편집", "값 수정", "바로 편집"],
+        "when": {"en": "Edit a single value in place. Choose a form for several related fields.", "ko": "한 값을 그 자리에서 고친다. 연관된 여러 값은 폼으로 묶는다."}
+      }
+    ],
+    "exports": [
+      "Editable"
+    ],
+    "tokens": [
+      "font-weight.medium",
+      "spacing.xs",
+      "text.body-sm",
+      "text.label-sm",
+      "color.danger.fg",
+      "color.fg.default",
+      "color.fg.subtle"
+    ],
+    "client": true
+  }
+}

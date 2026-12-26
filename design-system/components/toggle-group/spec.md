@@ -2,6 +2,10 @@
 
 A set of toggles in one frame. Select one item or allow several with `multiple`.
 
+## Caller decisions
+
+Choose exclusive or multiple selection and whether clearing is allowed. Use Tabs to change the displayed panel.
+
 ## Usage
 
 - Use for 2–4 short options, such as view modes. For choices inside a form, use Radio Group.
@@ -13,6 +17,11 @@ A set of toggles in one frame. Select one item or allow several with `multiple`.
 
 - `single` — the default: pressing an item unpresses the others → `Default`
 - `multiple` — `multiple` on ToggleGroup; any number of items can be pressed → `Multiple`
+- `vertical` — `orientation="vertical"`: items stack in one column of equal width → `Vertical`
+
+## Narrow screens
+
+Options share the remaining width of each line. Check wrapped options with arrow keys. Preserve selection and visible focus when a label grows or an option disappears.
 
 ## States
 
@@ -31,7 +40,7 @@ A set of toggles in one frame. Select one item or allow several with `multiple`.
 ## Accessibility
 
 - Role: ToggleGroup renders `<div role="group">`; each ToggleGroupItem is a native `<button>` with `aria-pressed` (Base UI Toggle). Name the group with `aria-label` or `aria-labelledby`.
-- Keyboard: the group is one `Tab` stop. `ArrowLeft` and `ArrowRight` move between items and wrap at the ends; `Home` and `End` go to the first and last item. `Enter` and `Space` press the focused item.
+- Keyboard: the group is one `Tab` stop. `ArrowLeft` and `ArrowRight` move between items (`ArrowUp` and `ArrowDown` when vertical) and wrap at the ends; `Home` and `End` go to the first and last item. `Enter` and `Space` press the focused item.
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only.
 - Name: each item's text, or an `aria-label` on icon-only items. Give every ToggleGroupItem a `value`.
 

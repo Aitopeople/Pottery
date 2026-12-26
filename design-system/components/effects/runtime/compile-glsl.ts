@@ -329,6 +329,7 @@ export interface AuthorCode {
   extras: Set<string>;
   /** Reads c.time, c.pointer, c.progress or c.reveal. */
   readsChanging: boolean;
+  reads: ReadonlySet<string>;
   /** Reads c.pointer. */
   readsPointer: boolean;
   /** Calls textureLod: its input gets mipmaps. */
@@ -356,10 +357,12 @@ export const SIGNATURES: Record<Kind, { ret: string; params: string[]; text: str
 /** A gather that declares `input.sharp: "inline"`: the color below at this pixel, and the texture beside it. */
 export const GATHER_INLINE = { ret: "vec4", params: ["Ctx", "vec4", "sampler2D"], text: "vec4 effect(Ctx c, vec4 below, sampler2D field)" };
 
-/** Loop steps allowed in one effect, nested loops multiplied (README, Budgets). */
+/** Loop steps an effect of each tier is meant to stay within, nested loops multiplied; more is a warning (README, Budgets). */
 export const LOOP_BOUND: Record<Tier, number> = { T0: 24, T1: 24, T2: 64, T3: 128 };
+/** Steps no effect may pass: with one noise call a step, a full-resolution frame would hold a weak GPU for a fifth of a second. */
+export const LOOP_MAX = 256;
 
-/** Standard chunks too costly for a full-resolution layer (README, Budgets). */
+/** Standard chunks that cost about three times as much at full resolution as in a T2 field; a warning there (README, Budgets). */
 export const FIELD_ONLY = new Set(["noise.warp1", "noise.warp2"]);
 
 /** Texture functions authors may call on `below` / `prev`; the compiler wraps the ones that return colors. */
@@ -404,12 +407,6 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
   const { tokens, directives } = lex(src);
   const uses = new Set(def.uses);
   for (const id of def.uses) if (!std[id]) throw fail(def, null, `uses "${id}", which is not a standard chunk`);
-  for (const id of def.uses) {
-    // Measured at 30× and 47× the baseline gradient: only a half-resolution T2 field affords them.
-    if (FIELD_ONLY.has(id) && (def.tier === "T0" || def.tier === "T1")) {
-      throw fail(def, null, `uses "${id}", which costs a T2 field: declare tier "T2" so it renders at half resolution`);
-    }
-  }
 
   for (const d of directives) {
     if (d.name === "include") {
@@ -454,7 +451,14 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
   const extras = new Set<string>();
   const rename = new Set<string>(g.names);
   const warnings: AuthorCode["warnings"] = [];
+  // On an integrated GPU: 2.3 ms (two octaves) to 9 ms at full resolution, 0.9 to 2.6 ms in a T2 field.
+  if (def.tier === "T0" || def.tier === "T1") {
+    for (const id of def.uses) {
+      if (FIELD_ONLY.has(id)) warnings.push({ effect: def.name, line: 0, column: 0, cost: true, message: `"${id}" at full resolution costs about three times what it does in a T2 field: declare tier "T2" so it renders at half resolution, or keep it to two octaves` });
+    }
+  }
   let readsChanging = false;
+  const reads = new Set<string>();
   let readsPointer = false;
   let readsDark: Token | undefined;
   let usesLod = false;
@@ -472,7 +476,10 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
     if (t.kind !== "id") continue;
     const member = prev?.text === ".";
     if (member) {
-      if (CHANGING.has(t.text)) readsChanging = true;
+      if (CHANGING.has(t.text)) {
+        readsChanging = true;
+        reads.add(t.text);
+      }
       if (t.text === "pointer") readsPointer = true;
       if (t.text === "reveal" && revealed)
         throw fail(def, t, `the runtime applies reveal "${def.reveal}" to this layer, so reading c.reveal applies it twice: remove it, or declare reveal: "none" to place the intro by hand`);
@@ -575,7 +582,7 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
   if (def.themes?.light && !readsDark) throw fail(def, null, `themes.light is "${def.themes.light}", but the GLSL never reads c.dark: draw the light theme's picture, or remove themes`);
 
   const loops = readLoops(def, tokens.filter((t) => !t.pp));
-  return { def, src, tokens, directives, rename, consts: g.consts, props, extras, readsChanging, readsPointer, usesLod, hasPrefilter: prefilters.length > 0, textures, hasEdge: edges.length > 0, loops, warnings };
+  return { def, src, tokens, directives, rename, consts: g.consts, props, extras, readsChanging, reads, readsPointer, usesLod, hasPrefilter: prefilters.length > 0, textures, hasEdge: edges.length > 0, loops, warnings };
 }
 
 function readBound(toks: Token[]): Bound | undefined {

@@ -8,7 +8,8 @@
     }
   },
   "registryDependencies": [
-    "utils"
+    "utils",
+    "pottery-provider"
   ],
   "files": [
     {
@@ -27,6 +28,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Spinner",
+        "en": ["busy indicator", "short wait"],
+        "ko": ["짧은 로딩", "회전 대기 표시"],
+        "when": {"en": "Indicate a short wait of unknown duration. Give the waiting state an accessible name.", "ko": "짧고 길이를 알 수 없는 대기를 알린다. 무엇을 기다리는지 접근 가능한 이름을 제공한다."}
+      }
+    ],
     "exports": [
       "Spinner"
     ],
@@ -36,6 +45,7 @@
       "spacing.lg",
       "spacing.xl",
       "animate.spin"
-    ]
+    ],
+    "client": true
   }
 }

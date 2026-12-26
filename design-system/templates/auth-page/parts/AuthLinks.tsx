@@ -1,9 +1,11 @@
 import { Button } from "@/components/ui/button";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { authMessages } from "./navigation";
 import type { AuthContent, AuthKind } from "./types";
 
 export function AuthLinks({ kind, content, go, expired }: { kind: AuthKind; content: AuthContent; go: (kind: AuthKind) => void; expired: boolean }) {
-  const words = authMessages();
+  const f = useFormat();
+  const words = authMessages(f);
   return (
     <nav aria-label={words.links} className="flex flex-wrap items-center gap-sm">
       {(kind === "sign-in" || expired) && content.kinds.includes("forgot-password") && (

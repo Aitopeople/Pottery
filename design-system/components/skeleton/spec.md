@@ -2,6 +2,10 @@
 
 Previews the shape of the content being loaded. With reduced motion turned on, it does not pulse.
 
+## Caller decisions
+
+Choose the known geometry of pending content and the loading announcement. Use Spinner for an action with no predictable shape.
+
 ## Usage
 
 - Use while content whose layout you know is loading: list rows, cards, table cells. Match the size and shape of the real content so nothing jumps when it arrives.
@@ -11,7 +15,11 @@ Previews the shape of the content being loaded. With reduced motion turned on, i
 
 ## Variants
 
-None. Compose blocks of different sizes into the shape of the content.
+`shape` takes `rect` or `circle`. For text, set `line` to `label-sm`, `body-sm`, `body-md`, `section-title` or `numeric` and specify only a width. This reserves one line of the role even when text is enlarged. Stack two blocks for two lines.
+
+## Narrow screens
+
+Match loading and ready padding, typography, columns and outer gaps at the same width. Compare the first content point and next section.
 
 ## States
 

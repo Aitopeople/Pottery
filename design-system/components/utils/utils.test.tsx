@@ -1,5 +1,70 @@
-import { describe, expect, it } from "vitest";
-import { isComposing } from "@/lib/utils";
+import { describe, expect, it, vi } from "vitest";
+import { cn, isComposing, revealPanelFocus } from "@/lib/utils";
+
+describe("cn", () => {
+  it("lets a later layout class replace an earlier one under the same variants", () => {
+    expect(cn("h-control-md w-full min-w-0 px-sm", "w-[10rem]")).toBe("h-control-md min-w-0 px-sm w-[10rem]");
+    expect(cn("w-full h-control-md", "size-touch")).toBe("size-touch");
+    expect(cn("mt-md mx-auto", "-mt-2xs")).toBe("mx-auto -mt-2xs");
+    expect(cn("mt-md mx-auto", "m-0")).toBe("m-0");
+    expect(cn("m-md", "mt-0")).toBe("m-md mt-0");
+    expect(cn("data-[size=sm]:pointer-coarse:w-full", "data-[size=sm]:pointer-coarse:w-(--panel-width)")).toBe("data-[size=sm]:pointer-coarse:w-(--panel-width)");
+    expect(cn("shrink-0 grow", ["grow-0", { shrink: true }])).toBe("grow-0 shrink");
+  });
+
+  it("keeps other variants, important classes and every look", () => {
+    expect(cn("w-full md:w-auto", "w-[10rem]")).toBe("md:w-auto w-[10rem]");
+    expect(cn("w-full!", "w-auto")).toBe("w-full! w-auto");
+    expect(cn("p-md text-fg max-w-full", "p-sm text-fg-subtle w-full")).toBe("p-md text-fg max-w-full p-sm text-fg-subtle w-full");
+    expect(cn("order-first", undefined, false, "flex-1 block")).toBe("order-first flex-1 block");
+    expect(cn("w-full  w-auto")).toBe("w-full  w-auto");
+  });
+});
+
+describe("revealPanelFocus", () => {
+  it("does not scroll to a focus guard with no visible box", async () => {
+    const panel = document.createElement("div"), guard = document.createElement("button");
+    panel.append(guard);
+    document.body.append(panel);
+    try {
+      Object.defineProperties(panel, { clientHeight: { value: 200 }, scrollHeight: { value: 400 } });
+      vi.spyOn(panel, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 300, 200));
+      vi.spyOn(guard, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 260, 1, 1));
+      guard.focus();
+      revealPanelFocus({ currentTarget: panel, target: guard });
+      await new Promise<void>(done => requestAnimationFrame(() => done()));
+      expect(panel.scrollTop).toBe(0);
+    } finally {
+      guard.blur();
+      panel.remove();
+    }
+  });
+
+  it("only watches the active control and its panel, then releases both on blur", () => {
+    const observe = vi.fn(), disconnect = vi.fn();
+    vi.stubGlobal("ResizeObserver", class {
+      observe = observe;
+      disconnect = disconnect;
+    });
+    const panel = document.createElement("section"), input = document.createElement("input");
+    panel.append(input);
+    document.body.append(panel);
+    try {
+      // React also bubbles focus from a separate portal through its owner.
+      revealPanelFocus({ currentTarget: panel, target: document.body });
+      revealPanelFocus({ currentTarget: panel, target: panel });
+      expect(observe).not.toHaveBeenCalled();
+      input.focus();
+      revealPanelFocus({ currentTarget: panel, target: input });
+      expect(observe.mock.calls).toEqual([[panel], [input]]);
+      input.blur();
+      expect(disconnect).toHaveBeenCalledTimes(1);
+    } finally {
+      panel.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+});
 
 describe("isComposing", () => {
   it("is true for a keydown sent while a composition is open", () => {

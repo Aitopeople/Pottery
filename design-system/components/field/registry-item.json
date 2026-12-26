@@ -17,6 +17,11 @@
       "implementation": "base-ui"
     },
     {
+      "path": "form-value.tsx",
+      "target": "form-value.tsx",
+      "type": "registry:ui"
+    },
+    {
       "path": "field.stories.tsx",
       "target": "field.stories.tsx",
       "type": "registry:example"
@@ -27,12 +32,22 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Field",
+        "en": ["control with help text", "validation message", "field error"],
+        "ko": ["입력 설명과 오류", "필드 오류 연결", "입력칸 도움말"],
+        "when": {"en": "Associate a name, help and errors with one control. Use Fieldset to label related inputs together.", "ko": "한 입력의 이름과 설명, 오류를 컨트롤에 연결한다. 여러 입력의 제목은 Fieldset에 둔다."}
+      }
+    ],
     "exports": [
       "Field",
       "FieldLabel",
       "FieldControl",
       "FieldDescription",
-      "FieldError"
+      "FieldError",
+      "FormValue",
+      "useFormReset"
     ],
     "tokens": [
       "spacing.2xs",

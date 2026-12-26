@@ -12,10 +12,11 @@ import {
 } from "@/components/ui/dialog";
 import { FileUpload, validateFiles, type FileUploadProps } from "@/components/ui/file-upload";
 import { Spinner } from "@/components/ui/spinner";
-import { formatLocale, type FormatLocale } from "@/lib/format";
+import { useFormat, useLabels, useLocale } from "@/components/ui/pottery-provider";
+import type { FormatLocale } from "@/lib/format";
 
 /** Counts arrive formatted for the locale ("1,284"), so a label only places them. */
-/** The English defaults, for a product that builds its own set from them. */
+/** The English text, for a product that builds its own set from it. */
 export const importDialogLabels = {
   trigger: "Import",
   title: "Import",
@@ -62,6 +63,47 @@ export const importDialogLabels = {
 
 export type ImportDialogLabels = typeof importDialogLabels;
 
+const korean: ImportDialogLabels = {
+  trigger: "가져오기",
+  title: "가져오기",
+  description: "파일로 여러 행을 한 번에 추가해요.",
+  templateStep: "양식 채우기",
+  templateHint: "양식의 열은 그대로 두고, 한 행에 한 건씩 적어요.",
+  downloadTemplate: "양식 내려받기",
+  downloadingTemplate: "내려받는 중…",
+  templateFailed: "양식을 내려받지 못했어요. 다시 시도해 주세요.",
+  fileStep: "파일 고르기",
+  fileRequired: "가져올 파일을 골라 주세요.",
+  cancel: "닫기",
+  submit: "파일 가져오기",
+  importing: "가져오는 중…",
+  importingStatus: (fileName) => `${fileName} 가져오는 중…`,
+  stop: "멈추기",
+  stopped:
+    "가져오기를 멈췄어요. 이미 저장된 행이 있을 수 있으니 목록을 확인하고 다시 가져와 주세요.",
+  failedTitle: "파일을 올리지 못했어요",
+  failedDescription:
+    "연결 상태를 확인하고 다시 시도해 주세요. 고른 파일은 그대로 있어요.",
+  retry: "다시 시도",
+  unreadableTitle: "파일을 읽지 못했어요",
+  unreadableDescription:
+    "양식을 내려받아 행을 옮겨 적은 뒤, 그 파일을 가져와 주세요.",
+  emptyTitle: "파일에 가져올 행이 없어요",
+  emptyDescription: "양식의 머리글 아래에 행을 적고 다시 가져와 주세요.",
+  successTitle: (succeeded) => `${succeeded}건을 가져왔어요`,
+  partialTitle: (succeeded, failed) =>
+    `${succeeded}건을 가져왔어요. ${failed}건은 가져오지 못했어요`,
+  allFailedTitle: (failed) => `${failed}건 모두 가져오지 못했어요`,
+  failuresDescription:
+    "실패한 행을 내려받으면 행마다 사유가 적혀 있어요. 그 파일에서 고친 뒤 가져와 주세요.",
+  downloadFailures: "실패한 행 내려받기",
+  downloadFailuresFailed: "실패한 행을 내려받지 못했어요. 다시 시도해 주세요.",
+  importAnother: "다른 파일 가져오기",
+  close: "닫기",
+  fileUpload: undefined,
+};
+const text = { en: importDialogLabels, ko: korean };
+
 /** What the product reports after reading and saving the file. */
 export type ImportResult =
   | {
@@ -93,7 +135,7 @@ export interface ImportDialogProps {
   onOpenChange?: (open: boolean) => void;
   /** Language for counts. Default: the page's. */
   locale?: FormatLocale;
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<ImportDialogLabels>;
 }
 
@@ -116,7 +158,8 @@ export function ImportDialog({
   labels,
   ...props
 }: ImportDialogProps) {
-  const l = { ...importDialogLabels, ...labels };
+  const locale = useLocale(props.locale);
+  const l = useLabels(text, labels, locale);
   return (
     <Dialog open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       <DialogTrigger render={trigger ?? <Button variant="secondary" />}>
@@ -145,11 +188,10 @@ function ImportFlow({
   "trigger" | "open" | "defaultOpen" | "onOpenChange" | "labels"
 > & { l: ImportDialogLabels }) {
   const id = React.useId();
-  const tag = formatLocale(locale) === "ko" ? "ko-KR" : "en-US";
-  const num = (n: number) => new Intl.NumberFormat(tag).format(n);
+  const { number: num } = useFormat({ locale });
 
   const [initial] = React.useState(() =>
-    validateFiles(defaultFile ? [defaultFile] : [], { accept, maxSizeMB, labels: l.fileUpload }),
+    validateFiles(defaultFile ? [defaultFile] : [], { accept, maxSizeMB, labels: l.fileUpload, locale }),
   );
   const [file, setFile] = React.useState<File | undefined>(initial.accepted[0]);
   const [fileError, setFileError] = React.useState(initial.error);
@@ -196,7 +238,7 @@ function ImportFlow({
       zone.current?.querySelector<HTMLElement>("[role=button]")?.focus();
       return;
     }
-    const { error } = validateFiles([file], { accept, maxSizeMB, labels: l.fileUpload });
+    const { error } = validateFiles([file], { accept, maxSizeMB, labels: l.fileUpload, locale });
     if (error) {
       setFileError(error);
       pickAgain(null);

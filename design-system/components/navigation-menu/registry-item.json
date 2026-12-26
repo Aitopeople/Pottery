@@ -31,6 +31,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "NavigationMenu",
+        "en": ["site navigation", "site links"],
+        "ko": ["사이트 상단 탐색", "사이트 하위 메뉴"],
+        "when": {"en": "Navigate between site destinations and sublinks. Keep command menus separate.", "ko": "여러 목적지와 하위 링크를 탐색한다. 명령을 실행하는 메뉴는 별도로 둔다."}
+      }
+    ],
     "exports": [
       "NavigationMenu",
       "NavigationMenuItem",

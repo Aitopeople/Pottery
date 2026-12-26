@@ -1,6 +1,9 @@
-import * as React from "react";
 import { Autocomplete as BaseAutocomplete } from "@base-ui/react/autocomplete";
+import { useLabels } from "@/components/ui/pottery-provider";
 import { cn, isComposing } from "@/lib/utils";
+import { RegionPortal } from "@/lib/region-portal";
+
+const text = { en: { empty: "No suggestions" }, ko: { empty: "추천 결과가 없어요" } };
 
 export interface AutocompleteProps {
   items: string[];
@@ -23,7 +26,8 @@ export interface AutocompleteProps {
   "aria-label"?: string;
 }
 
-export function Autocomplete({ items, placeholder, emptyText = "No suggestions", className, disabled, defaultOpen, autoFocus, value, defaultValue, onValueChange, name, required, ...props }: AutocompleteProps) {
+export function Autocomplete({ items, placeholder, emptyText, className, disabled, defaultOpen, autoFocus, value, defaultValue, onValueChange, name, required, ...props }: AutocompleteProps) {
+  const l = useLabels(text, { empty: emptyText });
   return (
     <BaseAutocomplete.Root
       items={items}
@@ -47,10 +51,10 @@ export function Autocomplete({ items, placeholder, emptyText = "No suggestions",
           if (event.key === "Enter" && isComposing(event)) event.preventBaseUIHandler();
         }}
       />
-      <BaseAutocomplete.Portal>
+      <RegionPortal of={BaseAutocomplete.Portal}>
         <BaseAutocomplete.Positioner className="cn-positioner" sideOffset={4}>
           <BaseAutocomplete.Popup className="cn-popup">
-            <BaseAutocomplete.Empty className="cn-empty">{emptyText}</BaseAutocomplete.Empty>
+            <BaseAutocomplete.Empty className="cn-empty">{l.empty}</BaseAutocomplete.Empty>
             <BaseAutocomplete.List className="cn-list">
               {(item: string) => (
                 <BaseAutocomplete.Item key={item} value={item} className="cn-item">
@@ -60,7 +64,7 @@ export function Autocomplete({ items, placeholder, emptyText = "No suggestions",
             </BaseAutocomplete.List>
           </BaseAutocomplete.Popup>
         </BaseAutocomplete.Positioner>
-      </BaseAutocomplete.Portal>
+      </RegionPortal>
     </BaseAutocomplete.Root>
   );
 }

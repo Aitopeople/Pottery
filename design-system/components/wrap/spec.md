@@ -2,6 +2,10 @@
 
 A horizontal layout that wraps onto new lines when it runs out of width. Used for tags and button groups.
 
+## Caller decisions
+
+Choose the items, gap and distribution across lines. For aligned columns use Grid and for one direction use Stack.
+
 ## Usage
 
 - Use for tag or chip lists whose count changes, and for groups of small buttons that may not fit on one line.
@@ -11,6 +15,10 @@ A horizontal layout that wraps onto new lines when it runs out of width. Used fo
 ## Variants
 
 None. Only the gap changes, through `gap`.
+
+## Narrow screens
+
+Check one remaining item and a single item wider than the row. Preserve DOM order and avoid a horizontal document scrollbar.
 
 ## States
 

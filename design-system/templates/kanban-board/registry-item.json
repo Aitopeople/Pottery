@@ -4,7 +4,7 @@
   "description": "Switch between a task list and a Kanban board, filter and select work, and move tasks by drag, keyboard or menu with recovery after a failed save",
   "i18n": { "ko": { "description": "검색과 선택을 유지하며 목록과 칸반 보드를 전환하고, 드래그·키보드·메뉴로 작업 단계를 옮기며 저장 실패 시 다시 시도하는 작업 관리 화면" } },
   "dependencies": ["lucide-react"],
-  "registryDependencies": ["page-shell", "alert", "badge", "button", "card", "checkbox", "dropdown-menu", "empty", "grid", "input", "label", "skeleton", "stack", "toggle", "toggle-group", "utils"],
+  "registryDependencies": ["page-shell", "alert", "badge", "button", "card", "checkbox", "drag-drop", "dropdown-menu", "empty", "grid", "input", "label", "pottery-provider", "skeleton", "stack", "toggle", "toggle-group", "utils"],
   "files": [
     { "path": "page.tsx", "target": "kanban-board.tsx", "type": "registry:page" },
     { "path": "content.ts", "target": "kanban-board/content.ts", "type": "registry:component" },

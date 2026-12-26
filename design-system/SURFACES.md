@@ -23,6 +23,10 @@ Identify what the reader scans or moves as a unit. Start with one cue per bounda
 - Keep `color.focus` for keyboard focus. The usual 2px outline sits 2px outside the target. Use the component's inset treatment if clipped. Two visible lines should carry two distinct meanings, such as a field boundary and focus. Avoid permanent decorative double frames.
 - A popover edge locates the panel boundary while the shadow communicates stacking. Use both when they do different jobs. Keep shadows off static sections that only need hierarchy.
 
+## Comparing items in a row
+
+Check [alignment and available width](FOUNDATIONS.md#alignment-and-available-width) when peer titles, values or actions drift. Choose `CardGroup` alignment independently of the `Card` surface. Compare content insets after changing the edges of cards in the same row. Horizontal scroll cues, insertion lines and focus rings communicate interaction. Show each for the duration of its state.
+
 ## Review and compatibility
 
 The default light surface matches raised. The dark subtle and raised surfaces also match. Compare fills against the actual parent. Check text, focus, selection and drop targets at double text size, at 360px with touch, with the keyboard and in forced colors. Controls must remain usable without shadows.

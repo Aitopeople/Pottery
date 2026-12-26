@@ -1,5 +1,5 @@
 import { ImportDialog, importDialogLabels, type ImportDialogLabels, type ImportDialogProps } from "@/components/ui/import-dialog";
-import { sample } from "@/lib/sample";
+import { useFormat } from "@/components/ui/pottery-provider";
 
 export interface ImportActionProps {
   /** What the file adds or changes in bulk: the dialog's title and one line under it. */
@@ -59,7 +59,8 @@ const ko: Partial<ImportDialogLabels> = {
  * reasons to fix and import again. The dialog is the flow only; the product reads and saves the file.
  */
 export function ImportAction({ title, description, onImport, onDownloadTemplate, defaultFile }: ImportActionProps) {
-  const labels = sample({ en: importDialogLabels, ko });
+  const f = useFormat();
+  const labels = f.text({ en: importDialogLabels, ko });
   return (
     <ImportDialog
       accept=".xlsx,.csv"

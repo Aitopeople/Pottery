@@ -1,6 +1,6 @@
 ---
 name: pottery-states
-description: Use when a screen or component in a Pottery project works on its normal path and needs every other state designed and shown: empty, loading, errors, partial failure, one and many items, long text, big numbers, missing data, success. Gives each state a story with realistic worst-case data and checks them with pottery verify.
+description: Use when adding or verifying Pottery loading, empty, error, recovery or interaction stories.
 metadata:
   pottery-kind: procedure
   pottery-info-schema: 1
@@ -8,53 +8,35 @@ metadata:
 
 # States
 
-> The normal path is one state of many: a screen is done when its worst day looks designed too.
-
-Run it after `pottery-build`, on the screen it made, or on any existing screen. What each state says follows `pottery-copy`; what it must offer every user follows `pottery-a11y`.
+> Cover reachable states and the transitions most likely to fail.
 
 ## Inputs
 
-- The screen or component, and where its data comes from.
-- The brief's list of states at `.pottery/work/<task>/brief.md`, when there is one.
-- Real limits when they are known: the longest name, the largest amount, the most items, the permissions that exist.
+Changed behavior, supported languages and existing stories.
 
 ## Rules
 
-- **ST1** Split what a page shows from how it gets its data: a view component takes the data (and loading and error) as props, and the page passes them in. A state that cannot be passed in cannot be shown, tested or reviewed.
-- **ST2** Every state is its own story that renders alone: its data, props and decorators are in the story, not in whatever renders it.
-- **ST3** Worst-case data looks real: a 40-character company name, a long Korean name with no spaces, 1,234,567,890원, 1,000 rows, an order with no phone number. Not "aaaa" or 999999.
-- **ST4** An empty or error state says what happened and offers the next action: the first thing to create, how to widen a search, Retry, who can grant access.
-- **ST5** A loading state keeps the layout: Skeleton in the size and shape of the content it stands for, so nothing jumps when the data arrives.
-- **ST6** Every state is reachable by `pottery verify`, including those an action leads to: a validation error, a confirm step, pending, a failed action, a success toast. Reach such a state the way a person does, with a `flow` on its story: the clicks, typing and key presses that lead there, each target found by role and name or by label, names written with `sample()` (`flow: () => [{ click: { role: "button", name: sample({ en: "Refund", ko: "환불" }) } }]`). Verify plays the flow with real input in every condition and checks where it leads; it does not run `play`. Pending and failure come from a stand-in service the story passes in (through `args` or a decorator) that never answers or fails. Never add a prop that fakes behavior (`failRefunds`, `simulateError`) to the screen.
-- **ST7** When a template includes a workflow, match its task, success and recovery criteria to the request and check its linked stories. For a multi-step interaction, add a story with a keyboardFlow where supported. Assert the destination of focus after cancellation and retry. Use the same data for standalone and page states. Check a Korean 360px touch layout at double text size, then compact desktop. Record untested combinations.
+- **ST1** Reuse existing test seams. If needed separate the view from fetching with data, loading and error props.
+- **ST2** Give each distinct reachable state an independent story with fixtures and decorators.
+- **ST3** Try long translations, missing content, alternate labels and field order. Check for gaps and unreachable actions.
+- **ST4** Explain empty and error states and offer the next useful action.
+- **ST5** Reserve stable geometry between loading and ready to prevent jumps.
+- **ST6** Use `flow` by role and localized name for `pottery verify`, which ignores `play`. Inject services for pending and failure instead of fake UI props.
+- **ST7** For multi-step tasks add `keyboardFlow` with `press` and `expectFocus`. Tag relevant stories `reflow`, `narrow`, `short`, `density-aware` or `data-loading`.
+- **ST8** Check saved data, draft and focus after races, duplicate actions, revocation or resize per [transitions](references/transitions.md).
+- **ST9** For immersive transitions test asset and context loss, remount and reduced motion after pause.
 
 ## Steps
 
-1. **List.** Start from the brief's states, then go through the checklist in [the template](references/states-template.md), including the states an action leads to. Drop the states that cannot happen here, and write why.
-2. **Split.** If the page fetches inside its view, separate them (ST1). Keep the change to the seam: same markup, data as props.
-3. **Data.** Write fixtures for each state (ST3), in every language the screen ships in, with numbers and dates through `@/lib/format`.
-4. **Design each state.** Choose the component for it (Empty, Skeleton, Alert, Toast, Progress) with `pottery find`, and the words with `pottery-copy` (ST4, ST5).
-5. **Stories.** One story export per state, named after it (`NoResults`, `ErrorRetry`, `LongText`), in the screen's stories file (ST2, ST6).
-6. **Check.** Share the build pass under P9–P10. If coverage is missing, run `pottery check` and `pottery verify` on the affected stories and page. Fix errors. Read overflow and clipping findings under `lang:pseudo` and `viewport:360 input:touch`.
-7. **Look.** In `pottery-flow` assign all state screenshots to the independent reviewer in step 5. Otherwise open any screenshots not yet inspected for each state in this task at the baseline, 360px and `lang:pseudo`.
-8. **Record.** Copy the template to `.pottery/work/<task>/states.md` and fill in every row, with the verify result. In an active `pottery-flow`, hand the completed states back to the independent review stage in the same turn.
+1. Map affected states to existing stories. For a formal flow record coverage and exclusions in [states.md](references/states-template.md).
+2. Fill gaps and share the build run per `pottery` P9 and P10. Inspect `lang:pseudo` and `viewport:360 input:touch` screenshots.
 
 ## Done when
 
-- Every state in states.md has a story, or a reason it cannot happen.
-- `pottery verify` on the stories has no errors, and the clipped warnings left are deliberate truncation with the full text within reach (`pottery-a11y` A13).
-- The screenshots for each state were opened or assigned under step 7.
+Reachable states have evidence or a named verification gap.
 
 ## Before you finish
 
 | Look for | Fix |
 | --- | --- |
-| `fetch`, `useQuery` or a data import inside the component a story renders | Pass the data in as props (ST1) |
-| A state shown only by changing code or mocking the network | A story with that state's props (ST2) |
-| "Test", "aaaa", 999999, five rows of short names | Realistic worst cases (ST3) |
-| `return null` or nothing rendered for an empty list or an error | An Empty or Alert with the next action (ST4) |
-| A Spinner where content will appear, or no loading state | Skeleton in the content's shape (ST5) |
-| A dialog, confirm step, pending or failed state that appears only after a click, with no story that shows it | A story whose `flow` leads there (ST6) |
-| A `play` function | The same steps as a `flow`; verify does not run `play` (ST6) |
-| A prop that fakes a result: `fail*`, `simulate*`, `mock*` | A stand-in service passed in by the story (ST6) |
-| A state in the brief with no story and no reason | Add the story or write why it cannot happen (step 1) |
+| Truncation | Check `pottery-a11y` A13. |

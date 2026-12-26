@@ -32,6 +32,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Sheet",
+        "en": ["side panel", "side sheet", "off canvas", "panel from side"],
+        "ko": ["옆 패널", "사이드 패널", "측면 패널", "오른쪽 패널", "옆에서 열기"],
+        "when": {"en": "Anchor a task to an edge. Keep dismissal and the last action reachable.", "ko": "가장자리에 작업을 붙인다. 닫기와 마지막 동작에 닿을 수 있게 한다."}
+      }
+    ],
     "exports": [
       "Sheet",
       "SheetTrigger",

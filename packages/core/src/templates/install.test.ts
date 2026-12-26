@@ -235,6 +235,35 @@ describe("pottery add <template>", () => {
     expect(result.installed.find((i) => i.name === "metric-overview")!.files[0]).toBe("app/routes/metric-overview.tsx");
   });
 
+  it("keeps a new Next.js project's template out of src/pages, where every file is a route", () => {
+    const root = temp("pottery-next-");
+    write(join(root, "package.json"), JSON.stringify({ dependencies: { next: "16.0.0" } }));
+    const config = resolveConfig(root, { system: { source: system() }, rsc: true });
+    buildRegistry(config.systemDir);
+    const files = installComponents(config, ["record-list"]).installed.find((i) => i.name === "record-list")!.files;
+    expect(files.map((file) => file.split("/").slice(0, 2).join("/"))).toEqual(files.map(() => "src/screens"));
+    expect(existsSync(join(root, "src/pages"))).toBe(false);
+    // A server route renders the page: its handlers and state need the client.
+    const code = (rel: string) => stripProvenance(readFileSync(join(root, rel), "utf8"));
+    expect(code("src/screens/record-list.tsx")).toMatch(/^"use client";\n/);
+    expect(code("src/screens/record-list/parts/ListToolbar.tsx")).not.toContain("use client");
+    // The recorded paths stay the default on the next command, and the project's own setting wins.
+    expect(resolveConfig(root, config.raw).preview.pages[0]).toBe("src/screens/**/*.tsx");
+    expect(resolveConfig(root, { ...config.raw, preview: { pages: ["src/views/*.tsx"] } }).preview.pages).toEqual(["src/views/*.tsx"]);
+  });
+
+  it("updates a Next.js project's templates where they were installed before", () => {
+    const config = project();
+    installComponents(config, ["record-list"]);
+    write(join(config.root, "package.json"), JSON.stringify({ dependencies: { next: "16.0.0" } }));
+    const later = resolveConfig(config.root, { system: { source: config.systemDir } });
+    expect(later.preview.pages[0]).toBe("src/pages/**/*.tsx");
+    const again = installComponents(later, ["record-list", "metric-overview"]);
+    expect(again.skipped).toEqual([]);
+    expect(existsSync(join(config.root, "src/pages/metric-overview.tsx"))).toBe(true);
+    expect(existsSync(join(config.root, "src/screens"))).toBe(false);
+  });
+
   it("names the templates when the name is unknown", () => {
     const config = project();
     expect(() => installComponents(config, ["detail-page"])).toThrow(/templates: metric-overview, preference-settings, record-list/);

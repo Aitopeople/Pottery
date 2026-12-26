@@ -2,6 +2,10 @@
 
 Shows a single status or category in a short word. Always include text so color isn't the only way to tell statuses apart.
 
+## Caller decisions
+
+Choose the text and meaning of each tone from the product vocabulary. Include a readable label and keep actions separate.
+
 ## Usage
 
 - Use next to a record to show its status (배송 중, 취소) or category (신규). Keep the text to one or two words.
@@ -19,6 +23,10 @@ Shows a single status or category in a short word. Always include text so color 
 - `success` — done, paid, delivered → `Tones`
 - `warning` — delayed or needs attention → `Tones`
 - `danger` — canceled, failed → `Tones`
+
+## Narrow screens
+
+Prefer a concise status and move extra context outside. Check the longest translated state next to its label.
 
 ## States
 

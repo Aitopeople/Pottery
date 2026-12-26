@@ -14,8 +14,10 @@ export const starfield = defineEffect({
   name: "starfield",
   kind: "generator",
   tier: "T1",
+  edges: true,
   description: { en: "Layers of stars drifting at different depths", ko: "깊이마다 다르게 흐르는 별의 층" },
   mood: ["night", "dreamy", "calm", "futuristic"],
+  timeInputs: ["speed", "twinkle"],
   props: {
     colors: { type: "colors", default: ["--color-fg", "--color-info", "--color-warning"], min: 1, max: 8 },
     density: { type: "number", default: 0.45, range: [0.05, 1], step: 0.01, bindable: ["scroll", "intro"] },

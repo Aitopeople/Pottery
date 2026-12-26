@@ -31,6 +31,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Menubar",
+        "en": ["desktop menu bar", "application commands"],
+        "ko": ["앱 상단 명령 메뉴", "데스크톱 메뉴 막대"],
+        "when": {"en": "Group command menus across an application. Use NavigationMenu for site destinations.", "ko": "상단에 명령 메뉴를 나란히 둔다. 사이트 링크가 중심이면 NavigationMenu를 쓴다."}
+      }
+    ],
     "exports": [
       "Menubar",
       "MenubarMenu",
@@ -40,6 +48,7 @@
       "MenubarSeparator"
     ],
     "tokens": [
+      "spacing.touch",
       "color.surface.default",
       "color.surface.muted",
       "color.fg.default",
