@@ -16,6 +16,7 @@
     { "path": "content.ts", "target": "landing-event/content.ts", "type": "registry:component" },
     { "path": "parts/types.ts", "target": "landing-event/parts/types.ts", "type": "registry:component" },
     { "path": "../shared/parts/landing.ts", "target": "shared/parts/landing.ts", "type": "registry:component" },
+    { "path": "../shared/parts/LandingAction.tsx", "target": "shared/parts/LandingAction.tsx", "type": "registry:component" },
     { "path": "../shared/parts/LandingFrame.tsx", "target": "shared/parts/LandingFrame.tsx", "type": "registry:component" },
     { "path": "parts/EventDetails.tsx", "target": "landing-event/parts/EventDetails.tsx", "type": "registry:component" },
     { "path": "parts/PlateScene.tsx", "target": "landing-event/parts/PlateScene.tsx", "type": "registry:component" },
@@ -51,7 +52,7 @@
         { "key": "steps", "required": false, "en": "The making of the picture, in order", "ko": "그림이 만들어지는 순서" },
         { "key": "day", "required": false, "en": "The day's plan with times", "ko": "시각이 적힌 하루의 순서" },
         { "key": "closing", "required": false, "en": "The last words and the same action again", "ko": "마지막 한마디와 같은 행동" },
-        { "key": "footer", "required": true, "en": "What the law and visitors expect at the bottom", "ko": "맨 아래에 있어야 할 안내와 링크" }
+        { "key": "footer", "required": false, "en": "What the law and visitors expect at the bottom", "ko": "맨 아래에 있어야 할 안내와 링크" }
       ],
       "sampleTerms": ["Twotone Press", "risograph", "January 9", "두색 인쇄소", "리소그래프", "망원동", "1월 9일"]
     }

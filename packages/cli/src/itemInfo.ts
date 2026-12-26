@@ -71,9 +71,10 @@ export function itemInfo(context: PotteryContext, name: string, options: { brief
       export: role.export, phrases: role[getLocale()], when: role.when[getLocale()],
     })) }),
     ...(options.spec && { spec: componentSpec(context.systemDir, name), classNameAccepts: meta.classNameAccepts }),
-    ...(template && { template: { question: template.question, parts: template.parts, notFor: template.notFor,
+    ...(template && { template: { question: template.question, notFor: template.notFor,
+      sections: Object.keys(template.parts).map(part => ({ name: part, install: `pottery add ${name} --part ${part}` })),
       context: template.context, workflow: workflow && { ...workflow[getLocale()], stories: workflow.stories } } }),
-    preview: "pottery add " + name + " --dry-run",
+    ...(!template && { preview: "pottery add " + name + " --dry-run" }),
   };
 }
 
@@ -92,6 +93,6 @@ export function describeItem(info: ReturnType<typeof itemInfo>) {
     ...flow ? [flow.task + " → " + flow.success, flow.recovery, flow.stories.join(" · ")] : [],
     ...info.tokens.map(token => typeof token === "string" ? token :
       [token.path, token.editor?.kind, token.editor?.reason, token.light, token.dark].filter(Boolean).join(" · ")),
-    info.preview,
+    ...(info.template ? [t().build.sections, ...info.template.sections.map(s => s.install)] : [info.preview]),
   ].join("\n");
 }

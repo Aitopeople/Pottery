@@ -15,6 +15,7 @@
     { "path": "content.ts", "target": "landing-output/content.ts", "type": "registry:component" },
     { "path": "parts/types.ts", "target": "landing-output/parts/types.ts", "type": "registry:component" },
     { "path": "../shared/parts/landing.ts", "target": "shared/parts/landing.ts", "type": "registry:component" },
+    { "path": "../shared/parts/LandingAction.tsx", "target": "shared/parts/LandingAction.tsx", "type": "registry:component" },
     { "path": "../shared/parts/LandingFrame.tsx", "target": "shared/parts/LandingFrame.tsx", "type": "registry:component" },
     { "path": "parts/WorkSheet.tsx", "target": "landing-output/parts/WorkSheet.tsx", "type": "registry:component" },
     { "path": "parts/ReasonSum.tsx", "target": "landing-output/parts/ReasonSum.tsx", "type": "registry:component" },
@@ -48,7 +49,7 @@
         { "key": "sheet", "required": true, "en": "The output: its rows, the lead row and what the switch changes", "ko": "결과물의 행, 제목에 쓸 행, 스위치가 바꾸는 값" },
         { "key": "reasons", "required": false, "en": "The terms that add up to the lead number", "ko": "그 숫자를 이루는 항목" },
         { "key": "closing", "required": false, "en": "The last words and the same action again", "ko": "마지막 한마디와 같은 행동" },
-        { "key": "footer", "required": true, "en": "What the law and visitors expect at the bottom", "ko": "맨 아래에 있어야 할 안내와 링크" }
+        { "key": "footer", "required": false, "en": "What the law and visitors expect at the bottom", "ko": "맨 아래에 있어야 할 안내와 링크" }
       ],
       "sampleTerms": ["Proofsheet", "salt roll", "ciabatta", "dough", "반죽표", "소금빵", "치아바타", "빵집"]
     }

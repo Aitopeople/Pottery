@@ -17,6 +17,8 @@ When do I have to act, and what happens if I don't?
 
 ## Frame
 
+This layout illustrates the full example. A standalone section can use any frame or order. Even the full page can omit the footer and the first action link.
+
 `LandingFrame` holds the header, the closing, the footer and the page's colors. The hero is one screen: the curve fills it and the headline stands in the dip. On a narrow screen the curve keeps to the lower two fifths and the headline stays above it. On a tall screen the curve keeps its shape at the bottom. The scene after it pins while its steps pass; under reduced motion it is a list with the last picture. The header and the closing are drawn only when `content.ts` has them. Without a header, reduce the first section's `pt-3xl`, which leaves room for it.
 
 ## Parts
@@ -40,7 +42,7 @@ When do I have to act, and what happens if I don't?
 | What happens after the moment, in order | `scene` | 1:45, 2:20, 3:05 | No |
 | The answer for the next days | `week` | Six days at one place | No |
 | The last words and the same action again | `closing` | Set the alert before you walk out | No |
-| What the law and visitors expect at the bottom | `footer` | Example notice, privacy, contact | Yes |
+| What the law and visitors expect at the bottom | `footer` | Example notice, privacy, contact | No |
 
 ## Composition
 

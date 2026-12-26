@@ -17,7 +17,7 @@ export interface Reason {
 }
 
 export interface OutputLandingContent extends LandingContent {
-  hero: { title: NumberLine; text: string; action: LandingLink };
+  hero: { title: NumberLine; text: string; action?: LandingLink };
   sheet: {
     title: string;
     note: string;
@@ -28,7 +28,7 @@ export interface OutputLandingContent extends LandingContent {
     adjust: string;
   };
   /** How the lead row's number came about. `base` and `changes` add up to its quantity, with `adjustment` to its adjusted one. */
-  reasons: {
+  reasons?: {
     title: NumberLine;
     base: Reason;
     changes: Reason[];

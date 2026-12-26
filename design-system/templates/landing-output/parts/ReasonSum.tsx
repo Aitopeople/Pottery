@@ -19,7 +19,7 @@ function Term({ label, note, children }: { label: string; note: string; children
 }
 
 /** The sum behind the headline's number, one term at a time, left to right. */
-export function ReasonSum({ reasons, adjusted }: { reasons: OutputLandingContent["reasons"]; adjusted: boolean }) {
+export function ReasonSum({ reasons, adjusted }: { reasons: NonNullable<OutputLandingContent["reasons"]>; adjusted: boolean }) {
   const f = useFormat();
   const { base, changes, adjustment, result, title } = reasons;
   const total = changes.reduce((sum, change) => sum + change.value, base.value) + (adjusted ? adjustment.value : 0);

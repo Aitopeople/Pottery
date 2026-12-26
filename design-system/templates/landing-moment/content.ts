@@ -6,7 +6,7 @@ const LOW = 14 + 20 / 60;
 const TIDE = 12 + 25 / 60;
 
 /** The page in the reader's language. A product with one language can write plain strings. */
-export const contentIn = (f: Format): MomentLandingContent => {
+export const contentIn = (f: Format) => {
   const place = f.text({ en: "Sol Island flats", ko: "솔섬 갯벌" });
   const dark = { label: f.text({ en: "Dark", ko: "어두움" }), tone: "neutral" as const };
   return {
@@ -60,5 +60,5 @@ export const contentIn = (f: Format): MomentLandingContent => {
       note: f.text({ en: "Example tide times. Not for navigation.", ko: "예시로 만든 물때예요. 실제 활동에 쓰지 마세요." }),
       links: [{ label: f.text({ en: "Privacy", ko: "개인정보 처리방침" }), href: "/privacy" }, { label: f.text({ en: "Contact", ko: "문의" }), href: "/contact" }],
     },
-  };
+  } satisfies MomentLandingContent;
 };

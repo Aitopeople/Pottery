@@ -9,7 +9,7 @@ export interface MomentMark {
 }
 
 export interface MomentLandingContent extends LandingContent {
-  hero: { title: string; text: string; action: LandingLink };
+  hero: { title: string; text: string; action?: LandingLink };
   chart: {
     from: number;
     to: number;
@@ -18,11 +18,11 @@ export interface MomentLandingContent extends LandingContent {
     /** The moment the page is about, then the one that makes it matter. */
     marks: [MomentMark, MomentMark];
   };
-  scene: {
+  scene?: {
     steps: { id: string; time: string; title: string; text: string }[];
     labels: { here: string; shore: string; channel: string };
   };
-  week: {
+  week?: {
     title: string;
     text: string;
     days: { id: string; day: string; place: string; time: string; tag?: { label: string; tone: BadgeProps["tone"] } }[];

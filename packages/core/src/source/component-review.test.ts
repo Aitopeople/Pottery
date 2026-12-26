@@ -42,7 +42,7 @@ it("keeps story-only usage visible and prevents archiving a file with a caller",
   expect(report.parts[0].archive).toBeUndefined();
 });
 
-it.each(['import(path)', 'import.meta.glob("./components/**")', 'import "./missing"', 'export const x = '])("pauses writes on ambiguous dependency %s", source => {
+it.each(['import(path)', 'import.meta.glob("./components/**")', 'export const x = '])("pauses writes on ambiguous dependency %s", source => {
   const { write, scan } = project();
   write("src/app.tsx", source);
   expect(scan().report.uncertain).toContain("src/app.tsx");
@@ -70,4 +70,57 @@ it("protects packages, registered parts and routes", () => {
   write("pottery.lock", JSON.stringify({ components: { card: { files: { [card]: "a" } } } }));
   expect(scan().report.parts).toMatchObject([{ managed: true, orphan: false }]);
   expect(scan().edits.size).toBe(0);
+});
+
+it("finds shared, page-local and route-local sections without treating their folders as pages", () => {
+  const { write, scan } = project();
+  const part = "src/pages/demo/parts/Tile.tsx";
+  const shared = "src/pages/shared/parts/Box.tsx";
+  const nested = "src/app/shop/_components/Card.tsx";
+  for (const file of [part, shared, nested]) write(file, code);
+  write("src/pages/Shop.tsx", 'import "./demo/parts/Tile"');
+  write("pottery.lock", JSON.stringify({ components: { demo: { kind: "template", files: { [part]: "a", [shared]: "b" } } } }));
+  const { report } = scan();
+  expect(report.parts.find(p => p.file === part)).toMatchObject({ orphan: false, pages: ["src/pages/Shop.tsx"] });
+  expect(report.parts.find(p => p.file === shared)).toMatchObject({ orphan: true, managed: true });
+  expect(report.parts.find(p => p.file === card)?.duplicates).toEqual([nested, part, shared]);
+  expect(report.parts.filter(p => p.archive)).toHaveLength(1);
+});
+
+it("reads JSONC aliases and invalidates an archive after adding an alias consumer", () => {
+  const { write, scan } = project();
+  const id = scan().report.parts[0].archive!;
+  write("tsconfig.app.json", '{ // app\n "compilerOptions":{"baseUrl":".","paths":{"@ui/*":["src/components/*"],}},}');
+  write("src/pages/Home.tsx", 'import { Card } from "@ui/Card"; export const Home = () => <Card/>');
+  const { report, edits } = scan();
+  expect(report.parts[0]).toMatchObject({ orphan: false, pages: ["src/pages/Home.tsx"] });
+  expect(edits.has(id)).toBe(false);
+  write("tsconfig.app.json", "{");
+  expect(scan().edits.size).toBe(0);
+});
+
+it("keeps unused barrels visible for manual review without breaking imports", () => {
+  const { write, scan } = project();
+  write("src/components/index.ts", 'export * from "./Card"');
+  expect(scan().report.parts[0].orphan).toBe(true);
+  expect(scan().edits.size).toBe(0);
+});
+
+it("a missing unrelated literal file does not block a standalone orphan", () => {
+  const { write, scan } = project();
+  write("src/app.tsx", 'import "./missing"');
+  expect(scan().report.uncertain).toEqual(["src/app.tsx"]);
+  expect(scan().report.parts[0].archive).toBeTruthy();
+  write("src/app.tsx", 'import "./components/card"');
+  expect(scan().edits.size).toBe(0);
+});
+
+it("counts a route re-export as a consumer and honors explicit paths over inferred aliases", () => {
+  const { write, scan } = project();
+  write("tsconfig.json", '{"compilerOptions":{"paths":{"@/*":["./src/custom/*"]}}}');
+  write("src/custom/components/Card.tsx", code);
+  write("src/app/shop/page.tsx", 'export { Card as default } from "@/components/Card"');
+  const { report } = scan();
+  expect(report.parts.find(p => p.file === card)?.orphan).toBe(true);
+  expect(report.parts.find(p => p.file.includes("custom"))).toMatchObject({ orphan: false, pages: ["src/app/shop/page.tsx"] });
 });

@@ -2,7 +2,7 @@ import type { Format } from "@/lib/format";
 import type { DemoLandingContent } from "./parts/types";
 
 /** The page in the reader's language. A product with one language can write plain strings. */
-export const contentIn = (f: Format): DemoLandingContent => ({
+export const contentIn = (f: Format) => ({
   brand: { label: f.text({ en: "Only Voice", ko: "목소리만" }), href: "/" },
   nav: { label: f.text({ en: "Install", ko: "설치하기" }), href: "/install" },
   // One warm voice in a dark, busy room. The scheme is held, because the lines are light.
@@ -39,4 +39,4 @@ export const contentIn = (f: Format): DemoLandingContent => ({
     note: f.text({ en: "Only Voice, for calls from loud places", ko: "목소리만, 시끄러운 곳에서 받는 전화를 위해" }),
     links: [{ label: f.text({ en: "Privacy", ko: "개인정보 처리방침" }), href: "/privacy" }, { label: f.text({ en: "Contact", ko: "문의" }), href: "/contact" }],
   },
-});
+} satisfies DemoLandingContent);

@@ -36,6 +36,9 @@ export function sourceGraph(
   const seen = new Set<string>();
   const parents = new Map<string, Set<string>>();
   const pending = [...unique];
+  // A missing literal file has a bounded set of possible targets. Computed imports do not.
+  const possible = new Set<string>();
+  let unbounded = false;
   const prefix = Object.keys(aliases).sort((a, b) => b.length - a.length);
   const candidate = (file: string) => {
     if (dirty.has(file)) return true; // A deletion has no stat.
@@ -48,20 +51,30 @@ export function sourceGraph(
     const raw = key ? resolve(root, aliases[key], name.slice(key.length + 1))
       : name.startsWith(".") ? resolve(root, dirname(file), name)
       : name.startsWith("/") ? resolve(root, "." + name) : undefined;
-    if (!raw) return /^(?:@\/|~\/|#)/.test(source) ? undefined : null; // An external package is not a local dependency.
+    if (!raw) {
+      if (!/^(?:@\/|~\/|#)/.test(source)) return null;
+      unbounded = true;
+      return undefined;
+    } // An external package is not a local dependency.
     const path = toPosix(relative(root, raw));
-    if (outside(path) || path.split("/").includes("node_modules")) return undefined;
+    if (outside(path) || path.split("/").includes("node_modules")) {
+      unbounded = true;
+      return undefined;
+    }
     const stem = path.replace(/\.[cm]?jsx?$/, "");
     const paths = new Set([path, ...extensions.map(ext => stem + ext), ...extensions.map(ext => path + "/index" + ext)]);
     // Do not assume bundler extension precedence. Keep an ambiguous consumer with a reason.
     const matches = [...paths].filter(candidate);
-    return matches.length === 1 ? matches[0] : undefined;
+    if (matches.length === 1) return matches[0];
+    for (const candidate of paths) possible.add(candidate.toLowerCase());
+    return undefined;
   };
 
   for (const file of pending) {
     if (seen.has(file) || dirty.has(file)) continue;
     seen.add(file);
     const hold = (reason: AffectedSources["review"][number]["reason"]) => {
+      if (reason !== "unresolved") unbounded = true;
       if (!dirty.has(file)) review.push({ file, reason });
       dirty.add(file);
     };
@@ -95,7 +108,7 @@ export function sourceGraph(
       hold("read");
     }
   }
-  return { parents, review, dirty };
+  return { parents, review, dirty, possible, unbounded };
 }
 
 export function componentAliases(components: { alias: string; dir: string }) {

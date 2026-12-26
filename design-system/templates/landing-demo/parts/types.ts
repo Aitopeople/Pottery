@@ -1,7 +1,7 @@
 import type { LandingContent, LandingLink, NumberLine } from "../../shared/parts/landing";
 
 export interface DemoLandingContent extends LandingContent {
-  hero: { title: string; text: string; action: LandingLink };
+  hero: { title: string; text: string; action?: LandingLink };
   demo: {
     /** What the slider changes, for screen readers. */
     label: string;
@@ -10,7 +10,7 @@ export interface DemoLandingContent extends LandingContent {
     /** Where the slider starts, 0 to 100. Low enough that there is something to take away. */
     start: number;
   };
-  limits: {
+  limits?: {
     title: string;
     text: string;
     columns: { name: string; level: string; result: string };

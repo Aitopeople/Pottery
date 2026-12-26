@@ -1,16 +1,19 @@
-import { getLocale, MIN_TEMPLATE_SCORE, PAGE_SHELL, type BuildPlan, type TemplatePick } from "@ptry/core";
+import { MIN_TEMPLATE_SCORE, PAGE_SHELL, type BuildPlan, type TemplatePick } from "@ptry/core";
 import { t } from "./messages.js";
 
-/** The context a template needs from the brief, required first as the template lists them. */
-function contextLines(pick: TemplatePick, indent: string): string[] {
-  const m = t().build;
-  if (!pick.context.length) return [];
-  const width = Math.max(...pick.context.map((c) => c.key.length));
-  const ko = getLocale() === "ko";
-  return [
-    `${indent}${m.context}:`,
-    ...pick.context.map((c) => `${indent}  ${c.required ? "*" : "-"} ${c.key.padEnd(width)}  ${ko ? c.ko : c.en}${c.required ? `  (${m.contextRequired})` : ""}`),
-  ];
+const sections = (pick: TemplatePick) => [...pick.required, ...pick.optional, ...pick.examples];
+
+/** Scores stay in the ranker. Consumers get optional references, never a full-page install instruction. */
+export function buildOutput(plan: BuildPlan) {
+  const { idea, approach, components } = plan;
+  const refs = approach.kind === "compose" ? [] : [plan.recommendation, ...plan.alternatives]
+    .filter(p => p.kind === "template")
+    .map(p => ({
+      name: p.name, question: p.question, score: p.score, description: p.description,
+      inspect: `pottery info ${p.name} --json --brief --spec`,
+      sections: sections(p).map(name => ({ name, install: `pottery add ${p.name} --part ${name}` })),
+    }));
+  return { idea, approach, components, recommendation: refs[0] ?? null, alternatives: refs.slice(1) };
 }
 
 function pickLines(pick: TemplatePick, indent: string, detail = false): string[] {
@@ -20,10 +23,11 @@ function pickLines(pick: TemplatePick, indent: string, detail = false): string[]
   if (pick.kind === "page-shell") {
     lines.push(`${indent}${m.pageShellNote}`);
   } else if (pick.question) lines.push(`${indent}${pick.question}`);
-  lines.push(`${indent}${pick.install}${pick.installed ? `  (${m.installed})` : ""}`);
-  if (pick.required.length) lines.push(`${indent}${m.required}: ${pick.required.join(", ")}`);
-  if (pick.optional.length) lines.push(`${indent}${m.optional}: ${pick.optional.join(", ")}`);
-  if (pick.examples.length) lines.push(`${indent}${m.examples}: ${pick.examples.join(", ")}`);
+  const names = sections(pick);
+  if (names.length) {
+    lines.push(`${indent}${m.sections}: ${names.join(", ")}`);
+    if (detail) lines.push(`${indent}pottery add ${pick.name} --part ${names[0]} --dry-run`);
+  }
   for (const miss of pick.mismatches) {
     const instead = miss.instead ? ` → ${miss.instead === PAGE_SHELL ? m.insteadCompose : miss.insteadAvailable === false ? m.insteadMissing(miss.instead) : m.instead(miss.instead)}` : "";
     lines.push(`${indent}${m.notFor}: "${miss.when}" (${miss.words.join(", ")})${instead}`);
@@ -33,7 +37,7 @@ function pickLines(pick: TemplatePick, indent: string, detail = false): string[]
       const { task, success, recovery, stories } = pick.workflow;
       lines.push(indent + task + " → " + success, indent + recovery, indent + stories.join(" · "));
     }
-    lines.push(...contextLines(pick, indent));
+    if (pick.context.length) lines.push(`${indent}${m.exampleFields}: ${pick.context.map(c => c.key).join(", ")}`);
     if (pick.sampleTerms.length) lines.push(`${indent}${m.sampleTerms(pick.sampleTerms.join(", "))}`);
   }
   return lines;
@@ -59,7 +63,8 @@ export function formatBuild(plan: BuildPlan): string {
   // Said before any template is named: an example is there to read, not to fit the page into.
   const compose = plan.approach.kind === "compose";
   let why = "";
-  if (plan.approach.reason === "one-word") why = m.oneWord(first.name);
+  if (plan.approach.reason === "excluded") why = m.excluded;
+  else if (plan.approach.reason === "one-word") why = m.oneWord(first.name);
   else if (plan.approach.reason === "other-purpose") why = m.otherPurpose(first.name);
   else if (plan.fallback === "no-templates") why = m.noTemplates;
   else if (plan.fallback) {
@@ -68,18 +73,17 @@ export function formatBuild(plan: BuildPlan): string {
     const best = plan.alternatives.filter((p) => p.kind === "template").sort((a, b) => b.score - a.score)[0];
     why = best ? m.lowScore(MIN_TEMPLATE_SCORE, best.name, best.score) : m.noMatch;
   }
-  if (compose) lines.push(`${m.compose}  (${why})`, `  ${m.composeNote}`, "");
-  // PageShell is named only where a template sends the request there; the JSON always has it.
-  const shown = first.kind !== "page-shell" || !!first.insteadOf;
-  if (!shown) lines.pop();
-  else if (first.kind === "page-shell") lines.push(m.pageShellAlone, ...pickLines(first, "  ", true));
-  else lines.push(`${compose ? m.closest : m.startFrom}: ${heading(first)}`, ...pickLines(first, "  ", !compose));
+  if (compose) {
+    lines.push(`${m.compose}  (${why})`, `  ${m.composeNote}`);
+    return lines.join("\n");
+  }
+  lines.push(`${m.startFrom}: ${heading(first)}`, ...pickLines(first, "  ", true));
   if (plan.close.length) lines.push(`  ${m.close(plan.close.join(", "))}`);
-
-  if (plan.alternatives.length) {
+  const alternatives = plan.alternatives.filter(pick => pick.kind === "template");
+  if (alternatives.length) {
     lines.push("", `${m.alternatives}:`);
-    plan.alternatives.forEach((pick, i) => {
-      lines.push(`  ${i + (shown ? 2 : 1)}. ${heading(pick)}`, ...pickLines(pick, "     "));
+    alternatives.forEach((pick, i) => {
+      lines.push(`  ${i + 2}. ${heading(pick)}`, ...pickLines(pick, "     "));
     });
   }
 

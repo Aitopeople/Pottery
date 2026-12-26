@@ -3,8 +3,9 @@ import { join } from "node:path";
 import { afterEach, expect, it } from "vitest";
 import { REPO_TEMPLATES, removeTemp, system, temp, write } from "../../test/template-system.js";
 import { resolveConfig } from "../config.js";
-import { buildRegistry } from "../registry/build.js";
-import { installComponents } from "../registry/install.js";
+import { selectSections } from "./sections.js";
+import { buildRegistry, type RegistryItem } from "../registry/build.js";
+import { installComponents, readRegistryIndex, readRegistryItem } from "../registry/install.js";
 import { readLock } from "../registry/lock.js";
 import { readTemplateSources, templateTargets, rewriteTemplateImports } from "./source.js";
 
@@ -40,4 +41,53 @@ it("adds form-wizard alone without the folders of the templates it shares parts 
   expect(files).toHaveLength(src.files.length);
   expect([...new Set(files.map((f) => f.split("/")[2].split(".")[0]))].sort()).toEqual(["form-wizard", "shared"]);
   for (const other of ["form-page", "settings-page", "list-page"]) expect(existsSync(join(project, "src/pages", other))).toBe(false);
+});
+
+it("installs only a section's module closure, adds siblings incrementally and preserves the full page", { timeout: 30000 }, () => {
+  const root = temp("pottery-sections-");
+  const config = resolveConfig(root, { system: { source: repo } });
+  const names = ["landing-event"];
+  expect(() => installComponents(config, names, { part: "../page" })).toThrow();
+  expect(readLock(root)).toBeUndefined();
+  const day = installComponents(config, names, { part: "DayPlan" });
+  expect(day.installed[0].files).toEqual(["src/pages/landing-event/parts/DayPlan.tsx", "src/pages/landing-event/parts/types.ts", "src/pages/shared/parts/landing.ts"]);
+  expect(day.installed.map(i => i.name)).not.toContain("effects");
+  expect(day.dependencies.join(" ")).not.toContain("fontsource");
+  const path = join(root, day.installed[0].files[0]);
+  const original = readFileSync(path, "utf8");
+  write(path, original + "\n// product edit");
+  installComponents(config, names, { part: "EventDetails" });
+  expect(existsSync(join(root, "src/pages/landing-event/parts/EventDetails.tsx"))).toBe(true);
+  expect(readFileSync(path, "utf8")).toContain("product edit");
+  expect(readLock(root)!.components["landing-event"].preview).toBeUndefined();
+  expect(installComponents(config, names, { part: "DayPlan" }).skipped.some(f => f.file.endsWith("DayPlan.tsx"))).toBe(true);
+  write(path, original);
+  installComponents(config, names);
+  const full = readLock(root)!.components["landing-event"];
+  expect(full.preview?.page).toBe("src/pages/landing-event.tsx");
+  installComponents(config, names, { part: "DayPlan,EventDetails" });
+  expect(readLock(root)!.components["landing-event"]).toEqual(full);
+});
+
+it("can isolate every advertised section without a page or story", { timeout: 30000 }, () => {
+  const registry = join(repo, "registry");
+  const index = readRegistryIndex(registry);
+  const items = new Map<string, RegistryItem>();
+  const load = (name: string) => {
+    if (!items.has(name)) items.set(name, readRegistryItem(registry, index.version, "base-ui", name));
+    return items.get(name)!;
+  };
+  expect(index.templates?.length).toBe(sources.length);
+  for (const t of index.templates!) for (const name of Object.keys(t.template.parts)) {
+    const { files } = selectSections(load(t.name), name, load);
+    expect(files.some(f => f.target.endsWith("/" + name + ".tsx"))).toBe(true);
+    expect(files.every(f => f.type === "registry:component")).toBe(true);
+  }
+});
+
+it("marks a section using hooks as a client entry when installed directly", () => {
+  const root = temp("pottery-rsc-");
+  const config = resolveConfig(root, { system: { source: repo }, rsc: true });
+  const [file] = installComponents(config, ["dashboard-overview"], { part: "KpiStrip" }).installed[0].files;
+  expect(readFileSync(join(root, file), "utf8")).toContain('"use client";');
 });

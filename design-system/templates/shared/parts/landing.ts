@@ -22,10 +22,10 @@ export interface LandingContent {
   brand?: LandingLink;
   /** The one link in the header. */
   nav?: LandingLink;
-  theme: LandingTheme;
+  theme?: LandingTheme;
   /** The page's last words: the hero's action again, once the reader has seen why. Leave it out when a section ends the page. */
   closing?: { title: string; text: string; action: LandingLink };
-  footer: { note: string; links: LandingLink[] };
+  footer?: { note: string; links: LandingLink[] };
 }
 
 /** A line with a live number in it. A line break is a break on the page. */

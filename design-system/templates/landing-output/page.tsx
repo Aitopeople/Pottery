@@ -31,12 +31,12 @@ export function LandingOutputPage({ content: given }: LandingOutputPageProps) {
               {hero.title.after}
             </Heading>
             <Text size="lg" tone="subtle" className="max-w-(--container-sm)">{hero.text}</Text>
-            <LandingAction to={hero.action} size="lg" />
+            {hero.action && <LandingAction to={hero.action} size="lg" />}
           </div>
           <WorkSheet sheet={sheet} adjusted={adjusted} onAdjustedChange={setAdjusted} />
         </Container>
       </section>
-      <ReasonSum reasons={reasons} adjusted={adjusted} />
+      {reasons && <ReasonSum reasons={reasons} adjusted={adjusted} />}
     </LandingFrame>
   );
 }

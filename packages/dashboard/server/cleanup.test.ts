@@ -29,10 +29,13 @@ it("previews without writes, rejects stale cleanup, and restores archives and re
       return (await api("changes/revert", changes.entries[0].id)).status;
     };
     const id = (await scan()).archive!;
+    expect(id).toBeTruthy();
     const preview = await (await api("components/preview", id)).json() as { archive: string };
     expect(read(card)).toBe(code);
     expect(existsSync(join(root, preview.archive))).toBe(false);
-    write("src/main.ts", 'import "./components/Card"');
+    write("tsconfig.json", JSON.stringify({ compilerOptions: { paths: { "@ui/*": ["./src/components/*"] } } }));
+    write("src/main.ts", 'import "@ui/Card"');
+    expect((await scan()).orphan).toBe(false);
     expect((await api("components/apply", id)).status).toBe(409);
     expect((await api("components/apply", "../package.json")).status).toBe(409);
     write("src/main.ts", "");

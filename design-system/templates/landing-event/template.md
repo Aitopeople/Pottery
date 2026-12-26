@@ -17,6 +17,8 @@ Is this worth a day of mine, and what do I need to know to come?
 
 ## Frame
 
+This layout illustrates the full example. A standalone section can use any frame or order. Even the full page can omit the footer and the first action link.
+
 `LandingFrame` holds the header, the closing, the footer and the page's colors. The first screen is laid out as the event's poster. The title runs across the sheet in a heavy face, the print rises behind its last line, and the action and the details stand along the foot. From `lg` the action and the details share a row, and the three details stand in columns from `md`. Below that everything stacks in the same order. The title and the print shrink on a short window, so all of this fits a laptop's first screen; on a phone the action does and the details follow it. The page holds the light scheme, because the example is ink on paper. The scene pins while its three steps pass; under reduced motion it shows the finished print and a list. The header and the closing are drawn only when `content.ts` has them. Without a header, reduce the first section's `pt-3xl`, which leaves room for it.
 
 ## Parts
@@ -39,7 +41,7 @@ Is this worth a day of mine, and what do I need to know to come?
 | The making of the picture, in order | `steps` | First plate, second plate, overlap | No |
 | The day's plan with times | `day` | 10:00 to 16:00 | No |
 | The last words and the same action again | `closing` | Bring one picture on January 9 | No |
-| What the law and visitors expect at the bottom | `footer` | Privacy, contact | Yes |
+| What the law and visitors expect at the bottom | `footer` | Privacy, contact | No |
 
 ## Composition
 

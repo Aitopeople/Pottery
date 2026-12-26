@@ -86,7 +86,7 @@ export interface TemplatePick {
  * `not-for`: the closest template says the request is not for it. `no-match`, `low-score`, `no-templates`:
  * nothing scored enough.
  */
-export type ApproachReason = "fits" | "one-word" | "other-purpose" | "not-for" | "no-match" | "low-score" | "no-templates";
+export type ApproachReason = "excluded" | "fits" | "one-word" | "other-purpose" | "not-for" | "no-match" | "low-score" | "no-templates";
 
 export interface BuildPlan {
   idea: string;
@@ -227,9 +227,13 @@ function pageShellPick(catalog: FindCatalog, locale: "en" | "ko" | undefined): T
 /** Rank the templates for an idea and say what is missing from the first pick. */
 export function planBuild(catalog: FindCatalog, idea: string, options: BuildOptions = {}): BuildPlan {
   // Repeating a noun in a longer request does not add evidence for the example domain.
+  // Never turn a negative layout instruction into positive evidence for a template.
+  // This is a conservative EN/KO vocabulary, not a general language parser.
+  const positive = idea.replace(/(?:카드|헤더|푸터|바닥글|내비게이션|메뉴|히어로|버튼|사이드바|템플릿|프레임|여백|대시보드|CTA)(?:형|을|를|은|는)?\s*(?:없|빼|제외|말고|대신|쓰지|사용하지)|\b(?:without|no|omit|exclude|avoid|not)\s+(?:(?:a|any|the|an)\s+)?(?:cards?|headers?|footers?|hero|cta|navigation|sidebars?|templates?|dashboard|buttons?|page[- ]?shell)\b/giu, " ");
+  const excluded = positive !== idea;
   const terms = new Set(tokenize(idea).map(singular));
   const seen = new Set<string>();
-  const query = parseQuery(idea).filter((q) => {
+  const query = parseQuery(positive).filter((q) => {
     const term = singular(q.word);
     if (isGeneric(q) || seen.has(term)) return false;
     seen.add(term);
@@ -249,6 +253,7 @@ export function planBuild(catalog: FindCatalog, idea: string, options: BuildOpti
   const components = find({ ...catalog, components: candidates }, query.map(q => q.word).join(" "), { kind: "component", limit: 5, locale: options.locale })
     .hits.filter(hit => !hit.deprecated && hit.score >= MIN_PART_SCORE)
     .map(hit => ({ name: hit.id, description: hit.description, inspect: `pottery info ${hit.id} --json --brief --spec` }));
+  if (excluded) return { idea, approach: { kind: "compose", reason: "excluded" }, close: [], components, recommendation: pageShellPick(catalog, options.locale), alternatives: [], uncovered: [], missing: [] };
   const templates = catalog.templates ?? [];
   const purpose = pagePurpose(idea);
   // Between equal scores the template named by the request comes first ("설정 화면": settings-page, not a page that

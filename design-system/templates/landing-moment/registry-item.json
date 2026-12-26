@@ -16,6 +16,7 @@
     { "path": "content.ts", "target": "landing-moment/content.ts", "type": "registry:component" },
     { "path": "parts/types.ts", "target": "landing-moment/parts/types.ts", "type": "registry:component" },
     { "path": "../shared/parts/landing.ts", "target": "shared/parts/landing.ts", "type": "registry:component" },
+    { "path": "../shared/parts/LandingAction.tsx", "target": "shared/parts/LandingAction.tsx", "type": "registry:component" },
     { "path": "../shared/parts/LandingFrame.tsx", "target": "shared/parts/LandingFrame.tsx", "type": "registry:component" },
     { "path": "parts/MomentChart.tsx", "target": "landing-moment/parts/MomentChart.tsx", "type": "registry:component" },
     { "path": "parts/Water.tsx", "target": "landing-moment/parts/Water.tsx", "type": "registry:component" },
@@ -52,7 +53,7 @@
         { "key": "scene", "required": false, "en": "What happens after the moment, in order", "ko": "그 시점 뒤에 순서대로 벌어지는 일" },
         { "key": "week", "required": false, "en": "The answer for the next days", "ko": "앞으로 며칠의 답" },
         { "key": "closing", "required": false, "en": "The last words and the same action again", "ko": "마지막 한마디와 같은 행동" },
-        { "key": "footer", "required": true, "en": "What the law and visitors expect at the bottom", "ko": "맨 아래에 있어야 할 안내와 링크" }
+        { "key": "footer", "required": false, "en": "What the law and visitors expect at the bottom", "ko": "맨 아래에 있어야 할 안내와 링크" }
       ],
       "sampleTerms": ["Turn of Tide", "Sol Island", "flats", "tide", "물때", "솔섬", "갯벌", "갯골"]
     }

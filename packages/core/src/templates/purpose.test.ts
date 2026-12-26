@@ -88,6 +88,10 @@ describe("what a page is for", () => {
   it("does not take the word page for a match with every -page template", () => {
     const hits = find(catalog, "투명한 유리 페이지", { kind: "template" }).hits;
     expect(hits.filter((h) => h.id.endsWith("-page"))).toEqual([]);
-    expect(find(catalog, "list page", { kind: "template" }).hits[0]!.id).toBe("list-page");
+    expect(find(catalog, "list page", { kind: "template" }).hits[0]).toMatchObject({ id: "list-page", write: "pottery info list-page" });
   });
+});
+
+it.each(["카드 없이 그래프만 있는 대시보드", "히어로와 CTA 없는 제품 소개 페이지", "헤더와 푸터 없는 제품 랜딩 페이지", "Sales dashboard without cards", "No template for this landing page"])("respects layout exclusions: %s", idea => {
+  expect(planBuild(catalog, idea)).toMatchObject({ approach: { kind: "compose", reason: "excluded" }, alternatives: [] });
 });

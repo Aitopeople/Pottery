@@ -30,7 +30,7 @@ describe("find and info with templates", () => {
 
   it("finds a template by its keywords in English and Korean, and by its question", async () => {
     const catalog = await systemCatalog(system());
-    expect(find(catalog, "list of records").hits[0]).toMatchObject({ kind: "template", id: "record-list", write: "pottery add record-list" });
+    expect(find(catalog, "list of records").hits[0]).toMatchObject({ kind: "template", id: "record-list", write: "pottery info record-list" });
     expect(find(catalog, "대시보드", { kind: "template" }).hits.map((h) => h.id)).toEqual(["metric-overview"]);
     expect(find(catalog, "how are we doing", { kind: "template" }).hits[0].id).toBe("metric-overview");
     const ko = find(catalog, "목록", { kind: "template", locale: "ko" }).hits[0];
@@ -65,6 +65,15 @@ describe("find and info with templates", () => {
 });
 
 describe("planBuild", () => {
+  it("keeps positively requested components when a layout is excluded", async () => {
+    const catalog = await systemCatalog(system());
+    const table = catalog.components.find(c => c.name === "table")!;
+    catalog.components.push({ ...table, name: "card", title: "Card", exports: ["Card"] });
+    const plan = planBuild(catalog, "table without cards");
+    expect(plan.components?.map(c => c.name)).toEqual(["table"]);
+    expect(plan.approach.kind).toBe("compose");
+  });
+
   it("keeps a whole component match ahead of incidental prefixes and library helpers", async () => {
     const catalog = await systemCatalog(system());
     const table = catalog.components.find(c => c.name === "table")!;
