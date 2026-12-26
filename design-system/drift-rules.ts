@@ -7,7 +7,7 @@ export default {
     // Change a rule's level for the whole team here, e.g. "primitive-usage": "error".
   },
   tailwind: {
-    themeReset: true, // @theme { --*: initial; } → only team-token utilities exist
+    themeReset: true, // @theme { --*: initial; } → Pottery restores non-conflicting Tailwind defaults after the reset
     arbitraryValues: "token-categories", // arbitrary values are Drift only where css.tokenRequired asks for tokens
     allowArbitrary: [],
     ignoreClasses: [],

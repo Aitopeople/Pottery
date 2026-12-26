@@ -170,6 +170,10 @@ pnpm pottery check
 
 Drift is the gap between your code and the design system: values written by hand instead of tokens, classes that restyle a component, icon buttons without a name, copy that breaks the design system's voice, unfinished pages. Each finding comes with the token or fix to use instead. `check` exits 1 on errors, so CI can run it. The rules: [docs/drift.md](docs/drift.md).
 
+Local sizes, spacing, radii and colors generate review warnings by default. Set `drift.rules` with a reason to enforce a stricter product policy.
+
+Open **Component cleanup** (`#cleanup`) to see component imports, connected pages and matching implementations. Preview an archive or consolidation, then confirm. **Changes** can undo it while the files still match. Check external consumers manually. Registry files and ambiguous imports are protected.
+
 ### Check the rendered screens
 
 ```bash
@@ -265,7 +269,7 @@ Run `pnpm pottery tokens build` and name it on the page's root:
 
 A seed works out the colors that depend on it, hover and pressed included. The theme applies inside that element and in the menus and dialogs opened from it. The build writes `pottery/themes.css` with its import, and stops when text, a control or the focus ring has too little contrast. A tinted surface often needs a deeper brand color, so the message names the closest step of the scale that passes. Two schemes take `{ "light": "#fff7e6", "dark": "#1d1706" }`. A page that holds one scheme adds `"scheme": "light"` to the file and `data-color-scheme="light"` to the element. Breakpoints and container widths belong to the whole site.
 
-In a project with a page theme, landing and campaign pages listed under `surfaces.marketing` can also use Tailwind's own scale, such as `text-7xl`, `py-24` and `bg-amber-400`. Names the tokens also have keep the token's value.
+After rebuilding the system tokens, any screen can use Tailwind's own scale, such as `text-7xl`, `py-24` and `bg-amber-400`. Names the tokens also have keep the token's value.
 
 The page's font is `font.sans`, as above. Titles can have one of their own. Install it from npm, for example `pnpm add @fontsource-variable/hahmlet`, import it in the page's file and name it in the theme:
 
@@ -300,8 +304,8 @@ The table lists the skills in this repository. `pottery init` installs the skill
 
 | Skill | Kind | What it does |
 | --- | --- | --- |
-| `pottery` | knowledge | Reads `pottery info` once per session, looks a component or token up before writing one, keeps `className` to placement, and ends with the project's checks |
-| `pottery-direction` | knowledge | Settles what a page is for, then compares five directions in words, picks one before any template or effect, and has the first full draft judged by a fresh context. Fills open intent with assumptions and reports them |
+| `pottery` | knowledge | Reuse shared behavior, style each screen locally and verify the result |
+| `pottery-direction` | knowledge | Compose and inspect a draft directly. Structured comparison records are for formal evaluation |
 | `pottery-a11y` | knowledge | The accessibility floor, and which check proves each part: Drift, the token build, `pottery verify`, or a person |
 | `pottery-motion` | knowledge | Whether something should move at all, then the motion tokens and Base UI's starting and ending styles, checked slowed down and with reduced motion |
 | `pottery-copy` | knowledge | How every string is worded in Korean and English, in the design system's voice (`copy.json`); values through `@/lib/format` and `josa()` |

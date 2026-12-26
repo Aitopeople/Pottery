@@ -25,7 +25,7 @@ Open question, audience, device and request or approved brief.
 - **V7** Show images and recommendation, await choice and keep draft status until chosen.
 - **V8** Remove only unchosen drafts created here. Show a requested mix again and revisit the question after two unresolved rounds.
 - **V9** Compare motion with a still of equal size and copy.
-- **V10** For direction choice use `pottery-direction` D11 first screens with identical facts and quick previews only. Record in `design.md` alone and defer full verification to build.
+- **V10** Follow `pottery-direction` D11 for direction choices, using the same facts and quick previews before full verification in build. Only formal comparisons need `design.md`.
 
 ## Steps
 

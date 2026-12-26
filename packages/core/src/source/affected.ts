@@ -19,6 +19,17 @@ export function affectedSources(
 ): AffectedSources {
   const unique = [...new Set(entries.map(toPosix))];
   if (!changed.length) return { affected: [], review: [] };
+  const { parents, review, dirty } = sourceGraph(root, unique, changed, aliases);
+  // Set iteration visits newly added parents. It also terminates across re-export cycles.
+  for (const file of dirty) for (const importer of parents.get(file) ?? []) dirty.add(importer);
+  return { affected: unique.filter(file => dirty.has(file)), review };
+}
+
+/** One crawl for both the verify planner and dashboard inventory. Never execute the modules. */
+export function sourceGraph(
+  root: string, unique: readonly string[], changed: readonly string[], aliases: Record<string, string>,
+  visit?: (file: string, source: string, program: import("../registry/analysis.js").Node) => void,
+) {
   const real = realpathSync(root);
   const dirty = new Set(changed.map(toPosix));
   const review: AffectedSources["review"] = [];
@@ -61,11 +72,13 @@ export function affectedSources(
         continue;
       }
       if (!extensions.some(ext => file.endsWith(ext))) continue;
-      const program = parseModule(file, readFileSync(path, "utf8"));
+      const source = readFileSync(path, "utf8");
+      const program = parseModule(file, source);
       if (!program) {
         hold("syntax");
         continue;
       }
+      visit?.(file, source, program);
       walk(program, node => {
         if (node.type === "CallExpression" && node.callee?.object?.type === "MetaProperty" && node.callee?.property?.name === "glob") hold("dynamic");
         const ref = moduleReference(node);
@@ -82,7 +95,19 @@ export function affectedSources(
       hold("read");
     }
   }
-  // Set iteration visits newly added parents. It also terminates across re-export cycles.
-  for (const file of dirty) for (const importer of parents.get(file) ?? []) dirty.add(importer);
-  return { affected: unique.filter(file => dirty.has(file)), review };
+  return { parents, review, dirty };
+}
+
+export function componentAliases(components: { alias: string; dir: string }) {
+  const aliases: Record<string, string> = {};
+  const alias = components.alias.split("/");
+  const path = toPosix(components.dir).split("/");
+  // Derive @/lib from @/components/ui -> src/components/ui, without assuming every app uses @.
+  while (alias.length && path.length) {
+    aliases[alias.join("/")] = path.join("/");
+    if (alias.at(-1) !== path.at(-1)) break;
+    alias.pop();
+    path.pop();
+  }
+  return aliases;
 }

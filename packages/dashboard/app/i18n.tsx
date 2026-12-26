@@ -9,6 +9,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import * as app from "./messages/app.ts";
 import * as changes from "./messages/changes.ts";
+import * as cleanup from "./messages/cleanup.ts";
 import * as components from "./messages/components.ts";
 import * as controls from "./messages/controls.ts";
 import * as drift from "./messages/drift.ts";
@@ -24,7 +25,7 @@ export const LOCALES: { id: Locale; label: string }[] = [
   { id: "ko", label: "한국어" },
 ];
 
-const areas = { app, changes, components, controls, drift, inspect, pages, preview, project, theme };
+const areas = { app, changes, cleanup, components, controls, drift, inspect, pages, preview, project, theme };
 type Areas = typeof areas;
 export type Messages = { [K in keyof Areas]: Areas[K]["en"] };
 

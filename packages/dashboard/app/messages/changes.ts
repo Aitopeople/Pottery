@@ -4,6 +4,7 @@ export const en = {
   kind: {
     tokens: "Tokens",
     props: "Props",
+    cleanup: "Component cleanup",
     drift: "Drift fix",
   },
   justNow: "just now",
@@ -61,6 +62,7 @@ export const ko: typeof en = {
   kind: {
     tokens: "토큰",
     props: "Props",
+    cleanup: "컴포넌트 정리",
     drift: "Drift 교체",
   },
   justNow: "방금",

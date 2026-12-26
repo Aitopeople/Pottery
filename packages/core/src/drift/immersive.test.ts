@@ -51,8 +51,8 @@ afterEach(() => setLocale("en"));
 
 describe("severities", () => {
   it("errors for what breaks the page, warnings for cost and judgement", () => {
-    const errors: RuleId[] = ["raw-webgl", "effect-color-literal", "effect-remote-asset", "scroll-hidden-base", "animation-timeline-order", "non-passive-scroll-listener", "split-without-sr-text", "canvas-unlabeled", "cursor-hidden", "global-side-effect"];
-    const warnings: RuleId[] = ["effect-hidden-by-opacity", "effect-nesting", "effect-page-budget", "scene-in-app", "scroll-style-read", "motion-config-reduced", "scroll-linked-motion-value", "pointer-effect-ungated", "naive-text-split", "raf-without-cleanup"];
+    const errors: RuleId[] = ["raw-webgl", "effect-remote-asset", "scroll-hidden-base", "animation-timeline-order", "non-passive-scroll-listener", "split-without-sr-text", "canvas-unlabeled", "cursor-hidden", "global-side-effect"];
+    const warnings: RuleId[] = ["effect-color-literal", "effect-hidden-by-opacity", "effect-nesting", "effect-page-budget", "scene-in-app", "scroll-style-read", "motion-config-reduced", "scroll-linked-motion-value", "pointer-effect-ungated", "naive-text-split", "raf-without-cleanup"];
     for (const r of errors) expect(RECOMMENDED[r], r).toBe("error");
     for (const r of warnings) expect(RECOMMENDED[r], r).toBe("warn");
   });

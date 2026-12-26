@@ -26,8 +26,8 @@
 
 ## 단계
 
-1. 새 화면이나 구성을 바꾸는 작업은 `pottery-direction`을 따르고 `pnpm exec node <this skill directory>/scripts/direction.mjs <task>`을 실행한다. 부품과 기존 구성 안의 수정은 두 검사를 생략한다.
-2. `pottery` P1–P4에 맞춰 만든다. 1단계 대상은 전체 초안을 D10으로 평가하고 같은 스크립트에 `--draft`를 붙여 통과한 뒤 다듬는다.
+1. 새 배치는 `pottery-direction`으로 방향을 정하고 바로 구현한다. 정식 평가 요청에만 `pnpm exec node <this skill directory>/scripts/direction.mjs <task>`를 실행한다.
+2. `pottery` P1–P4를 따르고 전체 초안을 D10으로 본다. 정식 평가만 같은 스크립트로 `--draft`를 검사한다.
 3. 바뀐 상태와 복구를 확인한다. 타입 검사와 `pottery` P9을 수행하고 데스크톱, 360px 터치, 다크 모드, 변경 언어를 본다.
 
 ## 끝나는 조건

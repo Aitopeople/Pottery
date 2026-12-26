@@ -10,7 +10,7 @@ import { compactDiff, lineDiff, type DiffLine } from "./diff.js";
 import { t } from "./messages.js";
 import { diffable, samePath } from "./working.js";
 
-export type ChangeKind = "tokens" | "props" | "drift";
+export type ChangeKind = "tokens" | "props" | "drift" | "cleanup";
 
 export interface ChangeDetail {
   label: string;
@@ -25,6 +25,7 @@ interface StoredFile {
   before: string;
   after: string;
   created?: boolean;
+  archived?: boolean;
 }
 
 interface StoredEntry {
@@ -85,7 +86,7 @@ export class ChangeHistory {
 
   /** Keep generated outputs in the same write attempt, outside the editable diff history. */
   apply(entry: Omit<StoredEntry, "id" | "at">, generated: FileChange[] = []) {
-    const files = entry.files.map(f => ({ abs: f.abs, before: f.created ? undefined : f.before, after: f.after }));
+    const files = entry.files.map(f => ({ abs: f.abs, before: f.created ? undefined : f.before, after: f.archived ? undefined : f.after }));
     commitFileChanges([...files, ...generated], () => { this.record(entry); });
   }
 
@@ -111,7 +112,7 @@ export class ChangeHistory {
     return this.entries.map(({ files, ...e }) => ({
       ...e,
       files: files.map((f, i) => ({ display: f.display, diff: this.diffOf(e.id, i, f) })),
-      revertable: !e.revertedAt && files.every((f) => current(f) === f.after),
+      revertable: !e.revertedAt && files.every((f) => current(f) === (f.archived ? undefined : f.after)),
     }));
   }
 
@@ -164,13 +165,14 @@ export class ChangeHistory {
     // history.json is a plain file; never write outside the project or the design system on its say-so.
     const outside = e.files.find((f) => !allowed(f.abs));
     if (outside) throw new Error(t().history.outsideProject(outside.display));
-    const moved = e.files.find((f) => this.current(f) !== f.after);
+    const moved = e.files.find((f) => this.current(f) !== (f.archived ? undefined : f.after));
     if (moved) throw new Error(t().history.changedSince(moved.display));
     // Undo imports before removing their targets. A locked file must leave the entry retryable.
     const restored = [...e.files].reverse().map(f => {
-      const remove = f.created && !f.before && ["pottery/theme.css", "pottery/theme.json", PAGE_THEMES_CSS].includes(f.display) &&
+      const remove = f.created && !f.before && (["pottery/theme.css", "pottery/theme.json", PAGE_THEMES_CSS].includes(f.display) ||
+        (e.kind === "cleanup" && /^\.pottery\/archive\/[a-f0-9]{64}\.txt$/.test(f.display))) &&
         samePath(f.abs, join(dirname(this.file), "../..", f.display));
-      return { abs: f.abs, before: f.after, after: remove ? undefined : f.before };
+      return { abs: f.abs, before: f.archived ? undefined : f.after, after: remove ? undefined : f.before };
     });
     const next = { ...e, revertedAt: new Date().toISOString() };
     const generated = e.rebuild && regenerate ? regenerate(e) : [];

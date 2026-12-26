@@ -4,13 +4,14 @@ import { useChanges } from "./changes.ts";
 import { Hint, TooltipProvider } from "./controls.tsx";
 import { ScreenBoundary } from "./ErrorBoundary.tsx";
 import { LOCALES, useLocale, type Messages } from "./i18n.tsx";
-import { ComponentsIcon, DriftIcon, FolderIcon, HistoryIcon, InfoIcon, Logo, PagesIcon, PaletteIcon } from "./icons.tsx";
+import { CleanupIcon, ComponentsIcon, DriftIcon, FolderIcon, HistoryIcon, InfoIcon, Logo, PagesIcon, PaletteIcon } from "./icons.tsx";
 import { ThemeScreen } from "./screens/Theme.tsx";
 
 const PagesScreen = lazy(() => import("./screens/Pages.tsx").then(m => ({ default: m.PagesScreen })));
 const ChangesScreen = lazy(() => import("./screens/Changes.tsx").then(m => ({ default: m.ChangesScreen })));
 const ComponentsScreen = lazy(() => import("./screens/Components.tsx").then(m => ({ default: m.ComponentsScreen })));
 const DriftScreen = lazy(() => import("./screens/Drift.tsx").then(m => ({ default: m.DriftScreen })));
+const CleanupScreen = lazy(() => import("./screens/Cleanup.tsx").then(m => ({ default: m.CleanupScreen })));
 const ProjectScreen = lazy(() => import("./screens/Project.tsx").then(m => ({ default: m.ProjectScreen })));
 
 type ScreenId = keyof Messages["app"]["screens"];
@@ -19,6 +20,7 @@ const SCREENS: { id: ScreenId; icon: ComponentType<SVGProps<SVGSVGElement>> }[] 
   { id: "components", icon: ComponentsIcon },
   { id: "pages", icon: PagesIcon },
   { id: "drift", icon: DriftIcon },
+  { id: "cleanup", icon: CleanupIcon },
   { id: "project", icon: FolderIcon },
   { id: "changes", icon: HistoryIcon },
 ];
@@ -188,6 +190,7 @@ export function App() {
               <DriftScreen key={locale} root={state.project.root} onChanged={reload} />
             </div>
           )}
+          {state && screen === "cleanup" && <CleanupScreen key={locale} root={state.project.root} onChanged={reload} />}
           {state && screen === "project" && <ProjectScreen key={locale} state={state} />}
           {state && screen === "changes" && <ChangesScreen state={state} onChanged={reload} />}
           </Suspense>

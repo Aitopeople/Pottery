@@ -1,11 +1,12 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { existsSync, globSync, readFileSync, statSync, watch, type FSWatcher } from "node:fs";
+import { existsSync, lstatSync, globSync, readFileSync, statSync, watch, type FSWatcher } from "node:fs";
 import { basename, dirname, extname, join, normalize, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tokenDraft } from "./tokenDraft.js";
 import { replaceInLine } from "./edit.js";
 import type { ViteDevServer } from "vite";
 import {
+  reviewComponents,
   planTokenOutputs,
   CheckSession,
   CONFIG_FILES,
@@ -259,6 +260,16 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
   }
 
   const history = new ChangeHistory(config.root);
+  // Also guard absent files on undo. An archive directory can be replaced by a symlink after a scan.
+  const localPath = (path: string) => {
+    let here = resolve(path);
+    if (!isUnder(here, config.root)) return false;
+    while (here !== config.root) {
+      if (lstatSync(here, { throwIfNoEntry: false })?.isSymbolicLink() || here === dirname(here)) return false;
+      here = dirname(here);
+    }
+    return true;
+  };
   const display = (abs: string) => {
     const inSystem = relative(config.systemDir, abs);
     return inSystem.startsWith("..") ? relative(config.root, abs).replace(/\\/g, "/") : t().designSystemPath(inSystem.replace(/\\/g, "/"));
@@ -505,6 +516,30 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
 
     "GET /api/drift": async () => drift(),
 
+    "GET /api/components/review": async () => reviewComponents(config).report,
+
+    // No caller-controlled paths or replacement text. Rebuild the plan for both preview and apply.
+    ...Object.fromEntries(["preview", "apply"].map(mode => [`POST /api/components/${mode}`, async (req: IncomingMessage) => {
+      const { id } = await readBody<{ id: string }>(req);
+      const edit = reviewComponents(config).edits.get(id);
+      if (!edit || configProblem) throw new HttpError(409, t().staleCleanup);
+      const { file, before, after, target } = edit;
+      const abs = join(config.root, file);
+      const archive = `.pottery/archive/${id}.txt`;
+      const backup = join(config.root, archive);
+      if (!localPath(abs) || (!target && (!localPath(backup) || existsSync(backup)))) throw new HttpError(409, t().staleCleanup);
+      if (mode === "preview") return { diff: compactDiff(lineDiff(before, after ?? "")), archive: target ? undefined : archive };
+      const files = [{ abs, display: file, before, after: after ?? "", archived: !target }];
+      history.apply({
+        kind: "cleanup",
+        title: target ? t().mergePart(file, target) : t().archivePart(file),
+        details: [{ label: file, from: file, to: target ?? archive }],
+        files: target ? files : [{ abs: backup, display: archive, created: true, before: "", after: before }, ...files],
+      });
+      return { file };
+    }])),
+
+
     /** What inspect mode needs for a selected usage: its attributes as written, the prop schema, Drift hits. */
     "POST /api/source/inspect": async (req) => {
       const body = await readBody<{ src: string; component?: string; module?: string }>(req);
@@ -612,7 +647,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
     "POST /api/changes/revert": async (req) => {
       const { id } = await readBody<{ id: string }>(req);
       try {
-        history.revert(id, abs => inScope(abs) && !(usesProjectTheme(config) && isUnder(abs, config.systemDir)),
+        history.revert(id, abs => (history.get(id)?.kind !== "cleanup" || localPath(abs)) && inScope(abs) && !(usesProjectTheme(config) && isUnder(abs, config.systemDir)),
           entry => {
             if (usesProjectTheme(config)) return [];
             const source = sourceBefore(entry);

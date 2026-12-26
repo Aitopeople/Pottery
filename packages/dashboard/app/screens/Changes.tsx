@@ -13,6 +13,7 @@ import { useAction } from "../useAction.ts";
 const KIND = {
   tokens: { icon: PaletteIcon },
   props: { icon: ComponentsIcon },
+  cleanup: { icon: ComponentsIcon },
   drift: { icon: DriftIcon },
 } as const;
 

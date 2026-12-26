@@ -32,8 +32,8 @@ Request or approved brief, target page or component and relevant project constra
 
 ## Steps
 
-1. For a new or reshaped page follow `pottery-direction` and run `pnpm exec node <this skill directory>/scripts/direction.mjs <task>`. Skip both gates for components and edits within settled layouts.
-2. Build with `pottery` P1–P4. For step 1 pages judge the full draft per D10 and pass the same script with `--draft` before polish.
+1. For new layouts use `pottery-direction` and start building. Only formal evaluations require `pnpm exec node <this skill directory>/scripts/direction.mjs <task>`.
+2. Build with `pottery` P1–P4 and inspect the draft per D10. Only formal evaluations repeat the script with `--draft`.
 3. Cover changed states and recovery. Typecheck and follow `pottery` P9, inspecting desktop, 360px touch, dark mode and affected languages.
 
 ## Done when

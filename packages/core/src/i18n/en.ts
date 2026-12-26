@@ -6,8 +6,8 @@ export const en = {
     incomplete: (reason: string, files: string) => `${reason} Check files that could not be restored safely. ${files}`,
   },
   drift: {
-    arbitraryValue: (cls: string, category: string) => `Arbitrary value ${cls}: ${category} values must use a token`,
-    bareValue: (cls: string, value: string, category: string) => `${cls}: Tailwind reads the number as a raw ${value}; ${category} values must use a token`,
+    arbitraryValue: (cls: string, category: string) => `Arbitrary value ${cls}: ${category} value is outside the shared token scale`,
+    bareValue: (cls: string, value: string, category: string) => `${cls}: Tailwind reads the number as a raw ${value}; ${category} value is outside the shared token scale`,
     spacingShadowsContainer: (cls: string, name: string, prefix: string) =>
       `${cls}: spacing.${name} shares a name with a container. Check the rendered width or use ${prefix}-(--container-${name}) for the container`,
     deprecatedToken: (path: string, replacement?: string) => `Deprecated token ${path}${replacement ? ` (use ${replacement})` : ""}`,
@@ -20,7 +20,7 @@ export const en = {
     parseError: (message: string) => `Could not check this file because of a syntax error: ${message}`,
     fixedTokenOverride: (prop: string, token: string) =>
       `${prop}: fixed token (${token}) cannot be redefined in a product stylesheet. Change its value in pottery/theme.json or the design system, or declare a new name in @theme`,
-    hardcoded: (subject: string, value: string) => `${subject}: ${value} — hardcoded value on a property that requires a token`,
+    hardcoded: (subject: string, value: string) => `${subject}: ${value} — local value, check whether a shared token fits`,
     embeddedColor: (subject: string, value: string) => `${subject}: ${value} — raw color inside the value; use a color token`,
     pageColor: (name: string, value: string) => `${name}: ${value} — a color of this page. Put it in pottery/themes/<name>.json with data-page-theme on the page's root: the build checks its contrast, and menus and dialogs get it too`,
     gridSpan: (at: string, span: number, columns: number) => `GridItem spans ${span} of ${columns} columns at ${at}. Set span for that breakpoint to avoid implicit tracks.`,
@@ -31,7 +31,7 @@ export const en = {
       `${subject}: animates every property, layout and paint ones included. Name the properties that change, e.g. transition-[opacity,scale] or transition-property: opacity, scale`,
     rawHtml: (name: string) => `<${name}>: raw element with a design-system component available`,
     layoutOnlyClassName: (cls: string, element: string, source: string) =>
-      `${cls} changes the appearance of ${element}. Keep className for placement and check the props and variants in ${source}.`,
+      `${cls} changes the appearance of ${element}. For shared styling, see the props and variants in ${source}.`,
     lookNeedsImportant: (cls: string, element: string) =>
       `${cls} on ${element} may change nothing: the component's own class can win, whatever the order. Write ${cls}! so this page's look applies`,
     themeOverride: (cls: string) =>
@@ -69,7 +69,7 @@ export const en = {
     rawWebgl: (kind: string) =>
       `getContext("${kind}") outside @/lib/effects: a context of its own skips the budgets, the poster, context-loss recovery and reduced motion. Use EffectCanvas with a catalog effect, defineEffect for a new one, or the art-stage recipe for a picture of the page's own`,
     effectColorLiteral: (element: string, prop: string, value: string) =>
-      `<${element}> ${prop}: "${value}" is a color literal. Effect colors are token variables (--color-…), so they follow the theme and dark mode`,
+      `<${element}> ${prop}: "${value}" is a color literal. Use a token variable (--color-…) to follow the theme and dark mode`,
     effectRemoteAsset: (element: string, prop: string, url: string) =>
       `<${element}> ${prop} loads ${url} from another origin: effects fetch nothing at runtime. Put the file in the project and use a local path, or poster="tokens"`,
     scrollHiddenBase: (hiding: string, marker: string) =>
