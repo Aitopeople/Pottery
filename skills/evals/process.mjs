@@ -105,6 +105,8 @@ export function readProcess(lines, { examples = exampleNames() } = {}) {
   let gateRuns = 0;
   let refused = false; // the check turned down a choice before it passed
   let passedOn; // what the check said was compared
+  let expected = null; // whether the chosen direction is the one any such page would have: at first, and at the end
+  let settledOn; // what was compared when the record first said a direction was chosen
   for (const call of calls) {
     const { at, name, input } = call;
     const command = name === "Bash" || name === "PowerShell" ? slashes(input.command).replace(/\d?>\s*(?:\/dev\/null|\$null|&\d)/g, "") : "";
@@ -124,7 +126,10 @@ export function readProcess(lines, { examples = exampleNames() } = {}) {
         record ??= at;
         compare = /^\s*compare:\s*(directions|screens|layouts|none)\b/m.exec(text)?.[1] ?? compare;
         for (const [, option] of text.matchAll(/^\s*(?:[-*+]|\d+\.)\s+\*\*`?([\p{L}\p{N}_-]+)/gmu)) if (!options.has(option.toLowerCase())) options.set(option.toLowerCase(), at);
-        if (/status:\s*chosen\b/.test(text)) chosen ??= at;
+        if (/status:\s*chosen\b/.test(text)) {
+          chosen ??= at;
+          settledOn ??= compare;
+        }
       }
       if (CRITIQUE.test(target)) {
         // Without bold and code marks, and with the line breaks of a script's strings.
@@ -134,7 +139,7 @@ export function readProcess(lines, { examples = exampleNames() } = {}) {
         for (const [number, part] of parts) {
           const word = (label) => new RegExp(`\\b${label}\\s*(?::|[—–])[\\s"]*([a-z]+)`, "i").exec(part)?.[1].toLowerCase();
           const before = rounds.get(number);
-          if (word("Verdict") || before) rounds.set(number, { number, at: before?.at ?? at, judge: word("Judge") ?? before?.judge, verdict: word("Verdict") ?? before?.verdict });
+          if (word("Verdict") || before) rounds.set(number, { number, written: at, at: before?.at ?? at, judge: word("Judge") ?? before?.judge, verdict: word("Verdict") ?? before?.verdict });
         }
       }
       if ((command ? shellTargets(command) : [file]).some(isPage)) page ??= at;
@@ -148,6 +153,10 @@ export function readProcess(lines, { examples = exampleNames() } = {}) {
       }
       if (call.result.includes(PASSED)) {
         gate ??= at;
+        if (/, in words(?!, as a work screen)/.test(call.result)) {
+          const now = /; it is the expected one/.test(call.result);
+          expected = { first: expected?.first ?? now, last: now };
+        }
         // Its answer is the record as it stood, however it was written.
         passedOn ??= /, in words, as a work screen/.test(call.result) ? "layouts" : /, in words/.test(call.result) ? "directions" : /chosen from /.test(call.result) ? "screens" : "none";
       }
@@ -161,7 +170,8 @@ export function readProcess(lines, { examples = exampleNames() } = {}) {
   const decided = Number.isFinite(choice);
   // Three views and their pictures all come before the choice. A shared frame in the folder is not an option.
   const listed = [...options.values()].filter((at) => at <= choice).length;
-  const kind = compare ?? passedOn ?? (listed >= 5 ? "directions" : undefined);
+  // A person's reply may settle the page after a comparison: the first choice says what was compared.
+  const kind = (compare === "none" ? passedOn ?? settledOn : undefined) ?? compare ?? passedOn ?? (listed >= 5 ? "directions" : undefined);
   const named = [...views].filter(([name]) => options.has(name.toLowerCase()));
   const drawn = (named.length ? named : [...views]).filter(([, at]) => at <= choice).length;
   const before = [...early].filter(([, at]) => at < choice);
@@ -183,7 +193,8 @@ export function readProcess(lines, { examples = exampleNames() } = {}) {
     gate: { runs: gateRuns, passed: seconds(gate) },
     page: seconds(page),
     directions: listed,
-    critique: { rounds: critiqueRounds([...rounds.values()], { judges, images, page, seconds, traced: calls.some((c) => c.sub) }), passed: seconds(draftGate) },
+    expected,
+    critique: { rounds: critiqueRounds([...rounds.values()], { judges, images, page, seconds, traced: calls.some((c) => c.sub) }), passed: seconds(draftGate), lookedAfter: rounds.size ? images.filter((i) => !i.sub && i.at > Math.max(...[...rounds.values()].map((r) => r.written))).length : null },
     openedFirst: before.map(([name, at]) => ({ name, at: seconds(at) })),
   };
 }
@@ -229,9 +240,11 @@ export function describe(result, lang = "en") {
     row("directions written", "글로 쓴 방향", result.directions),
     ...(result.views ? [row("option views", "안으로 만든 화면", `${result.views}, ${ko ? "캡처" : "captured"} ${time(result.captured)}`)] : []),
     row("chosen", "선택", time(result.chosen)),
+    row("chosen is the expected one", "고른 안이 뻔한 안", result.expected === null ? "-" : [...new Set([result.expected.first, result.expected.last])].map((yes) => (yes ? (ko ? "예" : "yes") : ko ? "아니요" : "no")).join(" → ")),
     row("direction check", "방향 확인", ko ? `${result.gate.runs}번 실행, 통과 ${time(result.gate.passed)}` : `run ${result.gate.runs}×, passed ${time(result.gate.passed)}`),
     row("page started", "페이지 시작", time(result.page)),
     row("draft judged", "초안 평가", critique(result.critique, ko, time)),
+    row("pictures the maker opened after it", "평가 뒤 만든 쪽이 연 이미지", result.critique.lookedAfter ?? "-"),
     row("examples opened before a choice", "고르기 전에 연 예시", result.openedFirst.map((o) => `${o.name} ${time(o.at)}`).join(", ") || "-"),
   ].join("\n");
 }

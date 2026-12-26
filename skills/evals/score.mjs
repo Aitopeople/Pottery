@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
-import { countTerms, isEffectFinding, leakTerms } from "./lib.mjs";
+import { countTerms, isEffectFinding, leakTerms, unrenderable } from "./lib.mjs";
 
 const args = process.argv.slice(2);
 const root = resolve(args.find((a) => !a.startsWith("--")) ?? ".");
@@ -199,18 +199,27 @@ if (withVerify) {
       if (isStory(rel) && !untouchedCopy(rel)) targets.add(rel);
     }
   }
-  const text = targets.size ? pottery("verify", ...targets, "--format", "json") : "";
-  if (!targets.size) potteryStderr = "No story or page to check";
+  // verify refuses the whole list when one file has nothing to render, such as a page's helper module.
+  let text = "";
+  const skipped = [];
+  for (;;) {
+    text = targets.size ? pottery("verify", ...targets, "--format", "json") : "";
+    if (!targets.size) potteryStderr = "No story or page to check";
+    const without = text ? [] : unrenderable(potteryStderr, [...targets]);
+    if (!without.length) break;
+    for (const file of without) targets.delete(file);
+    skipped.push(...without);
+  }
   try {
     const result = JSON.parse(text);
     // Findings by kind over every run, and how many of them are about effects and scenes.
     const byKind = {};
     for (const run of result.runs ?? []) for (const f of run.findings ?? []) byKind[f.kind] = (byKind[f.kind] ?? 0) + 1;
     const effectFindings = Object.entries(byKind).reduce((n, [kind, count]) => n + (isEffectFinding(kind) ? count : 0), 0);
-    verify = { targets: result.summary.targets, errors: result.summary.errors, warnings: result.summary.warnings, notChecked: result.notChecked, byKind, effectFindings, filmstrips: result.filmstrips ?? [] };
+    verify = { targets: result.summary.targets, errors: result.summary.errors, warnings: result.summary.warnings, notChecked: result.notChecked, byKind, effectFindings, filmstrips: result.filmstrips ?? [], skipped };
   } catch {
     verify = /No story or page to check/.test(potteryStderr)
-      ? { targets: 0, errors: 0, warnings: 0, notChecked: [], note: "no changed story or page to render" }
+      ? { targets: 0, errors: 0, warnings: 0, notChecked: [], note: "no changed story or page to render", skipped }
       : { targets: null, errors: null, warnings: null, notChecked: [], error: potteryStderr.trim().split(/\r?\n/).slice(0, 3).join(" ") || "verify printed no report" };
   }
 }

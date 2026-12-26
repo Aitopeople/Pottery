@@ -185,6 +185,13 @@ export function redact(text) {
  */
 export const redactDiff = (text, skills) => String(text).replace(new RegExp(`\\b(?:${[...skills].sort((a, b) => b.length - a.length).join("|")})\\b(?!-)`, "g"), "[skill]").replace(/\.(?:claude|agents)\/skills\S*/gi, "[skills folder]");
 
+/** The files verify named when it refused a list because they hold no story or page. */
+export function unrenderable(stderr, targets) {
+  const named = /No story or page to check for (.+?)\. Story ids look like/.exec(stderr)?.[1] ?? "";
+  // verify joins the names with spaces, and a path may hold a space of its own.
+  return targets.filter((file) => ` ${named} `.includes(` ${file} `));
+}
+
 /** What the judge may see of a run's metrics: no paths, and Drift only when `withDrift`. */
 export function judgeMetrics({ project, base, drift, ...metrics }, withDrift = false) {
   return withDrift ? { ...metrics, drift } : metrics;

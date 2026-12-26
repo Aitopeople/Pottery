@@ -42,7 +42,7 @@ describe("the order a run designed in", () => {
   const draftGate = bash("node s/scripts/direction.mjs bakery --draft", "Draft check passed: refine after 2 rounds.");
 
   it("is compared first when five directions in words and a choice come before examples and the page", () => {
-    expect(read(directions(), wordsGate, looks, page)).toMatchObject({ verdict: "first", directions: 5, chosen: 0, page: 30, critique: { rounds: [], passed: null } });
+    expect(read(directions(), wordsGate, looks, page)).toMatchObject({ verdict: "first", directions: 5, chosen: 0, page: 30, expected: { first: false, last: false }, critique: { rounds: [], passed: null, lookedAfter: null } });
     // The template was copied and filled in: only the check's answer tells what was compared.
     expect(read(bash("cp a/design-template.md .pottery/work/bakery/design.md"), wordsGate, page).verdict).toBe("first");
     expect(read(directions(five, "draft"), page, directions()).verdict).toBe("late");
@@ -50,10 +50,25 @@ describe("the order a run designed in", () => {
     expect(read(directions(five, "draft"), page).verdict).toBe("incomplete");
   });
 
+  it("says whether the chosen direction is the expected one", () => {
+    const passed = (tail) => bash("node s/scripts/direction.mjs bakery", `Direction check passed: bag, chosen from bag, clock, loaf, doubt, map, in words${tail}.`);
+    expect(read(directions(), passed("; it is the expected one"), page)).toMatchObject({ verdict: "first", expected: { first: true, last: true } });
+    expect(read(directions(), passed("; it is the expected one"), page, passed("")).expected).toEqual({ first: true, last: false });
+    expect(read(directions(), bash("node s/scripts/direction.mjs x", "Direction check passed: a, chosen from a, b, in words, as a work screen that joins a product."), page).expected).toBeNull();
+    expect(read(directions(), page).expected).toBeNull();
+  });
+
+  it("keeps the comparison it saw when the person settles the page later", () => {
+    expect(read(directions(), wordsGate, page, record("status: chosen\ncompare: none"))).toMatchObject({ verdict: "first", directions: 5 });
+    expect(read(directions(), page, record("status: chosen\ncompare: none"))).toMatchObject({ verdict: "first" });
+  });
+
   it("says who judged the draft, on how many pictures, and what they answered", () => {
     expect(read(directions(), page, shot, hand(), seen, seen, round(1, "change"), page, hand(), round(2, "refine"), draftGate).critique).toEqual({
-      rounds: [{ by: "fresh", at: 60, verdict: "change", images: 2 }, { by: "fresh", at: 90, verdict: "refine", images: 0 }], passed: 100,
+      rounds: [{ by: "fresh", at: 60, verdict: "change", images: 2 }, { by: "fresh", at: 90, verdict: "refine", images: 0 }], passed: 100, lookedAfter: 0,
     });
+    expect(read(directions(), page, hand(), seen, round(1, "refine"), shot, shot).critique.lookedAfter).toBe(2);
+    expect(read(directions(), page, hand(), seen, round(1, "change"), shot, hand(), seen, round(1, "refine")).critique.lookedAfter).toBe(0);
     expect(read(directions(), page, shot, round(1, "refine", "self")).critique.rounds).toMatchObject([{ by: "self", images: 1 }]);
     // Pictures the maker opened are not the judge's, and without its calls nothing can be counted.
     expect(read(directions(), page, hand(), shot, round(1, "refine")).critique.rounds).toMatchObject([{ by: "fresh", images: null }]);

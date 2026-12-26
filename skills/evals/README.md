@@ -227,7 +227,9 @@ node skills/evals/process.mjs <transcript.jsonl or folder>
 | `incomplete` | A record or views, but too few of them, no picture of a drawn one, or no choice |
 | `none` | Neither a record nor a view |
 
-`critique` is read apart from that, round by round: `by` is `fresh` when a subagent was handed that draft before the round was written, `self` when the maker judged it, and `unseen` when the record says fresh and the transcript shows nobody. A fork counts as nobody, because it knows the maker's reasons. `images` counts the pictures the judge itself opened: 0 means it judged without looking, and `null` that the transcript does not hold the subagent's calls.
+`critique` is read apart from that, round by round: `by` is `fresh` when a subagent was handed that draft before the round was written, `self` when the maker judged it, and `unseen` when the record says fresh and the transcript shows nobody. A fork counts as nobody, because it knows the maker's reasons. `images` counts the pictures the judge itself opened: 0 means it judged without looking, and `null` that the transcript does not hold the subagent's calls. `lookedAfter` counts the pictures the maker opened once the last round was written.
+
+`expected` says whether the direction any such page would have was the chosen one, at the first choice and at the last (`null` when no five directions passed the check). Read it over many runs: if it is nearly always true, the comparison has stopped working.
 
 A run can only start a subagent when its task lists `tools: Agent`, as 12, 13, 16, 28, 30, 31 and 35 do. Other tasks give `self` at best. In those tasks the subagent `reviewFresh` counts may be the critic and not a reviewer, so read it only for 28 and 30. The blind judge does not get `design.md` or `critique.md`, which only one side of a comparison may have.
 

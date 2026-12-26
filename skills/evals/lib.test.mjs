@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { blindLabels, clearlyDifferent, countTerms, deliveredAnswers, extractJson, gateHolds, isEffectFinding, JUDGE_DIMENSIONS, judgeMetrics, leakTerms, nextReply, parseConfig, parseTask, redact, redactDiff, reportedVerifyErrors, runNumbers, stats, stopNumbers, stopState, summarize, withoutEffects, withoutTemplates } from "./lib.mjs";
+import { blindLabels, clearlyDifferent, countTerms, deliveredAnswers, extractJson, gateHolds, isEffectFinding, JUDGE_DIMENSIONS, judgeMetrics, leakTerms, nextReply, parseConfig, parseTask, redact, redactDiff, reportedVerifyErrors, runNumbers, stats, stopNumbers, stopState, summarize, unrenderable, withoutEffects, withoutTemplates } from "./lib.mjs";
 
 describe("parseTask", () => {
   it.each([
@@ -388,5 +388,19 @@ describe("numbers", () => {
       expect(judge).toContain(`| \`${d}\` |`);
       expect(judge).toContain(`"${d}": 0`);
     }
+  });
+});
+
+describe("unrenderable", () => {
+  const targets = ["src/pages/story.stories.tsx", "src/pages/story-table.tsx", "src/pages/story-text.tsx"];
+
+  it("names only the files verify could not render", () => {
+    const stderr = "No story or page to check for src/pages/story-table.tsx src/pages/story-text.tsx. Story ids look like src/components/ui/button.stories.tsx::Primary; a file or folder also works.";
+    expect(unrenderable(stderr, targets)).toEqual(["src/pages/story-table.tsx", "src/pages/story-text.tsx"]);
+  });
+
+  it("names nothing for any other failure, so it stays an error", () => {
+    expect(unrenderable("Could not start the browser", targets)).toEqual([]);
+    expect(unrenderable("", targets)).toEqual([]);
   });
 });
