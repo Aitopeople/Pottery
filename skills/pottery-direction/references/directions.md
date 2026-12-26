@@ -19,7 +19,7 @@ For a bakery's dawn delivery the expected one is a photograph of bread, three be
 
 ## Draft it whole
 
-Write the whole page in one go, every section in its place with real content, at desktop and 360px. Compare the title fonts here (D8). Leave states, the dark theme and polish for later: the first judgement may take the page apart. Then run `pottery verify <page> --quick`.
+Write the whole page in one go, every section in its place with real content, at desktop and 360px. If changing typography, compare the title fonts here (D8). Leave states, the dark theme and polish for later: the first judgement may take the page apart. Then run `pottery verify <page> --quick`.
 
 ## Have it judged
 

@@ -1,6 +1,6 @@
 ---
 name: pottery-a11y
-description: Use when building or reviewing UI in a Pottery project and deciding what it owes people who use a keyboard, a screen reader, zoom, high contrast or reduced motion. Says which check proves each part.
+description: Use when checking Pottery UI for keyboard, screen reader, zoom, contrast and reduced motion access.
 user-invocable: false
 metadata:
   pottery-kind: knowledge
@@ -9,7 +9,7 @@ metadata:
 
 # Accessibility floor
 
-> A floor, not a feature: if one of these fails, the screen is not done, however it looks.
+> Verify access in actual use, including what automated checks miss.
 
 It limits no layout. How a component meets it is in its spec.
 
@@ -28,9 +28,9 @@ It limits no layout. How a component meets it is in its spec.
 ## Rules
 
 - **A1** Every control has a name: its visible label, or `aria-label` when it shows only an icon (Drift `icon-button-label`), in every language the screen ships in. Dialogs, sheets and drawers keep their Title (Drift `complete-composition`). A picture that carries content has a text alternative; a decorative one is hidden.
-- **A2** Interactive things are the component for the job; a `div` or `span` with `onClick` is not a button. Do not add `role` to a component. Structure is semantic HTML: one `main`, one `h1`, headings in order, named regions.
-- **A3** Everything a pointer can do, a keyboard can do. Focus follows reading order (no positive `tabIndex`), also when grid or `order` moves things on screen, stays visible (no `outline-none`), and returns to the trigger when an overlay closes. For changes to focus or language order run `pottery verify <targets> --set full`.
-- **A4** Text contrast comes from token pairs made for each other. Text on an image, a gradient or another surface has not been checked: run `pottery verify`, dark mode too. Over an SVG, a picture or a canvas verify may say nothing: look, and back the text with a surface or a scrim.
+- **A2** Prefer semantic controls per `pottery` P6. Preserve valid roles, avoid clickable divs and use one main, one h1, ordered headings and named regions.
+- **A3** Provide keyboard equivalents, visible focus in reading order, no positive `tabIndex` and focus return after overlays. For focus or language order changes run `pottery verify <targets> --set full`.
+- **A4** Check token pairs and actual contrast in both themes with `pottery verify`. Inspect gradients, images, SVG and canvas manually per A16.
 - **A5** Check 320px and 360px, then 200% text in a narrow window: read the last word and operate the last control. Only content that needs two dimensions, such as a comparison table, scrolls sideways, inside its own named region.
 - **A6** Touch targets are at least 24×24 CSS pixels with space around them; on a screen used mostly by touch aim for 44×44.
 - **A7** People who ask for reduced motion see no movement they did not start.

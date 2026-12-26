@@ -1,6 +1,6 @@
 ---
 name: pottery-variants
-description: Use when the user wants to choose between ways to build a screen or component in a Pottery project: they ask for options, alternatives or 시안, or a brief leaves a design decision to them. Shows three first screens for a direction, or refines one axis (structure, density, emphasis, flow or mood), and stops for the choice. Not for a new page left to you (pottery-direction) or a choice already settled.
+description: Use when the user wants to choose a Pottery direction or refinement, including 시안 or alternatives.
 metadata:
   pottery-kind: procedure
   pottery-info-schema: 1
@@ -8,45 +8,36 @@ metadata:
 
 # Variants
 
-> Refine one thing at a time: if you cannot name what differs, nobody can choose.
+> Show differences that could change the decision.
 
 ## Inputs
 
-- An approved brief, or a request concrete enough to build (`pottery-shape` S6).
-- The decision that is open, and who uses the page, how often and on which device.
+Open question, audience, device and request or approved brief.
 
 ## Rules
 
-- **V1** Refining changes one axis: structure, density, emphasis, flow or mood, as [the axes](references/axes.md) define them (mood compares draft themes on one view). Write the question it answers in one sentence, and hold the rest of the page the same.
-- **V2** Open decisions only: what a token, a spec or the approved brief settles is not an axis. With fewer than three options worth shipping show two, or none.
-- **V3** Each variant says when it wins and what it gives up, one line each, in the brief's terms.
-- **V4** Make them by the rules of `pottery`. A new token, component variant or control waits for `pottery-extend`.
-- **V5** Share one fixture for the normal path and one stress case that can change the decision. Never shorten the content so that an option fits.
-- **V6** Check all options in one `pottery verify` run, fix the errors, then do the same task in each. Report findings and screenshot paths (`pottery` P9).
-- **V7** Show the variants with your recommendation and its reason, and wait. `variants.md` stays `status: draft` until the user chooses; never go on with your own pick.
-- **V8** Only the chosen one stays; delete the others and their stories. A mix is built and shown once more. After two rounds without a choice, go back to `pottery-shape`.
-- **V9** Pair proposed motion with a still at the same size and copy, and compare where the eye lands and whether the next action stays in reach.
-- **V10** When the person wants to choose the direction itself, draw the three first screens of `pottery-direction` D11 from the same facts and actions, finish none, and show them with your pick (V7). `design.md` stays `status: draft` until they choose, then keeps their words. When they left it to you, do not stop (`pottery-direction` D11).
+- **V1** For refinement compare one [axis](references/axes.md) at a time.
+- **V2** Preserve settled decisions. Show only viable alternatives and skip settled choices.
+- **V3** State when each wins and what it sacrifices.
+- **V4** Follow `pottery` P3 for local exploration. Escalate only `pottery-build` B6 decisions.
+- **V5** Share normal and stress fixtures without shortening content.
+- **V6** For refinements run `pottery verify src/variants/<task>` once across options. Compare the same task and fix errors.
+- **V7** Show images and recommendation, await choice and keep draft status until chosen.
+- **V8** Remove only unchosen drafts created here. Show a requested mix again and revisit the question after two unresolved rounds.
+- **V9** Compare motion with a still of equal size and copy.
+- **V10** For direction choice use `pottery-direction` D11 first screens with identical facts and quick previews only. Record in `design.md` alone and defer full verification to build.
 
 ## Steps
 
-1. **Open or not.** If the choice is settled, say what settles it and stop using this skill.
-2. **Explore or refine.** Under V10 follow `pottery-direction` D7 and D11 instead of steps 3 to 5. Otherwise take the axis the open decision sits on.
-3. **Positions.** Copy [the template](references/variants-template.md) to `.pottery/work/<task>/variants.md` and write up to three positions with their two lines (V3) before any code.
-4. **Build.** One view per variant in `src/variants/<task>/`, named for what it is (`dense-table.tsx`), taking data as props from one `fixtures.ts`. One stories file titled `Variants/<task>` with one story per variant.
-5. **Check and keep.** Run `pottery check` and one `pottery verify src/variants/<task>`. Open every variant at baseline, 360px, dark and each language, and copy the baseline and 360px images to `.pottery/work/<task>/variants/` before the next run clears them.
-6. **Show and stop.** One message: what differs, when each wins, what it gives up, the images, where to see them live, the verify result, and your recommendation. Pair each letter with its view name (V7).
-7. **After the choice.** Write the choice, the user's words and `status: chosen`. Move the chosen view to its place; delete the folder and the page themes and font packages only the others used. Go on with `pottery-build`.
+1. Use V10 for direction. Otherwise record the axis in [variants.md](references/variants-template.md) and isolate views and stories in `src/variants/<task>/`.
+2. Compare desktop and 360px. Apply V7 and quote the choice with `status: chosen`.
 
 ## Done when
 
-- `variants.md` names the axis and its question, or `design.md` the directions, and each variant has its lines, story, images and findings.
-- Nothing outside the variants, their themes and the work folder changed before the choice, and nothing of the others is left after it.
+Only the chosen draft advances to implementation.
 
 ## Before you finish
 
 | Look for | Fix |
 | --- | --- |
-| Directions with the same composition or lead | Redraw from another starting point (V10) |
-| A missing "wins when" or "gives up", or an option you would not ship | Write it, or drop the option (V2, V3) |
-| Work past the variants while variants.md says `draft` | Stop, and ask (V7) |
+| Shared edits before choice | Isolate the preview. |

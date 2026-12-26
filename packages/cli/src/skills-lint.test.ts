@@ -28,9 +28,22 @@ it.each(["SKILL.md", "SKILL.ko.md"])("keeps component lookup independent of page
   }
 });
 
-it("keeps the skills short enough to read together", () => {
-  const words = lintSkills(join(repo, "skills"), { commands: {} }).skills.map(({ name }) => readFileSync(join(repo, "skills", name, "SKILL.md"), "utf8").split(/\s+/).filter(Boolean).length);
-  expect(words.reduce((sum, count) => sum + count, 0)).toBeLessThanOrEqual(10_000);
+it("keeps local edits, page work and the full skill set within their reading budgets", () => {
+  // Count English entry files including discovery metadata, excluding on-demand references.
+  const { skills } = lintSkills(join(repo, "skills"), { commands: {} });
+  const words = (name: string) => readFileSync(join(repo, "skills", name, "SKILL.md"), "utf8").trim().split(/\s+/).length;
+  const page = ["pottery", "pottery-direction", "pottery-build", "pottery-states"];
+  expect(words("pottery")).toBeLessThanOrEqual(550);
+  expect(page.reduce((sum, name) => sum + words(name), 0)).toBeLessThanOrEqual(1_650);
+  expect(skills.reduce((sum, { name }) => sum + words(name), 0)).toBeLessThanOrEqual(5_500);
+});
+
+it.each(["SKILL.md", "SKILL.ko.md"])("links consumer review and pause behavior to their owning rules in %s", file => {
+  const rule = (skill: string, id: string) => readFileSync(join(repo, "skills", skill, file), "utf8")
+    .split("\n").find(line => line.startsWith(`- **${id}**`));
+  expect(rule("pottery-extend", "E6")).toContain(".pottery/extensions.md");
+  expect(rule("pottery-review", "R11")).toContain("pottery-extend` E6");
+  expect(rule("pottery-immersive", "I6")).toContain("pottery-motion` M9");
 });
 
 /** A page's frame is the project's choice: no skill may make one of these a requirement again. */
