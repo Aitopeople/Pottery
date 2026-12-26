@@ -13,6 +13,7 @@ export const en = {
     deprecatedToken: (path: string, replacement?: string) => `Deprecated token ${path}${replacement ? ` (use ${replacement})` : ""}`,
     offThemeUtility: (cls: string) => `${cls}: no matching token in the checked theme. Check the name, or declare it in the product's @theme`,
     noCss: (cls: string, variable: string) => `${cls}: makes no CSS, because the checked theme has no ${variable}. Use a name the theme has, or declare it in the product's @theme`,
+    pageOnly: (cls: string) => `${cls}: one of Tailwind's default values, which only marketing pages use. Use a token here, or list the file under surfaces.marketing if it shows the brand`,
     primitiveVar: (subject: string) => `${subject}: references a Primitive variable directly. Use a Semantic token`,
     unknownVar: (subject: string) => `${subject}: variable is not in the token source`,
     deprecatedVar: (subject: string) => `${subject}: deprecated token`,

@@ -47,6 +47,7 @@ surfaces: { marketing: ["src/pages/launch/**", "src/app/(site)/**"] }
 | A raw shadow, duration or easing | as set | not reported |
 | A raw color, also one set on a color token in `style` | error for the first, not reported for the second | warning: move it to a page theme ([Where a value goes](#where-a-value-goes)) |
 | A component's look in `className` | warning | not reported with `!` (`rounded-full!`), a warning without it |
+| Tailwind's own scale (`text-7xl`, `py-24`, `bg-amber-400`, `sm:`) in a project with a page theme | reported ([below](#classes-outside-the-theme)) | not reported |
 | Access, hidden content, broken code, unknown tokens and classes, copy | the same | the same |
 
 A look needs `!` because a component's `className` is joined to its own classes, and the stylesheet's order decides which one
@@ -71,6 +72,12 @@ the value it reads. `off-theme-class` is an error for a color, spacing, size, ra
 names the missing variable. Drift skips classes, `@utility` and `@custom-variant` names defined in the project's
 stylesheets or in a CSS package the entry imports. When a stylesheet loads a `@plugin` (other than Tailwind's typography
 and forms), a `@config` or a sheet Drift cannot read, it leaves these warnings out.
+
+`pottery/themes.css`, which `pottery tokens build` writes when the project has a [page theme](../README.md#page-themes), also holds
+Tailwind's default theme, without the names the tokens or your own `@theme` have. The rest (`text-7xl`, `py-24`,
+`font-black`, `rounded-3xl`, `bg-amber-400`, `tracking-tight`, `sm:`) works on [marketing pages](#marketing-pages). The same
+classes make CSS on an app screen of that project too, so there Drift keeps reporting them. The one it does not report is
+`container`, which gains the `sm` step. After adding a name of Tailwind's to your `@theme`, run `pottery tokens build` again.
 
 Add a token of your own in the `@theme` of the stylesheet `styles.global` names, after the Pottery import:
 

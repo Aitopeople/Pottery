@@ -301,7 +301,9 @@ export const RowActions = {
 
 시드 하나를 바꾸면 호버와 눌림처럼 그 색을 따르는 값도 함께 계산해요. 테마는 그 요소 안과 거기서 여는 메뉴, 대화창에 적용돼요. 빌드는 `pottery/themes.css`와 가져오기 한 줄을 쓰고, 글자나 컨트롤, 초점 표시의 대비가 낮으면 멈춰요. 바탕에 색을 입히면 더 진한 브랜드 색이 필요할 때가 많아서, 기준을 넘는 가장 가까운 단계를 알려 줘요. 모드별로 다르게 쓰려면 `{ "light": "#fff7e6", "dark": "#1d1706" }`로 적으세요. 한 가지 모드로 고정하려면 파일에 `"scheme": "light"`를, 요소에 `data-color-scheme="light"`를 함께 적으세요. 화면 폭 기준과 컨테이너 너비는 사이트 전체의 값이라 페이지 테마에서 바꿀 수 없어요.
 
-제목에만 다른 서체를 쓸 수도 있어요. `pnpm add @fontsource-variable/hahmlet`처럼 npm에서 설치하고, 페이지 파일에서 import한 뒤 테마에 이름을 적으세요.
+페이지 테마가 있는 프로젝트라면 `surfaces.marketing`에 적은 랜딩과 캠페인 페이지에서 `text-7xl`, `py-24`, `bg-amber-400` 같은 Tailwind의 기본 단계도 쓸 수 있어요. 토큰에도 있는 이름은 토큰의 값을 따라요.
+
+페이지 전체의 서체는 위처럼 `font.sans`로 바꿔요. 제목에만 다른 서체를 쓸 수도 있어요. `pnpm add @fontsource-variable/hahmlet`처럼 npm에서 설치하고, 페이지 파일에서 import한 뒤 테마에 이름을 적으세요.
 
 ```tsx
 import "@fontsource-variable/hahmlet";

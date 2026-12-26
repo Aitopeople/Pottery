@@ -14,8 +14,10 @@ Columns, widths, heights, ratios, position, and space that is a share of the win
 
 ## Large type and space
 
-`text-display-xl` and `text-display-lg` grow with the window: use them for what leads a page, whatever kind of page it is. `py-section` sets apart the sections of a long page, and `duration-reveal` is for content appearing on it. On a screen people work in, one lead may be that large and the rest keeps the ordinary scale.
+`text-display-xl` and `text-display-lg` grow with the window, for what leads a page. `py-section` sets apart the sections of a long page, and `duration-reveal` is for content appearing on it. On a screen people work in, one lead may be that large and the rest keeps the ordinary scale. A page that shows the brand does not start from any of these.
 
 ## Marketing pages
 
-A page that shows the brand, such as a landing or a campaign, may set its own type sizes, spacing, corners, shadows and timing, and a component's look with `!` (`rounded-full!`; without it the component's own class can win). List its path under `surfaces.marketing` in `pottery.config.ts` and report it. Use a token where one fits. Never list a screen people work in to pass a check.
+A page that shows the brand, such as a landing or a campaign, may set its own type sizes, spacing, corners, shadows and timing, and a component's look with `!` (`rounded-full!`; without it the component's own class can win). List its path under `surfaces.marketing` in `pottery.config.ts` and report it. Never list a screen people work in to pass a check.
+
+Choose its sizes, space and widths for its own headline, pictures and content, and let sections differ. The display sizes, `py-section` and the width of Container are there if they fit, not a place to begin. Once the project has a page theme, Tailwind's own scale works on these pages too: `text-7xl`, `py-24`, `font-black`, `rounded-3xl`, `bg-amber-400`, `sm:`. A name the tokens also have keeps the token's value, such as `shadow-md`. In `w-` those are spacing (`w-xs` is 0.5rem), so write a width as `max-w-xs` or `w-[20rem]`. Keep the page's main colors in the theme, which checks their contrast.

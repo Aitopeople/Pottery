@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import postcss from "postcss";
 import type { ResolvedConfig } from "../config.js";
@@ -17,6 +18,27 @@ export function importsStylesheet(params: string, global: string, root: string, 
   const match = params.match(/^(?:url\(\s*)?(?:"([^"]+)"|'([^']+)'|([^\s)]+))/i);
   const path = match?.[1] ?? match?.[2] ?? match?.[3];
   return !!path && resolve(dirname(global), path) === join(root, rel);
+}
+
+/**
+ * The theme variables the project's own stylesheets name in `@theme`, from `file` through its relative imports. A name
+ * given to keyframes there counts as its `--animate-*`. `skip` are generated sheets, which are not the product's.
+ */
+export function productThemeNames(file: string, skip: ReadonlySet<string>, seen = new Set<string>()): Set<string> {
+  const names = new Set<string>();
+  if (seen.has(file) || skip.has(file) || !existsSync(file)) return names;
+  seen.add(file);
+  for (const node of postcss.parse(stripBom(readFileSync(file, "utf8")), { from: file }).nodes) {
+    if (node.type !== "atrule") continue;
+    if (node.name === "import") {
+      const path = /^(?:url\(\s*)?["']?(\.[^"')\s]+)/i.exec(node.params)?.[1];
+      if (path) for (const name of productThemeNames(resolve(dirname(file), path), skip, seen)) names.add(name);
+    } else if (node.name === "theme") for (const child of node.nodes ?? []) {
+      if (child.type === "decl" && child.prop.startsWith("--") && child.value.trim() !== "initial") names.add(child.prop);
+      else if (child.type === "atrule" && child.name === "keyframes") names.add(`--animate-${child.params.trim()}`);
+    }
+  }
+  return names;
 }
 
 /**

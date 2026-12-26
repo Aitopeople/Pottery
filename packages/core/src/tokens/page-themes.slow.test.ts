@@ -36,7 +36,7 @@ beforeAll(async () => {
   const compiler = await tailwind.compile(`@import "tailwindcss";\n${renderTokensCss(generateTokens(source))}\n${themes}\n@layer base { body { @apply bg-surface text-fg; } }`, {
     loadStylesheet: async () => ({ path: "", base: "", content: readFileSync(require.resolve("tailwindcss/index.css"), "utf8") }),
   });
-  css = compiler.build(["bg-surface", "bg-primary", "text-fg", "rounded-(--button-radius)", "translate-y-(--motion-offset-reveal)", "text-display-lg", "font-mono", "tracking-[0.025em]", ...DISPLAY.split(" ")]);
+  css = compiler.build(["text-7xl", "py-24", "font-black", "bg-amber-400", "rounded-3xl", "sm:underline", "tracking-tight", "shadow-md", "p-md", "max-w-md", "transition-colors", "bg-surface", "bg-primary", "text-fg", "rounded-(--button-radius)", "translate-y-(--motion-offset-reveal)", "text-display-lg", "font-mono", "tracking-[0.025em]", ...DISPLAY.split(" ")]);
   if (existsSync(chromium.executablePath())) browser = await chromium.launch();
 }, 60_000);
 afterAll(async () => {
@@ -84,6 +84,16 @@ describe.runIf(existsSync(chromium.executablePath()))("a page theme in the brows
     expect(own).not.toBe(brand);
     expect(corner).not.toBe("0px");
     expect(square).toBe("0px");
+  });
+
+  it("brings back Tailwind's own scale, and leaves every name the tokens have as it was", async () => {
+    const own = '<p id="it" class="text-7xl py-24 font-black bg-amber-400 rounded-3xl sm:underline">x</p>';
+    expect(await read(own, ["font-size", "padding-top", "font-weight", "border-top-left-radius", "text-decoration-line"])).toEqual(["72px", "96px", "900", "24px", "underline"]);
+    expect((await read(own, ["background-color"]))[0]).toMatch(/^oklch/);
+    const kept = '<p id="it" class="p-md max-w-md shadow-md transition-colors">x</p>';
+    const [padding, width, shadow, easing] = await read(kept, ["padding-top", "max-width", "box-shadow", "transition-timing-function"]);
+    expect([padding, width, easing]).toEqual(["16px", "448px", "cubic-bezier(0.23, 1, 0.32, 1)"]);
+    expect(shadow).toContain("0px 4px 12px");
   });
 
   it("reaches a popup outside the page that carries its name", async () => {

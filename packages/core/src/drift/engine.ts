@@ -7,6 +7,7 @@ import { readCopyProvenance } from "../registry/provenance.js";
 import { coreMessages, getLocale } from "../i18n/index.js";
 import { generateTokens } from "../tokens/generate.js";
 import { TOKEN_FILES } from "../tokens/source.js";
+import { PAGE_THEMES_CSS } from "../tokens/page-themes.js";
 import { PROJECT_THEME, readProjectTokens } from "../tokens/project.js";
 import type { DefinitionGroup, Overrides, Seeds, TokenSet } from "../tokens/types.js";
 import { fileStamp, gitHeadId, StampCache } from "../cache.js";
@@ -272,22 +273,29 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
 
   const localVars = new Set<string>();
   const cssFiles = findFiles(root, ["**/*.css"], config.drift.exclude).map((f) => join(root, f));
+  const sheet = productTheme(config, new Set(cssFiles), rules.themeReset === false, session?.themeSteps);
+  const pageThemes = join(root, PAGE_THEMES_CSS);
   for (const abs of cssFiles) {
     const declared = () => {
       const vars = new Set<string>();
       collectDeclaredVars(readFileSync(abs, "utf8"), vars);
       return [...vars];
     };
-    for (const v of session ? session.cssVars.get(abs, declared) : declared()) localVars.add(v);
+    for (const v of session ? session.cssVars.get(abs, declared) : declared()) {
+      // Tailwind's defaults in the page themes' sheet are for marketing pages, not variables of the product.
+      if (abs !== pageThemes || !sheet.pageNames.has(v)) localVars.add(v);
+    }
   }
   // A new or removed project variable can change verdicts in any file, and so can a new or removed copy
   // (what it exports stops or starts being a design-system component), so both are part of each file's key.
-  const sheet = productTheme(config, new Set(cssFiles), rules.themeReset === false, session?.themeSteps);
   // Installed components see the classes the stylesheets define, but only product code may use the product's own tokens.
   const known: ThemeIndex = { ...theme, defined: sheet.defined, open: sheet.open };
-  const product: ThemeIndex = { ...known, productVars: sheet.names };
+  const product: ThemeIndex = { ...known, productVars: sheet.names, pageVars: sheet.pageNames };
+  /** A marketing page may use Tailwind's own scale as well, also in a page installed from a template. */
+  const onPage = (index: ThemeIndex): ThemeIndex => ({ ...index, productVars: new Set([...(index.productVars ?? []), ...sheet.pageNames]), pageVars: sheet.pageNames });
+  const [knownPage, productPage] = [onPage(known), onPage(product)];
   const list = (names: Iterable<string>) => [...names].sort().join(",");
-  const varsKey = session ? [list(localVars), list(copies.items), list(sheet.defined), sheet.open].join("|") : "";
+  const varsKey = session ? [list(localVars), list(copies.items), list(sheet.defined), list(sheet.pageNames), sheet.open].join("|") : "";
   const productKey = session ? `${varsKey}|${list(sheet.names)}` : "";
 
   const marketing = marketingRules(rules);
@@ -305,7 +313,7 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
       const code = readFileSync(abs, "utf8");
       // The design system's own components are checked by its rules wherever they are installed.
       const own = !inComponents && isMarketing(file, code, declared, immersive);
-      const out = analyze(code, { ...ctx, ...(own ? { marketing: true, rules: marketing } : {}), readClass: readClasses(file, inputs) });
+      const out = analyze(code, { ...ctx, ...(own ? { marketing: true, rules: marketing, theme: inSystem ? knownPage : productPage } : {}), readClass: readClasses(file, inputs) });
       if (out && own) out.marketing = true;
       if (out && inputs.size) out.classInputs = inputs;
       return out;

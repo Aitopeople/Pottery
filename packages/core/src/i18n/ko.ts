@@ -14,6 +14,7 @@ export const ko: CoreMessages = {
     deprecatedToken: (path, replacement) => `폐기 예정 토큰 ${path}${replacement ? ` (대체: ${replacement})` : ""}`,
     offThemeUtility: (cls) => `${cls}: 검사한 테마에서 일치하는 토큰을 찾지 못했다. 이름을 확인하거나 제품의 @theme에 선언한다`,
     noCss: (cls, variable) => `${cls}: 검사한 테마에 ${josa(variable, "이/가")} 없어 CSS가 만들어지지 않는다. 테마에 있는 이름을 쓰거나 제품의 @theme에 선언한다`,
+    pageOnly: (cls) => `${cls}: 표현 화면에서만 쓰는 Tailwind 기본값이다. 여기서는 토큰을 쓰고, 브랜드를 보여 주는 화면이면 surfaces.marketing에 적는다`,
     primitiveVar: (subject) => `${subject}: Primitive 변수를 직접 참조한다. Semantic 토큰을 쓴다`,
     unknownVar: (subject) => `${subject}: 토큰 원본에 없는 변수다`,
     deprecatedVar: (subject) => `${subject}: 폐기 예정 토큰이다`,

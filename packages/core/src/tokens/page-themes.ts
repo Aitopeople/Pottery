@@ -8,7 +8,7 @@ import { contrastExact, isColor } from "./color.js";
 import { renderPageThemesCss } from "./css.js";
 import { flattenDefinitions, generatePrimitives, generateTokens } from "./generate.js";
 import { mergeSeeds, sha256, type TokenSource } from "./source.js";
-import { withStylesheetImport, type ThemeFile } from "./stylesheet.js";
+import { productThemeNames, withStylesheetImport, type ThemeFile } from "./stylesheet.js";
 import type { ContrastResult, ModeValue, Overrides, SeedsPatch, TokenDefinition, TokenSet } from "./types.js";
 
 /** One page's or campaign's own theme, applied where an element says `data-page-theme="<name>"`. */
@@ -197,12 +197,13 @@ export function planPageThemes(config: ResolvedConfig, base: TokenSource, option
       ko: `${PAGE_THEMES_CSS}를 직접 만들었거나 고쳤다. 필요한 내용을 다른 곳에 두고 테마 값은 ${PAGE_THEMES_DIR}의 파일로 옮긴 뒤 pottery tokens build --force를 실행한다`,
     }));
   }
-  const body = renderPageThemesCss(product, sets);
+  const global = resolve(config.root, config.styles.global);
+  // The tokens' own names are left out as well, so what matters here is what the product adds.
+  const body = renderPageThemesCss(product, sets, productThemeNames(global, new Set([css, resolve(config.systemDir, "dist/tokens.css")])));
   const after = `/* pottery:generated sha256=${sha256(body)} */\n${body}`;
   // A checkout may have changed the line endings, not the content.
   if (before?.replace(/\r\n/g, "\n") !== after) plan.files.push({ display: PAGE_THEMES_CSS, abs: css, before: before ?? "", after, created: before === undefined });
 
-  const global = resolve(config.root, config.styles.global);
   // A stylesheet shared from outside the project is not this project's to write.
   const inside = !relative(config.root, global).startsWith("..") && !isAbsolute(relative(config.root, global));
   const imported = inside && existsSync(global) ? withStylesheetImport(readFileSync(global, "utf8"), config, PAGE_THEMES_CSS) : undefined;

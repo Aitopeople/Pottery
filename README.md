@@ -265,7 +265,9 @@ Run `pnpm pottery tokens build` and name it on the page's root:
 
 A seed works out the colors that depend on it, hover and pressed included. The theme applies inside that element and in the menus and dialogs opened from it. The build writes `pottery/themes.css` with its import, and stops when text, a control or the focus ring has too little contrast. A tinted surface often needs a deeper brand color, so the message names the closest step of the scale that passes. Two schemes take `{ "light": "#fff7e6", "dark": "#1d1706" }`. A page that holds one scheme adds `"scheme": "light"` to the file and `data-color-scheme="light"` to the element. Breakpoints and container widths belong to the whole site.
 
-Titles can have a font of their own. Install it from npm, for example `pnpm add @fontsource-variable/hahmlet`, import it in the page's file and name it in the theme:
+In a project with a page theme, landing and campaign pages listed under `surfaces.marketing` can also use Tailwind's own scale, such as `text-7xl`, `py-24` and `bg-amber-400`. Names the tokens also have keep the token's value.
+
+The page's font is `font.sans`, as above. Titles can have one of their own. Install it from npm, for example `pnpm add @fontsource-variable/hahmlet`, import it in the page's file and name it in the theme:
 
 ```tsx
 import "@fontsource-variable/hahmlet";

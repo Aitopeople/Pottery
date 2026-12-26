@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { resolveConfig, type PotteryConfig } from "../config.js";
 import { withLocale } from "../i18n/index.js";
 import { withProvenance } from "../registry/provenance.js";
+import { tailwindDefaults } from "../tokens/tailwind.js";
 import { CheckSession, loadCheckEnvironment, runCheckWith } from "./engine.js";
 import { formatReport } from "./format.js";
 import { DEFAULT_TOKEN_REQUIRED, resolveRules } from "./rules.js";
@@ -138,6 +139,56 @@ describe("marketing pages", () => {
     const report = await check(root, { surfaces: marketing });
     expect(found(report, LAUNCH)).toEqual(found(report, ORDERS));
     expect(found(report, LAUNCH)).toEqual(expect.arrayContaining(["icon-button-label error", "scroll-hidden-base error", "cursor-hidden error", "off-theme-class error", "no-reach-in-selectors warn", "invented-metric warn"]));
+  });
+
+  // tokens.css clears Tailwind's own scale; the page themes' sheet brings it back for these pages.
+  describe("with a page theme", () => {
+    const sheets = {
+      "src/styles/global.css": '@import "tailwindcss";\n@import "../../pottery/themes.css";\n',
+      "pottery/themes.css": `${tailwindDefaults(new Set()).join("\n")}\n[data-page-theme="sale"] { --color-surface: #f4d35e; }\n`,
+    };
+    const themed = (files: Record<string, string>, installed?: Record<string, string[]>) => project({ ...sheets, ...files }, installed);
+    const jsx = '<h1 className="text-7xl font-black tracking-tight sm:py-24"><i className="bg-amber-400 rounded-3xl leading-6 aspect-video" /></h1>';
+    const styles = { styles: { global: "src/styles/global.css" }, surfaces: marketing };
+
+    it("take Tailwind's own scale, and an app screen beside them does not", async () => {
+      const report = await withLocale("en", () => check(themed({ [LAUNCH]: page(jsx), [ORDERS]: page(jsx) }), styles));
+      expect(found(report, LAUNCH)).toEqual([]);
+      const onApp = report.findings.filter((f) => f.file === ORDERS);
+      expect(onApp.map((f) => `${f.text} ${f.severity}`)).toEqual([
+        "text-7xl error", "font-black error", "tracking-tight warn", "sm:py-24 error", "bg-amber-400 error", "rounded-3xl error", "leading-6 warn", "aspect-video warn",
+      ]);
+      for (const f of onApp) expect(f.message).toContain("only marketing pages use");
+    });
+
+    it("take it in a page installed from a landing template, still not in an installed component", async () => {
+      const { content } = withProvenance(page(jsx), { name: "landing-demo", version: "0.8.0", implementation: "base-ui" });
+      const root = themed({ [LAUNCH]: content, "src/components/ui/mine.tsx": page(jsx) }, { "landing-demo": [LAUNCH], mine: ["src/components/ui/mine.tsx"] });
+      const report = await check(root, { styles: styles.styles });
+      expect(found(report, LAUNCH)).toEqual([]);
+      expect(found(report, "src/components/ui/mine.tsx").filter((f) => f.startsWith("off-theme-class"))).toHaveLength(8);
+    });
+
+    it("read a variable of that scale, and still find a misspelled name", async () => {
+      const own = '<p className="text-(--color-amber-400) w-3xl" style={{ color: "var(--color-amber-950)" }} />';
+      const report = await check(themed({ [LAUNCH]: page(own), [ORDERS]: page(own), "src/pages/orders/a.css": ".a { color: var(--color-amber-400); }\n" }), styles);
+      expect(found(report, LAUNCH)).toEqual([]);
+      expect(found(report, ORDERS)).toEqual(["unknown-token error"]);
+      expect(found(report, "src/pages/orders/a.css")).toEqual(["unknown-token error"]);
+      const wrong = '<p className="text-12xl bg-ambr-400 fill-(--color-ambr-400)" />';
+      expect(found(await check(themed({ [LAUNCH]: page(wrong) }), styles), LAUNCH)).toEqual(["off-theme-class error", "off-theme-class error", "unknown-token error"]);
+    });
+
+    it("leave the product's own names to both, also in a page themes sheet the team wrote", async () => {
+      const mine = '<p className="bg-brand text-poster" />';
+      const root = themed({ [LAUNCH]: page(mine), [ORDERS]: page(mine), "src/styles/global.css": `${sheets["src/styles/global.css"]}@theme { --color-brand: #123456; }\n`, "pottery/themes.css": "@theme { --text-poster: 4rem; }\n" });
+      expect((await check(root, styles)).findings).toEqual([]);
+    });
+
+    it("lose it when the product clears it after the import", async () => {
+      const root = themed({ [LAUNCH]: page('<p className="bg-amber-400 text-7xl" />'), "src/styles/global.css": `${sheets["src/styles/global.css"]}@theme { --color-*: initial; }\n` });
+      expect((await check(root, styles)).findings.map((f) => f.text)).toEqual(["bg-amber-400"]);
+    });
   });
 
   it("check a stylesheet of the page the same way", async () => {

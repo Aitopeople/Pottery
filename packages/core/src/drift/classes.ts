@@ -184,7 +184,7 @@ export function classifyVar(theme: ThemeIndex, name: string, localVars: Set<stri
   if (theme.primitiveVars.has(name)) return { rule: "primitive-usage" };
   const token = theme.vars.get(name);
   if (token) return token.deprecated ? { rule: "deprecated-usage", token } : { token };
-  if (localVars.has(name) || isBuiltinVar(name)) return {};
+  if (localVars.has(name) || isBuiltinVar(name) || (theme.pageVars?.has(name) && theme.productVars?.has(name))) return {};
   return { rule: "unknown-token" };
 }
 
@@ -210,7 +210,7 @@ export function classifyClass(
   const { variants, utility } = splitVariants(cls);
   const missing = missingThemeVar(variants, utility.replace(/^!/, "").replace(/!$/, "").replace(/^-/, ""), theme);
   if (!missing) return verdict;
-  return { category: "other", property: "", prefix: "", ...verdict, rule: "off-theme-class", noCss: true, message: coreMessages().drift.noCss(cls, missing) };
+  return { category: "other", property: "", prefix: "", ...verdict, rule: "off-theme-class", noCss: true, message: theme.pageVars?.has(missing) ? coreMessages().drift.pageOnly(cls) : coreMessages().drift.noCss(cls, missing) };
 }
 
 /**
@@ -303,7 +303,7 @@ function classifyUtility(
   // Tailwind v4 looks up sizing names in --spacing-* before --container-*, so `w-2xl` silently becomes 48px.
   if (family.namespaces.includes("container")
     && (hasName(theme, "spacing", name) || theme.productVars?.has(`--spacing-${name}`))
-    && (hasName(theme, "container", name) || theme.productVars?.has(`--container-${name}`) || localVars.has(`--container-${name}`))) {
+    && (hasName(theme, "container", name) || (theme.productVars?.has(`--container-${name}`) && !theme.pageVars?.has(`--container-${name}`)) || localVars.has(`--container-${name}`))) {
     return {
       ...base,
       rule: "off-theme-class",
@@ -327,7 +327,8 @@ function classifyUtility(
     return { ...base, rule: "arbitrary-value", arbitrary: value, message: coreMessages().drift.bareValue(cls, value, family.category) };
   }
   if (family.lenient || isDefined(theme, utility)) return undefined;
-  return { ...base, rule: "off-theme-class", message: coreMessages().drift.offThemeUtility(cls) };
+  const pageOnly = theme.pageVars && productUtility(theme.pageVars, family, prefix, rest, negative);
+  return { ...base, rule: "off-theme-class", message: pageOnly ? coreMessages().drift.pageOnly(cls) : coreMessages().drift.offThemeUtility(cls) };
 }
 
 /** The value at the end of a class: `-[13px]`, the variable form `-(--gap)`, or a theme name `-md` (with an opacity modifier `/50`). */

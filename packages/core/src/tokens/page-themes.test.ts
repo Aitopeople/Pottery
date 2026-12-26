@@ -37,7 +37,8 @@ describe("a page theme", () => {
     const css = cssOf(fixture({ sale }).plan());
     expect(css).toContain('[data-page-theme="sale"] {');
     for (const name of ["", "-hover", "-pressed", "-fg", "-subtle"]) expect(css).toMatch(new RegExp(`--color-primary${name}: `));
-    expect(css).not.toMatch(/--color-surface:|--spacing-|--radius-|:root|@theme/);
+    // Before the page's own rules the sheet holds Tailwind's defaults (below).
+    expect(css.slice(css.indexOf("@layer base"))).not.toMatch(/--color-surface:|--spacing-|--radius-|:root|@theme/);
   });
 
   it("adds one import after the product's and leaves the rest of the stylesheet alone", () => {
@@ -182,6 +183,18 @@ describe("a mistake in the file", () => {
 });
 
 describe("files that are not the build's", () => {
+  it("adds Tailwind's defaults where neither the tokens nor the product's stylesheets name a value", () => {
+    const { config, write, plan } = fixture({ sale }, '@import "tailwindcss";\n@import "./own.css";\n@theme { --text-lg: 1.1rem; --color-red-*: initial; }\n');
+    write(`${dirname(config.styles.global)}/own.css`, "@theme { --color-amber-400: #fc0; @keyframes bounce { to { top: 0; } } }\n");
+    const css = cssOf(plan());
+    for (const kept of ["--text-7xl: 4.5rem;", "--spacing: 0.25rem;", "--color-amber-500:", "--breakpoint-sm: 40rem;"]) expect(css).toContain(kept);
+    // The product's, the tokens', and what a product's own size or keyframes would be mixed with.
+    for (const left of ["--color-amber-400:", "--text-lg", "bounce", "--shadow-md:", "--breakpoint-md:", "--default-"]) expect(css).not.toContain(left);
+    // The sheet's own names are not taken for the product's when it is made again.
+    applyThemePlan(plan().files);
+    expect(plan().files).toEqual([]);
+  });
+
   it("never replaces a pottery/themes.css the team wrote, or one whose first line is gone", () => {
     withLocale("en", () => {
       const mine = fixture();

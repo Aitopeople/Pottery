@@ -4,6 +4,8 @@ import type { ResolvedToken, TokenSet } from "../tokens/types.js";
 export interface ThemeIndex {
   /** Additional Tailwind names for product code. These are not Pottery token usages. */
   productVars?: ReadonlySet<string>;
+  /** Tailwind's default names that exist for marketing pages. There they are among `productVars`; elsewhere they are not to be used. */
+  pageVars?: ReadonlySet<string>;
   /** Classes (`hero`), utilities (`tab-*`) and variants (`print-dark:`) the project's stylesheets define. */
   defined?: ReadonlySet<string>;
   /** Names Drift cannot read may exist, so no class is reported for making no CSS (`missingThemeVar`). */

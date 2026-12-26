@@ -4,17 +4,21 @@ import { dirname, join, resolve } from "node:path";
 import postcss from "postcss";
 import type { StampCache } from "../cache.js";
 import type { ResolvedConfig } from "../config.js";
+import { PAGE_THEMES_CSS } from "../tokens/page-themes.js";
 import { parseJson } from "../util.js";
 
 /**
- * What one stylesheet does to the theme, in order: load another sheet, register or clear a theme variable, define a
+ * What one stylesheet does to the theme, in order: load another sheet, register or clear a theme variable (`fallback`:
+ * in `@theme default`, for when nothing else names it), define a
  * class (`hero`), a utility (`tab-*`) or a variant (`print-dark:`), or bring in names that cannot be read (`open`).
  */
-export type SheetStep = { source: string } | { name: string; reset: boolean } | { define: string } | { open: true };
+export type SheetStep = { source: string } | { name: string; reset: boolean; fallback?: true } | { define: string } | { open: true };
 
 export interface ProductSheet {
   /** Theme variables the product's entry stylesheet registers on top of Pottery's. */
   names: Set<string>;
+  /** Tailwind's default names the page themes' sheet brings back, for marketing pages. Never one of `names`. */
+  pageNames: Set<string>;
   /** Classes, utilities and variants defined in the project's stylesheets and the packages its entry imports. */
   defined: Set<string>;
   open: boolean;
@@ -37,7 +41,7 @@ function readSteps(file: string): SheetStep[] {
     } else if (node.name === "theme") {
       for (const decl of node.nodes ?? []) {
         if (decl.type === "decl" && decl.prop.startsWith("--")) {
-          steps.push({ name: decl.prop, reset: decl.value.trim() === "initial" });
+          steps.push({ name: decl.prop, reset: decl.value.trim() === "initial", ...(/\bdefault\b/.test(node.params) ? { fallback: true as const } : {}) });
         }
       }
     }
@@ -79,7 +83,13 @@ export function productTheme(config: ResolvedConfig, files: Set<string>, keepsTa
   const entry = resolve(config.root, config.styles.global);
   const tokens = resolve(config.systemDir, "dist/tokens.css");
   const pkg = config.raw.system.package;
+  const pageThemes = resolve(config.root, PAGE_THEMES_CSS);
   const names = new Set<string>();
+  const pageNames = new Set<string>();
+  const clear = () => {
+    names.clear();
+    pageNames.clear();
+  };
   const defined = new Set<string>();
   let open = keepsTailwind;
   const read = new Map<string, SheetStep[]>();
@@ -104,27 +114,30 @@ export function productTheme(config: ResolvedConfig, files: Set<string>, keepsTa
           if (keepsTailwind && /^tailwindcss(?:\/(?:theme|index)(?:\.css)?)?$/.test(step.source)) visit(createRequire(file).resolve("tailwindcss/theme.css"));
         } else if (pkg && step.source === `${pkg}/tokens.css`) {
           // Pottery's generated sheet resets all defaults. Its own names are already indexed.
-          names.clear();
+          clear();
         } else {
           const target = step.source.startsWith(".") ? resolve(dirname(file), step.source) : packageSheet(file, step.source);
-          if (target === tokens) names.clear();
+          if (target === tokens) clear();
           else if (target && (files.has(target) || (!step.source.startsWith(".") && existsSync(target)))) visit(target);
           else {
             // Not a sheet of this project: it may reset the theme or define anything.
-            if (step.source.startsWith(".")) names.clear();
+            if (step.source.startsWith(".")) clear();
             open = true;
           }
         }
       } else if (!("name" in step)) continue;
       else if (!step.reset) {
-        names.add(step.name);
+        (file === pageThemes && step.fallback ? pageNames : names).add(step.name);
       } else if (step.name.endsWith("*")) {
         const prefix = step.name.slice(0, -1);
-        // --spacing-* also removes the base multiplier --spacing.
-        if (prefix.endsWith("-")) names.delete(prefix.slice(0, -1));
-        for (const name of names) if (name.startsWith(prefix)) names.delete(name);
+        for (const set of [names, pageNames]) {
+          // --spacing-* also removes the base multiplier --spacing.
+          if (prefix.endsWith("-")) set.delete(prefix.slice(0, -1));
+          for (const name of set) if (name.startsWith(prefix)) set.delete(name);
+        }
       } else {
         names.delete(step.name);
+        pageNames.delete(step.name);
       }
     }
   }
@@ -132,9 +145,10 @@ export function productTheme(config: ResolvedConfig, files: Set<string>, keepsTa
     if (files.has(entry)) visit(entry);
   } catch {
     // A missing package or unreadable theme cannot establish a utility's presence.
-    names.clear();
+    clear();
     open = true;
   }
+  for (const name of names) pageNames.delete(name);
   for (const file of files) {
     try {
       stepsOf(file);
@@ -143,5 +157,5 @@ export function productTheme(config: ResolvedConfig, files: Set<string>, keepsTa
     }
   }
   cache?.prune(new Set(read.keys()));
-  return { names, defined, open };
+  return { names, pageNames, defined, open };
 }
