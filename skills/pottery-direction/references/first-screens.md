@@ -2,7 +2,7 @@
 
 Only when the person asked to see options for the direction (`pottery-variants` V10). Otherwise one direction is chosen in words and drafted whole ([directions](directions.md)).
 
-1. Write the five directions first and leave the expected one. Take the three that differ most, set `compare: screens`, and keep only those three under Options.
+1. Write the five directions first. Take the three that differ most, the expected one among them when its subject is right, set `compare: screens`, and keep only those three under Options.
 2. Work in `src/variants/<task>/`: one view per option, named as in Options (`paper-bag.tsx`), and one stories file titled `Variants/<task>` with one story each, tagged `["reflow"]`, and `"immersive"` too when it has an effect or an `ArtStage`.
 3. Draw the first screen only, with the real copy, from one `fixtures.ts`: facts, claims, actions and what the person has settled are the same in all three. Draw what an option needs yourself, or as a still that stands for the motion you mean; examples stay closed until the choice (D7).
 4. When an option has colors of its own, give it a page theme, `pottery/themes/<task>-<name>.json`, on the view's root as `data-page-theme`, and run `pottery tokens build` once for all three. Import a title font in the view's own file. When the page shows the brand, list the folder under `surfaces.marketing` until the choice.

@@ -52,13 +52,23 @@ it.each([
   ["one does not say how the page runs", () => directions({}, { flow: [...flows.slice(0, 4), ""] }), 'option "map" does not say how the page runs from top to bottom'],
   ["two run in the same order", () => directions({}, { flow: [...flows.slice(0, 4), flows[0]] }), "map runs in the same order as envelope"],
   ["the expected one is not named", () => directions({}, { choice: "- Why: 새벽 배송에만 있다." }), "name the direction any page like this would have"],
-  ["the expected one is chosen", () => directions({ chosen: "loaf" }), "loaf is the one you marked as expected"],
+  ["the expected one is chosen", () => directions({ chosen: "loaf" }), "loaf is the one you marked as expected: say which habits of such a page you leave out"],
   ["nothing says why", () => directions({}, { choice: "- Expected: loaf" }), "say why it was chosen"],
 ])("stops five directions when %s", (_, change, message) => {
   change();
   const { status, out } = run();
   expect(out).toContain(message);
   expect(status).toBe(1);
+});
+
+it("takes the expected one when the record says what makes it this product's", () => {
+  const own = (text: string) => ({ choice: `- Expected: loaf, 어느 빵집이나 빵 사진으로 연다.\n- Why: 빵은 눈으로 고른다.\n- Own: ${text}` });
+  directions({ chosen: "loaf" }, own("장점 세 칸을 빼고 오늘 구운 빵과 나온 시각을 보인다."));
+  expect(run()).toMatchObject({ status: 0, out: expect.stringContaining("Direction check passed: loaf, chosen from envelope, clock, loaf, doubt, map, in words; it is the expected one.") });
+  for (const empty of ["<the habits of such a page left out>", "none", "없음."]) {
+    directions({ chosen: "loaf" }, own(empty));
+    expect(run().status).toBe(1);
+  }
 });
 
 it("lets the person have the expected one", () => {
@@ -118,6 +128,66 @@ it("reads a numbered list under Do, and words in straight single quotes", () => 
   expect(draft().status).toBe(0);
 });
 
+it("does not take the critique of one direction for a draft of another", () => {
+  const judged = (...rounds: [string, string][]) => writeFileSync(join(work, "critique.md"), rounds.map(([of, verdict], i) => `## Round ${i + 1}: ${of}\n\n- Judge: fresh\n- Verdict: ${verdict}\n- Weakest: 버튼이 늦다.\n- Do: 올린다.\n`).join("\n"));
+  const asked = { choice: "- Why: 사용자가 원했다.\n- Words: “시계로 가자”" };
+  directions();
+  judged(["envelope", "refine"]);
+  expect(draft().status).toBe(0);
+  directions({ chosen: "clock", "chosen-by": "person" }, asked);
+  expect(draft()).toMatchObject({ status: 1, out: expect.stringContaining("round 1 judged envelope, and clock is chosen now: draft clock and have that judged") });
+  judged(["envelope", "refine"], ["clock", "refine"]);
+  expect(draft().status).toBe(0);
+  // The best draft may be an earlier one, and a heading without a name says nothing either way.
+  judged(["clock", "refine"], ["envelope", "refine"]);
+  expect(draft().status).toBe(0);
+  judged(["", "refine"]);
+  expect(draft().status).toBe(0);
+  for (const heading of ["\"envelope\"", "(envelope)", "envelope (first draft)", "**envelope**.", "Envelope — first"]) {
+    judged([heading, "refine"]);
+    expect(draft().out).toContain("round 1 judged envelope, and clock is chosen now");
+  }
+  // The judged direction was replaced by the person's wish instead of kept beside it.
+  directions({ chosen: "sale", "chosen-by": "person" }, { ...asked, list: ["sale", ...five.slice(1)] });
+  judged(["envelope", "refine"]);
+  expect(draft()).toMatchObject({ status: 1, out: expect.stringContaining('round 1 is headed "envelope", which is not under Options') });
+});
+
+it("counts the rounds of a direction the person asked for on their own", () => {
+  const rounds = (...list: [string, string][]) => writeFileSync(join(work, "critique.md"), list.map(([of, verdict], i) => `## Round ${i + 1}: ${of}\n\n- Judge: fresh\n- Verdict: ${verdict}\n- Weakest: 버튼이 늦다.\n- Do: 올린다.\n`).join("\n"));
+  directions({ chosen: "clock", "chosen-by": "person" }, { choice: "- Why: 사용자가 원했다.\n- Words: “시계로 가자”" });
+  rounds(["envelope", "change"], ["doubt", "refine"], ["clock", "change"]);
+  expect(draft()).toMatchObject({ status: 1, out: expect.stringContaining("round 3 says change, and the person chose this direction") });
+  rounds(["envelope", "change"], ["doubt", "refine"], ["clock", "change"], ["clock", "change"], ["clock", "change"]);
+  expect(draft()).toMatchObject({ status: 0, out: expect.stringContaining("The rounds are used up") });
+  // The agent's own choice has three in all, and ends on a draft somebody judged.
+  directions({ chosen: "clock" });
+  rounds(["envelope", "change"], ["doubt", "change"], ["map", "refine"]);
+  expect(draft()).toMatchObject({ status: 1, out: expect.stringContaining("choose a direction whose draft was judged") });
+});
+
+it("keeps the person's quoted answer beside what the new pictures show", () => {
+  directions({ "chosen-by": "person" }, { choice: "- Why: 골랐다.\n- Words: “봉투로 가자”\n\n## Answers\n\n- Round 1: “그대로 가 줘”\n- Round 1: 버튼이 첫 화면에 보인다." });
+  critique({ Verdict: "change" });
+  expect(draft().status).toBe(0);
+});
+
+it("asks for no picture of what the person wanted after three drawn screens were judged", () => {
+  const choice = "- Why: 사용자가 원했다.\n- Words: “글자로만 가자”\n- Dropped envelope: 원하지 않는다.\n- Dropped cut-loaf: 흔하다.\n- Dropped alley: 늦다.";
+  images();
+  design({ chosen: "words-only", "chosen-by": "person" }, { options: [...names, "words-only"], choice });
+  expect(run().out).toContain("no words-only-desktop.png");
+  critique({});
+  expect(run().status).toBe(0);
+});
+
+it("keeps the comparison when the person's words change a page whose draft was judged", () => {
+  design({ compare: "none", chosen: "" }, { options: [], choice: "- Reason: 사용자가 정했다.\n- Words: “처음 말한 대로 크게”" });
+  expect(run().status).toBe(0);
+  critique({});
+  expect(run()).toMatchObject({ status: 1, out: expect.stringContaining("a draft of this page was already judged: keep its directions under Options") });
+});
+
 it.each([
   ["a verdict of its own", { Verdict: "good" }, '"- Verdict:" is not refine or change'],
   ["no judge", { Judge: "" }, '"- Judge:" is not fresh or self'],
@@ -142,7 +212,7 @@ it("reads the critique as the file for the critic shows it", () => {
   directions();
   writeFileSync(join(work, "critique.md"), example);
   expect(draft().out).toContain("round 1 does not name the weakest thing");
-  writeFileSync(join(work, "critique.md"), example.replace("<refine or change>", "refine").replace(/<[^<>\n]+>/g, "내용"));
+  writeFileSync(join(work, "critique.md"), example.replace("<the direction's name>", "envelope").replace("<refine or change>", "refine").replace(/<[^<>\n]+>/g, "내용"));
   expect(draft().status).toBe(0);
 });
 

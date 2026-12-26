@@ -53,11 +53,11 @@ function read(source) {
     const body = sections[section] ?? "";
     return body.split(/^(?:[-*+]|\d+\.) /m.exec(body)?.[0].match(/\d/) ? /^\d+\. /m : /^[-*+] /m).slice(1);
   };
-  /** "- Label: text" lines as an object. */
-  const labels = (section) => Object.fromEntries(items(section).flatMap((item) => {
+  /** "- Label: text" lines as an object. Of two with one label the last counts, or both when joined. */
+  const labels = (section, join = false) => items(section).flatMap((item) => {
     const at = item.search(/:| [—–] /);
     return at < 0 ? [] : [[item.slice(0, at).replace(/[*`]/g, "").trim().toLowerCase(), item.slice(at + 1).replace(/^[—–]/, "")]];
-  }));
+  }).reduce((all, [key, value]) => ({ ...all, [key]: join && all[key] ? `${all[key]}\n${value}` : value }), {});
   return { fields, sections, items, labels };
 }
 
@@ -74,7 +74,7 @@ export function readRecord(source) {
       flow: filled(/\bFlow(?:\s*:|\s+[—–])([\s\S]*?)(?=\b(?:Lead|Layout|Character)(?:\s*:|\s+[—–])|$)/i.exec(text)?.[1] ?? ""),
     }];
   });
-  return { fields, sections, options, choice: labels("choice"), answers: labels("answers") };
+  return { fields, sections, options, choice: labels("choice"), answers: labels("answers", true) };
 }
 
 /** What still stands between this task and building: an empty `problems` means it may start. */
@@ -83,11 +83,14 @@ export function checkDirection(folder) {
   if (!existsSync(file)) return { problems: ["there is no design.md"] };
   const { fields, sections, options, choice, answers } = readRecord(readFileSync(file, "utf8"));
   const problems = [];
+  let expectedChosen = false;
+  const judged = existsSync(join(folder, "critique.md")) && /\bverdict\b/i.test(readFileSync(join(folder, "critique.md"), "utf8"));
   const compare = fields.compare;
   for (const section of ["facts", "assumptions"]) {
     if (!filled(sections[section] ?? "")) problems.push(`"## ${section[0].toUpperCase()}${section.slice(1)}" is empty${section === "assumptions" ? '; write what you filled in, or "none"' : ""}`);
   }
   if (compare === "none") {
+    if (judged) problems.push('a draft of this page was already judged: keep its directions under Options, add what the person asked for as one more ("chosen-by: person", with their words), and have the new draft judged');
     if (!filled(choice.reason ?? "")) problems.push('comparing nothing needs "- Reason:" under Choice');
     if (!quoted(choice.words ?? "")) problems.push('comparing nothing needs "- Words:" under Choice, quoting what the person said that settles the design, in quotation marks');
   } else if (Object.hasOwn(COMPARE, compare ?? "")) {
@@ -99,17 +102,21 @@ export function checkDirection(folder) {
       if (!NAME.test(name)) problems.push(`option "${name}": use letters, digits and hyphens`);
       if (!filled(text)) problems.push(`option "${name}" does not say what it is`);
     }
-    if (compare === "screens") problems.push(...imageProblems(folder, names.filter((n) => NAME.test(n))));
+    // What the person asked for after a draft was judged was never drawn as an option.
+    if (compare === "screens") problems.push(...imageProblems(folder, names.filter((n) => NAME.test(n) && !(judged && fields["chosen-by"] === "person" && n === chosen && names.length > needed))));
     if (compare === "directions") problems.push(...flowProblems(options));
     if (!chosen) problems.push(fields.chosen ? `chosen: ${fields.chosen} is not one of the options` : "nothing is chosen yet");
     else {
       if (!filled(choice.why ?? "")) problems.push('say why it was chosen ("- Why:" under Choice)');
       // Five one-line ideas need one reason, and the one everybody has named. The person may still want that one.
-      if (compare === "directions" && fields["chosen-by"] !== "person") {
-        const said = same((choice.expected ?? "").replace(/[*`"“”]/g, ""));
-        const expected = names.filter((n) => said.startsWith(same(n))).sort((a, b) => b.length - a.length)[0];
-        if (!expected) problems.push('name the direction any page like this would have ("- Expected: <name>, <why>" under Choice)');
-        else if (expected === chosen) problems.push(`${chosen} is the one you marked as expected: choose another, or replace it`);
+      if (compare === "directions") {
+        const byPerson = fields["chosen-by"] === "person";
+        const expected = optionIn(choice.expected ?? "", names);
+        expectedChosen = expected === chosen;
+        if (!expected && !byPerson) problems.push('name the direction any page like this would have ("- Expected: <name>, <why>" under Choice)');
+        else if (expectedChosen && !byPerson && (!filled(choice.own ?? "") || /^(?:none|nothing|n\/a|없음|없다)$/i.test(filled(choice.own)))) {
+          problems.push(`${chosen} is the one you marked as expected: say which habits of such a page you leave out and what only this product has that takes their place ("- Own:" under Choice), or choose another`);
+        }
       }
       if (compare !== "directions") for (const name of names) if (name !== chosen && !filled(choice[`dropped ${name}`.toLowerCase()] ?? "")) problems.push(`say why ${name} was dropped ("- Dropped ${name}:" under Choice)`);
     }
@@ -117,7 +124,7 @@ export function checkDirection(folder) {
   } else problems.push("compare: is not directions, layouts, screens or none");
   // A draft waits for the person (pottery-variants V7).
   if (fields.status !== "chosen") problems.push(`status: is ${fields.status || "empty"}, not chosen`);
-  return { problems, compare, byPerson: fields["chosen-by"] === "person", answers, chosen: options.map((o) => o.name).find((n) => same(n) === same(fields.chosen ?? "")), options: options.map((o) => o.name) };
+  return { problems, compare, expectedChosen, byPerson: fields["chosen-by"] === "person", answers, chosen: options.map((o) => o.name).find((n) => same(n) === same(fields.chosen ?? "")), options: options.map((o) => o.name) };
 }
 
 /** Pages of different products came out with the same order of sections: the order is part of the idea. */
@@ -132,36 +139,53 @@ function flowProblems(options) {
   return problems;
 }
 
-/**
- * What the critique says about the draft: an empty `problems` means it may be finished. A direction the
- * person chose is theirs: on `change` it is reworked inside that direction, or they say what they want.
- */
-export function checkDraft(folder, { byPerson = false, answers = {} } = {}) {
-  const file = join(folder, "critique.md");
-  if (!existsSync(file)) return { problems: ["there is no critique.md: nobody has judged the draft"], rounds: [] };
-  const { sections, labels } = read(readFileSync(file, "utf8"));
-  const rounds = Object.keys(sections).flatMap((heading) => {
-    const number = /^round (\d+)\b/.exec(heading)?.[1];
+/** The option a text starts with, whatever quotes or brackets stand around its name. */
+function optionIn(text, names) {
+  const said = same(text.replace(/[*`"'“”‘’「」『』]/g, "").replace(/^[^\p{L}\p{N}]+/u, ""));
+  return names.filter((name) => said.startsWith(same(name)) && !/^[\p{L}\p{N}_-]/u.test(said.slice(same(name).length))).sort((a, b) => b.length - a.length)[0];
+}
+
+/** The rounds in critique.md, in order. The heading may name the direction that was judged: "## Round 1: <name>". */
+function readRounds(folder) {
+  const { sections, labels } = read(readFileSync(join(folder, "critique.md"), "utf8"));
+  return Object.keys(sections).flatMap((heading) => {
+    const [, number, rest] = /^round (\d+)\b(.*)$/.exec(heading) ?? [];
     if (!number) return [];
     const said = labels(heading);
     const word = (label) => /^[a-z]+/.exec(same((said[label] ?? "").replace(/[*`"]/g, "")))?.[0];
-    return [{ number: Number(number), judge: word("judge"), verdict: word("verdict"), weakest: said.weakest, next: said.do }];
+    return [{ number: Number(number), of: /[\p{L}\p{N}]/u.test(filled(rest)) ? rest.replace(/^[\s:,—–-]+/, "").trim() : "", judge: word("judge"), verdict: word("verdict"), weakest: said.weakest, next: said.do }];
   }).sort((a, b) => a.number - b.number);
+}
+
+/**
+ * What the critique says about the draft: an empty `problems` means it may be finished. A critique is about
+ * the direction it saw, so only the rounds on the chosen one count; a round without a name counts for any.
+ * A direction the person chose is theirs: on `change` it is reworked inside that direction, or they say
+ * what they want, and its rounds are counted on their own.
+ */
+export function checkDraft(folder, { byPerson = false, answers = {}, chosen, options = [] } = {}) {
+  if (!existsSync(join(folder, "critique.md"))) return { problems: ["there is no critique.md: nobody has judged the draft"], rounds: [] };
+  const rounds = readRounds(folder).map((round) => ({ ...round, option: optionIn(round.of, options) }));
   const problems = rounds.length ? [] : ['critique.md has no "## Round 1"'];
-  for (const { number, judge, verdict, weakest, next } of rounds) {
+  for (const { number, of, option, judge, verdict, weakest, next } of rounds) {
+    if (of && !option) problems.push(`round ${number} is headed "${of}", which is not under Options: head it with the direction it judged, and put that one back if it was taken out`);
     if (judge !== "fresh" && judge !== "self") problems.push(`round ${number}: "- Judge:" is not fresh or self`);
     if (verdict !== "refine" && verdict !== "change") problems.push(`round ${number}: "- Verdict:" is not refine or change`);
     if (!filled(weakest ?? "")) problems.push(`round ${number} does not name the weakest thing ("- Weakest:")`);
     if (!filled(next ?? "")) problems.push(`round ${number} does not say what to do ("- Do:")`);
   }
-  const last = rounds.at(-1);
+  const own = rounds.filter((round) => !round.option || round.option === chosen);
+  const last = own.at(-1);
+  const spent = (byPerson ? own : rounds).length >= ROUNDS;
   const kept = byPerson && last?.verdict === "change" && quoted(answers[`round ${last.number}`] ?? "");
-  if (last?.verdict === "change" && rounds.length < ROUNDS && !kept) {
+  if (rounds.length && !last) {
+    problems.push(`round ${rounds.at(-1).number} judged ${rounds.at(-1).option}, and ${chosen} is chosen now: ${spent ? "the rounds are used up, so choose a direction whose draft was judged and finish that" : `draft ${chosen} and have that judged`}`);
+  } else if (last?.verdict === "change" && !spent && !kept) {
     problems.push(byPerson
       ? `round ${last.number} says change, and the person chose this direction: draft it again inside that direction and have it judged, or show them the critique and quote their answer in design.md ("- Round ${last.number}:" under "## Answers")`
       : `round ${last.number} says change: choose another direction in design.md, draft the page again and have that judged`);
   }
-  return { problems, rounds, kept };
+  return { problems, rounds, last, kept };
 }
 
 function imageProblems(folder, names) {
@@ -194,7 +218,7 @@ function main(task, draft) {
   const folder = join(process.cwd(), ".pottery", "work", task);
   const shown = `.pottery/work/${task}`;
   const direction = checkDirection(folder);
-  const { problems, compare, chosen, options } = direction;
+  const { problems, compare, chosen, options, expectedChosen } = direction;
   if (problems.length) {
     console.log([
       `No direction to build yet (${shown}):`,
@@ -208,7 +232,7 @@ function main(task, draft) {
   const skills = resolve(dirname(realpathSync(fileURLToPath(import.meta.url))), "../..");
   const how = ["looks", "catalog"].map((name) => join(skills, "pottery-immersive", "references", `${name}.md`)).filter((path) => existsSync(path));
   console.log([
-    `${PASSED}: ${compare === "none" ? "the person settled the design" : `${chosen}, chosen from ${options.join(", ")}${compare === "screens" ? "" : compare === "layouts" ? ", in words, as a work screen that joins a product" : ", in words"}`}.`,
+    `${PASSED}: ${compare === "none" ? "the person settled the design" : `${chosen}, chosen from ${options.join(", ")}${compare === "screens" ? "" : compare === "layouts" ? ", in words, as a work screen that joins a product" : ", in words"}${expectedChosen ? "; it is the expected one" : ""}`}.`,
     "",
     "These may be opened now, for how something is made and not for the idea:",
     "- templates: pottery find --kind template <purpose>",
@@ -224,15 +248,14 @@ function mainDraft(folder, shown, direction) {
     console.log(`${DRAFT_PASSED}: the person settled the design, so its composition is not judged again.`);
     return 0;
   }
-  const { problems, rounds, kept } = checkDraft(folder, direction);
+  const { problems, rounds, last, kept } = checkDraft(folder, direction);
   if (problems.length) {
     console.log([`The draft is not ready to finish (${shown}):`, ...problems.map((p) => `- ${p}`), "", "Follow pottery-direction D10, then run this again. Leave states and polish for later."].join("\n"));
     return 1;
   }
-  const last = rounds.at(-1);
   console.log([
     `${DRAFT_PASSED}: ${last.verdict} after ${rounds.length} round${rounds.length === 1 ? "" : "s"}.`,
-    kept ? "The person keeps this direction: do what they said, and what the critique says that fits it." : last.verdict === "change" ? "The rounds are used up: go on with the best draft, and say in the report what the critique still holds against it." : "Do what the last round says, the composition first, then the states and the checks.",
+    kept ? "The person keeps this direction: do what they said, and what the critique says that fits it." : last.verdict === "change" ? "The rounds are used up: go on with the best draft, and say in the report what the critique still holds against it." : `Do what round ${last.number} says, the composition first. Take the pictures again, hold each point against them and write what they show under Answers; a new lead or order of sections is judged once more. Then the states and the checks.`,
     ...(last.judge === "self" ? ["You judged it yourself: say so in the report."] : []),
   ].join("\n"));
   return 0;

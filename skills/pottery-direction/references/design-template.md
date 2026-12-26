@@ -37,6 +37,8 @@ pottery-build reads this file. -->
 
 <!-- For layouts and screens, in place of Expected, one line for each that lost:
 - Dropped <name>: <why>
+When the chosen one is the expected one:
+- Own: <the habits of such a page left out, and what only this product has that takes their place>
 For a choice the person made:
 - Words: "<what the person said>"
 For compare: none:
