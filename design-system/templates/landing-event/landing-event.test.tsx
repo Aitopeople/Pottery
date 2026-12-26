@@ -9,6 +9,15 @@ const mod = stories as unknown as StoryModule;
 const content = contentIn(createFormat());
 
 describe("landing-event", () => {
+  it("renders the core content without a footer, hero link, schedule or scene", () => {
+    const basic = { hero: { title: content.hero.title, text: content.hero.text }, details: content.details };
+    const { container } = renderStory({ ...mod, Basic: { args: { content: basic } } }, "Basic");
+    expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
+    expect(container.querySelector("header, footer, a")).toBeNull();
+    expect(screen.queryByText(content.day.title)).toBeNull();
+    expect(screen.queryByText(content.steps[0].title)).toBeNull();
+  });
+
   it("holds the light scheme and its own theme inside the page", () => {
     const { container } = renderStory(mod, "Default", "dark");
     const page = container.querySelector<HTMLElement>("[data-color-scheme]")!;

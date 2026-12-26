@@ -42,17 +42,17 @@ What it may not do: restyle a component where a prop would do, write a raw color
 
 A template is a finished example with its states, not a rule. `pottery build "<idea>"` compares the idea with each template's purpose and answers in one of two ways:
 
-- `approach.kind: "template"`: one fits. It says why, and what it is not for.
-- `approach.kind: "compose"`: lay the page out for its content. The closest example, if there is one, is named for its parts and states.
+- `approach.kind: "template"` lists a reference and sections you may use independently.
+- `approach.kind: "compose"` leaves the recommendation and alternatives empty. Arrange the page for its content.
 
 It weighs what the page is for as well as the words. "A brand landing page to recruit community members" is a page that shows something, and does not lead to a member administration screen; "manage the permissions of community members" does. The answer is computed from the words and needs no model or network, so it can be wrong: a person's direction always comes first.
 
 ## The order of work
 
-1. **Direction.** Facts and marked assumptions, then five directions for the whole page in words, and one chosen; the expected one may win when its subject is right and this product's own facts fill it ([`pottery-direction`](../skills/pottery-direction/SKILL.md)). A work screen that joins a product compares two layouts in words.
+1. **Direction.** Choose a composition from the brief. Reserve structured comparisons for formal evaluations.
 2. **Layout.** What stands where, at desktop and on a phone. Templates and effects may be opened from here on, for how something is made.
 3. **Parts and tokens.** A component for each role that has one; plain HTML for the rest.
-4. **Draft, judge, finish.** Write the whole page once. A context that did not make it looks at the screenshots and says whether to refine it or start from another direction. Polish, states, Drift and Verify come after that.
+4. **Review.** Check the draft, states, accessibility, Drift and Verify. Formal evaluations include independent critique.
 
 ## Moving from an earlier version
 
@@ -60,7 +60,7 @@ Nothing has to change. Installed files, props, commands and JSON fields work as 
 
 | Before | Now |
 | --- | --- |
-| `pottery build --json` had `recommendation`, `alternatives`, `fallback` | The same, plus `approach` and `close`. When `approach.kind` is `compose`, `recommendation` is the closest example or PageShell, not advice to start there. A script that installs `recommendation` without looking should check `approach` first |
+| Automation reading the previous `pottery build --json` ranking | Handle a null `recommendation` for composition. References offer `recommendation.sections` with per-section commands. Request a complete page explicitly. |
 | `PageShell` always set the space around and between its parts | The same by default. `spacing="none"` is new; run `pottery add page-shell --dry-run` to see the change next to your edits |
 | Drift reported `py-[12vh]`, `inset-[3rem]` and token backgrounds on Stack or Grid | It does not. No new error or warning takes their place, and exceptions written for them can go |
 | `pottery-immersive` I0 and I10, `pottery` P16, `pottery-extend` E11 and `pottery-flow` F12 | Moved; `skills/retired-rules.json` says where. The numbers are not used again |

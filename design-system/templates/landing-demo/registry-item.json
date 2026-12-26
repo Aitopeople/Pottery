@@ -15,6 +15,7 @@
     { "path": "content.ts", "target": "landing-demo/content.ts", "type": "registry:component" },
     { "path": "parts/types.ts", "target": "landing-demo/parts/types.ts", "type": "registry:component" },
     { "path": "../shared/parts/landing.ts", "target": "shared/parts/landing.ts", "type": "registry:component" },
+    { "path": "../shared/parts/LandingAction.tsx", "target": "shared/parts/LandingAction.tsx", "type": "registry:component" },
     { "path": "../shared/parts/LandingFrame.tsx", "target": "shared/parts/LandingFrame.tsx", "type": "registry:component" },
     { "path": "parts/LiveDemo.tsx", "target": "landing-demo/parts/LiveDemo.tsx", "type": "registry:component" },
     { "path": "parts/LimitTable.tsx", "target": "landing-demo/parts/LimitTable.tsx", "type": "registry:component" },
@@ -48,7 +49,7 @@
         { "key": "demo", "required": true, "en": "What the control changes, and where it starts", "ko": "조작부가 바꾸는 것과 시작 값" },
         { "key": "limits", "required": false, "en": "What the product does to each case, limits included", "ko": "경우마다 제품이 하는 일과 한계" },
         { "key": "closing", "required": false, "en": "The last words and the same action again", "ko": "마지막 한마디와 같은 행동" },
-        { "key": "footer", "required": true, "en": "What the law and visitors expect at the bottom", "ko": "맨 아래에 있어야 할 안내와 링크" }
+        { "key": "footer", "required": false, "en": "What the law and visitors expect at the bottom", "ko": "맨 아래에 있어야 할 안내와 링크" }
       ],
       "sampleTerms": ["Only Voice", "coffee grinder", "café", "목소리만", "그라인더", "카페"]
     }

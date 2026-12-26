@@ -6,7 +6,7 @@ import { Heading, Text } from "@/components/ui/typography";
 import type { DemoLandingContent } from "./types";
 
 /** What the demo leaves out, said plainly: what goes, what stays and what only gets quieter. */
-export function LimitTable({ limits }: { limits: DemoLandingContent["limits"] }) {
+export function LimitTable({ limits }: { limits: NonNullable<DemoLandingContent["limits"]> }) {
   const id = useId();
   return (
     <section className="bg-surface-raised py-section">

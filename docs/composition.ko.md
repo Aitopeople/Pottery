@@ -42,17 +42,17 @@ Pottery는 사람들이 믿고 쓰는 부분을 제품 전체에서 일관되게
 
 템플릿은 상태까지 갖춘 완성된 예시이지 규칙이 아니다. `pottery build "<아이디어>"`는 아이디어를 각 템플릿의 목적과 비교해 둘 중 하나로 답한다.
 
-- `approach.kind: "template"`: 맞는 것이 있다. 이유와 쓰지 않을 때를 함께 말한다.
-- `approach.kind: "compose"`: 내용에 맞게 직접 배치한다. 가까운 예시가 있으면 부품과 상태를 참고할 수 있게 알려 준다.
+- `approach.kind: "template"`은 참고할 예시와 독립적으로 쓸 수 있는 구획을 알려 준다.
+- `approach.kind: "compose"`이면 내용에 맞게 직접 배치한다. 추천과 대안은 비워 둔다.
 
 단어뿐 아니라 페이지의 목적도 본다. "커뮤니티 멤버 모집을 위한 브랜드 랜딩 페이지"는 무언가를 보여 주는 페이지이므로 멤버 관리 화면으로 이어지지 않는다. "커뮤니티 멤버의 권한을 관리하는 운영 페이지"는 이어진다. 답은 단어로 계산하고 모델이나 네트워크를 쓰지 않으므로 틀릴 수 있다. 사용자가 말한 방향이 늘 먼저다.
 
 ## 일하는 순서
 
-1. **방향.** 사실과 가정을 적고, 페이지 전체의 방향 다섯을 글로 써서 하나를 고른다. 뻔한 안도 소재가 맞고 이 제품의 사실로 채웠으면 고를 수 있다([`pottery-direction`](../skills/pottery-direction/SKILL.ko.md)). 기존 제품에 더하는 업무 화면은 배치 둘을 글로 비교한다.
+1. **방향.** 사용자의 의도와 제약을 기준으로 구성을 정한다. 정식 평가에서만 여러 방향을 비교한다.
 2. **배치.** 무엇이 어디에 놓이는지 데스크톱과 휴대폰으로 나눠 정한다. 템플릿과 효과는 이때부터 열고, 만드는 방법만 참고한다.
 3. **부품과 토큰.** 역할에 맞는 컴포넌트가 있으면 쓰고 나머지는 일반 HTML로 만든다.
-4. **초안, 평가, 완성.** 페이지 전체를 한 번에 쓴다. 만들지 않은 문맥이 스크린샷을 보고 다듬을지, 다른 방향으로 다시 시작할지 말한다. 다듬기, 상태, Drift, Verify는 그다음이다.
+4. **확인.** 초안을 보고 상태, 접근성, Drift, Verify를 확인한다. 정식 평가는 독립 검토를 포함한다.
 
 ## 이전 버전에서 옮기기
 
@@ -60,7 +60,7 @@ Pottery는 사람들이 믿고 쓰는 부분을 제품 전체에서 일관되게
 
 | 이전 | 지금 |
 | --- | --- |
-| `pottery build --json`에 `recommendation`, `alternatives`, `fallback`이 있었다 | 그대로 있고 `approach`와 `close`가 더해졌다. `approach.kind`가 `compose`이면 `recommendation`은 가장 가까운 예시나 PageShell이지 거기서 시작하라는 뜻이 아니다. `recommendation`을 그대로 설치하는 스크립트는 `approach`를 먼저 확인해야 한다 |
+| `pottery build --json`의 점수와 설치 명령을 읽던 자동화 | 직접 구성하면 `recommendation`은 null이다. 참고 예시는 `recommendation.sections`에서 구획별 명령을 제공한다. 전체 페이지 설치는 직접 요청한다. |
 | `PageShell`이 둘레와 사이의 여백을 늘 정했다 | 기본값은 같다. `spacing="none"`이 새로 생겼다. 직접 고친 부분과의 차이는 `pottery add page-shell --dry-run`으로 본다 |
 | Drift가 `py-[12vh]`, `inset-[3rem]`, Stack이나 Grid의 토큰 배경을 알렸다 | 알리지 않는다. 대신 생긴 오류나 경고는 없고, 이 때문에 적어 둔 예외는 지워도 된다 |
 | `pottery-immersive` I0과 I10, `pottery` P16, `pottery-extend` E11, `pottery-flow` F12 | 옮겼다. 옮긴 곳은 `skills/retired-rules.json`에 있다. 번호는 다시 쓰지 않는다 |

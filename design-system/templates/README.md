@@ -1,9 +1,8 @@
 # Page templates
 
-A page template is a whole page an agent or a person starts from instead of composing a page from
-components. It fixes the **frame** (the shell, widths, spacing rhythm, responsive behavior and where each
-state shows) and guides the **composition** (which sections, how many, in what order) with principles and
-their reasons, so a page fits its job instead of the template's shape.
+A template demonstrates one possible page and its behavior. Use `pottery info <name>` to inspect sections and
+`pottery add <name> --part <Part>` to install a section and its imports. Comma-separated names select several
+sections. The frame, order, sample content and part roles describe the complete example only.
 
 This file is the contract the template work is built against: the folder layout, the registry item, what
 installs where, the sections of `template.md`, `content.ts`, and the APIs of the components templates stand on. Change it only

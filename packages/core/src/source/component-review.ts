@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 import { existsSync, globSync, lstatSync, readFileSync, realpathSync } from "node:fs";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import type { ResolvedConfig } from "../config.js";
 import { walk, type Node } from "../registry/analysis.js";
 import { readLock } from "../registry/lock.js";
-import { readCopyProvenance, readProvenance } from "../registry/provenance.js";
+import { projectAliases } from "./project-aliases.js";
+import { readCopyProvenance, readProvenance, stripProvenance } from "../registry/provenance.js";
 import { matchesAny, toPosix } from "../util.js";
 import { componentAliases, sourceGraph } from "./affected.js";
 
@@ -59,7 +60,9 @@ function describe(program: Node, source: string, file: string) {
   const simple = single?.type === "Identifier" && componentName(single.name)
     && !program.directives?.length && !/\b(?:import\.meta|__dirname|__filename)\b/.test(source);
   // Preserve strings, JSX whitespace and every import. Never infer equivalence from a similar name.
-  const shape = simple ? source.slice(0, single.start) + "$Component" + source.slice(single.end) : source;
+  const normalized = simple ? source.slice(0, single.start) + "$Component" + source.slice(single.end) : source;
+  const bodyText = stripProvenance(normalized);
+  const shape = readCopyProvenance(bodyText) ? bodyText.slice(bodyText.indexOf("\n") + 1) : bodyText;
   return { names: [...names], simple, defaultExport, signature: digest(shape.replace(/\r\n/g, "\n").trim()) };
 }
 
@@ -75,22 +78,29 @@ export interface ComponentEdit {
 /** A fresh scan also plans writes. Only report is public, never post file content back as authority. */
 export function reviewComponents(config: ResolvedConfig) {
   const { root, components, drift } = config;
-  const managed = new Set(Object.values(readLock(root)?.components ?? {}).flatMap(c => Object.keys(c.files)));
+  const installed = Object.values(readLock(root)?.components ?? {});
+  const managed = new Set(installed.flatMap(c => Object.keys(c.files)));
+  const sections = new Set(installed.filter(c => c.kind === "template").flatMap(c => Object.keys(c.files).filter(f => f !== c.preview?.page)));
   const files = globSync("**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}", {
     cwd: root, exclude: p => ignored.has(basename(p)) || basename(p).startsWith("."),
   }).map(toPosix).filter(f => !f.endsWith(".d.ts")).sort();
   const manifest = join(root, "package.json");
   const pkg = existsSync(manifest) ? JSON.parse(readFileSync(manifest, "utf8")) : {};
   const library = !!(pkg.exports || pkg.main || pkg.module || pkg.bin || pkg.types);
-  const page = (file: string) => matchesAny(file, config.preview.pages) || /^(?:src\/)?(?:pages|routes|app)\//.test(file);
+  const section = (file: string) => sections.has(file) || /(?:^|\/)_?(?:parts|components|sections)\//.test(file);
+  const page = (file: string) => !section(file) && (matchesAny(file, config.preview.pages) || /^(?:src\/)?(?:pages|routes|app)\//.test(file));
+  const barrels = new Set<string>();
+  const project = projectAliases(root, componentAliases(components));
   const records = new Map<string, { source: string; names: string[]; signature: string; simple: boolean; defaultExport: boolean }>();
-  const graph = sourceGraph(root, files, [], componentAliases(components), (file, source, program) => {
+  const graph = sourceGraph(root, files, [], project.aliases, (file, source, program) => {
+    if (program.body.length && program.body.every((n: Node) => n.type === "ExportAllDeclaration" ||
+      (n.type === "ExportNamedDeclaration" && n.source))) barrels.add(file);
     if (!/\.[jt]sx?$/.test(file) || example(file) || page(file) || entry(file)) return;
     if (!matchesAny(file, drift.include) || matchesAny(file, drift.exclude)) return;
     const info = describe(program, source, file);
     if (info) records.set(file, { source, ...info });
   });
-  const uncertain = [...new Set(graph.review.filter(r => !example(r.file)).map(r => r.file))].sort();
+  const uncertain = [...new Set([...project.uncertain, ...graph.review.map(r => r.file)])].sort();
   const groups = new Map<string, string[]>();
   for (const [file, info] of records) {
     if (!groups.has(info.signature)) groups.set(info.signature, []);
@@ -101,10 +111,12 @@ export function reviewComponents(config: ResolvedConfig) {
   const real = realpathSync(root);
   const owned = (file: string) => {
     const abs = resolve(root, file);
-    return (file.startsWith("src/components/") || file.startsWith(components.dir + "/"))
+    const systemPath = toPosix(relative(config.systemDir, abs));
+    return !graph.unbounded && !project.uncertain.size && !graph.possible.has(file.toLowerCase())
+      && (file.startsWith("src/components/") || file.startsWith(components.dir + "/"))
       && !managed.has(file) && !readProvenance(records.get(file)!.source)
       && realpathSync(abs) === resolve(real, file) && lstatSync(abs).isFile()
-      && toPosix(relative(config.systemDir, abs)).startsWith("../");
+      && (isAbsolute(systemPath) || systemPath.startsWith("../"));
   };
   for (const [file, info] of records) {
     const direct = [...(graph.parents.get(file) ?? [])].sort();
@@ -113,15 +125,18 @@ export function reviewComponents(config: ResolvedConfig) {
     for (const parent of upstream) for (const next of graph.parents.get(parent) ?? []) if (!example(next)) upstream.add(next);
     const pages = [...upstream].filter(page).sort();
     const examples = direct.filter(example);
-    const orphan = !consumers.length && !managed.has(file) && !readProvenance(info.source);
+    // A chain of re-exports alone is not a product consumer. It still prevents archival.
+    const tracked = managed.has(file) || !!readProvenance(info.source);
+    const orphan = (!tracked || sections.has(file) || /\/parts\//.test(file)) &&
+      ![...upstream].some(parent => parent !== file && (page(parent) || !barrels.has(parent)));
     const duplicates = groups.get(info.signature)!.filter(f => f !== file);
     const origin = readCopyProvenance(info.source)?.from ?? readProvenance(info.source)?.name;
-    const revision = digest(file, info.source, ...direct, ...duplicates);
-    const part: ReviewPart = { file, names: info.names, origin, managed: managed.has(file) || !!readProvenance(info.source),
+    const revision = digest(file, info.source, JSON.stringify([direct, pages, duplicates, orphan, tracked]));
+    const part: ReviewPart = { file, names: info.names, origin, managed: tracked,
       consumers, pages, examples, duplicates, orphan, revision, merge: [] };
     parts.push(part);
-    if (!owned(file) || library || uncertain.length || !info.simple || info.source.includes("\uFFFD")) continue;
-    if (orphan && !examples.length) {
+    if (!owned(file) || library || !info.simple || info.source.includes("\uFFFD")) continue;
+    if (orphan && !direct.length) {
       const id = digest("archive", revision);
       edits.set(id, { id, file, before: info.source });
       part.archive = id;

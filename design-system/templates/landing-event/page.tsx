@@ -36,14 +36,14 @@ export function LandingEventPage({ content: given }: LandingEventPageProps) {
           <Container className="grid grid-cols-1 items-end gap-xl lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             <div className="flex flex-col items-start gap-md">
               <Text size="lg" className="max-w-md">{hero.text}</Text>
-              <LandingAction to={hero.action} size="lg" />
+              {hero.action && <LandingAction to={hero.action} size="lg" />}
             </div>
             <EventDetails details={details} />
           </Container>
         </div>
       </section>
-      <PlateScene steps={steps} />
-      <DayPlan day={day} />
+      {steps && <PlateScene steps={steps} />}
+      {day && <DayPlan day={day} />}
     </LandingFrame>
   );
 }

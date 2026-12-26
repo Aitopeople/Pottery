@@ -43,7 +43,7 @@ import {
 import { runAdd, runInit } from "./init.js";
 import { formatFind, formatInfo, formatJson } from "./lookup.js";
 import { describeItem, itemInfo } from "./itemInfo.js";
-import { formatBuild } from "./plan.js";
+import { buildOutput, formatBuild } from "./plan.js";
 import { formatVerify, playwrightCommands, resumeKey } from "./verify.js";
 import { runSkills, skillSource } from "./skills.js";
 import { t } from "./messages.js";
@@ -105,6 +105,7 @@ cli
   .option("--json", m.add.json)
   .option("--minimal", m.add.minimal)
   .option("--examples", m.add.examples)
+  .option("--part <names>", m.add.part)
   .option("--as <name>", m.add.as)
   .action(async (names: string[], opts: Parameters<typeof runAdd>[2]) => {
     await runAdd(process.cwd(), names, opts);
@@ -310,7 +311,7 @@ cli
     if (!words) throw new Error(m.build.needIdea);
     const catalog = loadCatalog(await lookupContext());
     const plan = planBuild(catalog, words, { locale: getLocale() });
-    console.log(opts.json ? formatJson(plan) : formatBuild(plan));
+    console.log(opts.json ? formatJson(buildOutput(plan)) : formatBuild(plan));
   });
 
 cli

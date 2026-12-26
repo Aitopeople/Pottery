@@ -562,7 +562,9 @@ export async function reducedIdleFindings(page: FxPage, probe: Probe): Promise<V
 async function controlTimeout(page: FxPage): Promise<number> {
   const start = performance.now();
   await page.evaluate(frames(2));
-  return Math.min(30_000, Math.max(1_500, (performance.now() - start) * 8));
+  // Other scenes can start drawing after this sample. A fast pair of frames
+  // must still leave room for input dispatch under concurrent software rendering.
+  return Math.min(30_000, Math.max(6_000, (performance.now() - start) * 8));
 }
 
 /** Exercise real hit testing. Calling element.click() also succeeds through a covering overlay. */
@@ -580,13 +582,19 @@ export async function pausedIdleFindings(page: FxPage & Pick<PwPage, "locator">,
   if (!targets.ids.length) return [];
   const findings: VerifyFinding[] = [];
   const pressed: number[] = [];
-  const timeout = await controlTimeout(page);
   const press = async (i: number, pause: boolean) => {
     const selector = `[data-pottery-check-pause="${i}"]`;
     const control = page.locator(selector);
+    const timeout = await controlTimeout(page);
     try {
-      if (touch) await control.tap({ timeout });
-      else await control.click({ timeout });
+      try {
+        if (touch) await control.tap({ timeout });
+        else await control.click({ timeout });
+      } catch (error) {
+        // A timeout can arrive after the browser received the real click.
+        // Check its result once. Retrying could undo the action.
+        if (!(error instanceof Error && error.name === "TimeoutError")) throw error;
+      }
       await page.evaluate(frames(2));
       if (await page.evaluate((sel) => document.querySelector(sel)?.getAttribute("aria-pressed"), selector) === String(pause)) return true;
     } catch {

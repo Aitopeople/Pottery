@@ -2,7 +2,7 @@ import type { Format } from "@/lib/format";
 import type { EventLandingContent } from "./parts/types";
 
 /** The page in the reader's language. A product with one language can write plain strings. */
-export const contentIn = (f: Format): EventLandingContent => ({
+export const contentIn = (f: Format) => ({
   brand: { label: f.text({ en: "Twotone Press", ko: "두색 인쇄소" }), href: "/" },
   nav: { label: f.text({ en: "Find us", ko: "오시는 길" }), href: "/visit" },
   // Ink on white paper. The scheme is held, because paper does not turn dark.
@@ -41,4 +41,4 @@ export const contentIn = (f: Format): EventLandingContent => ({
     note: f.text({ en: "Twotone Press, risograph workshop", ko: "두색 인쇄소, 리소그래프 작업실" }),
     links: [{ label: f.text({ en: "Privacy", ko: "개인정보 처리방침" }), href: "/privacy" }, { label: f.text({ en: "Contact", ko: "문의" }), href: "/contact" }],
   },
-});
+} satisfies EventLandingContent);

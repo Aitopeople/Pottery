@@ -37,12 +37,16 @@ export function numberGroups(text: string): string[] {
   return text.split(/(?<=\d,)(?=\d{3}(?!\d))/u);
 }
 
-// `negative` drops the sign of a value that is zero, or rounds to it: "-0%" says nothing.
-const signDisplay = "negative" as const;
-
 /** A number with grouped digits: "1,204.5". */
 export function formatNumber(value: number, locale?: FormatLocale, options?: Intl.NumberFormatOptions): string {
-  return new Intl.NumberFormat(tag(formatLocale(locale)), { signDisplay, ...options }).format(value);
+  const formatter = new Intl.NumberFormat(tag(formatLocale(locale)), options);
+  const text = formatter.format(value);
+  // ES2022 lacks signDisplay "negative". Let Intl round in the requested units
+  // before comparing with negative zero, including accounting parentheses.
+  if (options?.signDisplay === undefined && (value < 0 || Object.is(value, -0)) && text === formatter.format(-0)) {
+    return formatter.format(0);
+  }
+  return text;
 }
 
 /** Money: "1,234,567원" in Korean, "₩1,234,567" in English. Won has no smaller unit, so it is rounded. */
@@ -51,13 +55,13 @@ export function formatMoney(amount: number, options: { currency?: string; locale
   const currency = options.currency ?? "KRW";
   // pottery-ignore drift locale-free-format: this is the helper the rule points to
   if (locale === "ko" && currency === "KRW") return `${formatNumber(amount, "ko", { maximumFractionDigits: 0 })}원`;
-  return new Intl.NumberFormat(tag(locale), { style: "currency", currency, signDisplay }).format(amount);
+  return formatNumber(amount, locale, { style: "currency", currency });
 }
 
 /** Large numbers shortened: "1.23만", "1.23억" in Korean, "12K" in English. */
 export function formatCompact(value: number, locale?: FormatLocale): string {
   const l = formatLocale(locale);
-  return new Intl.NumberFormat(tag(l), { notation: "compact", maximumFractionDigits: l === "ko" ? 2 : 1, signDisplay }).format(value);
+  return formatNumber(value, l, { notation: "compact", maximumFractionDigits: l === "ko" ? 2 : 1 });
 }
 
 export type DateStyle = "long" | "short" | "dots";

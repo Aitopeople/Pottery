@@ -20,8 +20,8 @@ export function dependencyRoles(item: RegistryItem): DependencyRoles {
   return item.meta.pottery.dependencyRoles ?? { registry: required(item.registryDependencies), packages: required(item.dependencies) };
 }
 
-const stem = (file: string) => file.replace(/\.[cm]?[jt]sx?$/, "").replace(/\/index$/, "");
-const pathOf = (item: RegistryItem, file: RegistryItem["files"][number]) =>
+export const stem = (file: string) => file.replace(/\.[cm]?[jt]sx?$/, "").replace(/\/index$/, "");
+export const pathOf = (item: RegistryItem, file: RegistryItem["files"][number]) =>
   posix.join(item.type === "registry:block" ? "pages" : file.type === "registry:lib" ? "@/lib" : "@/components/ui", file.target);
 
 /** Resolve actual modules after template rewriting and implementation selection. A dependency

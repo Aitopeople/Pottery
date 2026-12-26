@@ -109,14 +109,18 @@ Run `pnpm pottery find --kind component "data table"`, then `pnpm pottery info d
 
 ### Optional page examples
 
-For an existing template or a requested example, try the following commands.
+Choose the layout first. Use `build` to find optional references and `info` to list the sections of one example.
 
 ```bash
-pnpm pottery build "return requests with status tabs and bulk approve"
-pnpm pottery add queue-page
+pnpm pottery build "event schedule with registration"
+pnpm pottery info landing-event
+pnpm pottery add landing-event --part DayPlan --dry-run
+pnpm pottery add landing-event --part DayPlan
 ```
 
-`build` works offline and without a model. It says whether a template fits the idea's purpose or the page is better laid out for its content, and names components, the closest example, limitations and context. You need no template to start: how a page is composed is its own ([Composition](docs/composition.md)). `add` installs a template, parts, stories and sample content under `src/pages`. In Next.js, where every file in that folder is a route, they go to `src/screens`: import the page from there in your own `src/app/<route>/page.tsx`. A project that already has templates in `src/pages` keeps using it, and `preview.pages` overrides either. Connect product data, actions and permissions before shipping. Agents can read `build --json`.
+Import `DayPlan` from `src/pages/landing-event/parts/DayPlan.tsx` and supply your own data. Use `--part KpiStrip,TrendCard` with `dashboard-overview` for multiple sections. Only their imports and dependencies come along. The page, theme and stories stay out. Use `pnpm pottery add landing-event` for the complete example. The destination follows `preview.pages` (normally `src/screens` in new Next.js projects).
+
+For agents, `build --json` returns `recommendation: null` when composing from scratch. A matching example lists independent commands in `recommendation.sections`. See [composition and migration](docs/composition.md).
 
 | Template | The question it answers |
 | --- | --- |

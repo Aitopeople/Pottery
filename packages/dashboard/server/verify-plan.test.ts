@@ -4,7 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { storyConditionHints } from "@ptry/core";
 import { verificationFingerprint, verificationHistory } from "./verify-history.js";
-import { changedScope, planVerify, OUTPUT_DIR, coverageFor, DEFAULT_MATRIX, planConditions } from "./verify.js";
+import { changedScope, renderQueue, planVerify, OUTPUT_DIR, coverageFor, DEFAULT_MATRIX, planConditions } from "./verify.js";
 
 const example = resolve(import.meta.dirname, "../../../examples/order-table");
 const targets = ["src/components/ui/button.stories.tsx::Primary"];
@@ -149,4 +149,27 @@ it("reports cached runs separately from fresh executions", () => {
   const c = planConditions(DEFAULT_MATRIX, "pr").conditions[0];
   const result = coverageFor([t],[t],[c],[{target:t.id,file:t.file,condition:c.label,screenshot:"a.png",findings:[],reused:true}],new Map(),["chromium"]);
   expect(result.conditions[0]).toMatchObject({executed:0,reused:1,missing:0});
+});
+
+
+it("isolates live GPU baselines while keeping ordinary stories concurrent", async () => {
+  const file = "src/scenes.stories.tsx";
+  write(file, `export const Heavy = { tags: ["immersive"] };
+    export const Moving = { tags: ["immersive"] };
+    export const Form = {};`);
+  const schedule = renderQueue<void>(root);
+  const order: string[] = [];
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  const start = (name: string) => schedule({ name, file, id: file + "::" + name, title: "Scenes" }, "baseline", async () => {
+    order.push(name);
+    if (name === "Heavy") await gate;
+  });
+  const heavy = start("Heavy");
+  const moving = start("Moving");
+  await start("Form");
+  expect(order).toEqual(["Heavy", "Form"]);
+  release();
+  await Promise.all([heavy, moving]);
+  expect(order).toEqual(["Heavy", "Form", "Moving"]);
 });

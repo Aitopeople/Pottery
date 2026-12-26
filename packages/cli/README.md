@@ -101,38 +101,26 @@ Both are read-only, offline and deterministic. Run them in a product project (wi
     {"kind":"token","id":"color.primary.default","write":"bg-primary","also":["text-primary","border-primary"],"description":"Primary action background and link text","score":20,"value":"#2e6eec","dark":"#4f8bff"},
     {"kind":"component","id":"button","write":"import { Button } from \"@/components/ui/button\"","description":"An action button in primary, secondary, ghost and danger variants","score":19,"installed":true,"maturity":"beta"},
     {"kind":"token","id":"spacing.sm","write":"p-sm","also":["gap-sm","m-sm"],"score":0.5,"value":"12px","match":"nearest","distance":"-4px"},
-    {"kind":"template","id":"list-page","write":"pottery add list-page","description":"A list of records …","question":"Which records are there, and what can I do with them?","score":18,"installed":false,"maturity":"experimental"}
+    {"kind":"template","id":"list-page","write":"pottery info list-page","description":"A list of records …","question":"Which records are there, and what can I do with them?","score":18,"installed":false,"maturity":"experimental"}
   ]
 }
 ```
 
 Text search scores add up each word's best match (name 10, title or export 8, what the namespace styles 5, description 4, spec 1.5); Korean words match descriptions by substring and reach names through a built-in glossary. Value lookups compare lengths in px (rem × 16), colors in OKLab (`ΔE`), durations in ms and easings by their four numbers; `match` is `exact` or `nearest` (within about 25% for lengths, 30% for durations, ΔE 0.06 for colors), and their `score` runs from 1 (equal) down to 0.5 (at the tolerance). Words given with `--value` rank tokens that share the value (`pottery find padding --value 16px`). Component tokens are left out of value lookups: product code applies semantic tokens.
 
-## Page templates: `add` and `build`
+## Using template sections
 
-A page template is a finished example of one kind of page, which a page may start from and does not have to (the design system's `templates/README.md`). `pottery add list-page` installs it like a component: the page, its parts and its stories go under the first `preview.pages` folder (`src/pages/list-page.tsx`, `src/pages/list-page/parts/ListDetail.tsx`, `src/pages/list-page.stories.tsx`; parts several templates use go to `src/pages/shared/parts/`), the components it uses go to the components folder, and `pottery.lock` records it with `"kind": "template"`, so `info` reports edited files the same way. Each installed template file starts with one line saying where it came from, `// pottery: list-page@0.2.0 base-ui sha256:3f9a1c2b7d4e (edit freely; pottery.lock compares against this)`: the hash is the start of the sha256 `pottery.lock` records for the file without that line, so editing or deleting the line alone is not a change.
+Templates are optional examples. Inspect one, then copy any combination of its sections into your own layout.
 
-`pottery build "<idea>"` says whether a template fits or the page is better laid out for its content (`approach`), and names the closest one. It ranks the templates with the `find` engine over each one's name, title, keywords (English and Korean), part names, question and description; words the idea shares only with what a template is not for (`notFor`) count against it, and so does a purpose that differs: an idea for a page that shows or persuades halves the score of a template people work in, and a screen for working on such pages ("landing page editor") halves the landing templates'. Words any page has ("page", "screen", "app") say nothing. `approach.kind` is `compose` when no template scores 8 after that, when a single word carried the match and is not the name of one template alone ("support inbox"), or when the purpose or a `notFor` entry rules the best one out; `approach.reason` says which. `recommendation` is still filled in then, with the closest example, or `PageShell` as one possible layout; the text output leaves PageShell out unless a template sends the idea there. `close` lists templates within 10% of the first, so a near tie does not read as a decision. A `notFor` entry the idea touches shows with what the template says to start from instead (`instead`), and that pick leads the alternatives. Under the first pick come the context it needs from the brief (`meta.template.context`, the required ones marked) and the example words to replace in its `content.ts` (`sampleTerms`). No model is asked; the same idea gives the same answer.
-
-```jsonc
-// pottery build "invoice list with bulk actions and a due date picker" --json
-{
-  "idea": "invoice list with bulk actions and a due date picker",
-  "recommendation": {"kind":"template","name":"list-page","score":36.5,"fit":36.5,"question":"Which records are there, and what can I do with them?","install":"pottery add list-page","installed":false,"maturity":"experimental","mismatches":[],"required":["ListToolbar"],"optional":["BulkActions"],"examples":["RowPreview"],
-    "context":[{"key":"entity","required":true,"en":"What one row is","ko":"한 행이 무엇인지"}, …],   // fill from the brief; ask or mark an assumption
-    "sampleTerms":["order","orders","주문", …]},                 // the example's words: none survives in the page
-  "approach": {"kind":"template","reason":"fits"}, // "compose" with other-purpose, not-for, one-word, low-score, no-match or no-templates
-  "close": [],                                  // templates within 10% of the first pick
-  "alternatives": [                             // up to two; what a notFor names instead first; PageShell fills in when fewer templates match
-    {"kind":"template","name":"dashboard-overview","score":4,"fit":12,"mismatches":[{"when":"one record's detail","instead":"detail-page","insteadAvailable":false,"words":["detail"]}], …},
-    {"kind":"page-shell","name":"page-shell","install":"pottery add page-shell", …}
-  ],
-  // "fallback": "low-score" or "no-templates", only when the first pick is PageShell
-  "uncovered": ["invoice","due","date","picker"],   // the idea's words the first pick does not cover
-  "missing": [                                  // find hits for those words: components matched by name, title or export
-    {"kind":"component","id":"date-picker","write":"import { DatePicker } from \"@/components/ui/date-picker\"","score":20,"installed":false,"maturity":"beta"}
-  ]
-}
+```bash
+pottery info landing-event
+pottery add landing-event --part DayPlan --dry-run
+pottery add landing-event --part DayPlan
+pottery add dashboard-overview --part KpiStrip,TrendCard
 ```
+
+The section and its imports go into the configured project folders. A section install skips the example page and stories. Add another section later or explicitly request the full example with `pottery add landing-event`. The same lockfile, edit checks and recovery commands apply.
+
+`pottery build "<idea>" --json` reports independent component suggestions and optional references. For a matching example, use `recommendation.sections[].install` to copy one section. When the approach is `compose`, `recommendation` is null and `alternatives` is empty. Clients that used the previous full-page install command or required/optional groupings should read `sections` instead. `pottery info <template> --json` lists these commands under `template.sections`.
 
 Docs: https://github.com/Aitopeople/Pottery#readme

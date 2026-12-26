@@ -13,7 +13,7 @@ const at = (x: number, y: number) => ({ left: `${(x / WIDTH) * 100}%`, top: `${(
  * What happens after the moment passes: a section through the ground, and water that rises behind the person as the
  * steps scroll by. The steps say everything the picture shows.
  */
-export function RisingScene({ scene }: { scene: MomentLandingContent["scene"] }) {
+export function RisingScene({ scene }: { scene: NonNullable<MomentLandingContent["scene"]> }) {
   const { steps, labels } = scene;
   return (
     <ScrollScene id="rising">

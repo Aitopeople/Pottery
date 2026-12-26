@@ -17,6 +17,8 @@ What does it do when I try it, and where does it stop?
 
 ## Frame
 
+This layout illustrates the full example. A standalone section can use any frame or order. Even the full page can omit the footer and the first action link.
+
 `LandingFrame` holds the header, the closing, the footer and the page's colors. The first screen is a column: the headline, the picture that fills what is left, and the control beside the page's action. On a narrow screen the control sits above the action. The page holds the dark scheme, because the lines are light. The header and the closing are drawn only when `content.ts` has them. Without a header, reduce the first section's `pt-3xl` and `mt-2xl`, which leave room for it.
 
 ## Parts
@@ -37,7 +39,7 @@ What does it do when I try it, and where does it stop?
 | What the control changes, and where it starts | `demo` | Background sound, 20% | Yes |
 | What the product does to each case, limits included | `limits` | Five sounds in a café | No |
 | The last words and the same action again | `closing` | Take the next call where you are | No |
-| What the law and visitors expect at the bottom | `footer` | Privacy, contact | Yes |
+| What the law and visitors expect at the bottom | `footer` | Privacy, contact | No |
 
 ## Composition
 

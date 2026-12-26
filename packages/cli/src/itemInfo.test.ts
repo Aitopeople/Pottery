@@ -22,6 +22,8 @@ it("exposes only real workflow stories for every bundled template", () => {
   expect(items.length).toBeGreaterThan(0);
   for (const entry of items) {
     const info = itemInfo(context, entry.name);
+    expect(info.template?.sections.map(s => s.install)).toEqual(Object.keys(entry.template.parts).map(part => `pottery add ${entry.name} --part ${part}`));
+    expect(info.preview).toBeUndefined();
     expect(info.template?.workflow?.stories.length, entry.name).toBeGreaterThan(0);
     expect(info.stories, entry.name).toEqual(expect.arrayContaining(info.template!.workflow!.stories));
   }

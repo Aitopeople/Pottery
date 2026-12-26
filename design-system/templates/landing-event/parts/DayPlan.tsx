@@ -3,7 +3,7 @@ import { Heading, Text } from "@/components/ui/typography";
 import type { EventLandingContent } from "./types";
 
 /** The day in order, so people know what they are saying yes to. */
-export function DayPlan({ day }: { day: EventLandingContent["day"] }) {
+export function DayPlan({ day }: { day: NonNullable<EventLandingContent["day"]> }) {
   return (
     <section className="bg-surface-subtle py-section">
       <Container className="grid grid-cols-1 gap-2xl md:grid-cols-2">

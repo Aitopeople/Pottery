@@ -2,7 +2,7 @@ import type { Format } from "@/lib/format";
 import type { OutputLandingContent } from "./parts/types";
 
 /** The page in the reader's language. A product with one language can write plain strings. */
-export const contentIn = (f: Format): OutputLandingContent => ({
+export const contentIn = (f: Format) => ({
   brand: { label: f.text({ en: "Proofsheet", ko: "반죽표" }), href: "/" },
   nav: { label: f.text({ en: "Try it free", ko: "무료로 써 보기" }), href: "/start" },
   // Butter and crust: the sheet is read at 3 a.m. from a few steps away.
@@ -50,4 +50,4 @@ export const contentIn = (f: Format): OutputLandingContent => ({
     note: f.text({ en: "Proofsheet, for bakeries that open at seven", ko: "반죽표, 일곱 시에 문 여는 빵집을 위해" }),
     links: [{ label: f.text({ en: "Privacy", ko: "개인정보 처리방침" }), href: "/privacy" }, { label: f.text({ en: "Contact", ko: "문의" }), href: "/contact" }],
   },
-});
+} satisfies OutputLandingContent);

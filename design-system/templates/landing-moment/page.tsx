@@ -26,12 +26,12 @@ export function LandingMomentPage({ content: given }: LandingMomentPageProps) {
         <Container className="mt-xl flex flex-col items-start gap-lg md:items-center">
           <Heading level={1} size="display-xl" className="max-w-full whitespace-pre-line">{hero.title}</Heading>
           <Text size="lg" tone="subtle" className="max-w-sm md:text-balance">{hero.text}</Text>
-          <LandingAction to={hero.action} size="lg" />
+          {hero.action && <LandingAction to={hero.action} size="lg" />}
         </Container>
         <MomentChart chart={chart} />
       </section>
-      <RisingScene scene={scene} />
-      <WeekList week={week} />
+      {scene && <RisingScene scene={scene} />}
+      {week && <WeekList week={week} />}
     </LandingFrame>
   );
 }

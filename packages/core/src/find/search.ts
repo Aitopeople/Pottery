@@ -392,7 +392,7 @@ function templateHit(template: CatalogTemplate, score: number, locale?: "en" | "
   return {
     kind: "template",
     id: template.name,
-    write: `pottery add ${template.name}`,
+    write: `pottery info ${template.name}`,
     description: localized(template.description, template.i18n, "description", locale),
     question,
     score,

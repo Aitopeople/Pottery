@@ -6,6 +6,7 @@ import { isPageThemeFile, planPageThemes } from "../tokens/page-themes.js";
 import { readProjectTokens } from "../tokens/project.js";
 import type { FileChange } from "../file-changes.js";
 import { sha256 } from "../tokens/source.js";
+import { selectSections } from "../templates/sections.js";
 import { pagesDir } from "../templates/source.js";
 import { readJson, toPosix } from "../util.js";
 import type { RegistryIndex, RegistryItem } from "./build.js";
@@ -54,7 +55,7 @@ const CLIENT_API = /\b(?:use[A-Z]\w*|createContext)\s*(?:<[^;()]*>)?\(/;
 export function withClientDirective(config: ResolvedConfig, item: RegistryItem, fileType: string, content: string, target = ""): string {
   if (!config.rsc || /^["']use client["']/.test(content)) return content;
   const client = fileType === "registry:page" || (fileType === "registry:ui" && (item.meta.pottery.client || CLIENT_API.test(content))) ||
-    (fileType === "registry:lib" && target.endsWith(".tsx") && CLIENT_API.test(content));
+    ((fileType === "registry:lib" || fileType === "registry:component") && target.endsWith(".tsx") && CLIENT_API.test(content));
   return client ? `"use client";\n\n${content}` : content;
 }
 
@@ -108,6 +109,8 @@ export interface InstallOptions {
   expect?: string;
   overwrite?: boolean;
   minimal?: boolean;
+  /** Comma-separated section exports from one template. */
+  part?: string;
   /** Explicitly restore omitted stories, including when their original implementation was edited locally. */
   examples?: boolean;
 }
@@ -134,6 +137,12 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
   if (options.minimal && options.examples) throw new Error(coreMessages().install.conflictingModes);
   const index = readRegistryIndex(config.components.registry);
   const impl = config.components.primitives;
+  if (options.part !== undefined) {
+    if (typeof options.part !== "string" || names.length !== 1 || !index.templates?.some(t => t.name === names[0]) || options.examples) {
+      throw new Error(pick({ en: "--part needs one template without --examples", ko: "--part에는 템플릿 하나만 지정하고 --examples는 제외하세요" }));
+    }
+    options = { ...options, minimal: true };
+  }
   const { expected, snapshot } = installSnapshot(config.root);
   const lock: Lockfile = readLock(config.root) ?? { registry: { source: "", version: index.version }, components: {} };
   const originalLock = JSON.stringify(lock);
@@ -176,7 +185,9 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
       result.skipped.push({ name, file: "", reason });
       continue;
     }
-    const item = readRegistryItem(config.components.registry, index.version, impl, name);
+    const load = (key: string) => readRegistryItem(config.components.registry, index.version, impl, key);
+    const partial = options.part !== undefined && name === names[0];
+    const item = partial ? selectSections(load(name), options.part!, load) : load(name);
     inputs.set(name, sha256(JSON.stringify(item)));
     const roles = dependencyRoles(item);
     planned.dependencies = roles;
@@ -267,7 +278,7 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
     }
     // A part the new version ships elsewhere (or not at all) is no longer imported by the page. An unedited copy just
     // stays on disk; a team's edit would silently stop showing.
-    if (update.template) {
+    if (update.template && !partial) {
       const m = coreMessages().install;
       const folder = pagesDir(config.preview.pages) + "/";
       const shipped = item.files.map((f) => installTarget(config, item.type, f.type, f.target));
@@ -313,10 +324,10 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
     };
     const page = kind === "template" && installedPath("registry:page");
     const toast = roles.registry.implementation.includes("toast") || roles.registry.shared.includes("toast");
-    const preview = page ? { page, story: installedPath("registry:example"), toast } : undefined;
+    const preview = partial ? previous?.preview : page ? { page, story: installedPath("registry:example"), toast } : undefined;
     lock.components[name] = {
       version: index.version, implementation: impl, maturity: item.meta.pottery.maturity,
-      ...(kind ? { kind } : {}), ...(preview ? { preview } : {}), ...(omitted ? { examples: "omitted" } : {}), files,
+      ...(kind ? { kind } : {}), ...(preview ? { preview } : {}), ...(omitted || (partial && previous?.examples) ? { examples: "omitted" } : {}), files,
     };
     if (written.length) result.installed.push({ name, files: written, ...(kind ? { kind } : {}) });
   }
@@ -350,7 +361,7 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
   for (const file of writes.keys()) snapshot(join(config.root, BASE_DIR, file));
   // The receipt must be locale independent. No human messages or raw file contents in the CLI token.
   plan.revision = sha256(JSON.stringify([
-    names, plan.mode, !!options.overwrite, !!options.examples, lock,
+    names, plan.mode, options.part, !!options.overwrite, !!options.examples, lock,
     [...expected].map(([abs, text]) => [toPosix(relative(config.root, abs)), text]),
     [...inputs], [...writes], result.dependencies, plan.review, ...(generated.length ? [generated.map((f) => f.after)] : []),
     plan.items.map(item => [item.name, item.blocker, item.files.map(f => [f.action, f.upgrade?.callers])]),

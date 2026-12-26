@@ -26,7 +26,7 @@ export function LandingDemoPage({ content: given }: LandingDemoPageProps) {
         </Container>
         <LiveDemo key={demo.start} demo={demo} action={hero.action} />
       </section>
-      <LimitTable limits={limits} />
+      {limits && <LimitTable limits={limits} />}
     </LandingFrame>
   );
 }

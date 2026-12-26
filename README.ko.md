@@ -119,25 +119,18 @@ pnpm 12는 공개된 지 하루가 지난 버전만 설치해요. 그래서 Pott
 
 ### 선택 사항인 페이지 예시
 
-기존 화면이나 사용자가 요청한 템플릿을 살필 때는 다음처럼 시작할 수 있어요.
+화면 구성은 자유롭게 정하세요. `build`로 참고할 예시를 찾고 `info`로 구획 목록을 볼 수 있어요.
 
 ```bash
-pnpm pottery build "상태 탭과 일괄 승인이 있는 반품 요청"
-pnpm pottery add queue-page
+pnpm pottery build "행사 일정과 참가 신청"
+pnpm pottery info landing-event
+pnpm pottery add landing-event --part DayPlan --dry-run
+pnpm pottery add landing-event --part DayPlan
 ```
 
-`build`는 인터넷이나 AI 모델 없이 동작해요. 알려 주는 건 이래요.
+`src/pages/landing-event/parts/DayPlan.tsx`에서 `DayPlan`을 가져와 원하는 위치에 두고 데이터를 연결하세요. 여러 구획은 `pnpm pottery add dashboard-overview --part KpiStrip,TrendCard`처럼 선택해요. 구획과 의존성만 설치하고 페이지와 테마, 스토리는 제외해요. 완성 예제는 `pnpm pottery add landing-event`로 설치하세요. 설치 위치는 `preview.pages`를 따라요. 새 Next.js 프로젝트에서는 보통 `src/screens`예요.
 
-- 요청에서 찾은 컴포넌트 후보
-- 목적에 맞는 템플릿이 있는지, 아니면 내용에 맞게 직접 배치하는 편이 나은지
-- 참고할 템플릿과 다음 후보 2개
-- 템플릿마다 아이디어와 맞지 않는 점
-- 브리프에서 채워야 할 내용
-- 고른 템플릿에 없는 컴포넌트
-
-맞는 템플릿이 없으면 내용에 맞게 직접 배치하라고 알려 주고, 참고할 만한 예시가 있으면 함께 보여 줘요. 템플릿 없이 시작해도 돼요. 페이지를 어떻게 구성할지는 페이지가 정해요([구성](docs/composition.ko.md)).
-
-`add`는 템플릿을 `src/pages`에 설치해요. Next.js는 이 폴더의 파일을 모두 라우트로 보기 때문에 `src/screens`에 설치하고, 직접 만든 `src/app/<경로>/page.tsx`에서 페이지를 불러와 쓰면 돼요. 이미 `src/pages`에 템플릿을 설치한 프로젝트는 그 위치를 그대로 쓰고, `preview.pages`를 지정하면 그 설정을 따라요. 구획(섹션), 상태마다 하나씩인 스토리, `content.ts`가 함께 와요. 제품에 맞춰 데이터와 동작, 권한을 연결하고 예시 문구도 교체하세요. 에이전트는 `build --json` 결과를 읽어요.
+직접 구성할 때 `build --json`은 `recommendation: null`을 반환해요. 맞는 예시가 있으면 `recommendation.sections`에서 구획별 명령을 확인하세요. [구성과 이전 방법](docs/composition.ko.md)
 
 | 템플릿 | 답하는 질문 |
 | --- | --- |

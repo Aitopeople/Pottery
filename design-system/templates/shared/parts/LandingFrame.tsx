@@ -1,17 +1,9 @@
 import type { ReactNode } from "react";
-import { Button, type ButtonProps } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { Heading, Text } from "@/components/ui/typography";
-import type { LandingContent, LandingLink } from "./landing";
-
-/** A link that looks like the page's action. */
-export function LandingAction({ to, ...props }: { to: LandingLink } & Pick<ButtonProps, "variant" | "size" | "className">) {
-  return (
-    <Button nativeButton={false} role="link" render={<a href={to.href} />} {...props}>
-      {to.label}
-    </Button>
-  );
-}
+import { LandingAction } from "./LandingAction";
+export { LandingAction } from "./LandingAction";
+import type { LandingContent } from "./landing";
 
 /**
  * The page around a landing's sections: its colors, the header over the first screen, the closing and the footer.
@@ -20,7 +12,7 @@ export function LandingAction({ to, ...props }: { to: LandingLink } & Pick<Butto
  * that wraps to a second row moves the page down instead of covering its headline.
  */
 export function LandingFrame({ content, children }: { content: LandingContent; children: ReactNode }) {
-  const { brand, nav, theme, closing, footer } = content;
+  const { brand, nav, theme = {}, closing, footer } = content;
   const hasHeader = Boolean(brand || nav);
   return (
     <div data-color-scheme={theme.scheme} data-page-theme={theme.page} style={theme.colors} className="bg-surface text-fg wrap-break-word">
@@ -44,7 +36,7 @@ export function LandingFrame({ content, children }: { content: LandingContent; c
           </section>
         )}
       </main>
-      <footer className="border-t border-line-subtle bg-surface py-lg">
+      {footer && <footer className="border-t border-line-subtle bg-surface py-lg">
         <Container className="flex flex-wrap items-center justify-between gap-x-xl gap-y-xs">
           <Text size="sm" tone="subtle">{footer.note}</Text>
           <ul className="flex flex-wrap gap-x-lg">
@@ -53,7 +45,7 @@ export function LandingFrame({ content, children }: { content: LandingContent; c
             ))}
           </ul>
         </Container>
-      </footer>
+      </footer>}
     </div>
   );
 }

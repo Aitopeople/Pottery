@@ -5,7 +5,7 @@ import { Heading, Text } from "@/components/ui/typography";
 import type { MomentLandingContent } from "./types";
 
 /** The same answer for the days ahead. The first row is today. */
-export function WeekList({ week }: { week: MomentLandingContent["week"] }) {
+export function WeekList({ week }: { week: NonNullable<MomentLandingContent["week"]> }) {
   return (
     <section className="bg-surface py-section">
       <Container className="grid grid-cols-1 gap-2xl md:grid-cols-2">
