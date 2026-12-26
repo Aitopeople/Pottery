@@ -49,6 +49,17 @@ describe("numbers and money", () => {
     expect(formatCompact(-0, "ko")).toBe("0");
   });
 
+  it("respects the formatter's rounding and explicit sign policies", () => {
+    expect(formatNumber(-0.004, "en", { style: "percent" })).toBe("0%");
+    expect(formatNumber(-0.005, "en", { style: "percent" })).toBe("-1%");
+    expect(formatNumber(-0, "en", { signDisplay: "auto" })).toBe("-0");
+    expect(formatNumber(0, "en", { signDisplay: "always" })).toBe("+0");
+    const usd = { style: "currency", currency: "USD", currencySign: "accounting" } as const;
+    expect(formatNumber(-0.004, "en", usd)).toBe("$0.00");
+    expect(formatNumber(-0.005, "en", usd)).toBe("($0.01)");
+    expect(formatCompact(-0.01, "en")).toBe("0");
+  });
+
   it("shortens large numbers with 만 and 억 in Korean", () => {
     expect(formatCompact(12300, "ko")).toBe("1.23만");
     expect(formatCompact(123456789, "ko")).toBe("1.23억");

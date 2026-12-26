@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -11,6 +11,9 @@ import { designSystemModules } from "./modules";
 // theme arrives as bright as it was computed (effects/README.md, Runtime, Output).
 const root = resolve(import.meta.dirname, "..");
 const require = createRequire(import.meta.url);
+const { chromium } = require("playwright") as typeof import("playwright");
+const hasChromium = existsSync(chromium.executablePath());
+const browserSuite = describe.runIf(hasChromium);
 const EFFECTS = ["shape-circle", "grain", "aurora", "neon", "mesh-gradient", "liquid-metal", "dither", "gradient-map", "trail"];
 const W = 320;
 const H = 180;
@@ -26,6 +29,7 @@ let browser: Browser;
 let script = "";
 
 beforeAll(async () => {
+  if (!hasChromium) return;
   const vite = await import(pathToFileURL(createRequire(require.resolve("vitest/package.json")).resolve("vite")).href);
   const entry = resolve(root, "test/virtual-effects-output.js").replaceAll("\\", "/");
   const mount = resolve(root, "components/effects/runtime/mount.ts").replaceAll("\\", "/");
@@ -55,7 +59,6 @@ window.draw = (layers) => {
     build: { write: false, lib: { entry, formats: ["iife"], name: "effectsOutput" } },
   });
   script = (Array.isArray(out) ? out[0] : out).output[0].code;
-  const { chromium } = require("playwright") as typeof import("playwright");
   browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 }, 120_000);
 
@@ -97,7 +100,7 @@ const contrast = (a: number[], b: number[]) => {
 };
 const circle: TestLayer = { name: "shape-circle", props: { radius: 0.4 } };
 
-describe("a pattern drawn in pixels", () => {
+browserSuite("a pattern drawn in pixels", () => {
   it("keeps shadows darker than highlights through a gradient map in both themes", { timeout: 90_000 }, async () => {
     for (const scheme of ["light", "dark"] as const) {
       const { page, draw } = await open(scheme);
@@ -114,7 +117,6 @@ describe("a pattern drawn in pixels", () => {
   });
 
   it("looks the same size at every scale factor", { timeout: 90_000 }, async () => {
-    const { chromium } = require("playwright") as typeof import("playwright");
     const flat: TestLayer = { name: "mesh-gradient", props: { colors: ["--color-glow-2", "--color-glow-2"] } };
     const shots = await Promise.all([1, 1.5, 2].map(async (scale) => {
       const scaled = await chromium.launch({ args: [`--force-device-scale-factor=${scale}`, "--window-size=800,600", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
@@ -159,7 +161,7 @@ describe("a pattern drawn in pixels", () => {
   });
 });
 
-describe("a dark page", () => {
+browserSuite("a dark page", () => {
   it("fades paint by its opacity, keeps grain as quiet as its alpha and shows light in full", { timeout: 90_000 }, async () => {
     const { page, draw } = await open("dark");
     const drawn = await draw([circle]);
@@ -188,7 +190,7 @@ describe("a dark page", () => {
   });
 });
 
-describe("a pointer's stroke", () => {
+browserSuite("a pointer's stroke", () => {
   it("has edges as even as its middle: the stretches it is painted in never add up where they overlap", { timeout: 60_000 }, async () => {
     const { page, draw } = await open("dark");
     const path = Array.from({ length: 7 }, (_, i) => [0.1 + (0.8 * i) / 6, 0.5]);
@@ -213,7 +215,7 @@ describe("a pointer's stroke", () => {
   });
 });
 
-describe("liquid metal's default bands", () => {
+browserSuite("liquid metal's default bands", () => {
   it.each(["light", "dark"] as const)("read at 4.5:1 on both surfaces in the %s theme", { timeout: 60_000 }, async (scheme) => {
     const { page, draw } = await open(scheme);
     const surfaces = await page.evaluate(() =>

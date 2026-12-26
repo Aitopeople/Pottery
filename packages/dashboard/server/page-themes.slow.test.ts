@@ -4,14 +4,14 @@ import { dirname, join, resolve } from "node:path";
 import { afterEach, expect, it } from "vitest";
 import { startDashboard, type DashboardServer } from "../dist/server/index.js";
 import { testRun } from "../../../scripts/test-temp.mjs";
+import { closeDashboard } from "../test/verify.js";
 
 const repo = resolve(import.meta.dirname, "../../..");
 const example = join(repo, "examples/order-table");
 let server: DashboardServer | undefined;
 let copy: ReturnType<typeof testRun> | undefined;
 afterEach(async () => {
-  await server?.close();
-  copy?.close();
+  await closeDashboard(copy, server?.close());
 });
 
 async function dashboard(kind: "source" | "package") {

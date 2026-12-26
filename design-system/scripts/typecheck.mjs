@@ -21,6 +21,9 @@ mkdirSync(dirname(project), { recursive: true });
 writeFileSync(project, JSON.stringify({
   extends: posix(join(systemDir, "tsconfig.effects.json")),
   compilerOptions: {
+    // Check the code copied into consumers against the ES2022 Intl surface.
+    target: "ES2022",
+    lib: ["ES2022", "DOM", "DOM.Iterable"],
     paths: Object.fromEntries([...designSystemImports(systemDir).byImport].map(([specifier, file]) => [specifier, [posix(file)]])),
     noUnusedLocals: true,
     noUnusedParameters: true,

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { setLocale } from "@ptry/core";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { costliestTogether, pausedIdleFindings, textOver, posterTextFindings, READ_PROBE, type FilmstripJson, type Probe } from "./immersive.js";
 import { decodePng } from "./png.js";
 import { runVerify } from "../test/verify.js";
@@ -105,6 +105,31 @@ describe.runIf(chromiumInstalled())("immersive stories in a browser", () => {
       await page.evaluate("setInterval(() => window.__POTTERY_EFFECTS__.canvases[0].rendered.count++, 20)");
       expect((await check()).map(f => f.kind)).toEqual(["effect-idle"]);
       expect(await page.locator("button").getAttribute("aria-pressed")).toBe("false");
+    } finally {
+      await browser.close();
+    }
+  });
+
+  it("checks and restores a pause delivered before Playwright timed out", { timeout: 30_000 }, async () => {
+    const { chromium } = createRequire(import.meta.url)("playwright") as typeof import("playwright");
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      await page.setContent(`
+        <button aria-label="Pause animation" aria-pressed="false"
+          onclick="this.setAttribute('aria-pressed', this.getAttribute('aria-pressed') === 'false')">Pause</button>
+        <script>window.__POTTERY_EFFECTS__ = { canvases: [{ id: "a", idle: false }] };</script>`);
+      const button = page.locator("button");
+      const click = button.click.bind(button);
+      const clicks = vi.spyOn(button, "click").mockImplementation(async options => {
+        await click(options);
+        throw Object.assign(new Error("late acknowledgement"), { name: "TimeoutError" });
+      });
+      vi.spyOn(page, "locator").mockReturnValue(button);
+      const findings = await pausedIdleFindings(page, { canvases: [{ id: "a" }] } as Probe);
+      expect(findings.map(f => f.kind)).toEqual(["effect-idle"]);
+      expect(clicks).toHaveBeenCalledTimes(2);
+      expect(await button.getAttribute("aria-pressed")).toBe("false");
     } finally {
       await browser.close();
     }

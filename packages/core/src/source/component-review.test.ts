@@ -112,7 +112,10 @@ it("a missing unrelated literal file does not block a standalone orphan", () => 
   expect(scan().report.uncertain).toEqual(["src/app.tsx"]);
   expect(scan().report.parts[0].archive).toBeTruthy();
   write("src/app.tsx", 'import "./components/card"');
-  expect(scan().edits.size).toBe(0);
+  const { report, edits } = scan();
+  expect(report.parts.map(p => p.file)).toEqual([card]);
+  expect(report.uncertain).toEqual(["src/app.tsx"]);
+  expect(edits.size).toBe(0);
 });
 
 it("counts a route re-export as a consumer and honors explicit paths over inferred aliases", () => {

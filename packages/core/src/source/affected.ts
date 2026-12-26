@@ -34,6 +34,10 @@ export function sourceGraph(
   const dirty = new Set(changed.map(toPosix));
   const review: AffectedSources["review"] = [];
   const seen = new Set<string>();
+  // A case-insensitive stat can succeed for a spelling absent from the inventory.
+  // Avoid adding a second node for that file or treating the original as unused.
+  const inventory = new Set(unique);
+  const folded = new Set(unique.map(file => file.toLowerCase()));
   const parents = new Map<string, Set<string>>();
   const pending = [...unique];
   // A missing literal file has a bounded set of possible targets. Computed imports do not.
@@ -65,7 +69,7 @@ export function sourceGraph(
     const paths = new Set([path, ...extensions.map(ext => stem + ext), ...extensions.map(ext => path + "/index" + ext)]);
     // Do not assume bundler extension precedence. Keep an ambiguous consumer with a reason.
     const matches = [...paths].filter(candidate);
-    if (matches.length === 1) return matches[0];
+    if (matches.length === 1 && (inventory.has(matches[0]) || !folded.has(matches[0].toLowerCase()))) return matches[0];
     for (const candidate of paths) possible.add(candidate.toLowerCase());
     return undefined;
   };
