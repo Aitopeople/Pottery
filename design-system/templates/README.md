@@ -325,7 +325,7 @@ The four templates already shipped move to `content.ts`, `## Context`, structure
 ## Batch 3: the components the next templates stand on
 
 The next templates (`members-page`, `form-wizard`, `billing-page`, `auth-page`) need these first. The design,
-its reasons and what was left out are in `docs/plans/템플릿 3차 묶음 설계안.md`; this section and the next are
+its reasons and what was left out are in `docs/plans/archive/템플릿 3차 묶음 설계안.md`; this section and the next are
 what the work is built against. The props below are the contract; a component may add props, never rename or
 drop these.
 
