@@ -43,11 +43,11 @@ surfaces: { marketing: ["src/pages/launch/**", "src/app/(site)/**"] }
 
 | Check | App screen | Marketing page |
 | --- | --- | --- |
-| A raw size, spacing or corner (`text-[9rem]`, `py-[13px]`) | error | not reported |
+| A raw size, spacing or corner (`text-[9rem]`, `py-[13px]`) | warning | not reported |
 | A raw shadow, duration or easing | as set | not reported |
-| A raw color, also one set on a color token in `style` | error for the first, not reported for the second | warning: move it to a page theme ([Where a value goes](#where-a-value-goes)) |
+| A raw color, also one set on a color token in `style` | warning for the first, not reported for the second | warning: move it to a page theme ([Where a value goes](#where-a-value-goes)) |
 | A component's look in `className` | warning | not reported with `!` (`rounded-full!`), a warning without it |
-| Tailwind's own scale (`text-7xl`, `py-24`, `bg-amber-400`, `sm:`) in a project with a page theme | reported ([below](#classes-outside-the-theme)) | not reported |
+| Tailwind's own scale (`text-7xl`, `py-24`, `bg-amber-400`, `sm:`) with current tokens.css | not reported | not reported |
 | Access, hidden content, broken code, unknown tokens and classes, copy | the same | the same |
 
 A look needs `!` because a component's `className` is joined to its own classes, and the stylesheet's order decides which one
@@ -65,19 +65,9 @@ wins: `<Card className="p-0">` keeps Card's padding.
 
 ## Classes outside the theme
 
-Pottery's `tokens.css` clears Tailwind's default theme, so a class works only when the tokens or your own `@theme` name
-the value it reads. `off-theme-class` is an error for a color, spacing, size, radius or type name nobody declared
-(`bg-blue-500`). It is a warning at most for other classes that make no CSS: a breakpoint or container variant (`sm:`,
-`max-sm:`, `@xs:`), `tracking-tight`, `leading-snug`, `blur-xl`, `animate-bounce`, `aspect-video`, `basis-48`. The message
-names the missing variable. Drift skips classes, `@utility` and `@custom-variant` names defined in the project's
-stylesheets or in a CSS package the entry imports. When a stylesheet loads a `@plugin` (other than Tailwind's typography
-and forms), a `@config` or a sheet Drift cannot read, it leaves these warnings out.
+The generated `tokens.css` restores unclaimed Tailwind defaults after the reset. A local size or color can use a literal (review warning) or an available utility such as `py-24` or `bg-amber-400`. Pottery tokens and explicit product theme values take priority. Drift reads the installed sheet via `styles.global`. Older reset-only sheets can still lack these utilities until rebuilt.
 
-`pottery/themes.css`, which `pottery tokens build` writes when the project has a [page theme](../README.md#page-themes), also holds
-Tailwind's default theme, without the names the tokens or your own `@theme` have. The rest (`text-7xl`, `py-24`,
-`font-black`, `rounded-3xl`, `bg-amber-400`, `tracking-tight`, `sm:`) works on [marketing pages](#marketing-pages). The same
-classes make CSS on an app screen of that project too, so there Drift keeps reporting them. The one it does not report is
-`container`, which gains the `sm` step. After adding a name of Tailwind's to your `@theme`, run `pottery tokens build` again.
+`off-theme-class` flags names without a matching definition. Unknown colors, spacing, sizes, radii and type names are errors. Other missing utilities and breakpoints are warnings. Project CSS, utilities and variants count when declared. After adding a name of Tailwind's to your `@theme`, run `pottery tokens build` again.
 
 Add a token of your own in the `@theme` of the stylesheet `styles.global` names, after the Pottery import:
 
@@ -115,7 +105,7 @@ measure the cascade. Inspect the rendered element when multiple themes or scopes
 
 ## Raw colors inside longer values
 
-A raw color that is the whole value (`bg-[#8b5cf6]`, `color: #fff`) is `arbitrary-value` or `hardcoded`, an error by
+A raw color that is the whole value (`bg-[#8b5cf6]`, `color: #fff`) is `arbitrary-value` or `hardcoded`, a warning by
 default. One inside a longer value is the same rule as a warning at most, because no single token replaces it: a stop in
 a gradient, the color of a shadow or a border shorthand, a mix with `color-mix()`. Write the color as a variable
 (`shadow-[0_0_20px_var(--color-primary)]`). Drift reads classes, inline styles and stylesheets, and leaves out masks,
@@ -169,7 +159,7 @@ An **effect layer** is a JSX element imported from `<alias>/effects/<name>` (`@/
 | --- | --- | --- | --- |
 | `immersive-import` | off | Outside engines are allowed. A team that wants to keep to one turns this on, and it flags an animation, scroll or 3D library: `three` (and `three/…`), `@react-three/*`, `ogl`, `gsap` (and `@gsap/*`), `lenis` (and `@studio-freight/lenis`), `shaders`, `@paper-design/*`, `lygia`, in `import`, `export … from`, `import()`, `require()` and CSS `@import`. | Type-only imports, look-alike names (`three-dots`), local files (`./three`, `@/lib/shaders`), `motion`. |
 | `raw-webgl` | error | `getContext("webgl" \| "webgl2" \| "experimental-webgl" \| "webgpu")` outside the effects runtime: such a context skips the budgets, the poster, context-loss recovery and reduced motion. Use `EffectCanvas` with a catalog effect, `defineEffect`, or the `art-stage` recipe, which hands a drawing of your own the context. | `getContext("2d")`, `"bitmaprenderer"`, a kind held in a variable, and the runtime itself. |
-| `effect-color-literal` | error | A colour literal in an effect layer's props, arrays and ramps included: `colors={["#7c3aed"]}`, `color="white"`, `ramp={[{ color: "rgb(0 0 0)", at: 0 }]}`. Effect colours are token variables, so they follow the theme. | `--color-…` and `var(--…)`, enums, bindings, numbers, and colour props on anything that is not a layer. |
+| `effect-color-literal` | warn | A colour literal in an effect layer's props, arrays and ramps included: `colors={["#7c3aed"]}`, `color="white"`, `ramp={[{ color: "rgb(0 0 0)", at: 0 }]}`. Effect colours are token variables, so they follow the theme. | `--color-…` and `var(--…)`, enums, bindings, numbers, and colour props on anything that is not a layer. |
 | `effect-remote-asset` | error | A remote URL (`https://`, `http://`, `//`) in `EffectCanvas`'s `poster` (a string or `{ src }`) or in any prop of an effect layer (an image, a mask source). Effects fetch nothing at runtime. | Local paths, `poster="tokens"` or `"still"`, and remote images elsewhere on the page. |
 | `scroll-hidden-base` | error | An element revealed on scroll and hidden by its base style: `scroll-reveal` or `[animation-timeline:…]` with `opacity-0`, `invisible`, `translate-x-*`/`translate-y-*` or `scale-0`; Motion's `initial={{ opacity: 0 }}` with `whileInView`; a CSS rule with `animation-timeline` that also sets `opacity: 0`, `visibility: hidden`, `translate` or a translating `transform`; the same in a `style` object. Without JS, or where scroll timelines are missing, it stays hidden. | Hiding inside `@keyframes`, hiding behind a variant (`data-[hidden]:opacity-0`) or in a conditional class, `translate-y-0`, and hidden elements that are not revealed on scroll. |
 | `animation-timeline-order` | error | The `animation` shorthand after `animation-timeline` in one CSS rule or `style` object (it resets the timeline to `auto`), and an `animate-*` or `[animation:…]` class next to `[animation-timeline:…]` on one element, whose order Tailwind decides. | The shorthand first, then `animation-timeline` and `animation-range`; longhands; separate rules; `animate-none`. |

@@ -37,10 +37,10 @@ const judge = (cls: string, index: ThemeIndex = theme) => classifyClass(cls, ind
 let plain: Tailwind;
 let pottery: Tailwind;
 beforeAll(async () => {
-  [plain, pottery] = await Promise.all([load(""), load(renderTokensCss(set))]);
+  [plain, pottery] = await Promise.all([load(""), load(renderTokensCss(set, false))]);
 });
 
-describe("classes without CSS", () => {
+describe("classes without CSS in a reset-only (legacy) sheet", () => {
   it("finds every class of Tailwind's own theme that Pottery's theme leaves without CSS, and no other", () => {
     const classes = [...new Set([...names(plain), ...names(pottery), ...["rounded", "rounded-t", "shadow", "blur", "backdrop-blur", "drop-shadow", "max-w-prose", "aspect-4/3", "basis-1/2", "translate-x-1/2", "inline-flex", "perspective-origin-top"]])];
     const css = pottery.candidatesToCss(classes);
@@ -108,14 +108,26 @@ describe("the project's stylesheets", () => {
     return runCheckWith({ ...env, rules: resolveRules({ tailwind: { themeReset } }) }).findings.map((f) => `${f.severity}:${f.text}`);
   }
 
+  it("generates and accepts unclaimed defaults while preserving token and product precedence", async () => {
+    const classes = "text-7xl font-black py-24 rounded-3xl bg-amber-400 sm:flex";
+    const css = renderTokensCss(set);
+    const tw = await load(css);
+    expect(tw.candidatesToCss(classes.split(" "))).not.toContain(null);
+    expect(await check("", classes)).toEqual([]);
+    expect(css.match(/--spacing-md:/g)).toHaveLength(1);
+    expect(await check("@theme { --color-amber-400: initial; }", "bg-amber-400")).toEqual(["error:bg-amber-400"]);
+    expect(await check("", "py-[13px] bg-[#fd5a31] rounded-[2rem_0] text-[9rem]")).toEqual(
+      ["warn:py-[13px]", "warn:bg-[#fd5a31]", "warn:rounded-[2rem_0]", "warn:text-[9rem]"]);
+  });
+
   it("accepts tokens the product adds in its own @theme, and still reports raw values and unknown names", async () => {
     const own = "@theme { --text-poster: 4rem; --spacing-band: 6rem; --color-butter: #fff3c4; --container-article: 60rem; --height-hero: 80vh; --breakpoint-sm: 40rem; --tracking-tight: -0.02em; }";
     const accepted = "text-poster md:py-band bg-butter hover:bg-butter/50 max-w-article h-hero sm:flex max-sm:hidden tracking-tight translate-y-band";
     const tw = await load(`${renderTokensCss(set)}\n${own}`);
     expect(tw.candidatesToCss(accepted.split(" "))).not.toContain(null);
     expect(await check(own, accepted)).toEqual([]);
-    expect(await check(own, "text-[4rem] bg-[#fff3c4] text-p0ster tracking-wide")).toEqual(["error:text-[4rem]", "error:bg-[#fff3c4]", "error:text-p0ster", "warn:tracking-wide"]);
-    expect(await check("", "text-poster sm:flex")).toEqual(["error:text-poster", "warn:sm:flex"]);
+    expect(await check(own, "text-[4rem] bg-[#fff3c4] text-p0ster tracking-wide")).toEqual(["warn:text-[4rem]", "warn:bg-[#fff3c4]", "error:text-p0ster"]);
+    expect(await check("", "text-poster sm:flex")).toEqual(["error:text-poster"]);
     // A variable outside @theme makes no utility, and a token's value is still not the product's to change there.
     expect(await check(":root { --text-poster: 4rem; --color-primary: var(--color-info); }", "text-poster")).toEqual(["error:text-poster", ...(await check(":root { --color-primary: var(--color-info); }", ""))]);
   });
@@ -128,12 +140,12 @@ describe("the project's stylesheets", () => {
     expect(await check(css, "tracking-title columns-wide xs:flex max-tablet:flex animate-marquee aspect-poster animate-in", {
       "src/other.css": ".aspect-poster { aspect-ratio: 2 / 3; }",
       "src/b.tsx": 'export const B = () => <div className="tracking-tight" />;',
-    })).toEqual(["warn:animate-in", "warn:tracking-tight"]);
+    })).toEqual(["warn:animate-in"]);
   });
 
   it("reads a CSS package the entry imports, and stays quiet when a plugin or an unreadable sheet may define the class", async () => {
     const pkg = { "node_modules/motion-css/package.json": '{"exports":{".":{"style":"./dist/m.css"}}}', "node_modules/motion-css/dist/m.css": "@utility animate-in { opacity: 1; } @theme { --animate-pop: pop 1s; }" };
-    expect(await check('@import "motion-css";', "animate-in animate-pop animate-bounce", pkg)).toEqual(["warn:animate-bounce"]);
+    expect(await check('@import "motion-css";', "animate-in animate-pop animate-bounce", pkg)).toEqual([]);
     for (const css of ['@import "not-installed";', '@plugin "tailwindcss-animate";', '@config "../tailwind.config.js";']) expect(await check(css, "animate-in sm:flex bg-nope"), css).toEqual(["error:bg-nope"]);
     expect(await check('@plugin "@tailwindcss/typography"; @import url("https://fonts.example/a.css");', "prose animate-in")).toEqual(["warn:animate-in"]);
   });

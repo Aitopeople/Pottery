@@ -43,6 +43,7 @@ export * from "./registry/provenance.js";
 export * from "./registry/copy.js";
 export * from "./source/jsx.js";
 export * from "./source/affected.js";
+export * from "./source/component-review.js";
 export { storyConditionHints } from "./source/story-conditions.js";
 export * from "./maturity/gates.js";
 

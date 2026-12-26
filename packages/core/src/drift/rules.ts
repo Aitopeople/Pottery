@@ -50,8 +50,9 @@ export function parseRuleOverrides(value: unknown): RuleOverrides {
 }
 
 export const RECOMMENDED: Record<RuleId, Severity> = {
-  hardcoded: "error",
-  "arbitrary-value": "error",
+  // Valid local styling is reviewable in Drift. Projects can still enforce tokens explicitly.
+  hardcoded: "warn",
+  "arbitrary-value": "warn",
   "off-theme-class": "error",
   "unknown-token": "error",
   "fixed-token-override": "error",
@@ -89,7 +90,7 @@ export const RECOMMENDED: Record<RuleId, Severity> = {
   // Outside engines (three, gsap, lenis …) are the product's choice. A team that wants one engine turns this on.
   "immersive-import": "off",
   "raw-webgl": "error",
-  "effect-color-literal": "error",
+  "effect-color-literal": "warn",
   "effect-remote-asset": "error",
   "scroll-hidden-base": "error",
   "animation-timeline-order": "error",

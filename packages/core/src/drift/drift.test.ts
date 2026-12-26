@@ -444,7 +444,7 @@ describe("raw colors inside longer values", () => {
     `<div style={{ filter: "drop-shadow(0 0 8px #8b5cf6)" }} />`,
     "<div style={{ boxShadow: `0 0 ${n}px #8b5cf6` }} />",
   ])("warns about %s", (code) => expect(found(code)).toEqual(["hardcoded:warn"]));
-  it("keeps the error for a color that is the whole value", () => expect(found(cls("bg-[#8b5cf6]"))).toEqual(["arbitrary-value:error"]));
+  it("reports a raw color for review without blocking composition", () => expect(found(cls("bg-[#8b5cf6]"))).toEqual(["arbitrary-value:warn"]));
   it.each([
     cls("shadow-[0_0_20px_var(--color-primary)]"),
     cls("bg-[linear-gradient(90deg,var(--color-primary),transparent)]"),

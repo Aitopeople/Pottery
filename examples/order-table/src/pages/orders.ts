@@ -1,4 +1,8 @@
+import { formatLocale } from "@/lib/format";
 import { sample } from "@/lib/sample";
+
+// The product follows the document language. Keep the preview's pseudo-localization for stress tests.
+export const orderText = <T>(text: { en: T; ko: T }): T => formatLocale() === "ko" ? text.ko : sample(text);
 
 export type OrderStatus = "paid" | "shipping" | "delayed" | "canceled";
 
@@ -10,12 +14,12 @@ export interface Order {
   total: number;
 }
 
-const customers = sample({
+const customers = orderText({
   en: ["Olivia Park", "Noah Kim", "Emma Lee", "Liam Choi", "Ava Jung", "Ethan Kang", "Mia Cho", "Lucas Yoon", "Chloe Jang", "Owen Lim"],
   ko: ["김하늘", "이도윤", "박서연", "최지호", "정유나", "강민준", "조수아", "윤지우", "장하린", "임태윤"],
 });
 const statuses: OrderStatus[] = ["paid", "shipping", "paid", "delayed", "shipping", "canceled", "paid"];
-const day = sample({ en: "Dec 7", ko: "12.07" });
+const day = orderText({ en: "Dec 7", ko: "12.07" });
 
 export const orders: Order[] = Array.from({ length: 23 }, (_, i) => ({
   id: `ORD-1207-${String(i + 1).padStart(4, "0")}`,

@@ -5,6 +5,7 @@
  */
 import {
   Accessibility,
+  CopyCheck,
   ChevronRight,
   Crosshair,
   File,
@@ -43,6 +44,7 @@ export const ComponentsIcon = icon(LayoutGrid, 20);
 export const PagesIcon = icon(LayoutPanelTop, 20);
 export const DriftIcon = icon(TriangleAlert, 20);
 export const FolderIcon = icon(Folder, 20);
+export const CleanupIcon = icon(CopyCheck, 20);
 export const HistoryIcon = icon(History, 20);
 export const InfoIcon = icon(Info, 20);
 

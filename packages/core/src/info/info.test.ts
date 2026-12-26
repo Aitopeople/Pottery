@@ -89,7 +89,7 @@ describe("collectInfo", () => {
     // The product's level holds for every category of a hardcoded value.
     expect(info.rules.tokenRequired.find((r) => r.category === "color")!.severity).toBe("warn");
     expect(info.rules.overrides).toEqual([
-      { rule: "hardcoded", from: "error", to: "warn", reason: "Migrating in March" },
+      { rule: "hardcoded", from: "warn", to: "warn", reason: "Migrating in March" },
       { rule: "raw-html", from: expect.any(String), to: "off", reason: "Legacy tables" },
     ]);
   });
@@ -114,7 +114,7 @@ describe("collectInfo", () => {
     expect(info.tokens.namespaces.some((n) => n.namespace === "default")).toBe(false);
 
     expect(info.rules.tokenRequired.find((r) => r.category === "motion")!.severity).toBe("warn");
-    expect(info.rules.tokenRequired.find((r) => r.category === "color")).toMatchObject({ severity: "error", properties: expect.arrayContaining(["background-color"]) });
+    expect(info.rules.tokenRequired.find((r) => r.category === "color")).toMatchObject({ severity: "warn", properties: expect.arrayContaining(["background-color"]) });
     expect(info.rules.verify).toContain("pottery maturity");
     expect(info.commands).toEqual([{ name: "find [...query]", description: "Look things up" }]);
 

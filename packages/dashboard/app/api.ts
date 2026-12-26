@@ -1,4 +1,4 @@
-import type { CheckReport, ContrastResult, PrimitiveToken, ResolvedToken, ReviewRecord, Seeds } from "@ptry/core";
+import type { ComponentReport, CheckReport, ContrastResult, PrimitiveToken, ResolvedToken, ReviewRecord, Seeds } from "@ptry/core";
 import { currentLocale } from "./i18n.tsx";
 
 export type { CheckReport, ContrastResult, Finding, Candidate, ResolvedToken, JsxAttribute, PropSchema, PropValue } from "@ptry/core";
@@ -121,7 +121,7 @@ export interface InspectResult {
 export interface ChangeEntry {
   id: string;
   at: string;
-  kind: "tokens" | "props" | "drift";
+  kind: "tokens" | "props" | "drift" | "cleanup";
   title: string;
   details: { label: string; from?: string; to?: string }[];
   files: { display: string; diff: DiffLine[] }[];
@@ -144,7 +144,7 @@ export interface WorkingChange {
 }
 
 /** Requests that write files; the 변경사항 badge refreshes after each. */
-const WRITES = new Set(["/api/tokens/apply", "/api/source/props", "/api/source/undo", "/api/drift/replace", "/api/changes/revert"]);
+const WRITES = new Set(["/api/components/apply", "/api/tokens/apply", "/api/source/props", "/api/source/undo", "/api/drift/replace", "/api/changes/revert"]);
 export const CHANGED_EVENT = "pottery:changed";
 
 const token = document.querySelector<HTMLMetaElement>('meta[name="pottery-token"]')?.content ?? "";
@@ -170,6 +170,9 @@ async function call<T>(method: "GET" | "POST", path: string, body?: unknown, sig
 }
 
 export const api = {
+  reviewComponents: (signal?: AbortSignal) => call<ComponentReport>("GET", "/api/components/review", undefined, signal),
+  previewCleanup: (id: string) => call<{ diff: DiffLine[]; archive?: string }>("POST", "/api/components/preview", { id }),
+  applyCleanup: (id: string) => call<{ file: string }>("POST", "/api/components/apply", { id }),
   state: () => call<DashboardState>("GET", "/api/state"),
   previewTokens: (edits: Edits, seeds: SeedsPatch, signal?: AbortSignal) => call<PreviewResult>("POST", "/api/tokens/preview", { edits, seeds }, signal),
   applyTokens: (edits: Edits, seeds: SeedsPatch, hash?: string) => call<{ files: string[]; overridesHash?: string }>("POST", "/api/tokens/apply", { edits, seeds, hash }),

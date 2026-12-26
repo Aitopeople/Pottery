@@ -11,35 +11,34 @@ import { Select } from "@/components/ui/select";
 import { HStack, VStack } from "@/components/ui/stack";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { formatMoney } from "@/lib/format";
-import { sample } from "@/lib/sample";
-import { orders, type Order, type OrderStatus } from "./orders";
+import { orderText, orders, type Order, type OrderStatus } from "./orders";
 
 const STATUS: Record<OrderStatus, { label: string; tone: "success" | "info" | "warning" | "danger" }> = {
-  paid: { label: sample({ en: "Paid", ko: "결제 완료" }), tone: "success" },
-  shipping: { label: sample({ en: "Shipping", ko: "배송 중" }), tone: "info" },
-  delayed: { label: sample({ en: "Delayed", ko: "지연" }), tone: "warning" },
-  canceled: { label: sample({ en: "Canceled", ko: "취소" }), tone: "danger" },
+  paid: { label: orderText({ en: "Paid", ko: "결제 완료" }), tone: "success" },
+  shipping: { label: orderText({ en: "Shipping", ko: "배송 중" }), tone: "info" },
+  delayed: { label: orderText({ en: "Delayed", ko: "지연" }), tone: "warning" },
+  canceled: { label: orderText({ en: "Canceled", ko: "취소" }), tone: "danger" },
 };
 
 const PAGE_SIZE = 8;
 
 const columns: DataTableColumn<Order>[] = [
-  { key: "id", header: sample({ en: "Order", ko: "주문번호" }), cell: (o) => <span className="font-mono">{o.id}</span> },
-  { key: "orderedAt", header: sample({ en: "Ordered", ko: "주문일시" }), cell: (o) => o.orderedAt },
-  { key: "customer", header: sample({ en: "Customer", ko: "고객" }), cell: (o) => o.customer },
-  { key: "status", header: sample({ en: "Status", ko: "상태" }), cell: (o) => <Badge tone={STATUS[o.status].tone}>{STATUS[o.status].label}</Badge> },
-  { key: "total", header: sample({ en: "Total", ko: "결제 금액" }), align: "right", cell: (o) => formatMoney(o.total) },
+  { key: "id", header: orderText({ en: "Order", ko: "주문번호" }), cell: (o) => <span className="font-mono">{o.id}</span> },
+  { key: "orderedAt", header: orderText({ en: "Ordered", ko: "주문일시" }), cell: (o) => o.orderedAt },
+  { key: "customer", header: orderText({ en: "Customer", ko: "고객" }), cell: (o) => o.customer },
+  { key: "status", header: orderText({ en: "Status", ko: "상태" }), cell: (o) => <Badge tone={STATUS[o.status].tone}>{STATUS[o.status].label}</Badge> },
+  { key: "total", header: orderText({ en: "Total", ko: "결제 금액" }), align: "right", cell: (o) => formatMoney(o.total) },
   {
     key: "actions",
-    header: <span className="sr-only">{sample({ en: "Actions", ko: "작업" })}</span>,
+    header: <span className="sr-only">{orderText({ en: "Actions", ko: "작업" })}</span>,
     cell: (o) => (
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button iconOnly variant="ghost" size="sm" aria-label={sample({ en: `Actions for ${o.id}`, ko: `${o.id} 작업` })} />}>⋯</DropdownMenuTrigger>
+        <DropdownMenuTrigger render={<Button iconOnly variant="ghost" size="sm" aria-label={orderText({ en: `Actions for ${o.id}`, ko: `${o.id} 작업` })} />}>⋯</DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem>{sample({ en: "Print invoice", ko: "송장 출력" })}</DropdownMenuItem>
-          <DropdownMenuItem>{sample({ en: "Change shipping status", ko: "배송 상태 변경" })}</DropdownMenuItem>
+          <DropdownMenuItem>{orderText({ en: "Print invoice", ko: "송장 출력" })}</DropdownMenuItem>
+          <DropdownMenuItem>{orderText({ en: "Change shipping status", ko: "배송 상태 변경" })}</DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem variant="danger">{sample({ en: "Cancel order", ko: "주문 취소" })}</DropdownMenuItem>
+          <DropdownMenuItem variant="danger">{orderText({ en: "Cancel order", ko: "주문 취소" })}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     ),
@@ -66,22 +65,22 @@ export function OrderTablePage() {
         <VStack gap="lg">
           <HStack justify="between" wrap gap="sm">
             <VStack gap="3xs">
-              <h1 className="text-heading-md font-semibold">{sample({ en: "Orders", ko: "주문 운영" })}</h1>
-              <p className="text-body-sm text-fg-subtle">{sample({ en: `${orders.length} orders today`, ko: `오늘 들어온 주문 ${orders.length}건` })}</p>
+              <h1 className="text-heading-md font-semibold">{orderText({ en: "Orders", ko: "주문 운영" })}</h1>
+              <p className="text-body-sm text-fg-subtle">{orderText({ en: `${orders.length} orders today`, ko: `오늘 들어온 주문 ${orders.length}건` })}</p>
             </VStack>
             <HStack gap="xs" wrap>
               <Button variant="secondary" disabled={selected.length === 0}>
-                {sample({ en: "Print invoices", ko: "송장 일괄 출력" })}
+                {orderText({ en: "Print invoices", ko: "송장 일괄 출력" })}
               </Button>
-              <Button>{sample({ en: "New order", ko: "주문 등록" })}</Button>
+              <Button>{orderText({ en: "New order", ko: "주문 등록" })}</Button>
             </HStack>
           </HStack>
 
           <HStack gap="sm" wrap>
             <Input
               className="max-w-[20rem]"
-              placeholder={sample({ en: "Search order or customer", ko: "주문번호·고객 검색" })}
-              aria-label={sample({ en: "Search orders", ko: "주문 검색" })}
+              placeholder={orderText({ en: "Search order or customer", ko: "주문번호·고객 검색" })}
+              aria-label={orderText({ en: "Search orders", ko: "주문 검색" })}
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -89,8 +88,8 @@ export function OrderTablePage() {
               }}
             />
             <Select
-              aria-label={sample({ en: "Order status", ko: "주문 상태" })}
-              placeholder={sample({ en: "All statuses", ko: "전체 상태" })}
+              aria-label={orderText({ en: "Order status", ko: "주문 상태" })}
+              placeholder={orderText({ en: "All statuses", ko: "전체 상태" })}
               options={Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label }))}
               value={status}
               onValueChange={(v) => {
@@ -101,22 +100,22 @@ export function OrderTablePage() {
           </HStack>
 
           <DataTable
-            aria-label={sample({ en: "Orders", ko: "주문 목록" })}
-            labels={sample({ en: undefined, ko: { selectAll: "전체 선택", selectRow: (id: string) => `${id} 선택` } })}
+            aria-label={orderText({ en: "Orders", ko: "주문 목록" })}
+            labels={orderText({ en: undefined, ko: { selectAll: "전체 선택", selectRow: (id: string) => `${id} 선택` } })}
             columns={columns}
             rows={rows}
             getRowId={(o) => o.id}
             selectable
             selected={selected}
             onSelectedChange={setSelected}
-            empty={sample({ en: "No orders match these filters", ko: "조건에 맞는 주문이 없어요" })}
+            empty={orderText({ en: "No orders match these filters", ko: "조건에 맞는 주문이 없어요" })}
           />
 
-          <Table aria-label={sample({ en: "Selection total", ko: "선택 합계" })}>
+          <Table aria-label={orderText({ en: "Selection total", ko: "선택 합계" })}>
             <TableBody>
               <TableRow>
-                <TableCell className="p-[16px]">
-                  <span className="text-fg-subtle">{sample({ en: `${selected.length} selected`, ko: `선택한 주문 ${selected.length}건` })}</span>
+                <TableCell>
+                  <span className="text-fg-subtle">{orderText({ en: `${selected.length} selected`, ko: `선택한 주문 ${selected.length}건` })}</span>
                 </TableCell>
                 <TableCell align="right">
                   <span className="font-semibold tabular-nums">{formatMoney(selectedTotal)}</span>
@@ -130,7 +129,7 @@ export function OrderTablePage() {
               page={page}
               pageCount={pageCount}
               onPageChange={setPage}
-              labels={sample({ en: undefined, ko: { navigation: "페이지 이동", previous: "이전", next: "다음", previousPage: "이전 페이지", nextPage: "다음 페이지" } })}
+              labels={orderText({ en: undefined, ko: { navigation: "페이지 이동", previous: "이전", next: "다음", previousPage: "이전 페이지", nextPage: "다음 페이지" } })}
             />
           </HStack>
         </VStack>

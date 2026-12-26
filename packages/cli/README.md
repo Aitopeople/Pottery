@@ -77,10 +77,10 @@ Both are read-only, offline and deterministic. Run them in a product project (wi
   },
   "rules": {
     "tokenRequired": [
-      {"category":"color","severity":"error","properties":["color","background-color","border-color"]},
+      {"category":"color","severity":"warn","properties":["color","background-color","border-color"]},
       {"category":"motion","severity":"warn","properties":["transition","transition-duration","animation-duration","transition-timing-function","animation-timing-function"]}
     ],
-    "severity": {"hardcoded":"error","arbitrary-value":"error","raw-html":"warn"},
+    "severity": {"hardcoded":"warn","arbitrary-value":"warn","raw-html":"warn"},
     "rawHtml": ["button","input","select","textarea","dialog"],
     "verify": ["pottery check"]                 // in a design system: tokens build, registry build, maturity
   },

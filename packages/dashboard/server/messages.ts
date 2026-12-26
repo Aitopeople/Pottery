@@ -1,6 +1,9 @@
 import { getLocale, josa, type Locale } from "@ptry/core";
 
 const en = {
+  staleCleanup: "This action is no longer safe. Refresh and review the current files.",
+  archivePart: (file: string) => `Archived ${file}`,
+  mergePart: (file: string, target: string) => `Consolidated ${file} into ${target}`,
   noSourceLocation: "The selected element has no source location. Select it again",
   designSystemPath: (path: string) => `Design system/${path}`,
   none: "(none)",
@@ -110,6 +113,9 @@ type Widen<T> = T extends string ? string : T extends (...args: infer A) => infe
 export type ServerMessages = Widen<typeof en>;
 
 const ko: ServerMessages = {
+  staleCleanup: "파일이나 사용처가 달라졌어요. 새로고침하고 다시 확인하세요.",
+  archivePart: file => `${file} 보관`,
+  mergePart: (file, target) => `${file} → ${target} 통합`,
   noSourceLocation: "선택한 요소에 소스 위치가 없다. 다시 선택한다",
   designSystemPath: (path) => `디자인 시스템/${path}`,
   none: "(없음)",

@@ -104,6 +104,13 @@ export function productTheme(config: ResolvedConfig, files: Set<string>, keepsTa
     }
     return steps;
   };
+  // Read the installed sheet, not the CLI version. Older systems really do remove these utilities.
+  const systemTheme = () => {
+    clear();
+    if (existsSync(tokens)) for (const step of stepsOf(tokens)) {
+      if ("name" in step && step.fallback && !step.reset) names.add(step.name);
+    }
+  };
   const seen = new Set<string>();
   function visit(file: string) {
     if (seen.has(file)) return;
@@ -113,11 +120,10 @@ export function productTheme(config: ResolvedConfig, files: Set<string>, keepsTa
         if (/^tailwindcss(?:\/|$)/.test(step.source)) {
           if (keepsTailwind && /^tailwindcss(?:\/(?:theme|index)(?:\.css)?)?$/.test(step.source)) visit(createRequire(file).resolve("tailwindcss/theme.css"));
         } else if (pkg && step.source === `${pkg}/tokens.css`) {
-          // Pottery's generated sheet resets all defaults. Its own names are already indexed.
-          clear();
+          systemTheme();
         } else {
           const target = step.source.startsWith(".") ? resolve(dirname(file), step.source) : packageSheet(file, step.source);
-          if (target === tokens) clear();
+          if (target === tokens) systemTheme();
           else if (target && (files.has(target) || (!step.source.startsWith(".") && existsSync(target)))) visit(target);
           else {
             // Not a sheet of this project: it may reset the theme or define anything.

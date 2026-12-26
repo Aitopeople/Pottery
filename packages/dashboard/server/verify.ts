@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { createRequire } from "node:module";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { affectedSources, CONFIG_FILES, storyConditionHints, findFiles, generateTokens, loadConfig, previewCss, readProjectTokens, toPosix, type ResolvedConfig } from "@ptry/core";
+import { affectedSources, componentAliases, CONFIG_FILES, storyConditionHints, findFiles, generateTokens, loadConfig, previewCss, readProjectTokens, toPosix, type ResolvedConfig } from "@ptry/core";
 import {
   assembleFilmstrip,
   budgetFindings,
@@ -382,16 +382,7 @@ export function changedScope(config: Pick<ResolvedConfig, "root" | "components" 
     || /^(?:package\.json|pnpm-lock\.yaml|pottery\.lock|(?:tsconfig(?:\..*)?\.json)|(?:pottery|vite|tailwind|postcss)\.config\.[cm]?[jt]s|\.storybook\/preview\.[cm]?[jt]sx?|\.pottery\/preview\.[jt]sx?)$/.test(file)
     || /\.(?:css|less|s[ac]ss)$/.test(file));
   if (all) return { selected: entries, review: [], shared: true };
-  const aliases: Record<string, string> = {};
-  const alias = components.alias.split("/");
-  const path = toPosix(components.dir).split("/");
-  // Derive @/lib from @/components/ui -> src/components/ui, without assuming every app uses @.
-  while (alias.length && path.length) {
-    aliases[alias.join("/")] = path.join("/");
-    if (alias.at(-1) !== path.at(-1)) break;
-    alias.pop();
-    path.pop();
-  }
+  const aliases = componentAliases(components);
   const setup = [...new Set([...shared, ...CONFIG_FILES, ".pottery/preview.tsx", ".pottery/preview.jsx",
     ...["ts", "mts", "js", "mjs"].map(ext => "vite.config." + ext),
     ...["tsx", "ts", "jsx", "js", "mjs"].map(ext => ".storybook/preview." + ext)])]

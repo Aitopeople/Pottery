@@ -74,7 +74,7 @@ describe("drift: rule levels a product changes", () => {
   const levels = (report: Awaited<ReturnType<typeof check>>) => report.findings.map((f) => [f.rule, f.severity]);
 
   it("takes the level from pottery.config.ts and shows it with its reason in every report", async () => {
-    expect(levels(await check(page))).toEqual([["raw-html", "warn"], ["arbitrary-value", "error"], ["arbitrary-value", "warn"]]);
+    expect(levels(await check(page))).toEqual([["raw-html", "warn"], ["arbitrary-value", "warn"], ["arbitrary-value", "warn"]]);
     const reason = "The checkout form posts natively";
     const report = await withLocale("en", () => check(page, { rules: { "raw-html": { severity: "off", reason }, "arbitrary-value": { severity: "warn", reason: "Migrating" } } }));
     expect(levels(report)).toEqual([["arbitrary-value", "warn"], ["arbitrary-value", "warn"]]);

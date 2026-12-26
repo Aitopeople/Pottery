@@ -40,11 +40,11 @@ const page = (jsx: string) => `import { Button } from "@/components/ui/button";\
 
 describe("marketing pages", () => {
   it.each([
-    ["a size", '<h1 className="text-[9rem]">Sale</h1>', "arbitrary-value error"],
-    ["a size in style", '<h1 style={{ fontSize: "9rem" }}>Sale</h1>', "hardcoded error"],
-    ["spacing", '<section className="py-[13px]" />', "arbitrary-value error"],
-    ["overlap", '<div className="-mt-[1.3rem]" />', "arbitrary-value error"],
-    ["corners", '<div className="rounded-[2rem_0]" />', "arbitrary-value error"],
+    ["a size", '<h1 className="text-[9rem]">Sale</h1>', "arbitrary-value warn"],
+    ["a size in style", '<h1 style={{ fontSize: "9rem" }}>Sale</h1>', "hardcoded warn"],
+    ["spacing", '<section className="py-[13px]" />', "arbitrary-value warn"],
+    ["overlap", '<div className="-mt-[1.3rem]" />', "arbitrary-value warn"],
+    ["corners", '<div className="rounded-[2rem_0]" />', "arbitrary-value warn"],
     ["timing", '<div className="duration-[900ms]" />', "arbitrary-value warn"],
     ["a component's look", '<Button className="rounded-full!">Go</Button>', "layout-only-classname warn"],
   ])("leave %s to the page, and keep it checked on an app screen", async (_, jsx, onApp) => {
@@ -65,15 +65,15 @@ describe("marketing pages", () => {
     expect(passes.findings).toEqual([]);
     const fixed = '<div className="py-[13px]" /><div className="gap-[1.3rem]" /><div className="text-[10vw]" /><div className="rounded-[4vw]" /><div style={{ paddingTop: "13px" }} />';
     const kept = await check(project({ [ORDERS]: page(fixed), "src/pages/orders/a.css": ".a { padding: 12vh 13px; }\n" }));
-    expect(found(kept, ORDERS)).toEqual(["arbitrary-value error", "arbitrary-value error", "arbitrary-value error", "arbitrary-value error", "hardcoded error"]);
-    expect(found(kept, "src/pages/orders/a.css")).toEqual(["hardcoded error"]);
+    expect(found(kept, ORDERS)).toEqual(["arbitrary-value warn", "arbitrary-value warn", "arbitrary-value warn", "arbitrary-value warn", "hardcoded warn"]);
+    expect(found(kept, "src/pages/orders/a.css")).toEqual(["hardcoded warn"]);
   });
 
   it("read each part of a space, in a class, a style and CSS alike", async () => {
     const jsx = '<div className="p-[13px_5%]" /><div className="p-[13px_0%]" /><div style={{ padding: "13px 5vw" }} /><div className="p-[0_5%]" />';
     const report = await check(project({ [ORDERS]: page(jsx), "src/pages/orders/a.css": ".a { padding: 13px 5vw; }\n.b { margin: 0 auto 5vh; }\n" }));
-    expect(found(report, ORDERS)).toEqual(["arbitrary-value error", "arbitrary-value error", "hardcoded error"]);
-    expect(found(report, "src/pages/orders/a.css")).toEqual(["hardcoded error"]);
+    expect(found(report, ORDERS)).toEqual(["arbitrary-value warn", "arbitrary-value warn", "hardcoded warn"]);
+    expect(found(report, "src/pages/orders/a.css")).toEqual(["hardcoded warn"]);
   });
 
   it("keep a position on the scale for a team that asks for it", async () => {
@@ -195,7 +195,7 @@ describe("marketing pages", () => {
     const css = ".hero { padding: 13px; font-size: 9rem; color: #16130f; }\n";
     const report = await check(project({ "src/pages/launch/hero.css": css, "src/pages/orders/hero.css": css }), { surfaces: marketing });
     expect(found(report, "src/pages/launch/hero.css")).toEqual(["hardcoded warn"]);
-    expect(found(report, "src/pages/orders/hero.css")).toEqual(["hardcoded error", "hardcoded error", "hardcoded error"]);
+    expect(found(report, "src/pages/orders/hero.css")).toEqual(["hardcoded warn", "hardcoded warn", "hardcoded warn"]);
   });
 
   it("yield to a level the product set itself", async () => {
@@ -221,7 +221,7 @@ describe("which files are marketing pages", () => {
   it("none without a config or a marketing template, so an existing project's report does not change", async () => {
     const root = project({ [LAUNCH]: page(raw), "src/marketing/landing.tsx": page(raw) });
     const report = await check(root);
-    expect(report.summary.errors).toBe(2);
+    expect(report.summary.warnings).toBe(2);
     expect(report).not.toHaveProperty("marketing");
     expect(formatReport(report, "text")).not.toContain("marketing pages");
   });
@@ -231,7 +231,7 @@ describe("which files are marketing pages", () => {
     const files = { "src/pages/landing-event.tsx": from("landing-event"), "src/pages/list-page.tsx": from("list-page"), "src/pages/shared/parts/LandingFrame.tsx": from("landing-event") };
     const report = await check(project(files, { "landing-event": ["src/pages/landing-event.tsx", "src/pages/shared/parts/LandingFrame.tsx"], "list-page": ["src/pages/list-page.tsx"] }));
     expect(report.marketing).toEqual(["src/pages/landing-event.tsx"]);
-    expect(report.summary.errors).toBe(2);
+    expect(report.summary.warnings).toBe(2);
     // The config decides over the template.
     const strict = await check(project(files), { drift: { appPaths: ["src/pages/landing-event.tsx"] } });
     expect(strict).not.toHaveProperty("marketing");
@@ -261,9 +261,9 @@ describe("which files are marketing pages", () => {
     const root = project({ [LAUNCH]: page(raw) });
     const session = new CheckSession();
     const run = async (extra?: Partial<PotteryConfig>) => runCheckWith(await session.environment(configOf(root, extra)), undefined, session);
-    expect((await run()).summary.errors).toBe(1);
-    expect((await run({ surfaces: marketing })).summary.errors).toBe(0);
-    expect((await run()).summary.errors).toBe(1);
+    expect((await run()).summary.warnings).toBe(1);
+    expect((await run({ surfaces: marketing })).summary.warnings).toBe(0);
+    expect((await run()).summary.warnings).toBe(1);
   });
 
   it("refuses a file listed as both, a misspelled surface and a value that is not a list", async () => {

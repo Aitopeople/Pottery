@@ -107,7 +107,7 @@ describe("CheckSession", () => {
     expect(check(mixed)).toEqual(all);
     write(global, '@import "tailwindcss"; @import "team/tokens.css";');
     config.raw.system = { package: "team" };
-    expect(check(mixed)).toEqual(all);
+    expect(check(mixed)).toEqual(["bg-card", ...invalid]);
   });
 
   it("keeps the system strict and checks product @apply and scheme overrides against the same theme", async () => {
