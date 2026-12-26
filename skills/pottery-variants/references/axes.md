@@ -58,5 +58,5 @@ A page with no direction yet starts with its directions (`pottery-direction` D7)
 | The value of one color, font, radius, shadow or spacing token | The token decides it, for every screen at once | The dashboard's Theme screen, or the design system; a color for one landing or campaign page goes on that page (`pottery` P4). Comparing whole looks is the mood axis |
 | The wording, or the speech level | The voice belongs to the design system | `pottery-copy`; proposals as `pottery-review` R7 |
 | Decorative motion | Motion has a job or is left out | `pottery-motion` M2 |
-| A part the registry lacks | A variant is made of what exists | `pottery-extend` |
+| A part the registry lacks | Explore locally and track new reusable parts under E6 | `pottery-extend` |
 | Who does the job, or what the job is | That is the brief | `pottery-shape` |

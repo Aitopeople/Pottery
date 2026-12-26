@@ -14,7 +14,7 @@ Columns, widths, heights, ratios, position, and space that is a share of the win
 
 ## Large type and space
 
-`text-display-xl` and `text-display-lg` grow with the window, for what leads a page. `py-section` sets apart the sections of a long page, and `duration-reveal` is for content appearing on it. On a screen people work in, one lead may be that large and the rest keeps the ordinary scale. A page that shows the brand does not start from any of these.
+`text-display-xl` and `text-display-lg` grow with the window, for what leads a page. `py-section` sets apart the sections of a long page, and `duration-reveal` is for content appearing on it. Use the scale that makes the reading order clear.
 
 ## Marketing pages
 
