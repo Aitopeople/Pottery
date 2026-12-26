@@ -1253,15 +1253,38 @@ async function prepareVerify(options: VerifyOptions) {
   return { config, set, all, targets, scope, only, conditions, requested, notChecked, quick, pages: pageTargets(config, targets) };
 }
 
+function storyHints(root: string) {
+  const files = new Map<string, Map<string, string[]>>();
+  return ({ id, file, name }: StoryEntry) => {
+    if (id.startsWith("page:")) return [];
+    if (!files.has(file)) files.set(file, storyConditionHints(file, readFileSync(join(root, file), "utf8")));
+    return files.get(file)!.get(name);
+  };
+}
+
+/** Live WebGL scenes share the browser's GPU process. A heavy shader in another
+ * tab can starve hit testing even on a cheap scene. Serialize their baseline
+ * interactions, just as we already isolate still timings. Hints only affect
+ * scheduling. The rendered page still determines which checks run. */
+export function renderQueue<T>(root: string) {
+  const hints = storyHints(root);
+  let last: Promise<T> | undefined;
+  return (target: StoryEntry, label: string, render: () => Promise<T>) => {
+    if (label !== "baseline" || hints(target)?.includes(IMMERSIVE) === false) return render();
+    last = last ? last.then(render) : render();
+    return last;
+  };
+}
+
 /** Estimate before launching browsers. Never import a story or trust hints as execution evidence. */
 export async function planVerify(options: VerifyOptions) {
   const { config, all, targets, scope, requested, notChecked, set, quick, pages } = await prepareVerify(options);
-  const files = new Map<string, Map<string, string[]>>();
+  const hints = storyHints(config.root);
   const unknown: string[] = [];
   let estimatedRuns = 0, rawBytes = 0;
-  const rows = targets.map(({ id, file, name }) => {
-    if (!id.startsWith("page:") && !files.has(file)) files.set(file, storyConditionHints(file, readFileSync(join(config.root, file), "utf8")));
-    const tags = id.startsWith("page:") ? [] : files.get(file)!.get(name);
+  const rows = targets.map(target => {
+    const { id } = target;
+    const tags = hints(target);
     if (!tags) unknown.push(id);
     const conditions = requested.filter(c => c.only === PAGE_TAG ? pages.has(id) : !c.only || !tags || tags.includes(c.only));
     estimatedRuns += conditions.length;
@@ -1327,7 +1350,7 @@ export async function verifyInto(options: VerifyOptions, evidenceRoot?: string):
   // A complete checkpoint must not launch browsers or warm Vite. Share one startup on concurrent misses.
   const start = () => ready ??= (async () => {
     for (const engine of installed) await browserFor({ engine, deviceScale: 1 });
-    server = await startPreviewServer(config, options.port ?? 4180, []);
+    server = await startPreviewServer(config, options.port ?? 4180, [], { live: false });
     baseUrl = `http://127.0.0.1:${(server.httpServer?.address() as AddressInfo).port}`;
   })();
   try {
@@ -1373,11 +1396,13 @@ export async function verifyInto(options: VerifyOptions, evidenceRoot?: string):
     };
     const folders = evidenceNames(all.map(t => t.id));
     const files = evidenceNames(conditions.map(c => c.label));
+    const schedule = renderQueue<RunResult>(config.root);
     const results = await pool(jobs, 3, async ({ target, condition, first }, queue) => {
       const suffix = `${folders.get(target.id)}/${files.get(condition.label)}.png`;
       const cached = history.lookup(target.id, condition.label, suffix);
       if (!cached) await start();
-      const result: RunResult = cached ?? await runOne(await browserFor(condition), baseUrl, target, condition, AXE_PATH, out + "/" + suffix, evidence, compactCss);
+      const result: RunResult = cached ?? await schedule(target, condition.label, async () =>
+        runOne(await browserFor(condition), baseUrl, target, condition, AXE_PATH, out + "/" + suffix, evidence, compactCss));
       if (!cached) history.record(result.run, result.tags);
       if (first) {
         const tags = [...result.tags, ...own(target)];

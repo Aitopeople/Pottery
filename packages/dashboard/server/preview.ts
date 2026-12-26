@@ -570,7 +570,7 @@ async function importVite(root: string): Promise<typeof import("vite")> {
  * `strictPort`: a restart must come back on the same port, because the open dashboard page's iframe
  * points at it; the first start may move to a free one.
  */
-export async function startPreviewServer(config: ResolvedConfig, port: number, parentOrigins: string[], { strictPort = false }: { strictPort?: boolean } = {}): Promise<ViteDevServer> {
+export async function startPreviewServer(config: ResolvedConfig, port: number, parentOrigins: string[], { strictPort = false, live = true }: { strictPort?: boolean; live?: boolean } = {}): Promise<ViteDevServer> {
   const vite = await importVite(config.root);
   const configFile = config.preview.viteConfig
     ? join(config.root, config.preview.viteConfig)
@@ -586,6 +586,9 @@ export async function startPreviewServer(config: ResolvedConfig, port: number, p
       host: "127.0.0.1",
       port,
       strictPort,
+      // A verification run must keep the same document from navigation through
+      // the accessibility audit. Only the interactive editor needs live reload.
+      ...(!live && { hmr: false, watch: null }),
       // "extended" (Vite 8.4+) also checks modules requested by URL before plugin load hooks, so a file
       // outside the allow-list cannot be read through a module request. Modules reached by imports
       // stay allowed. An older Vite reads it as `true`.
