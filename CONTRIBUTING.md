@@ -35,7 +35,9 @@ cd examples/order-table && pnpm pottery dev
 
 ## Choosing checks during development
 
-Use the [change-specific checks](AGENTS.md) for a work in progress. Run commands in the consumer. Batch related edits and keep both the standalone page and the story with its providers in scope.
+Run the plan in the consumer. Include `--base <ref>` for committed changes. Without comparable Git history, name the installed files or story IDs. Check the affected page and the story with its providers, including narrow layouts and changed locales. Preserve behavior and accessible names.
+
+Use quick checks while editing. Finish with an ordinary affected check. Add `--stress` for shared layouts or missing narrow tags and `--set full` for engine, keyboard or language-order risks. Include failure and recovery. For keyboard changes use actual key presses and assert visible focus. Respect user deferrals and report new renders, retained evidence, unknown dependencies and missing conditions separately.
 
 | Stage | Example | Evidence |
 | --- | --- | --- |
@@ -55,7 +57,14 @@ When a value can outgrow a custom panel, mark its owner with `data-pottery-conta
 
 ### Testing local installation changes
 
-Use a disposable consumer outside the checkout. Keep its dependency lock, exclude private settings and use synthetic content. Run `pnpm exec pottery add badge --minimal --dry-run --json` in a configured consumer. Inspect the files and callers, then repeat the same selection with `--expect <revision>` in place of preview flags. Verify that a later edit blocks `recovery --apply` and that a fresh `recovery --json` distinguishes pending and completed changes. In a separate run stop the child process after the lock write. Compare the files, mirrors, lock and theme before and after restoration. Preserve the timing and failure of any interrupted or timed-out check alongside its rerun. Keep recovery records out of shared artifacts.
+Use a disposable consumer outside the checkout with an existing helper and separate theme modes. Record which workflows and devices you exercised. Keep its dependency lock, exclude private settings and use synthetic content. Run `pnpm exec pottery add badge --minimal --dry-run --json` in a configured consumer. Inspect the files and callers, then repeat the same selection with `--expect <revision>` in place of preview flags. Verify that a later edit blocks `recovery --apply` and that a fresh `recovery --json` distinguishes pending and completed changes. In a separate run stop the child process after the lock write. Compare the files, mirrors, lock and theme before and after restoration. Preserve the timing and failure of any interrupted or timed-out check alongside its rerun. Keep recovery records out of shared artifacts.
+
+## Finishing a feature
+
+- Run the affected typechecks and tests once on the finished change. Use `pnpm typecheck` for changes spanning packages. For uncertain impact, run the wider suite.
+- Get a fresh review for consequential actions, cross-screen workflows, shared behavior or an explicit request. Keep approvals for open decisions. Check authorization, error recovery, keyboard use and focus where relevant.
+- Reuse a result only if the inputs, dependencies, tool settings, targets and conditions still match. Retain original evidence. After a fix rerun affected checks. Report what passed, failed or remained unchecked.
+- Use the isolated model evaluations only for a requested comparison or a release decision about the affected skills. Start with a targeted run. Keep detailed outputs local. Record findings and limitations in `skills/evals/results/ledger.md`.
 
 ## Before you open a pull request
 
@@ -82,6 +91,12 @@ pnpm test:all
 - **Commits.** One topic per commit, an imperative subject line, and a body that says why.
 
 ## Releases
+
+Follow the [release workflow](.github/workflows/release.yml). Run `pnpm test:all` once for the final revision. It includes the default test projects. Check package contents and offline installation. Keep the CI matrix and maturity checks. Leave human design approval to the reviewer. Use fresh, complete evidence.
+
+- For large release checks, create a dedicated workspace for each run outside the working checkout and the Windows user's Temp directory. Run the checks there. Set `TEMP`, `TMP` and `TMPDIR` to a subdirectory of that workspace for the verification process and its children only.
+- Track both the number of temporary files and their total size before the run, periodically during it and after cleanup. Include disposable copies and their installed dependencies in these measurements.
+- On success, failure or cancellation, preserve the evidence and remove only unneeded copies, dependencies and temporary files created by this run. Leave shared caches, the pnpm store and other workspaces intact. Report any leftovers and their paths.
 
 Inspect what is installed. Run `pnpm --filter "./packages/*" --filter ./design-system pack --pack-destination <empty-dir>` and `pnpm exec node .github/scripts/check-packed.mjs <empty-dir>` after the build. The release workflow checks those same tarballs before publication. Use the packed dependencies in a clean offline app, then exercise upgrades with edited files. Keep per-run output outside the checkout.
 

@@ -10,6 +10,7 @@ Skills for coding agents working in a project that uses [Pottery](https://github
 | [`pottery-copy`](pottery-copy/SKILL.md) | knowledge | Writing or reviewing the words in the UI, in Korean and English |
 | [`pottery-immersive`](pottery-immersive/SKILL.md) | knowledge | A page should impress or tell a story: shader effects, scroll scenes and pointer responses, within the page budget |
 | [`pottery-shape`](pottery-shape/SKILL.md) | procedure | Turning a problem or feature request into a brief, before building |
+| [`pottery-direction`](pottery-direction/SKILL.md) | knowledge | Choosing the composition of a new page or reconsidering a layout before selecting templates or effects |
 | [`pottery-variants`](pottery-variants/SKILL.md) | procedure | The user wants to choose: between whole first screens, or between layouts or interactions once the direction is set |
 | [`pottery-build`](pottery-build/SKILL.md) | procedure | Turning an approved brief, Figma frame, image or description into a screen |
 | [`pottery-extend`](pottery-extend/SKILL.md) | procedure | Deciding how to fill a gap in the design system, from a one-off to a shared component |
@@ -17,11 +18,7 @@ Skills for coding agents working in a project that uses [Pottery](https://github
 | [`pottery-review`](pottery-review/SKILL.md) | procedure | Reviewing UI changes before they are shown or merged |
 | [`pottery-flow`](pottery-flow/SKILL.md) | procedure | Handling open decisions, multi-step workflows, shared changes and consequential actions through independent review |
 
-Start with the user’s task and the installed components. Search for an unfamiliar role with `pottery find --kind component <purpose>` and inspect the chosen part with `pottery info <name> --json --brief --spec`. The product supplies fields, actions and layout. Page templates are optional examples. Follow their composition and workflow checks when the user chooses one or the page already uses it.
-
-For an approved label or layout edit, use `pottery` and check the affected screen directly. For a defined single-page feature, use `pottery-build` and cover its states. A new page starts from five directions in words, and its first full draft is judged by a fresh context (`pottery-direction`). Gaps are filled with marked assumptions; only money, access, deletion, personal data and real integrations are asked about first. Reuse checks only when inputs, targets and conditions still match.
-
-For an end-to-end request, `pottery-flow` records progress in `.pottery/work/<task>/flow.md`. You approve the brief, choose among variants when you ask for them or the brief leaves the choice to you, and decide what to do with the final review. A concrete request can go straight to build and states, then to review.
+Start with [pottery](pottery/SKILL.md#start-here). For a local edit, check the changed screen directly. For a new page, use [direction](pottery-direction/SKILL.md) before picking parts. For a multi-step task, [flow](pottery-flow/SKILL.md) identifies the current stage. Open the relevant procedure as you reach it.
 
 Each skill has a Korean copy (`SKILL.ko.md`) for people; agents read `SKILL.md`.
 
