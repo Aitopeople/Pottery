@@ -6,6 +6,9 @@ import type { VerifyFinding } from "./verify.js";
 import { runFlow } from "./verify.js";
 
 const source = readFileSync(new URL("../runtime/layout.js", import.meta.url), "utf8");
+// Await module evaluation in the browser. Inserting an inline module tag
+// can return before its exports are available on a newly written document.
+const browserModule = (code: string) => `import("data:text/javascript;base64,${Buffer.from(code).toString("base64")}")`;
 const { chromium } = createRequire(import.meta.url)("playwright") as typeof import("playwright");
 
 describe.runIf(existsSync(chromium.executablePath()))("rendered layout contracts", () => {
@@ -23,10 +26,9 @@ describe.runIf(existsSync(chromium.executablePath()))("rendered layout contracts
       <div style="height:16px"></div><div style="height:16px"></div>
       <div style="height:16px;margin-top:31px"></div><div hidden></div>
       <div style="position:absolute;width:12px;height:80px"></div></dl></div>`);
-    await page.addScriptTag({ type: "module", content: runtime + `
-      window.metrics = measuredLayout({ child: { tag: 5, stateNode: document.body.firstElementChild } });
-    ` });
-    const metrics = await page.evaluate("window.metrics");
+    const metrics = await page.evaluate(`${browserModule(runtime)}.then(({ measuredLayout }) =>
+      measuredLayout({ child: { tag: 5, stateNode: document.body.firstElementChild } })
+    )`);
     expect(metrics).toMatchObject({ rowGap: "0px", verticalSpace: "31px", horizontalSpace: "13px", columns: "2" });
   });
 
@@ -105,8 +107,10 @@ describe.runIf(existsSync(chromium.executablePath()))("rendered layout contracts
   async function check(html: string) {
     await page.setContent(html);
     // Install exactly the module served to the preview, without touching the user's project.
-    await page.addScriptTag({ type: "module", content: source + "\nwindow.__POTTERY_LAYOUT__ = measureLayout; window.__POTTERY_FOCUS__ = focusVisibility;" });
-    return page.evaluate<VerifyFinding[]>("window.__POTTERY_LAYOUT__()");
+    return page.evaluate<VerifyFinding[]>(`${browserModule(source)}.then(({ measureLayout, focusVisibility }) => {
+      window.__POTTERY_FOCUS__ = focusVisibility;
+      return measureLayout();
+    })`);
   }
 
   it("checks the content box even when the document fits, without reporting private values", async () => {
