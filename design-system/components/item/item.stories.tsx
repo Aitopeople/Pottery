@@ -50,3 +50,11 @@ export const TrailingMedia = {
     </Item>
   ),
 };
+
+export const LocalDirection = {
+  tags: ["narrow", "reflow"],
+  render: () => <Item variant="plain" className="flex-col items-end text-end md:flex-row md:items-center md:text-start">
+    <ItemContent><ItemTitle>{name}</ItemTitle></ItemContent>
+    <ItemActions><Button variant="secondary">{sample({ en: "View", ko: "보기" })}</Button></ItemActions>
+  </Item>,
+};

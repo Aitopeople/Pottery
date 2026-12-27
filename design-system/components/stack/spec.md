@@ -4,7 +4,7 @@ Set rowGap and columnGap independently of gap. Each axis takes precedence from i
 
 Use shrinkChildren for flexible children with long text. Keep a minimum target for actions and check the actual panel width.
 
-Sets the spacing between sibling elements in one place, in one direction. Don't put margins on the children.
+Sets the spacing between sibling elements in one place, in one direction. Use child margins for intentional exceptions.
 
 ## Caller decisions
 

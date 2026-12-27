@@ -63,7 +63,7 @@ export function FilterBar({ label, children, applied = [], dirty, pending, disab
         if (!locked) onReset();
       }}>
       <div className={cn("flex min-w-0 flex-wrap gap-sm", vertical ? "flex-col items-stretch" : "items-end", classNames?.row)}>
-        <fieldset aria-label={label} disabled={locked} className={cn("flex min-w-0 flex-wrap items-start gap-sm [&>*]:min-w-0", !vertical && "grow basis-[16rem]", growFields && "[&>*]:grow [&>*]:basis-[12rem]", classNames?.fields)}>
+        <fieldset aria-label={label} disabled={locked} className={cn("flex min-w-0 flex-wrap items-start gap-sm", !vertical && "grow min-w-[min(16rem,100%)]", growFields ? "[&>*]:grow [&>*]:min-w-[min(12rem,100%)]" : "[&>*]:min-w-0", classNames?.fields)}>
           {children}
         </fieldset>
         <div className={cn("flex min-w-0 flex-wrap items-center gap-xs", classNames?.actions)}>

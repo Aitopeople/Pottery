@@ -49,7 +49,13 @@ function readSteps(file: string): SheetStep[] {
   root.walk((node) => {
     if (node.type === "rule") for (const m of node.selector.matchAll(CLASS_SELECTOR)) steps.push({ define: m[1].replace(/\\(.)/g, "$1") });
     if (node.type !== "atrule") return;
-    if (node.name === "utility") steps.push({ define: node.params.trim() });
+    if (node.name === "utility") {
+      // Subgrid metadata accompanies an existing gap utility. It cannot make
+      // an otherwise unsupported gap value valid in a product theme.
+      const mirror = node.nodes?.length === 1 && node.nodes[0].type === "rule" &&
+        node.nodes[0].nodes.every(d => d.type === "decl" && d.prop === "--ptry-row");
+      if (!mirror) steps.push({ define: node.params.trim() });
+    }
     else if (node.name === "custom-variant") steps.push({ define: `${/^[^\s({]+/.exec(node.params)?.[0]}:` });
     else if (node.name === "config" || (node.name === "plugin" && !KNOWN_PLUGIN.test(node.params.trim()))) steps.push({ open: true });
   });

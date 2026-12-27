@@ -12,8 +12,8 @@ Choose the native element and its purpose. Use Stack for a sequence and Card for
 
 - Use for a block that needs padding from the spacing scale and nothing else: a panel body, a padded wrapper around custom content.
 - `p`, `px` and `py` take spacing token names (`none`, `3xs` … `3xl`) or a responsive object `{ base, md, lg }`.
-- Don't use it to lay out children: use Stack for one direction with a gap, Flex for alignment, Grid for columns.
-- Don't use it for a bordered surface with a title and content: use Card.
+- Use CSS directly or choose Stack, Flex or Grid when helpful.
+- Consider Card when a title and content share a surface.
 
 ## Variants
 

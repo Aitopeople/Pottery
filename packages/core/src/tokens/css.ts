@@ -133,6 +133,24 @@ export function renderTokensCss(set: TokenSet, includeDefaults = true): string {
     const taken = new Set([...set.semantic.map(t => t.cssVar), ...Object.keys(MAX_WIDTHS).map(name => `--max-width-${name}`)]);
     lines.push(...tailwindDefaults(taken), "");
   }
+  // Let Tailwind apply its actual cascade (including custom container queries)
+  // to the spacing used by subgrid slots. Never reserve a gap for an empty track.
+  const owners = ':where([data-card-align], [data-slot="card"], [data-slot="card-header"], [data-slot="stat"], [data-slot="stat-grid"])';
+  lines.push(
+    `@layer base { ${owners} { --ptry-row: initial; }`,
+    '  :where([data-card-align]) { --cards-row-gap: var(--ptry-row, var(--spacing-md)); }',
+    '  :where([data-slot="card"]) { --card-body-gap: var(--ptry-row, var(--spacing-md)); }',
+    '  :where([data-slot="card-header"]) { --card-header-gap: var(--ptry-row, 0px); }',
+    '  :where([data-slot="stat-grid"]) { --stats-row-gap: var(--ptry-row, var(--spacing-lg)); }',
+    '  :where([data-slot="stat"]) { --ptry-stat-gap: var(--ptry-row, var(--stat-gap)); }',
+    "}",
+  );
+  for (const utility of ["gap", "gap-y"]) {
+    lines.push(`@utility ${utility}-* { &${owners} {`,
+      ...(includeDefaults ? ["  --ptry-row: calc(--value(number) * var(--spacing, 0.25rem));"] : []),
+      "  --ptry-row: --value(--spacing-*, [*]);",
+      "} }", `@utility ${utility}-px { &${owners} { --ptry-row: 1px; } }`);
+  }
   lines.push(...VARIANTS, ":root {", "  color-scheme: light dark;");
   for (const p of set.primitives) lines.push(`  ${p.cssVar}: ${p.value};`);
   lines.push(

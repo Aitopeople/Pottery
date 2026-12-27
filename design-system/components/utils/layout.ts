@@ -235,60 +235,17 @@ export function gutterClasses(value: "auto" | Responsive<Space>, basis: Basis = 
   ];
 }
 
-// A subgrid reserves gaps even for empty tracks. Carry the base row space
-// onto present slots only. Use the component CSS variable for custom scales.
-function trackGap(classes: string | undefined, fallback: string): string {
-  let gap = fallback;
-  for (const name of classes?.split(/\s+/) ?? []) {
-    const token = /^gap-(?:y-)?(?!x-)(.+?)!?$/.exec(name)?.[1];
-    if (!token) continue;
-    if (token === "0") gap = "0px";
-    else if (token === "px") gap = "1px";
-    else if (/^\d+(?:\.\d+)?$/.test(token)) gap = "calc(var(--spacing, 0.25rem) * " + token + ")";
-    else if (/^\(--[\w-]+\)$/.test(token)) gap = "var" + token;
-    else if (/^\[.+\]$/.test(token)) gap = token.slice(1, -1).replaceAll("_", " ");
-    else if (/^[\w-]+$/.test(token)) gap = "var(--spacing-" + token + ", " + (fallback || "0px") + ")";
+// CSS handles classes. Only inline shorthands need their first top-level value.
+export function trackSpacing(name: string, inline?: { gap?: string | number; rowGap?: string | number }) {
+  const value = inline?.rowGap || inline?.rowGap === 0 ? inline.rowGap : inline?.gap;
+  if (value == null || value === "") return;
+  if (typeof value === "number") return { [name]: value + "px" };
+  const text = value.trim();
+  let depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === "(") depth++;
+    else if (text[i] === ")") depth--;
+    else if (!depth && /\s/.test(text[i])) return { [name]: text.slice(0, i) };
   }
-  return gap;
-}
-
-// Subgrid shares tracks even when a slot is absent. Route only its vertical
-// spacing through a local variable, leaving breakpoints to the consumer CSS.
-const gapSwitch = {
-  "@min-[42rem]": "@min-[42rem]:[--ptry-row:var(--ptry-row-cmd)]",
-  "@min-[56rem]": "@min-[56rem]:[--ptry-row:var(--ptry-row-clg)]",
-  sm: "sm:[--ptry-row:var(--ptry-row-sm)]",
-  md: "md:[--ptry-row:var(--ptry-row-md)]",
-  lg: "lg:[--ptry-row:var(--ptry-row-lg)]",
-  xl: "xl:[--ptry-row:var(--ptry-row-xl)]",
-  "2xl": "2xl:[--ptry-row:var(--ptry-row-2xl)]",
-  "3xl": "3xl:[--ptry-row:var(--ptry-row-3xl)]",
-};
-
-// Inline rowGap wins over the first component of gap, including functions with spaces.
-export function trackSpacing(classes: string | undefined, name: string, fallback: string,
-  inline?: { gap?: string | number; rowGap?: string | number }) {
-  const direct = inline?.rowGap ?? inline?.gap;
-  if (direct != null && direct !== "") {
-    const row = typeof direct === "number" ? direct + "px" : direct.trim().split(/\s+(?![^(]*\))/)[0];
-    return { style: { [name]: row }, switches: [] as string[] };
-  }
-  const base = trackGap(classes, fallback);
-  const style: Record<string, string> = {};
-  const switches: string[] = [];
-  const tokens = classes?.split(/\s+/) ?? [];
-  for (const [point, utility] of Object.entries(gapSwitch)) {
-    const at = tokens.filter(t => t.startsWith(point + ":")).map(t => t.slice(point.length + 1));
-    const gap = trackGap(at.join(" "), "");
-    if (!gap) continue;
-    const key = point === "@min-[42rem]" ? "cmd" : point === "@min-[56rem]" ? "clg" : point;
-    style["--ptry-row-" + key] = gap;
-    switches.push(utility);
-  }
-  if (switches.length) {
-    style["--ptry-row-base"] = base || "var(--spacing-3xs)";
-    switches.unshift("[--ptry-row:var(--ptry-row-base)]");
-    style[name] = "var(--ptry-row)";
-  } else if (base) style[name] = base;
-  return { style, switches };
+  return { [name]: text };
 }
