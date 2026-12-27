@@ -2,6 +2,8 @@
 
 A text input that filters a fixed list of options as you type, then picks one, or several with `multiple`.
 
+Use `unstyled` to supply your own visual styles, including visible focus and state cues. Use `classNames` to style individual slots.
+
 ## Caller decisions
 
 Define the allowed values, label identity and single or multiple selection. Use Autocomplete for a free answer, TagsInput for several free entries.

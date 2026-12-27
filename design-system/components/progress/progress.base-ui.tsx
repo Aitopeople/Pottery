@@ -13,21 +13,23 @@ export interface ProgressProps {
   "aria-label"?: string;
   /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
+  unstyled?: boolean;
+  classNames?: Partial<Record<"root" | "head" | "label" | "value" | "track" | "indicator", string>>;
   className?: string;
 }
 
-export function Progress({ value, label, labels, className, ...props }: ProgressProps) {
+export function Progress({ value, label, labels, unstyled, classNames, className, ...props }: ProgressProps) {
   const l = useLabels(allLabels, labels);
   return (
-    <Base.Root data-slot="progress" value={value} getAriaValueText={(formatted, raw) => (raw == null ? l.indeterminate : formatted)} className={cn("cn-root", className)} aria-label={label ? undefined : props["aria-label"]}>
+    <Base.Root data-slot="progress" value={value} getAriaValueText={(formatted, raw) => (raw == null ? l.indeterminate : formatted)} className={cn(!unstyled && "cn-root", classNames?.root, className)} aria-label={label ? undefined : props["aria-label"]}>
       {label && (
-        <div className="cn-head">
-          <Base.Label className="cn-label">{label}</Base.Label>
-          <Base.Value className="cn-value" />
+        <div className={cn(!unstyled && "cn-head", classNames?.head)}>
+          <Base.Label className={cn(!unstyled && "cn-label", classNames?.label)}>{label}</Base.Label>
+          <Base.Value className={cn(!unstyled && "cn-value", classNames?.value)} />
         </div>
       )}
-      <Base.Track className="cn-track">
-        <Base.Indicator className="cn-indicator" />
+      <Base.Track className={cn(!unstyled && "cn-track", classNames?.track)}>
+        <Base.Indicator className={cn(!unstyled && "cn-indicator", classNames?.indicator)} />
       </Base.Track>
     </Base.Root>
   );

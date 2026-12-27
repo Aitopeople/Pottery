@@ -2,6 +2,8 @@
 
 Shows the magnitude of a value within a known range: usage against a limit, a score. For tasks in progress, use Progress.
 
+Use `unstyled` to supply your own visual styles, including visible focus and state cues. Use `classNames` to style individual slots.
+
 ## Caller decisions
 
 Set a bounded value, meaningful range and unit. Use Progress for completion of a task.

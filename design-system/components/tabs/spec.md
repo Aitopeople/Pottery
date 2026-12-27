@@ -4,6 +4,8 @@ TabsList layout defaults to scroll. Use fit for a few short labels or wrap for m
 
 Divides content about the same subject into views on the same screen.
 
+Use `unstyled` to supply your own visual styles, including visible focus and state cues. Each part accepts `className` and `unstyled` independently. The list also accepts `indicatorClassName`.
+
 ## Caller decisions
 
 Provide panel labels, stable values and the initial selection. Decide whether the URL owns that selection. Use links for navigation to separate destinations.

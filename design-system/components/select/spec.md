@@ -4,6 +4,8 @@ Forward a label via id or aria-labelledby and a hint via aria-describedby. Use o
 
 Picks one value from a list that opens in a popup.
 
+Use `unstyled` to supply your own visual styles, including visible focus and state cues. Use `classNames` to style individual slots.
+
 ## Caller decisions
 
 Provide option labels, values, ordering, availability and initial selection. Specify the empty choice and how changes affect dependent values.

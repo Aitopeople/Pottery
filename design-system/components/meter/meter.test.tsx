@@ -83,3 +83,9 @@ describe("Meter status", () => {
     expect(screen.getByRole("meter", { name: "Messages sent" }).getAttribute("data-status")).toBe("over");
   });
 });
+
+it("keeps the accessible value with project-defined track and fill", () => {
+  const { container } = render(<Meter label="Amount" value={42} unstyled classNames={{ track: "rail", indicator: "fill" }} />);
+  expect(screen.getByRole("meter", { name: "Amount" }).getAttribute("aria-valuenow")).toBe("42");
+  expect(container.querySelector(".rail > .fill")?.className).toBe("fill");
+});

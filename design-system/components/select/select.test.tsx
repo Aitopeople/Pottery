@@ -161,3 +161,10 @@ describe("Select in a form", () => {
     expect(onSubmit).toHaveBeenCalledOnce();
   });
 });
+
+it("exposes portal slots without requiring descendant selectors", async () => {
+  render(<Select options={options} aria-label="Choice" unstyled defaultOpen classNames={{ popup: "surface", item: "choice" }} />);
+  const [option] = await screen.findAllByRole("option");
+  expect(option.className).toBe("choice");
+  expect(option.closest(".surface")).toBeTruthy();
+});

@@ -2,6 +2,8 @@
 
 Shows how far a task with an end has progressed. For fixed measurements (capacity, score), use Meter.
 
+Use `unstyled` to supply your own visual styles, including visible focus and state cues. Use `classNames` to style individual slots.
+
 ## Caller decisions
 
 Choose the task name and whether completion is known. Use Meter for a value that does not represent work completed.

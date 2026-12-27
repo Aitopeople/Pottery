@@ -29,3 +29,9 @@ describe("Progress semantics", () => {
     expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toBe("40%");
   });
 });
+
+it("keeps the accessible value with project-defined track and fill", () => {
+  const { container } = render(<Progress label="Amount" value={42} unstyled classNames={{ track: "rail", indicator: "fill" }} />);
+  expect(screen.getByRole("progressbar", { name: "Amount" }).getAttribute("aria-valuenow")).toBe("42");
+  expect(container.querySelector(".rail > .fill")?.className).toBe("fill");
+});
