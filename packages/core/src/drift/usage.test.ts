@@ -349,7 +349,8 @@ describe("responsive Grid spans", () => {
   };
 
   it("compares local spans only to their own tracks, including numeric presets", () => {
-    expect(grid('<G container columns={{base:1,md:2,lg:3}}><Cell containerSpan={6}/></G>').issues).toHaveLength(1);
+    expect(grid('<G container columns={{base:1,md:2,lg:3}}><Cell containerSpan={6}/></G>').issues).toEqual([]);
+    expect(grid('<G container columns={{base:1,md:2,lg:3}}><Cell span={{lg:6}}/></G>').issues).toHaveLength(1);
     expect(grid('<G container><Cell containerSpan={{md:3}}/></G>').issues).toHaveLength(1);
     expect(grid('<G container><Cell containerSpan={8}/><Cell containerSpan={{md:2,lg:12}}/></G>').issues).toEqual([]);
     expect(grid('<G container={dynamic}><Cell containerSpan={6}/></G>').issues).toEqual([]);

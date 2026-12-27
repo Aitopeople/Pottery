@@ -1,8 +1,8 @@
 # Section
 
-Use spacing="none" to remove the automatic sibling margin. Explicit padding is independent.
+Spacing defaults to "none". Opt into spacing="auto" for adjacent sections in plain document flow.
 
-A page section with the product's page-level vertical spacing, for pages that should share one rhythm.
+Group a heading and its content. CSS Grid, flex or a parent component can own spacing.
 
 ## Caller decisions
 
@@ -36,7 +36,7 @@ Align the heading and first content edge across siblings. Wrap trailing actions 
 
 ## Spacing
 
-Only adjacent section siblings use layout.section-gap. Set outer padding on the parent. Use spacing="none" if a custom parent supplies a gap.
+Only spacing="auto" adds layout.section-gap between adjacent sections in plain flow.
 
 ```pottery-rules
 {

@@ -351,7 +351,7 @@
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/grid.tsx": "608ed29babcf4d5cba4fd51b3bd84a5f2c3d3c36860ffe0dbb9f2751a26e732f",
+        "src/components/ui/grid.tsx": "f54a26c15edd1c421b9b0db258d8cfed527366ec76a39ef31d01006ccdea437c",
         "src/components/ui/grid.stories.tsx": "bc10b7de7d93ac611a5ffb354e45e4c5fb57c18e79ae0798753097548e7c9631"
       }
     },
@@ -567,8 +567,8 @@
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/section.tsx": "4152534cf19c30e53b67e818d0a7f5f8738eece9e023fb789771f25062e7bf7d",
-        "src/components/ui/section.stories.tsx": "7cb2b629661238a39eeccbb0fe9a3588e0de57c4b15d1b14fa97d47868415f0c"
+        "src/components/ui/section.tsx": "59c0a78df96721b5b86641ba742812846ad66585d71671734d9cca5d51ce0d33",
+        "src/components/ui/section.stories.tsx": "07094e46a35eeb91a711c844f35928993b6da8dc2f7de1a70fffcfc3ebee794d"
       }
     },
     "select": {
