@@ -13,9 +13,13 @@ Open the change count to review draft values, related components and source file
 | **Components** | Preview every component and story on desktop widths or real devices (phones, foldables, tablets). Turn on **Pick element** to pick a usage and edit its props. |
 | **Pages** | Render your app's own page files and edit them the same way. |
 | **Drift** | Review local design suggestions, repeated values across files and actionable findings. Run `pottery check --design` for the full audit. |
-| **Component cleanup** | Trace runtime imports from pages and app entries. Inspect unused installs separately. Compare similar structures and copies manually. Preview eligible exact redirects or archive isolated local files and undo in Changes. |
+| **Component cleanup** | Trace runtime imports from pages and app entries. Inspect unused installs separately. Compare related files and keep a revision in the project. Preview exact redirects or archive isolated files and pristine installs. Undo in Changes. |
 | **Project** | Browse the project's files as a folder tree. |
 | **Changes** | See what the dashboard wrote and your uncommitted git changes, with diffs and revert. |
+
+Cleanup stores decisions in `.pottery/component-review.json`. Changed revisions return for review. Missing imports, external callers, modified files or missing originals can prevent a cleanup. Preview up to 50 eligible files together from the unused tabs. For an installation, review its story, original copies and lock change too. Check consumers outside the project before applying.
+
+Drift groups matching values by CSS property. When all locations offer an existing token with the same value, review the combined diff before applying it. Check both themes afterwards.
 
 The dashboard and CLI speak English and Korean. The dashboard follows the browser language and has a switch on the rail; the CLI takes `--lang en|ko`, then `POTTERY_LANG`, then the system language.
 

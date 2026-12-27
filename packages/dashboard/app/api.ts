@@ -170,12 +170,16 @@ async function call<T>(method: "GET" | "POST", path: string, body?: unknown, sig
 
 export const api = {
   reviewComponents: (signal?: AbortSignal) => call<ComponentReport>("GET", "/api/components/review", undefined, signal),
-  previewCleanup: (id: string) => call<{ diff: DiffLine[]; archive?: string }>("POST", "/api/components/preview", { id }),
-  applyCleanup: (id: string) => call<{ file: string }>("POST", "/api/components/apply", { id }),
+  keepComponent: (id: string, keep: boolean) => call<string[]>("POST", "/api/components/keep", { id, keep }),
+  compareComponents: (id: string, other: string) => call<DiffLine[]>("POST", "/api/components/compare", { id, other }),
+  previewCleanup: (id: string | string[]) => call<{ diff: DiffLine[]; diffs: { file: string; lines: DiffLine[] }[]; archive?: string }>("POST", "/api/components/preview", { id }),
+  applyCleanup: (id: string | string[]) => call<{ file: string }>("POST", "/api/components/apply", { id }),
   state: () => call<DashboardState>("GET", "/api/state"),
   previewTokens: (edits: Edits, seeds: SeedsPatch, signal?: AbortSignal) => call<PreviewResult>("POST", "/api/tokens/preview", { edits, seeds }, signal),
   applyTokens: (edits: Edits, seeds: SeedsPatch, hash?: string) => call<{ files: string[]; overridesHash?: string }>("POST", "/api/tokens/apply", { edits, seeds, hash }),
   drift: () => call<CheckReport>("GET", "/api/drift"),
+  reuseToken: (token: string, locations: string[], revision?: string) =>
+    call<{ revision: string; diffs: { file: string; lines: DiffLine[] }[] }>("POST", "/api/drift/reuse", { token, locations, revision }),
   replace: (body: { file: string; line: number; column: number; from: string; to: string }) =>
     call<{ diff: DiffLine[]; report: CheckReport }>("POST", "/api/drift/replace", body),
   inspect: (body: { src: string; component?: string; module?: string }) => call<InspectResult>("POST", "/api/source/inspect", body),

@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import type { CheckReport } from "./api.ts";
-import { DriftScreen, filterDrift } from "./screens/Drift.tsx";
+import { DriftScreen, filterDrift, styleGroup } from "./screens/Drift.tsx";
 
 it("counts a finding that another one already sums up only once", () => {
   const report = {
@@ -74,4 +74,10 @@ it("filters visual suggestions independently from actionable warnings", () => {
     { file: "b", severity: "warn", rule: "grid-span" }], review: [] } as unknown as CheckReport;
   expect(filterDrift(report, "design", "", "").active).toEqual([report.findings[0]]);
   expect(filterDrift(report, "warn", "", "").active).toEqual([report.findings[1]]);
+});
+
+it("groups utility and inline values by property while keeping axes distinct", () => {
+  const key = styleGroup({ text: "py-[19px]", property: "padding-block" });
+  expect(styleGroup({ text: 'paddingBlock: "19px"', property: "padding-block" })).toBe(key);
+  expect(styleGroup({ text: "px-[19px]", property: "padding-inline" })).not.toBe(key);
 });

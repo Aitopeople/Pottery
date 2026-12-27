@@ -7,6 +7,7 @@ import { replaceInLine } from "./edit.js";
 import type { ViteDevServer } from "vite";
 import {
   reviewComponents,
+  commitFileChanges,
   planTokenOutputs,
   CheckSession,
   CONFIG_FILES,
@@ -270,6 +271,16 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
     }
     return true;
   };
+  const keptFile = join(config.root, ".pottery/component-review.json");
+  const decisions = () => {
+    if (!localPath(keptFile)) throw new HttpError(409, t().staleCleanup);
+    const before = existsSync(keptFile) ? readFileSync(keptFile, "utf8") : undefined;
+    const kept: unknown = before === undefined ? [] : JSON.parse(before);
+    if (!Array.isArray(kept) || !kept.every(id => typeof id === "string" && /^[a-f0-9]{64}$/.test(id))) {
+      throw new HttpError(409, t().staleCleanup);
+    }
+    return { before, kept: kept as string[] };
+  };
   const display = (abs: string) => {
     const inSystem = relative(config.systemDir, abs);
     return inSystem.startsWith("..") ? relative(config.root, abs).replace(/\\/g, "/") : t().designSystemPath(inSystem.replace(/\\/g, "/"));
@@ -516,29 +527,85 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
 
     "GET /api/drift": async () => drift(),
 
-    "GET /api/components/review": async () => reviewComponents(config).report,
+    "GET /api/components/review": async () => ({ ...reviewComponents(config).report, kept: decisions().kept }),
 
-    // No caller-controlled paths or replacement text. Rebuild the plan for both preview and apply.
+    "POST /api/components/keep": async req => {
+      const { id, keep } = await readBody<{ id: string; keep: boolean }>(req);
+      const { report } = reviewComponents(config);
+      if (configProblem || typeof keep !== "boolean" || !report.parts.some(p => p.revision === id)) throw new HttpError(409, t().staleCleanup);
+      const { before, kept } = decisions();
+      const next = new Set(kept);
+      if (keep) next.add(id);
+      else next.delete(id);
+      const result = [...next].sort();
+      commitFileChanges([{ abs: keptFile, before, after: JSON.stringify(result, null, 2) + "\n" }]);
+      return result;
+    },
+
+    "POST /api/components/compare": async req => {
+      const { id, other } = await readBody<{ id: string; other: string }>(req);
+      const pair = reviewComponents(config).compare(id, other);
+      if (!pair) throw new HttpError(409, t().staleCleanup);
+      return compactDiff(lineDiff(pair.before, pair.after));
+    },
+
+    // Rescan at apply time. Accept only current action IDs and never caller-supplied paths or content.
     ...Object.fromEntries(["preview", "apply"].map(mode => [`POST /api/components/${mode}`, async (req: IncomingMessage) => {
-      const { id } = await readBody<{ id: string }>(req);
-      const edit = reviewComponents(config).edits.get(id);
-      if (!edit || configProblem) throw new HttpError(409, t().staleCleanup);
-      const { file, before, after, target } = edit;
-      const abs = join(config.root, file);
-      const archive = `.pottery/archive/${id}.txt`;
-      const backup = join(config.root, archive);
-      if (!localPath(abs) || (!target && (!localPath(backup) || existsSync(backup)))) throw new HttpError(409, t().staleCleanup);
-      if (mode === "preview") return { diff: compactDiff(lineDiff(before, after ?? "")), archive: target ? undefined : archive };
-      const files = [{ abs, display: file, before, after: after ?? "", archived: !target }];
-      history.apply({
-        kind: "cleanup",
-        title: target ? t().mergePart(file, target) : t().archivePart(file),
-        details: [{ label: file, from: file, to: target ?? archive }],
-        files: target ? files : [{ abs: backup, display: archive, created: true, before: "", after: before }, ...files],
-      });
+      const { id } = await readBody<{ id: string | string[] }>(req);
+      const ids = Array.isArray(id) ? id : [id];
+      const reject = (): never => { throw new HttpError(409, t().staleCleanup); };
+      if (!ids.length || ids.length > 50 || new Set(ids).size !== ids.length || configProblem) reject();
+      const { report, edits } = reviewComponents(config);
+      const kept = new Set(decisions().kept);
+      const plans = ids.map(key => edits.get(key) ?? reject());
+      const files: Parameters<typeof history.apply>[0]["files"] = [];
+      const details: { label: string; from: string; to: string }[] = [];
+      const seen = new Set<string>();
+      let lock: string | undefined;
+      const uninstall: string[] = [];
+      const add = (name: string, before: string, after?: string) => {
+        const abs = join(config.root, name);
+        if (!localPath(abs) || seen.has(abs)) reject();
+        seen.add(abs);
+        const archive = ".pottery/archive/" + sha256(JSON.stringify([ids, name])) + ".txt";
+        if (after === undefined) {
+          const backup = join(config.root, archive);
+          if (!localPath(backup) || existsSync(backup)) reject();
+          files.push({ abs: backup, display: archive, created: true, before: "", after: before });
+        }
+        files.push({ abs, display: name, before, after: after ?? "", archived: after === undefined });
+        return archive;
+      };
+      for (const edit of plans) {
+        const { file, before, after, target, installation } = edit;
+        if (target && ids.length !== 1 || report.parts.some(p => p.file === file && kept.has(p.revision))) reject();
+        let destination = target;
+        if (installation) {
+          lock = installation.lock;
+          uninstall.push(installation.name);
+          for (const source of installation.files) {
+            const archive = add(source.file, source.before);
+            if (source.file === file) destination = archive;
+          }
+        } else {
+          const archive = add(file, before, after);
+          destination ??= archive;
+        }
+        details.push({ label: file, from: file, to: destination ?? reject() });
+      }
+      if (lock) {
+        const data = JSON.parse(lock.replace(/^\uFEFF/, ""));
+        for (const name of uninstall) delete data.components[name];
+        add("pottery.lock", lock, JSON.stringify(data, null, 2) + "\n");
+      }
+      const { file, target } = plans[0];
+      if (mode === "preview") {
+        const diffs = files.filter(f => !f.created).map(f => ({ file: f.display, lines: compactDiff(lineDiff(f.before, f.after)) }));
+        return { diff: diffs[0].lines, diffs, archive: target ? undefined : details[0].to };
+      }
+      history.apply({ kind: "cleanup", title: target ? t().mergePart(file, target) : t().archivePart(details.map(d => d.label).join(", ")), details, files });
       return { file };
     }])),
-
 
     /** What inspect mode needs for a selected usage: its attributes as written, the prop schema, Drift hits. */
     "POST /api/source/inspect": async (req) => {
@@ -665,6 +732,48 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       const entry = history.get(url.searchParams.get("id") ?? "");
       if (!entry || entry.kind !== "tokens") throw new HttpError(404, t().notTokenChange);
       return { css: previewCss(generateTokens(sourceBefore(entry))) };
+    },
+
+    "POST /api/drift/reuse": async req => {
+      const { token, locations, revision } = await readBody<{ token: string; locations: string[]; revision?: string }>(req);
+      const stale = (): never => { throw new HttpError(409, t().staleCleanup); };
+      if (!Array.isArray(locations) || locations.length < 2 || locations.length > 100 || configProblem) stale();
+      const report = await drift();
+      const scope = new Set(report.files.map(f => f.file));
+      const wanted = new Set(locations);
+      const matches = report.findings.filter(f => f.designReview && !f.baseline && !f.grouped && !f.exception &&
+        ["hardcoded", "arbitrary-value"].includes(f.rule) && wanted.has(JSON.stringify([f.file, f.line, f.column, f.text])));
+      if (matches.length !== locations.length || wanted.size !== locations.length) stale();
+      const changes = new Map<string, { abs: string; display: string; before: string; after: string }>();
+      const rows = new Set<string>();
+      let value: string | undefined;
+      for (const f of matches) {
+        const candidate = f.candidates?.find(c => c.token === token && c.from === c.to && c.replacement) ?? stale();
+        value ??= candidate.from;
+        const row = JSON.stringify([f.file, f.line]);
+        if (rows.has(row) || candidate.from !== value) stale();
+        rows.add(row);
+        const abs = assertWritableSource(config, f.file, scope);
+        if (!localPath(abs)) stale();
+        if (!changes.has(abs)) {
+          const before = readFileSync(abs, "utf8");
+          changes.set(abs, { abs, display: f.file, before, after: before });
+        }
+        const edit = changes.get(abs)!;
+        const parts = edit.after.split(/(\r?\n)/);
+        const i = 2 * (f.line - 1);
+        const line = parts[i];
+        if (!line || !f.text || line.split(f.text).length !== 2) stale();
+        parts[i] = replaceInLine(line, f.column, f.text, candidate.replacement) ?? stale();
+        edit.after = parts.join("");
+      }
+      const files = [...changes.values()];
+      const hash = sha256(JSON.stringify(files));
+      const diffs = files.map(f => ({ file: f.display, lines: compactDiff(lineDiff(f.before, f.after)) }));
+      if (revision === undefined) return { diffs, revision: hash };
+      if (revision !== hash) stale();
+      history.apply({ kind: "drift", title: value + " → " + token, details: matches.map(f => ({ label: f.file, from: f.text, to: token })), files });
+      return { diffs, revision: hash };
     },
 
     "POST /api/drift/replace": async (req) => {
