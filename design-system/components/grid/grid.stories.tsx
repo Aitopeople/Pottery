@@ -49,3 +49,16 @@ export const CustomTracks = {
     <GridItem><Cell label="2fr" /></GridItem><GridItem><Cell label="1fr" /></GridItem>
   </Grid>,
 };
+
+export const NestedPanel = {
+  tags: ["reflow", "narrow"],
+  render: () => <Grid container columns={4} className="lg:grid-cols-2">
+    <GridItem containerSpan={6}><Cell label="½" /></GridItem>
+    <GridItem containerSpan={6}><Cell label="½" /></GridItem>
+    <GridItem containerSpan={12}>
+      <Grid container className="mx-auto max-w-[320px]" gap="xs">
+        <GridItem><Cell label="01" /></GridItem><GridItem><Cell label="02" /></GridItem>
+      </Grid>
+    </GridItem>
+  </Grid>,
+};

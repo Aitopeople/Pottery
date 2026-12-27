@@ -30,7 +30,7 @@ const localSpans: Record<"base" | "md" | "lg", Record<Columns, string>> = {
 // A numeric containerSpan is a fraction of twelve. Resolve each breakpoint
 // against the nearest Grid, including custom column counts and nested grids.
 type Counts = readonly [Columns, Columns, Columns];
-const LocalTracks = React.createContext<Counts | "custom" | null>(null);
+const LocalTracks = React.createContext<Counts | "custom" | "cascade" | null>(null);
 const defaultTracks: Counts = [1, 2, 12];
 
 function fraction(span: Columns, counts: Counts) {
@@ -40,6 +40,9 @@ function fraction(span: Columns, counts: Counts) {
 
 export interface GridProps extends React.ComponentProps<"div"> {
   container?: boolean;
+  /** Extra layout on the query boundary, e.g. placement inside a parent grid. */
+  containerClassName?: string;
+  containerStyle?: React.CSSProperties;
   gap?: Responsive<Space>;
   rowGap?: Responsive<Space>;
   columnGap?: Responsive<Space>;
@@ -48,19 +51,40 @@ export interface GridProps extends React.ComponentProps<"div"> {
   columns?: Responsive<Columns>;
 }
 
+// Width and flex sizing must affect the query owner. Keep decoration, padding,
+// arbitrary selectors and the actual grid declarations on the inner element.
+function frameProps(className: string | undefined, style: React.CSSProperties | undefined) {
+  const outer: string[] = [], inner: string[] = [];
+  for (const token of className?.split(/\s+/) ?? []) {
+    const placement = /^(?:[\w@./-]+:)*!?-?(?:(?:w|min-w|max-w|basis|self|order|mx|ms|me|ml|mr|col-span)-|(?:grow|shrink)(?:-|!?$)|flex-(?:auto|initial|none|\d+|\[))/.test(token);
+    (placement ? outer : inner).push(token);
+  }
+  const gridStyle = { ...style }, frame: React.CSSProperties = {};
+  for (const key of ["width", "maxWidth", "minWidth", "inlineSize", "maxInlineSize", "minInlineSize",
+    "flex", "flexGrow", "flexShrink", "flexBasis", "alignSelf", "justifySelf", "gridColumn", "order"] as const) {
+    if (style?.[key] === undefined) continue;
+    Object.assign(frame, { [key]: style[key] });
+    delete gridStyle[key];
+  }
+  return { outer, inner, frame, gridStyle };
+}
+
 export function Grid({
   container, gap = "md", rowGap, columnGap, align, justifyItems, columns = container ? { base: 1, md: 2, lg: 12 } : { base: 4, md: 8, lg: 12 },
-  className, ...props
+  className, containerClassName, containerStyle, ...props
 }: GridProps) {
-  const custom = !!(props.style?.gridTemplateColumns || props.style?.gridTemplate || props.style?.grid ||
-    /(?:^|\s|:)!?(?:grid-cols-|\[grid(?:-template(?:-columns)?)?:)/.test(className ?? ""));
+  const boundary = container ? frameProps(className, props.style) : undefined;
+  const unknown = !!(props.style?.gridTemplateColumns || props.style?.gridTemplate || props.style?.grid ||
+    /(?:^|\s|:)!?\[grid(?:-template(?:-columns)?)?:/.test(className ?? ""));
+  // For mixed queries the stylesheet knows the winning grid-cols utility.
+  const cascade = !unknown && /(?:^|\s|:)!?grid-cols-/.test(className ?? "");
   // A base override owns the whole range. Do not restore implicit md/lg columns over it.
   const ownsBase = /(?:^|\s)!?(?:grid-cols-|\[grid(?:-template(?:-columns)?)?:)/.test(className ?? "");
   const c = typeof columns === "number" ? { base: columns } : { ...columns, base: columns.base ?? (container ? 1 : 4) };
   const tracks = container ? localColumns : COLS;
   const respondTo = container ? "container" : "viewport";
   // Let the same CSS query report the active preset to the inspector.
-  const preset = !custom;
+  const preset = !unknown && !cascade;
   const counts = React.useMemo<Counts>(() => [c.base, c.md ?? c.base, c.lg ?? c.md ?? c.base], [c.base, c.md, c.lg]);
   const classes = cn(
     "grid min-w-0",
@@ -71,11 +95,12 @@ export function Grid({
     spacingClasses("gap", withBase(gap, "md"), columnGap, rowGap, respondTo),
     layoutClass("align", align, respondTo),
     layoutClass("place", justifyItems, respondTo),
-    className,
+    boundary?.inner ?? className,
   );
-  const grid = <div data-slot="grid" data-space-sections="" data-grid-tracks={preset ? counts.join(" ") : undefined} data-responsive={container ? "container" : undefined} className={classes} {...props} />;
-  return <LocalTracks.Provider value={container ? (custom ? "custom" : counts) : null}>
-    {container ? <div className="@container/ptry-grid min-w-0">{grid}</div> : grid}
+  const grid = <div data-slot="grid" data-space-sections="" data-grid-cascade={cascade || undefined} data-grid-tracks={preset ? counts.join(" ") : undefined} data-responsive={container ? "container" : undefined} className={classes} {...props} style={boundary?.gridStyle ?? props.style} />;
+  return <LocalTracks.Provider value={container ? (unknown ? "custom" : cascade ? "cascade" : counts) : null}>
+    {container ? <div className={cn("@container/ptry-grid min-w-0", boundary?.outer, containerClassName)}
+      style={{ ...boundary?.frame, ...containerStyle }}>{grid}</div> : grid}
   </LocalTracks.Provider>;
 }
 
@@ -83,10 +108,13 @@ export function GridItem({ span, containerSpan, className, ...props }: React.Com
   const counts = React.useContext(LocalTracks);
   const tracks = counts || containerSpan !== undefined ? localSpans : SPAN;
   // CSS can change track counts at arbitrary widths. Never infer them from stale props.
-  const full = counts === "custom" && containerSpan === 12;
+  const cssTracks = counts === "custom" || counts === "cascade";
+  const full = cssTracks && containerSpan === 12;
+  const dynamic = counts === "cascade" && typeof containerSpan === "number" && !full;
   const sizes = typeof containerSpan === "number"
-    ? counts === "custom" ? undefined : fraction(containerSpan, counts ?? defaultTracks)
+    ? cssTracks ? undefined : fraction(containerSpan, counts ?? defaultTracks)
     : containerSpan ?? (typeof span === "number" ? { base: span } : span);
-  return <div data-slot="grid-item" className={cn("min-w-0", full && "col-span-full", sizes?.base && tracks.base[sizes.base],
-    sizes?.md && tracks.md[sizes.md], sizes?.lg && tracks.lg[sizes.lg], className)} {...props} />;
+  const style = dynamic ? { "--ptry-fraction": containerSpan, ...props.style } as React.CSSProperties : props.style;
+  return <div data-slot="grid-item" data-grid-fraction={dynamic || undefined} className={cn("min-w-0", full && "col-span-full", sizes?.base && tracks.base[sizes.base],
+    sizes?.md && tracks.md[sizes.md], sizes?.lg && tracks.lg[sizes.lg], className)} {...props} style={style} />;
 }

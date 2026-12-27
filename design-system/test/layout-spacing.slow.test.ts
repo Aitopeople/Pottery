@@ -48,6 +48,8 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
       h("div", { id: "standalone" }, [1, 2].map(key => h(Section, { key, spacing: "auto" }, "X"))),
       h("div", { id: "native", className: "grid grid-cols-2 gap-md" }, pair(false)),
       h("div", { id: "nativeFlex", className: "flex flex-col gap-xs" }, pair(false)),
+      h(Grid, { id: "ratio", container: true, columns: 4, className: "lg:grid-cols-2" }, h(GridItem, { containerSpan: 6 }, "A")),
+      h(Grid, { id: "panelGrid", container: true, className: "max-w-[320px]" }, h(GridItem, null, "B")),
       h(Grid, { id: "cssTracks", container: true, style: { gridTemplateColumns: "1fr 1fr" } },
         h(GridItem, { containerSpan: 12 }, "A")),
       h(Grid, { id: "classTracks", container: true, columns: 3, className: "grid-cols-2" },
@@ -105,9 +107,11 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
     for (const width of [360, 543, 544, 671, 672, 768, 895, 896, 1024, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       expect(await page.evaluate(() => [
+        getComputedStyle(document.querySelector("#ratio > div")!).gridColumnStart,
+        getComputedStyle(document.querySelector("#panelGrid")!).gridTemplateColumns.split(" ").length,
         ...["cssTracks", "classTracks"].map(id => getComputedStyle(document.getElementById(id)!).gridTemplateColumns.split(" ").length),
         getComputedStyle(document.querySelector("#classTracks > :last-child")!).gridColumnStart,
-      ]), String(width)).toEqual([2, 2, "span 1"]);
+      ]), String(width)).toEqual([width < 1024 ? "span 2" : "span 1", 1, 2, 2, "span 1"]);
       const free = await page.evaluate(() => {
         const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
         const space = (id: string) => Math.round(box(id + " [data-slot=card-content]").top - box(id + " [data-slot=card-header]").bottom);

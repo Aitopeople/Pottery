@@ -59,3 +59,22 @@ it("leaves CSS-owned tracks alone and limits span conflicts to one scope", () =>
   expect(root.children[2].className).toBe("min-w-0 col-span-1 md:col-span-2 col-span-3!");
   expect(root.querySelector('[data-slot="grid"]')!.firstElementChild!.classList.contains("col-span-2")).toBe(true);
 });
+
+it("sizes the query boundary and follows mixed responsive tracks without stealing child styles", () => {
+  const { container } = render(<Grid container columns={4} style={{ width: "100%", color: "red" }}
+    className="max-w-[320px] grow lg:grid-cols-2 p-xs" containerClassName="mx-auto">
+    <GridItem containerSpan={6} />
+    <GridItem containerSpan={12} />
+    <GridItem span={2} />
+  </Grid>);
+  const outer = container.firstElementChild as HTMLElement, grid = outer.firstElementChild as HTMLElement;
+  expect(outer.className).toContain("max-w-[320px] grow mx-auto");
+  expect(outer.style.width).toBe("100%");
+  expect(grid.style.color).toBe("red");
+  expect(grid.className).toContain("grid-cols-4");
+  expect(grid.className).toContain("lg:grid-cols-2 p-xs");
+  expect(grid.hasAttribute("data-grid-cascade")).toBe(true);
+  expect((grid.children[0] as HTMLElement).style.getPropertyValue("--ptry-fraction")).toBe("6");
+  expect(grid.children[1].className).toContain("col-span-full");
+  expect(grid.children[2].className).toContain("col-span-2");
+});
