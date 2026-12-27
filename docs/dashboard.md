@@ -19,7 +19,7 @@ Open the change count to review draft values, related components and source file
 
 In Inspect, edit individual `classNames` slots on JSX components with a declared string slot map. Preview changes together and save or undo them. Computed values, spreads and commented maps stay in source.
 
-Cleanup distinguishes public package entries, examples, uncertain uses and live consumers. It follows static single-line MDX imports and common client and server entry files. Review unresolved MDX and dynamic references before cleanup.
+Cleanup traces stories and tests through dependencies separately from live pages and public package entries. Search by related path or component name to review callers and matching files. Compare the usage shown beside each match before choosing a shared implementation. Similarity alone never enables a redirect. It follows static single-line MDX imports and common client and server entry files. Review unresolved MDX and dynamic references before cleanup.
 
 Cleanup stores decisions in `.pottery/component-review.json`. Changed revisions return for review. Missing imports, external callers, modified files or missing originals can prevent a cleanup. Preview up to 50 eligible files together from the unused tabs. For an installation, review its story, original copies and lock change too. Check consumers outside the project before applying.
 

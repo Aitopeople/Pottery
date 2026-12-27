@@ -127,7 +127,7 @@ it("counts a route re-export as a consumer and honors explicit paths over inferr
   expect(report.parts.find(p => p.file.includes("custom"))).toMatchObject({ orphan: false, pages: ["src/app/shop/page.tsx"] });
 });
 
-it("traces values through named and star exports, excluding types, stories and disconnected cycles", () => {
+it("traces values through named and star exports, separating story cycles and type-only imports", () => {
   const { write, scan } = project();
   write("src/components/Tile.tsx", code.replaceAll("Card", "Tile") + "; export type Props = {}");
   write("src/components/index.ts", 'export * from "./Tile"; export { Card as Action } from "./Card"');
@@ -136,9 +136,12 @@ it("traces values through named and star exports, excluding types, stories and d
   write("src/components/B.tsx", 'import {A} from "./A"; export const B = () => <A/>');
   write("src/components/A.stories.tsx", 'import "./A"');
   const parts = scan().report.parts;
-  expect(parts.filter(p => !p.orphan).map(p => p.file)).toEqual([card]);
+  expect(parts.filter(p => p.usage === "used").map(p => p.file)).toEqual([card]);
+  expect(parts.filter(p => p.usage === "examples").map(p => p.names[0]).sort()).toEqual(["A", "B"]);
   expect(parts.every(p => !p.archive)).toBe(true);
   write("src/main.tsx", 'import type { Props } from "./components/Tile";');
+  expect(scan().report.parts.filter(p => p.orphan).map(p => p.names[0]).sort()).toEqual(["Card", "Tile"]);
+  write("src/components/A.stories.tsx", "");
   expect(scan().report.parts.every(p => p.orphan)).toBe(true);
 });
 
@@ -275,4 +278,31 @@ it("renews review when the requested export changes in the same caller", () => {
   expect(first.unusedExports).toEqual(["Tile"]);
   expect(next.unusedExports).toEqual(["Card"]);
   expect(next.revision).not.toBe(first.revision);
+});
+
+it("follows story-only dependencies through re-exports without marking sibling exports used", () => {
+  const { write, scan } = project();
+  write("src/components/Spare.tsx", "export function Spare(){return <em/>}");
+  write("src/components/index.ts", 'export * from "./Card"; export * from "./Spare"');
+  write("src/components/Panel.tsx", 'import {Card} from "./index"; export const Panel = () => <Card/>');
+  write("src/Panel.stories.tsx", 'import {Panel} from "./components/Panel"; export default {component:Panel}');
+  const parts = scan().report.parts;
+  const leaf = parts.find(part => part.file === card)!;
+  expect(leaf).toMatchObject({ usage: "examples", examples: ["src/Panel.stories.tsx"], orphan: false, unusedInstalled: false });
+  expect(leaf.archive).toBeUndefined();
+  expect(parts.find(part => part.file.endsWith("Spare.tsx"))?.orphan).toBe(true);
+  write("src/main.tsx", 'import {Panel} from "./components/Panel"; export const App = () => <Panel/>');
+  expect(scan().report.parts.find(part => part.file === card)).toMatchObject({ usage: "used", examples: ["src/Panel.stories.tsx"] });
+});
+
+it.each([true, false])("distinguishes named and default runtime imports, default first %s", first => {
+  const { write, scan } = project();
+  const named = "export function Button() {return <button/>}";
+  const main = "export default function Panel() {return <div/>}";
+  write(card, first ? main + named : named + main);
+  write("src/main.tsx", 'import Panel from "./components/Card"; export const App = () => <Panel/>');
+  write("src/Button.test.tsx", 'import {Button} from "./components/Card"; export const View = () => <Button/>');
+  expect(scan().report.parts[0].unusedExports).toEqual(["Button"]);
+  write("src/main.tsx", 'import {Button} from "./components/Card"; export const App = () => <Button/>');
+  expect(scan().report.parts[0].unusedExports).toEqual(["Panel"]);
 });

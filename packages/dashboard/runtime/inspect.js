@@ -134,21 +134,34 @@ function childSpacing(box) {
     const rect = child.getBoundingClientRect();
     if (rect.width && rect.height) rects.push(rect);
   }
-  const bands = (start, end) => {
+  // A single flex line has one ordering axis, even with staggered alignment.
+  // In grids and wrapped layouts only compare neighbors sharing a row or column.
+  const css = getComputedStyle(box);
+  const single = css.display.endsWith("flex") && css.flexWrap === "nowrap";
+  const vertical = css.flexDirection.startsWith("column") !== css.writingMode.startsWith("vertical");
+  const bands = (start, end, cross, far) => {
+    if (single && vertical !== (start === "top")) return;
     rects.sort((a, b) => a[start] - b[start]);
-    let edge = -Infinity, min = Infinity, max = -Infinity;
-    for (const r of rects) {
-      if (Number.isFinite(edge) && r[start] >= edge) {
-        const space = Math.round((r[start] - edge) * 10) / 10;
+    let min = Infinity, max = -Infinity;
+    for (let i = 1; i < rects.length; i++) {
+      const r = rects[i];
+      for (let j = i - 1; j >= 0; j--) {
+        const prev = rects[j];
+        if (!single) {
+          if (prev[far] <= r[cross] || prev[cross] >= r[far]) continue;
+          // Overlap across two axes does not identify a direction in a grid.
+          if (prev[end] > r[start]) break;
+        }
+        const space = Math.round((r[start] - prev[end]) * 10) / 10;
         min = Math.min(min, space);
         max = Math.max(max, space);
+        break;
       }
-      edge = Math.max(edge, r[end]);
     }
-    if (Number.isFinite(min)) return min === max ? min + "px" : min + "–" + max + "px";
+    if (Number.isFinite(min)) return min === max ? min + "px" : min + (min < 0 ? " … " : "–") + max + "px";
   };
-  const verticalSpace = bands("top", "bottom");
-  const horizontalSpace = bands("left", "right");
+  const verticalSpace = bands("top", "bottom", "left", "right");
+  const horizontalSpace = bands("left", "right", "top", "bottom");
   return { ...(verticalSpace && { verticalSpace }), ...(horizontalSpace && { horizontalSpace }) };
 }
 
