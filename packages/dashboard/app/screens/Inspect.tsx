@@ -140,7 +140,7 @@ export function SelectionPanel({
   const [error, setError] = useState<string>();
   const [edits, setEdits] = useState<Edits>({});
   const [run, busy] = useAction(setError);
-  const [saved, setSaved] = useState<string>();
+  const [saved, setSaved] = useState<{ id: string; file: string }>();
   const [version, setVersion] = useState(0);
 
   // A new selection starts clean; the source is read again whenever it may have changed.
@@ -185,16 +185,18 @@ export function SelectionPanel({
   const apply = () =>
     run(async () => {
       setError(undefined);
-      const result = await api.saveProps({ src: selection.src, module: selection.module, name, props: withDefaults(edits, info, selection.props) });
+      if (!info) return;
+      const result = await api.saveProps({ revision: info.revision, src: selection.src, module: selection.module, name, props: withDefaults(edits, info, selection.props) });
       onLive({ src: selection.src, props: {}, saved: true });
       setEdits({});
-      setSaved(result.file);
+      setSaved(result.changeId ? { id: result.changeId, file: result.file } : undefined);
       setVersion((v) => v + 1);
     });
 
   const undo = () =>
     run(async () => {
-      await api.undoSource();
+      if (!saved) return;
+      await api.undoSource(saved.id);
       setSaved(undefined);
       setVersion((v) => v + 1);
     });
@@ -223,7 +225,13 @@ export function SelectionPanel({
       </header>
 
       {selection.instances > 1 && <p className="notice warn">{t.inspect.instances(selection.instances)}</p>}
-      {error && <p className="notice error">{error}</p>}
+      {error && <p role="alert" className="notice error">{error}{" "}
+        <button className="link" disabled={busy} onClick={() => {
+          reset();
+          setInfo(undefined);
+          setVersion(v => v + 1);
+        }}>{t.inspect.reload}</button>
+      </p>}
 
       {box && (
         <details className="inspect-layout">
@@ -295,7 +303,7 @@ export function SelectionPanel({
                   <span className={`pill ${f.severity === "error" ? "pill-error" : ""}`}>{f.severity}</span> <code>{f.text}</code> {f.message}
                 </p>
                 {best && (
-                  <button className="link" disabled={busy} onClick={() => replace(f, best.replacement)}>
+                  <button className="link" disabled={busy || !!editCount} onClick={() => replace(f, best.replacement)}>
                     {best.replacement ? t.inspect.replaceWith(best.replacement) : t.inspect.removeClass(f.text)}
                   </button>
                 )}
@@ -308,7 +316,7 @@ export function SelectionPanel({
       <footer className="selection-foot">
         {saved ? (
           <p className="saved">
-            {t.inspect.savedTo(saved)}{" "}
+            {t.inspect.savedTo(saved.file)}{" "}
             <button className="link" disabled={busy} onClick={undo}>
               {t.inspect.undo}
             </button>

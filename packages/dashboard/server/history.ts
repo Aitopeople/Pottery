@@ -87,7 +87,9 @@ export class ChangeHistory {
   /** Keep generated outputs in the same write attempt, outside the editable diff history. */
   apply(entry: Omit<StoredEntry, "id" | "at">, generated: FileChange[] = []) {
     const files = entry.files.map(f => ({ abs: f.abs, before: f.created ? undefined : f.before, after: f.archived ? undefined : f.after }));
-    commitFileChanges([...files, ...generated], () => { this.record(entry); });
+    let id: string | undefined;
+    commitFileChanges([...files, ...generated], () => { id = this.record(entry).id; });
+    return id;
   }
 
   record(entry: Omit<StoredEntry, "id" | "at">): StoredEntry {

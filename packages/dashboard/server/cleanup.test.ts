@@ -114,27 +114,41 @@ it("previews without writes, rejects stale cleanup, and restores archives and re
     mkdirSync(join(root, "src/lib"), { recursive: true });
     write("src/lib/layout.ts", readFileSync(resolve(import.meta.dirname, "../../../design-system/components/utils/layout.ts"), "utf8"));
     write(ui + "/stack.tsx", readFileSync(resolve(import.meta.dirname, "../../../design-system/components/stack/stack.tsx"), "utf8"));
-    const sourcePost = (action: string, props?: object) => fetch(server.url + "/api/source/" + action, {
+    let revision: string | undefined;
+    const sourcePost = (action: string, props?: object, file = "Panel") => fetch(server.url + "/api/source/" + action, {
       headers: { "x-pottery-token": token, "Content-Type": "application/json" }, method: "POST",
-      body: JSON.stringify({ src: "src/Panel.tsx:1:1", module: "stack", name: "Stack", props }),
+      body: JSON.stringify({ revision, src: "src/" + file + ".tsx:1:1", module: "stack", name: "Stack", props }),
     });
-    const inspect = await (await sourcePost("inspect")).json() as { schema: { name: string; options?: string[] }[] };
+    const inspect = await (await sourcePost("inspect")).json() as { revision: string; schema: { name: string; options?: string[] }[] };
+    revision = inspect.revision;
     expect(inspect.schema.find(f => f.name === "gap")?.options).toContain("related");
-    expect((await sourcePost("props", { "gap.md": "related" })).status).toBe(200);
+    const firstSave = await (await sourcePost("props", { "gap.md": "related" })).json() as { changeId: string };
+    expect(firstSave.changeId).toBeTruthy();
     expect(read("src/Panel.tsx")).toContain('"base":"sm","lg":"block","md":"related"');
     const changes = await (await api("changes")).json() as { entries: unknown[] };
     expect(changes.entries[0]).toMatchObject({ beforeProps: { gap: { base: "sm", lg: "block" } } });
-    expect(await undo()).toBe(200);
+    write("src/Other.tsx", panel);
+    const other = await (await sourcePost("props", { "gap.md": "lg" }, "Other")).json() as { changeId: string };
+    expect((await api("source/undo", firstSave.changeId)).status).toBe(200);
     expect(read("src/Panel.tsx")).toBe(panel);
+    expect(read("src/Other.tsx")).toContain('"md":"lg"');
+    expect((await api("source/undo", other.changeId)).status).toBe(200);
+    expect(await (await sourcePost("props", {})).json()).not.toHaveProperty("changeId");
+    write("src/Panel.tsx", '<Stack gap="xs" />');
+    expect((await sourcePost("props", { gap: "xl" })).status).toBe(409);
+    expect(read("src/Panel.tsx")).toContain('gap="xs"');
     write("src/Panel.tsx", "<Stack gap={theme.space} />");
+    const refresh = async () => { revision = (await (await sourcePost("inspect")).json() as { revision: string }).revision; };
+    await refresh();
     expect((await sourcePost("props", { "gap.md": "related" })).status).toBe(409);
     expect(read("src/Panel.tsx")).toBe("<Stack gap={theme.space} />");
 
     const slotSource = '<Chip classNames={{ root: "p-0", title: "text-sm" }} />';
     write("src/Panel.tsx", slotSource);
+    await refresh();
     const saveSlots = () => fetch(server.url + "/api/source/props", {
       headers: { "x-pottery-token": token, "Content-Type": "application/json" }, method: "POST",
-      body: JSON.stringify({ src: "src/Panel.tsx:1:1", name: "Chip", props: { "classNames.title": "text-[13px]" } }),
+      body: JSON.stringify({ revision, src: "src/Panel.tsx:1:1", name: "Chip", props: { "classNames.title": "text-[13px]" } }),
     });
     expect((await saveSlots()).status).toBe(200);
     expect(read("src/Panel.tsx")).toContain('"root":"p-0","title":"text-[13px]"');
@@ -143,6 +157,7 @@ it("previews without writes, rejects stale cleanup, and restores archives and re
     expect(await undo()).toBe(200);
     expect(read("src/Panel.tsx")).toBe(slotSource);
     write("src/Panel.tsx", '<Chip classNames={theme} />');
+    await refresh();
     expect((await saveSlots()).status).toBe(409);
     expect(read("src/Panel.tsx")).toBe('<Chip classNames={theme} />');
 
