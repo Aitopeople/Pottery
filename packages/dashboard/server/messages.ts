@@ -103,7 +103,7 @@ const en = {
     vtFocusLost: "after the view transition focus is on <body>: move it to the new page's heading, or a keyboard user starts again from the top",
     vtFocusHidden: (where: string) => `after the view transition the focused element cannot be seen (${where})`,
     vtLong: (ms: number, slow: number, slack: number) => `a view transition runs ${ms} ms; duration-slow is ${slow} ms, and ${slack} ms over it is the most a page change should take`,
-    thirdParty: (n: number) => `${n} requests to other origins; an immersive page loads nothing from elsewhere`,
+    thirdParty: (n: number) => `${n} external resources outside effectOrigins`,
     pageLanguage: (n: number, quoted: string) =>
       `with <html lang="ko"> alone, as in the product, ${n} text(s) stay English that only the preview shows in Korean: ${quoted}. Pick them by the page's language (useFormat().text or useLabels from pottery-provider) and keep sample() to stories`,
   },
@@ -210,7 +210,7 @@ const ko: ServerMessages = {
     vtFocusLost: "뷰 전환 뒤 포커스가 <body>에 있다: 새 페이지의 제목으로 옮긴다. 그대로면 키보드 사용자는 맨 위에서 다시 시작한다",
     vtFocusHidden: (where) => `뷰 전환 뒤 포커스가 놓인 요소가 보이지 않는다(${where})`,
     vtLong: (ms, slow, slack) => `뷰 전환이 ${ms}ms 동안 돈다. duration-slow가 ${slow}ms이고, 페이지 전환은 그보다 ${slack}ms까지만 길 수 있다`,
-    thirdParty: (n) => `다른 출처로 요청을 ${n}번 보냈다. 몰입형 페이지는 외부에서 아무것도 불러오지 않는다`,
+    thirdParty: (n) => `effectOrigins에 없는 외부 리소스 ${n}개를 확인하세요.`,
     pageLanguage: (n, quoted) =>
       `제품처럼 <html lang="ko">만 켜면 문구 ${n}개가 영어로 남는다. 한국어는 미리보기에서만 보인다: ${quoted}. 페이지 언어로 고르고(pottery-provider의 useFormat().text나 useLabels) sample()은 스토리에서만 쓴다`,
   },

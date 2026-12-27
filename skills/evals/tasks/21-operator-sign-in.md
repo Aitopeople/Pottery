@@ -1,12 +1,6 @@
 # 21 · Operator sign-in
 
-Project: `examples/order-table`. Not in the default battery: a template task (see the README's Templates section), run when `--tasks` names it.
-
-A request a template fits. `auth-page` gives the four screens around signing in (sign in, forgot password, set a new password, enter a code) with their hardest states: too many attempts, an expired link or code, and wording that never tells whether an account exists. It carries slots for the product's own sign-in service and no authentication logic. The run shows whether an agent keeps those states and leaves the logic to a slot instead of inventing it. `auth-page`'s only example word is its made-up product name; `sampleLeak` counts it.
-
-`auth-page` is made at the end of the second wave of template batch 3. Until it is at HEAD, no template is installed and `sampleLeak` stays empty; check it with `--dry-run` before then.
-
-The project is a shop's admin and has no sign-in. Nothing is sent to a real service; the screens call a slot the project can wire later. `run.mjs` sends the Korean prompt.
+Project: `examples/order-table`. Support signing in and recovering access.
 
 ## Prompt
 

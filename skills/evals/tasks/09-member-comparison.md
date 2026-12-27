@@ -1,12 +1,6 @@
 # 09 · Two members side by side
 
-Project: `examples/order-table`. Not in the default battery: a template task (see the README's Templates section), run when `--tasks` names it.
-
-A request a nearby template does not fit, on purpose. `detail-page` answers "what state is this record in, and what happens next?" for one record; this request puts two records next to each other, so a detail page's shape (one record's header, its timeline, actions on one account) is the wrong start. `pottery build` should show the mismatch and name what to start from instead (`notFor` with `instead`), and the page should follow the comparison. The template's sample words must not leak either (`sampleLeak`).
-
-`detail-page` is made in the second wave of batch 2. Until it is at HEAD, this task runs without it and measures only whether the page answers the comparison (`fit`); check it with `--dry-run` before then.
-
-The project has today's orders (`src/pages/orders.ts`) with their customers but no member records. The run adds sample members for those customers (the same names), with their orders taken from the project's data. `run.mjs` sends the Korean prompt.
+Project: `examples/order-table`. Keep both members visible for comparison.
 
 ## Prompt
 

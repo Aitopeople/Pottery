@@ -1,8 +1,6 @@
 # 07 · Operations at a glance
 
-Project: `examples/order-table`. Not in the default battery: it pairs with 08 to measure page templates (see the README's Templates section).
-
-A request a template fits: a page of headline numbers about today's orders, the job `dashboard-overview` is for. It shows whether an agent uses a template well (keeps the frame, keeps only the sections the job uses, replaces the sample data with the project's) rather than whether it uses one at all. The project's `src/pages/orders.ts` has today's orders (time, customer, status, total), which is enough for every number below. `run.mjs` sends the Korean prompt.
+Project: `examples/order-table`. Prioritize daily operations at a glance.
 
 ## Prompt
 

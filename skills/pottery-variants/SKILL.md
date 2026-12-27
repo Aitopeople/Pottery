@@ -22,7 +22,7 @@ Open question, audience, device and request or approved brief.
 - **V4** Follow `pottery` P3 for local exploration. Escalate only `pottery-build` B6 decisions.
 - **V5** Share normal and stress fixtures without shortening content.
 - **V6** For refinements run `pottery verify src/variants/<task>` once across options. Compare the same task and fix errors.
-- **V7** Show images and recommendation, await choice and keep draft status until chosen.
+- **V7** Show the options and recommendation. Wait when the user requested a choice or B6 requires a decision. Otherwise choose and continue.
 - **V8** Remove only unchosen drafts created here. Show a requested mix again and revisit the question after two unresolved rounds.
 - **V9** Compare motion with a still of equal size and copy.
 - **V10** Follow `pottery-direction` D11 for direction choices, using the same facts and quick previews before full verification in build. Only formal comparisons need `design.md`.
@@ -30,7 +30,7 @@ Open question, audience, device and request or approved brief.
 ## Steps
 
 1. Use V10 for direction. Otherwise record the axis in [variants.md](references/variants-template.md) and isolate views and stories in `src/variants/<task>/`.
-2. Compare desktop and 360px. Apply V7 and quote the choice with `status: chosen`.
+2. Compare desktop and 360px. Apply V7 and record the decision with `status: chosen`.
 
 ## Done when
 

@@ -510,12 +510,25 @@ export async function restlessCanvases(page: Pick<PwPage, "evaluate">, probe: Pr
   return once.length ? page.evaluate(waitForIdle, [once, 1500] as [string[], number]) : [];
 }
 
-/** Requests that left the preview's origin. A page with effects fetches nothing from elsewhere. */
-export function thirdPartyFindings(urls: string[], origin: string): VerifyFinding[] {
-  // Host, not origin: the dev server's own websocket (ws://, same host and port) is not elsewhere.
-  const host = new URL(origin).host;
-  const foreign = [...new Set(urls.filter((u) => /^(https?|wss?):/.test(u) && new URL(u).host !== host))];
-  return foreign.length ? [{ kind: "no-third-party", severity: "error", message: t().verify.thirdParty(foreign.length), nodes: foreign.slice(0, 5).map((u) => u.slice(0, 120)) }] : [];
+/** Separate unapproved active requests from passive assets used by the preview. */
+export function thirdPartyFindings(requests: (string | { url: string; type?: string })[], origin: string, allowed: string[] = []): VerifyFinding[] {
+  const external = new Map<string, "error" | "warn">();
+  for (const request of requests) {
+    const { url, type } = typeof request === "string" ? { url: request, type: undefined } : request;
+    if (!/^(https?|wss?):/.test(url)) continue;
+    const target = new URL(url);
+    const resourceOrigin = target.origin.replace(/^ws/, "http");
+    if (resourceOrigin === origin || allowed.includes(resourceOrigin)) continue;
+    // Passive media and fonts can be a deliberate design choice. Never log query strings.
+    const path = target.origin + target.pathname;
+    if (external.get(path) !== "error") external.set(path, ["image", "media", "font"].includes(type ?? "") ? "warn" : "error");
+  }
+  const result: VerifyFinding[] = [];
+  for (const severity of ["error", "warn"] as const) {
+    const urls = [...external].filter(([, level]) => level === severity).map(([path]) => path);
+    if (urls.length) result.push({ kind: "no-third-party", severity, message: t().verify.thirdParty(urls.length), nodes: urls.slice(0, 5).map(u => u.slice(0, 120)) });
+  }
+  return result;
 }
 
 // ---------------------------------------------------------------------------------------------------

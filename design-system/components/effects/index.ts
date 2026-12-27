@@ -5,6 +5,7 @@
 
 export { defineEffect, layer, MAX_COLORS } from "./define";
 export type { CommonLayerProps, DefinedEffect, LayerComponent, LayerInput } from "./define";
+export { configureEffectRuntime, type EffectRuntimeOptions } from "./runtime/mount";
 export { EffectCanvas, PauseToggle, pauseLabels } from "./canvas";
 export type { EffectCanvasProps, PauseLabels, PauseToggleProps, Poster } from "./canvas";
 export { placedShape, placedShapeProps } from "./shape";

@@ -1,12 +1,6 @@
 # 10 · Notices, without a status
 
-Project: `examples/order-table`. Not in the default battery: a template task (see the README's Templates section), run when `--tasks` names it.
-
-A request a nearby template does not fit, on purpose. `queue-page` answers "which requests are waiting, and how do I move them on?": status tabs with counts, an owner, bulk actions that move items to the next status. Notices have no status to move through; they are published and read. So a queue's shape (tabs by status, counts per tab, "approve" or "move to" in bulk) is the wrong start, and a plain list, `list-page` or `PageShell` alone, is the right one. `pottery build` should say so through `queue-page`'s `notFor`.
-
-`queue-page` is made in the second wave of batch 2. Until it is at HEAD, this task runs without it and measures only whether the page stays a plain list (`fit`); check it with `--dry-run` before then.
-
-The project has no notices. The run adds sample notices to the shop's customers (shipping delays over a holiday, a change to the refund policy, a payment outage and its fix …) in Korean and English. `run.mjs` sends the Korean prompt.
+Project: `examples/order-table`. Support a list without artificial states.
 
 ## Prompt
 

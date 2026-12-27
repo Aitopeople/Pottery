@@ -1,12 +1,6 @@
 # 19 · Setting up a courier integration
 
-Project: `examples/order-table`. Not in the default battery: a template task (see the README's Templates section), run when `--tasks` names it.
-
-A request a template fits, in another domain. `form-wizard` is for a long, rarely repeated setup taken in steps: a step list that shows where you are, checks per step, an error found in an earlier step that sends you back to it, and a draft to resume later. Its example domain is registering a settlement bank account. The run shows whether an agent brings its own context (couriers, their accounts and pickup settings) into `content.ts`, or leaves settlement behind. `sampleLeak` counts `form-wizard`'s sample words in what the run added, less the words this prompt uses.
-
-`form-wizard` is made in the second wave of template batch 3. Until it is at HEAD, no template is installed and `sampleLeak` stays empty; check it with `--dry-run` before then.
-
-The project is a shop and has no courier settings. The run adds the couriers it offers (in Korean and English) and nothing else; nothing is sent to a real courier. `run.mjs` sends the Korean prompt.
+Project: `examples/order-table`. Guide a multi-step integration.
 
 ## Prompt
 
@@ -28,6 +22,6 @@ What the person says, once, if the agent stops to ask or to have a brief approve
 - An error found at the end that belongs to an earlier step (the contract details are rejected when connecting) sends the operator back to that step with the problem said there, keeping everything else entered.
 - Leaving midway keeps what was entered: coming back resumes the draft from where it stopped, and the page says it is a resumed draft.
 - The API key is never shown in full once entered; the review step shows everything else to confirm before connecting.
-- None of the template's example domain is left in the page (settlement, bank account, account holder and the like); `sampleLeak` is 0 in the files the run changed.
+- Keep all example content, fields and actions specific to the requested domain.
 - Each step's errors, connecting, connection failing, and a resumed draft can each be seen without editing code.
 - Text is in Korean and English like the rest of the project, in its speech level; at 360px wide the steps and their fields stay usable, in dark mode too, with no new runtime errors.

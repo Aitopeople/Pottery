@@ -143,7 +143,11 @@ Signs of a page nobody finished writing, which generated screens show most often
 
 Set `effectBudget` on the project to tune `contexts`, `passes`, `canvasCost`, `cost`, `pixelsFine`, `pixelsCoarse` and `pixelsDetail`. Choose `tierLimits: false` to skip tier counts. The browser probe warns by default. To enforce targets in both checks set `drift.rules["effect-page-budget"]` to `{ severity: "error", reason: "Device constraints" }`. Runtime resource protection and accessibility checks remain active.
 
-How a page uses shader effects, scroll scenes and motion. The contracts they check are `design-system/effects/README.md` (budgets, token colours, nothing remote) and `design-system/recipes/README.md` (native scroll, server HTML is the final state, marketing surfaces); the reasons are in `docs/plans/몰입형 인터랙티브 계획.md` §8.
+Use `effectOrigins: ["https://assets.example.org"]` for approved resource origins. Supply an exact origin without a trailing slash. Unlisted images, fonts and media produce a browser warning. Scripts and API calls still require approval. Static effect props use the same allowlist for absolute URLs.
+
+For a different runtime budget call `configureEffectRuntime({ contexts: 3, preferredContexts: 1, pixelsFine: 3000000 })` from `@/lib/effects` before the first canvas mounts. Defaults keep one context with a peak of two. Save Data still limits pixels. Set `effectBudget` separately for verification.
+
+How a page uses shader effects, scroll scenes and motion. The contracts they check are `design-system/effects/README.md` (budgets, token colours, asset origins) and `design-system/recipes/README.md` (native scroll, server HTML is the final state, marketing surfaces); the reasons are in `docs/plans/몰입형 인터랙티브 계획.md` §8.
 
 An **effect layer** is a JSX element imported from `<alias>/effects/<name>` (`@/components/ui/effects/mesh-gradient`) or made in the same file with `layer(defineEffect({ … }))`; `EffectCanvas` is the one imported under that name. Tiers come from `effect.tier` in the registry index (or `tier` in a local `defineEffect`); without them `effect-page-budget` stays quiet.
 

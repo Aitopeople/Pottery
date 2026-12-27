@@ -1,12 +1,6 @@
 # 17 · The shop's operations team
 
-Project: `examples/order-table`. Not in the default battery: a template task (see the README's Templates section), run when `--tasks` names it.
-
-A request a template fits, in another domain. `members-page` answers "who is on this team, and what may each of them do?": the people of a workspace, their roles, invitations waiting for an answer, and the rules that guard the team (the last admin cannot be removed or demoted). Its example domain is a tutoring academy's workspace. The run shows whether an agent brings its own context (the shop's operations team, its roles) into `content.ts`, or leaves the academy behind. `sampleLeak` counts `members-page`'s sample words in what the run added, less the words this prompt uses.
-
-`members-page` is made in the second wave of template batch 3. Until it is at HEAD, no template is installed and `sampleLeak` stays empty; check it with `--dry-run` before then.
-
-The project is a shop and has no team data. The run adds sample team members (name, email, role, when they joined, an invitation still waiting) in Korean and English. `run.mjs` sends the Korean prompt.
+Project: `examples/order-table`. Distinguish operators from customers.
 
 ## Prompt
 
@@ -28,6 +22,6 @@ What the person says, once, if the agent stops to ask or to have a brief approve
 - An operator invites someone by email with a role, changes a member's role, and removes a member; changing a role or removing a member says what it does before it happens.
 - The last admin cannot be removed or demoted, and the page says why in words; resending or cancelling an invitation that is waiting is possible.
 - Inviting several people where some fail (an address already on the team, a malformed one) shows which went through and which did not, without losing the ones that did.
-- None of the template's example domain is left in the page (academy, class, teacher, tuition and the like); `sampleLeak` is 0 in the files the run changed.
+- Keep all example content, fields and actions specific to the requested domain.
 - No team members, loading, failing to load and a member's role change failing can each be seen without editing code.
 - Text is in Korean and English like the rest of the project, in its speech level; at 360px wide the list and its actions stay usable, in dark mode too, with no new runtime errors.

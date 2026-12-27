@@ -467,7 +467,7 @@ export interface PwPage {
   route(pattern: string, handler: (route: { request(): { resourceType(): string }; continue(): Promise<void> }) => Promise<void>): Promise<void>;
   on(event: "console", fn: (msg: { type(): string; text(): string }) => void): void;
   on(event: "pageerror", fn: (error: Error) => void): void;
-  on(event: "request", fn: (request: { url(): string }) => void): void;
+  on(event: "request", fn: (request: { url(): string; resourceType?(): string }) => void): void;
   goto(url: string, options: { waitUntil: "load"; timeout: number }): Promise<unknown>;
   waitForFunction(fn: string, arg: unknown, options: { timeout: number }): Promise<unknown>;
   waitForLoadState(state: "networkidle", options: { timeout: number }): Promise<void>;
@@ -981,7 +981,7 @@ function readTags(page: PwPage) {
   return page.evaluate<string[]>("Array.isArray(window.__POTTERY_TAGS__) ? window.__POTTERY_TAGS__ : []");
 }
 
-/** Pages, and the stories in the folders pages are kept in, where `pottery add` puts a template's. */
+/** Project pages and their colocated stories. */
 export function pageTargets(config: Pick<ResolvedConfig, "root" | "components" | "preview">, targets: StoryEntry[]): Set<string> {
   const files = new Set(findFiles(config.root, config.preview.pages, ["**/node_modules/**"]));
   const components = `${toPosix(config.components.dir).replace(/\/$/, "")}/`;
@@ -991,7 +991,7 @@ export function pageTargets(config: Pick<ResolvedConfig, "root" | "components" |
 async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, condition: Condition, axePath: string, screenshot: string, root: string, compactCss: () => string, config: ResolvedConfig): Promise<RunResult> {
   const context = await contextFor(browser, condition);
   const findings: VerifyFinding[] = [];
-  const requests: string[] = [];
+  const requests: { url: string; type?: string }[] = [];
   let tags: string[] = [];
   let filmstrip: FilmstripRow | undefined;
   let transition: FilmstripRow | undefined;
@@ -1021,7 +1021,7 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
       findings.push(isEffectsError(text) ? { kind: "effect-compile", severity: "error", message: text } : { kind: "console", severity: "warn", message: text });
     });
     page.on("pageerror", (error) => findings.push({ kind: "exception", severity: "error", message: error.message.split("\n")[0].slice(0, 300) }));
-    page.on("request", (request) => void requests.push(request.url()));
+    page.on("request", (request) => void requests.push({ url: request.url(), type: request.resourceType?.() }));
     await open(page);
     if (condition.density === "compact") {
       await page.evaluate(css => {
@@ -1093,7 +1093,7 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
       findings.push(...(await pausedIdleFindings(page, probe, condition.input === "touch")), ...(await offscreenIdleFindings(page)));
       findings.push(...(await contextLossFindings(page, probe)));
     }
-    if (immersive) findings.push(...thirdPartyFindings(requests, new URL(baseUrl).origin));
+    if (immersive) findings.push(...thirdPartyFindings(requests, new URL(baseUrl).origin, config.raw.effectOrigins));
     // The live page would keep drawing while the stills are taken.
     await page.close();
     const row = FILMSTRIP_CONDITIONS[condition.label];
@@ -1327,7 +1327,7 @@ export async function verifyInto(options: VerifyOptions, evidenceRoot?: string):
 
   const evidence = evidenceRoot ?? config.root;
   const fingerprint = () => verificationFingerprint(config, {
-    set, quick, effectBudget: config.raw.effectBudget, budgetRule: config.drift.rules?.["effect-page-budget"], stress: options.stress, targets: targets.map(t => t.id), requested, installed,
+    set, quick, effectOrigins: config.raw.effectOrigins, effectBudget: config.raw.effectBudget, budgetRule: config.drift.rules?.["effect-page-budget"], stress: options.stress, targets: targets.map(t => t.id), requested, installed,
     port: options.port,
   }, installed.map(e => playwright[e].executablePath()));
   const stamp = options.resume ? fingerprint() : undefined;

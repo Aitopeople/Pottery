@@ -558,7 +558,7 @@ describe("pointer tiles", () => {
 describe("thirdPartyFindings", () => {
   it("reports requests that left the preview's origin, once each", () => {
     const urls = ["http://127.0.0.1:4180/src/a.tsx", "data:image/png;base64,AA", "https://fonts.example.com/a.woff2", "https://fonts.example.com/a.woff2", "ws://127.0.0.1:4180/"];
-    expect(thirdPartyFindings(urls, "http://127.0.0.1:4180")).toEqual([{ kind: "no-third-party", severity: "error", message: "1 requests to other origins; an immersive page loads nothing from elsewhere", nodes: ["https://fonts.example.com/a.woff2"] }]);
+    expect(thirdPartyFindings(urls, "http://127.0.0.1:4180")).toEqual([{ kind: "no-third-party", severity: "error", message: "1 external resources outside effectOrigins", nodes: ["https://fonts.example.com/a.woff2"] }]);
     expect(thirdPartyFindings(urls.slice(0, 2), "http://127.0.0.1:4180")).toEqual([]);
   });
 });
@@ -625,4 +625,16 @@ describe("filmstrip", () => {
     expect(assembleFilmstrip("x", [{ condition: "motion:reduce", tiles: [tile], frames: [frame(0, 0)] }]).json.measured).toEqual(NOT_MEASURED);
     expect([image.width, image.height]).toEqual([8 + 2 + 8 + 2 + 8, 8 + 1 + 8 + 1 + 8]);
   });
+});
+
+it("separates passive third-party resources from scripts and respects exact origins", () => {
+  const urls = [
+    { url: "https://assets.example.com/style.woff2", type: "font" },
+    { url: "https://other.example.com/logo.svg?secret=value", type: "image" },
+    { url: "https://assets.example.com.evil/test.js", type: "script" },
+  ];
+  expect(thirdPartyFindings(urls, "http://localhost", ["https://assets.example.com"])).toMatchObject([
+    { severity: "error", nodes: ["https://assets.example.com.evil/test.js"] },
+    { severity: "warn", nodes: ["https://other.example.com/logo.svg"] },
+  ]);
 });

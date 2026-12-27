@@ -589,8 +589,7 @@ if (finishKey) {
   parallel = await planConcurrency(plan.length);
   ahead = semaphore(serial ? 1 : parallel + 1);
   agents = semaphore(parallel);
-  // Scoring renders every story a run touched under the device matrix; a run that installs a page
-  // template can take many minutes, so scoring keeps pace with the agents unless told otherwise.
+  // Scoring renders every story a run touched under the device matrix; installing many components can take many minutes, so scoring keeps pace with the agents unless told otherwise.
   scoring = semaphore(scoreConcurrency || parallel);
 
   // Run jobs in a shuffled order so time of day or API load does not line up with a configuration.
