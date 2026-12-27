@@ -30,6 +30,7 @@ export function sourceGraph(
   root: string, unique: readonly string[], changed: readonly string[], aliases: Record<string, string>,
   visit?: (file: string, source: string, program: import("../registry/analysis.js").Node) => void,
   edge?: (from: string, to: string, node: import("../registry/analysis.js").Node) => void,
+  baseUrls: string[] = [],
 ) {
   const real = realpathSync(root);
   const dirty = new Set(changed.map(toPosix));
@@ -53,9 +54,19 @@ export function sourceGraph(
     // A leading # may be a package import alias. Strip only a trailing asset query or fragment.
     const name = source[0] === "#" ? "#" + source.slice(1).split(/[?#]/, 1)[0] : source.split(/[?#]/, 1)[0];
     const key = prefix.find(k => name === k || name.startsWith(k + "/"));
-    const raw = key ? resolve(root, aliases[key], name.slice(key.length + 1))
+    let raw = key ? resolve(root, aliases[key], name.slice(key.length + 1))
       : name.startsWith(".") ? resolve(root, dirname(file), name)
       : name.startsWith("/") ? resolve(root, "." + name) : undefined;
+    if (!raw && baseUrls.length) {
+      // Bare package names can also denote local modules under compilerOptions.baseUrl.
+      const matches = baseUrls.map(dir => resolve(dir, name)).filter(abs => {
+        const path = toPosix(relative(root, abs));
+        if (outside(path)) { unbounded = true; return false; }
+        return candidate(path) || extensions.some(ext => candidate(path.replace(/\.[cm]?jsx?$/, "") + ext) || candidate(path + "/index" + ext));
+      });
+      if (matches.length > 1) { unbounded = true; return undefined; }
+      raw = matches[0];
+    }
     if (!raw) {
       if (!/^(?:@\/|~\/|#)/.test(source)) return null;
       unbounded = true;

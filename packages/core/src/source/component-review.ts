@@ -40,7 +40,8 @@ export interface ComponentReport {
 }
 
 const digest = (...values: string[]) => createHash("sha256").update(JSON.stringify(values)).digest("hex");
-const example = (file: string) => /(?:^|\/)(?:__tests__|__stories__|stories|tests)\/|\.(?:story|stories|test|spec)\./i.test(file);
+const example = (file: string) => /\.(?:story|stories|test|spec)\.|(?:^|\/)(?:__tests__|__stories__)\//i.test(file)
+  || (!/^(?:src\/)?(?:pages|routes|app)\//.test(file) && /(?:^|\/)(?:stories|tests)\//i.test(file));
 const entry = (file: string) => /^(?:index|main|app|route|layout|page|error|loading|default|template|not-found)\.[jt]sx?$/i.test(basename(file));
 const ignored = new Set(["node_modules", "dist", "build", "coverage", "out", "vendor", "storybook-static"]);
 const componentName = (name: string | undefined) => !!name && /^[A-Z]/.test(name);
@@ -233,7 +234,7 @@ export function reviewComponents(config: ResolvedConfig) {
     if ((!rootComponent && !matchesAny(file, drift.include)) || matchesAny(file, drift.exclude)) return;
     const info = describe(program, source, file);
     if (info) records.set(file, { source, ...info });
-  }, runtime.edge);
+  }, runtime.edge, project.baseUrls);
   for (const entry of published) runtime.trace(entry);
   for (const root of roots) runtime.trace(root);
   const uncertain = [...new Set([...project.uncertain, ...graph.review.map(r => r.file)])].sort();
@@ -298,7 +299,7 @@ export function reviewComponents(config: ResolvedConfig) {
     const ambiguous = graph.unbounded || project.uncertain.size > 0 || graph.possible.has(file.toLowerCase())
       || (library && !published.size);
     const usage = publicEntries.length ? "published" : pages.length ? "used" : ambiguous ? "uncertain"
-      : !tracked && examples.length && !consumers.length ? "examples" : "unused";
+      : examples.length && !consumers.length ? "examples" : "unused";
     const unusedInstalled = usage === "unused" && tracked;
     const orphan = usage === "unused" && !tracked;
     const duplicates = groups.get(info.signature)!.filter(f => f !== file);
@@ -313,17 +314,17 @@ export function reviewComponents(config: ResolvedConfig) {
       if (layout && match.layout === layout && info.styles && info.styles === match.styles) similarity[peer].push("styles");
       if (origin && match.origin === origin) similarity[peer].push("origin");
     }
-    const revision = digest(file, info.source, JSON.stringify([direct, pages, duplicates, similar, orphan, tracked, usage, publicEntries, ...similar.map(f => [similarity[f], records.get(f)!.signature])]));
     const requests = runtime.requested.get(file);
     const unusedExports = requests && !requests.has("*") && !info.defaultExport && info.names.length > 1
       ? info.names.filter(name => !requests.has(name) && !info.internal.has(name)) : [];
+    const revision = digest(file, info.source, JSON.stringify([direct, pages, unusedExports, duplicates, similar, orphan, tracked, usage, publicEntries, ...similar.map(f => [similarity[f], records.get(f)!.signature])]));
     const part: ReviewPart = { file, names: info.names, origin, managed: tracked,
       ...(unusedExports.length ? { unusedExports } : {}),
       ...(similar.length ? { similarity } : {}),
       consumers, pages, publicEntries, usage, examples, duplicates, similar, unusedInstalled, orphan, revision, merge: [] };
     parts.push(part);
-    if (usage === "uncertain" || usage === "published" || usage === "examples") continue;
-    if (unusedInstalled && !entry(file)) {
+    if (usage === "uncertain" || usage === "published") continue;
+    if ((unusedInstalled || (tracked && usage === "examples")) && !entry(file)) {
       const plan = installation(file);
       if (plan) {
         const id = digest("uninstall", revision, plan.lock);
@@ -331,7 +332,7 @@ export function reviewComponents(config: ResolvedConfig) {
         part.archive = id;
       }
     }
-    if (entry(file) || !owned(file) || library || !info.simple || info.source.includes("\uFFFD")) continue;
+    if (usage === "examples" || entry(file) || !owned(file) || library || !info.simple || info.source.includes("\uFFFD")) continue;
     if (orphan && !direct.length) {
       const id = digest("archive", revision);
       edits.set(id, { id, file, before: info.source });
