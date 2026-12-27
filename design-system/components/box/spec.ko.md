@@ -1,5 +1,7 @@
 # Box
 
+width, maxWidth, textAlign과 p, px, py를 각각 정한다. 반응형 값은 { base, md, lg }를 쓴다. 기본은 화면 기준이다. @container 부모 아래에서 respondTo="container"를 주면 42rem과 56rem 기준으로 전환한다.
+
 패딩을 spacing 토큰 이름으로만 받는 범용 블록. 임의 px 값은 받지 않는다.
 
 ## 사용자가 정하는 내용

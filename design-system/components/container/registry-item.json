@@ -20,6 +20,6 @@
     ],
     "classNameAccepts": {"Container": ["background", "border", "radius", "shadow", "color", "typography", "opacity", "outline", "motion"]},
     "exports": ["Container"],
-    "tokens": ["container.md", "container.lg", "container.xl", "container.2xl", "layout.gutter", "layout.gutter-narrow"]
+    "tokens": ["container.*", "layout.*"]
   }
 }

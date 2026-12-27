@@ -1,5 +1,7 @@
 # Container
 
+Choose size (sm, md, lg, xl, 2xl, compact, content, wide, measure, none), width (fit, full, auto, min, max), position (start, center, end) and gutter (auto, none) independently. Responsive values accept { base, md, lg }. The default uses the viewport. With an @container ancestor, respondTo="container" switches at 42rem and 56rem of local width.
+
 Sets the maximum width and horizontal padding of page content, centred in the page.
 
 ## Caller decisions
@@ -9,8 +11,8 @@ Set a readable width and outer gutters. Use PageShell when the page also needs n
 ## Usage
 
 - Use one Container where content needs a maximum width and gutters. Pages that should line up with each other use the same size. A page or section that runs the full width, or sets its own columns, does without it.
-- The default is `container.2xl`. Limit forms, detail views and prose to `md` for readable line length, even in the business preset.
-- Don't nest Containers, and don't use one inside a card or dialog: those set their own width and padding.
+- The default is `container.2xl`. Try md or measure for long text.
+- Use gutter="none" if an outer shell already handles the edges.
 - For vertical spacing between page regions, use Section inside the Container.
 
 ## Variants
@@ -37,7 +39,7 @@ Use one owner for horizontal padding. Match the first text edge of neighboring s
 
 ## Spacing
 
-- Horizontal padding follows the page gutter tokens: `layout.gutter-narrow` below 1024px, `layout.gutter` at 1024px and above. To change the gutter, change these two tokens in the theme rather than adding padding classes to Container.
+- Horizontal padding follows the page gutter tokens: `layout.gutter-narrow` below 1024px, `layout.gutter` at 1024px and above. Use gutter="none" to set local padding.
 - Maximum width is `container.md` · `-lg` · `-xl` · `-2xl` by `size`. Container adds no vertical padding.
 
 ```pottery-rules

@@ -1,23 +1,27 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { layoutClass, type Basis, type Responsive, type Width, type Limit } from "@/lib/layout";
 
-// Complete class strings only, so Tailwind can find them in the source. The container variables are named
-// explicitly: `max-w-2xl` is Tailwind's 42rem, not the container token.
-const SIZE = {
-  md: "max-w-(--container-md)",
-  lg: "max-w-(--container-lg)",
-  xl: "max-w-(--container-xl)",
-  "2xl": "max-w-(--container-2xl)",
-  none: "max-w-none",
-} as const;
+const positionClass = { start: "me-auto", center: "mx-auto", end: "ms-auto" };
 
 export interface ContainerProps extends React.ComponentProps<"div"> {
-  /** Max width from the container tokens. Forms and long text stay at `md` even in the business preset. */
-  size?: keyof typeof SIZE;
+  respondTo?: Basis;
+  size?: Responsive<Limit>;
+  width?: Responsive<Width>;
+  position?: "start" | "center" | "end";
+  gutter?: "auto" | "none";
 }
 
-// Side padding is the page gutter, its own layout tokens, so a theme can widen or tighten page edges
-// without moving every other spacing.md / spacing.lg in the product.
-export function Container({ size = "2xl", className, ...props }: ContainerProps) {
-  return <div data-slot="container" className={cn("mx-auto w-full px-(--layout-gutter-narrow) lg:px-(--layout-gutter)", SIZE[size], className)} {...props} />;
+export function Container({
+  respondTo, size = "2xl", width = "full", position = "center", gutter = "auto",
+  className, ...props
+}: ContainerProps) {
+  const classes = cn(
+    positionClass[position],
+    gutter === "auto" && (respondTo === "container" ? "px-(--layout-gutter-narrow) @min-[56rem]:px-(--layout-gutter)" : "px-(--layout-gutter-narrow) lg:px-(--layout-gutter)"),
+    layoutClass("limit", size, respondTo),
+    layoutClass("width", width, respondTo),
+    className,
+  );
+  return <div data-slot="container" className={classes} {...props} />;
 }

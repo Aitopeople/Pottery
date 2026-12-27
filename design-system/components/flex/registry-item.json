@@ -36,7 +36,7 @@
       "Flex"
     ],
     "tokens": [
-      "spacing.*"
+      "spacing.*", "layout.*"
     ]
   }
 }

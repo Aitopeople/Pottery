@@ -16,7 +16,7 @@
 
 ## 변형
 
-기본 간격은 위치로 정해진다. 첫 구역과 마지막 구역은 페이지 위쪽, 콘텐츠 아래쪽 간격을 받는다.
+auto는 PageShell이 간격을 맡지 않는 곳에서 인접한 구역 사이에 한 번만 간격을 더한다.
 
 ## 좁은 화면
 
@@ -36,12 +36,10 @@
 
 ## 간격
 
-- 위아래 패딩은 `layout.section-gap`(`spacing.2xl`).
-- 첫 구역의 위 패딩은 `layout.page-top`(`spacing.xl`), 마지막 구역의 아래 패딩은 `layout.content-bottom`(`spacing.3xl`).
-- Section은 좌우 패딩을 더하지 않는다. 페이지 거터는 Container가 정한다.
+인접한 형제 사이에만 layout.section-gap을 둔다. 페이지의 위아래 여백은 부모가 정한다. 다른 부모가 간격을 주면 spacing="none"을 쓴다.
 
 ```pottery-rules
 {
-  "Section": { "padding": "layout.section-gap" }
+  "Section": { "margin-top": "layout.section-gap" }
 }
 ```

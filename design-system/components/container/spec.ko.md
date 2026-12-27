@@ -1,5 +1,7 @@
 # Container
 
+크기 제한 size(sm, md, lg, xl, 2xl, compact, content, wide, measure, none), width(fit, full, auto, min, max), position(start, center, end), gutter(auto, none)를 따로 선택한다. 반응형 값은 { base, md, lg }를 쓴다. 기본은 화면 기준이다. @container 부모 아래에서 respondTo="container"를 주면 42rem과 56rem 기준으로 전환한다.
+
 페이지 콘텐츠의 최대 너비와 좌우 여백을 정하고 페이지 가운데에 둔다.
 
 ## 사용자가 정하는 내용
@@ -9,8 +11,8 @@
 ## 사용
 
 - 콘텐츠에 최대 너비와 좌우 여백이 필요한 곳에 Container 하나를 쓴다. 가장자리를 맞춰야 하는 페이지끼리는 같은 크기를 쓴다. 전체 폭을 쓰거나 열을 직접 정하는 페이지와 구역에는 쓰지 않는다.
-- 기본은 `container.2xl`. 폼, 상세 정보, 설명 글은 줄 길이 때문에 business 프리셋에서도 `md`로 제한한다.
-- Container를 겹쳐 쓰지 않는다. 카드나 대화상자 안에도 쓰지 않는다. 그쪽은 너비와 패딩을 스스로 정한다.
+- 기본은 `container.2xl`. 긴 글에는 md 또는 measure를 써 본다.
+- 바깥쪽에서 여백을 주면 gutter="none"으로 중복을 피한다.
 - 페이지 구역 사이 세로 간격은 Container 안에서 Section으로 준다.
 
 ## 변형
@@ -37,7 +39,7 @@
 
 ## 간격
 
-- 좌우 여백은 페이지 거터 토큰을 따른다: 1024px 미만은 `layout.gutter-narrow`, 이상은 `layout.gutter`. 거터를 바꾸려면 Container에 패딩 클래스를 덧붙이지 말고 테마에서 이 두 토큰을 바꾼다.
+- 좌우 여백은 페이지 거터 토큰을 따른다: 1024px 미만은 `layout.gutter-narrow`, 이상은 `layout.gutter`. gutter="none"을 쓰면 안쪽 여백을 직접 지정할 수 있다.
 - 최대 너비는 `size`에 따라 `container.md` · `-lg` · `-xl` · `-2xl`. Container는 위아래 패딩을 더하지 않는다.
 
 ```pottery-rules
