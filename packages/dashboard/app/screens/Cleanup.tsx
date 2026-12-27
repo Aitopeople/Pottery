@@ -71,7 +71,7 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
     if (filter === "orphan") return p.orphan;
     if (filter === "duplicate") return !!p.duplicates.length;
     if (p.usage === "examples") return false;
-    return p.usage === "imported" || p.usage === "uncertain" || !!p.unusedExports?.length || p.orphan || p.unusedInstalled || !!p.similar.length || !!p.duplicates.length;
+    return p.usage === "imported" || p.usage === "uncertain" || !!p.locals?.length || !!p.unusedExports?.length || p.orphan || p.unusedInstalled || !!p.similar.length || !!p.duplicates.length;
   };
   const link = (file: string) => <a className="mono" href={editorLink(root, file, 1)}>{file}</a>;
   const related = (file: string) => {
@@ -134,9 +134,11 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
           </summary>
           <div className="cleanup-body">
             {link(p.file)}
-            {!!p.unusedExports?.length && <p>{t.unusedExports} <code>{p.unusedExports.join(", ")}</code></p>}
+            {!!p.locals?.length || !!p.unusedExports?.length && <p>{t.unusedExports} <code>{p.unusedExports.join(", ")}</code></p>}
+            {!!p.typeConsumers?.length && <dl>{list(t.typeConsumers, p.typeConsumers)}</dl>}
+            {p.locals?.map(l => <p key={l.name}><a href={editorLink(root, p.file, l.line)}>{l.name} · {l.line}</a> {l.unused && t.localUnused} {!!l.matches.length && <>{t.localMatch} {l.matches.join(", ")}</>}</p>)}
             {p.origin && <p>{t.origin} <code>{p.origin}</code></p>}
-            <dl>{!!p.publicEntries.length && list(t.tabs.published, p.publicEntries)}{list(t.pages, p.pages)}{list(t.consumers, p.consumers)}{list(t.examples, p.examples)}{p.dependencies && list(t.dependencies, p.dependencies)}</dl>
+            <dl>{!!p.publicEntries.length && list(t.tabs.published, p.publicEntries)}{list(t.pages, p.pages)}{p.pageExports && list(t.pageExports, p.pageExports)}{list(t.consumers, p.consumers)}{list(t.examples, p.examples)}{p.dependencies && list(t.dependencies, p.dependencies)}</dl>
             {!!p.similar.length && <><p className="muted">{t.compare}</p>{p.similar.map(f => <div className="cleanup-actions" key={f}>{related(f)}
               {p.similarity?.[f]?.map(reason => <span className="pill" key={reason}>{t.match[reason]}</span>)}
               {p.similarity?.[f]?.includes("dependencies") && <dl>{list(t.dependencies, byFile.get(f)?.dependencies ?? [])}</dl>}
@@ -153,7 +155,7 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
             {!p.archive && !p.merge.length && (p.orphan || p.unusedInstalled || !!p.similar.length || !!p.duplicates.length) && <p className="muted">{t.manual}</p>}
             <div className="cleanup-actions">
               {p.archive && !kept.includes(p.revision) && <button className="secondary" disabled={pending} onClick={() => inspect(p.file, p.archive!)}>{t.archive}</button>}
-              {(p.usage === "imported" || p.usage === "uncertain" || !!p.unusedExports?.length || p.orphan || p.unusedInstalled || !!p.similar.length || !!p.duplicates.length || kept.includes(p.revision)) &&
+              {(p.usage === "imported" || p.usage === "uncertain" || !!p.locals?.length || !!p.unusedExports?.length || p.orphan || p.unusedInstalled || !!p.similar.length || !!p.duplicates.length || kept.includes(p.revision)) &&
                 <button className="secondary" disabled={pending} onClick={() => toggle(p)}>{kept.includes(p.revision) ? t.undoKeep : t.keep}</button>}
             </div>
             {preview?.file === p.file && confirmation}

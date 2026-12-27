@@ -140,9 +140,9 @@ it("traces values through named and star exports, separating story cycles and ty
   expect(parts.filter(p => p.usage === "examples").map(p => p.names[0]).sort()).toEqual(["A", "B"]);
   expect(parts.every(p => !p.archive)).toBe(true);
   write("src/main.tsx", 'import type { Props } from "./components/Tile";');
-  expect(scan().report.parts.filter(p => p.orphan).map(p => p.names[0]).sort()).toEqual(["Card", "Tile"]);
+  expect(scan().report.parts.filter(p => p.orphan).map(p => p.names[0]).sort()).toEqual(["Card"]);
   write("src/components/A.stories.tsx", "");
-  expect(scan().report.parts.every(p => p.orphan)).toBe(true);
+  expect(scan().report.parts.filter(p => !p.typeConsumers).every(p => p.orphan)).toBe(true);
 });
 
 it("distinguishes installed, formatted and similar components without widening edits", () => {
@@ -382,4 +382,44 @@ it("requires more than a shared bare HTML tag to suggest similarity", () => {
   write(card, "export const Card = () => <aside>News</aside>");
   write("src/components/Bio.tsx", "export const Bio = () => <aside>About</aside>");
   expect(scan().report.parts.flatMap(p => p.similar)).toEqual([]);
+});
+
+it("distinguishes unused functions, named namespace members and escaping namespaces", () => {
+  const { write, scan } = project();
+  write(card, code + "; export const Idle = () => <b/>");
+  const imp = 'import * as Kit from "./components/Card";';
+  write("src/main.tsx", imp + "function neverCalled(){return <Kit.Card/>}");
+  expect(scan().report.parts[0]).toMatchObject({ usage: "imported", orphan: false });
+  write("src/main.tsx", imp + "function render(){return <Kit.Card/>} render()");
+  expect(scan().report.parts[0]).toMatchObject({ usage: "used", unusedExports: ["Idle"] });
+  write("src/main.tsx", imp + "pick(Kit[key])");
+  expect(scan().report.parts[0].unusedExports).toBeUndefined();
+});
+
+it("keeps unused sibling exports from activating imports and protects type-only callers", () => {
+  const { write, scan } = project();
+  write("src/Panel.tsx", 'import { Card } from "./components/Card"; export const Idle = () => <Card/>; export const Panel = () => <i/>');
+  write("src/main.tsx", 'import { Panel } from "./Panel"; const view = <Panel/>');
+  expect(scan().report.parts.find(p => p.file === card)).toMatchObject({ usage: "imported", pages: [] });
+  write("src/main.tsx", 'import type { Card } from "./components/Card"');
+  expect(scan().report.parts.find(p => p.file === card)).toMatchObject({ orphan: false, typeConsumers: ["src/main.tsx"] });
+});
+
+it("surfaces local duplicates and dead helpers without offering a file edit", () => {
+  const { write, scan } = project();
+  write("src/Private.tsx", "const First = () => <i/>; const Second = () => <i/>; const Used = () => <b/>; mount(<Used/>);");
+  const part = scan().report.parts.find(p => p.file === "src/Private.tsx")!;
+  expect(part.locals).toEqual([{name: "First", unused: true, matches: ["Second"], line: 1}, {name: "Second", unused: true, matches: ["First"], line: 1}]);
+  expect(part.archive).toBeUndefined();
+  expect(part.merge).toEqual([]);
+});
+
+it("tracks literal page inputs through a shared component without using branch guesses for archive", () => {
+  const { write, scan } = project();
+  write("src/pages/Routes.tsx", 'import {View} from "../View"; export function Home(){return <View path=""/>} export function Details(){return <View path="detail/a"/>} export function Dynamic(){return <View path={value}/>}');
+  write("src/View.tsx", 'import {Card} from "./components/Card"; export function View({path}){const [part] = path.split("/");return !part ? <i/> : part==="detail" ? <Detail/> : null} function Detail(){return <Card/>}');
+  const part = scan().report.parts.find(p => p.file === card)!;
+  expect(part.pageExports).toEqual(["src/pages/Routes.tsx::Details", "src/pages/Routes.tsx::Dynamic"]);
+  expect(part.usage).toBe("used");
+  expect(part.archive).toBeUndefined();
 });

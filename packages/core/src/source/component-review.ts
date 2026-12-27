@@ -17,8 +17,11 @@ export interface ReviewPart {
   origin?: string;
   /** Runtime exports with no observed request in a used module. Never a deletion plan. */
   unusedExports?: string[];
+  locals?: { name: string; line: number; unused: boolean; matches: string[] }[];
+  typeConsumers?: string[];
   consumers: string[];
   pages: string[];
+  pageExports?: string[];
   examples: string[];
   /** Resolved local source paths, never inferred from the import spelling alone. */
   dependencies?: string[];
@@ -53,13 +56,11 @@ const componentName = (name: string | undefined) => !!name && /^[A-Z]/.test(name
 function describe(program: Node, source: string, file: string) {
   const tags: string[] = [];
   const styles: string[] = [];
-  const internal = new Set<string>();
   let jsx = false;
   walk(program, n => {
     if (n.type === "JSXElement" || n.type === "JSXFragment") jsx = true;
     if (n.type === "JSXOpeningElement") {
       const role = n.attributes.find((a: Node) => a.name?.name === "role")?.value?.value;
-      if (n.name.type === "JSXIdentifier") internal.add(n.name.name);
       const cls = n.attributes.find((a: Node) => a.name?.name === "className")?.value;
       if (cls?.type === "StringLiteral") styles.push(tags.length + ":" + cls.value);
       tags.push(source.slice(n.name.start, n.name.end) + (role ? "#" + role : ""));
@@ -105,7 +106,7 @@ function describe(program: Node, source: string, file: string) {
     return simple && value === single ? "$Component" : value;
   });
   const origin = readCopyProvenance(source)?.from ?? readProvenance(source)?.name;
-  return { names: [...names], internal, styles: styles.length ? digest(...styles) : undefined, simple, defaultExport, defaultName, origin, signature: digest(syntax),
+  return { names: [...names], styles: styles.length ? digest(...styles) : undefined, simple, defaultExport, defaultName, origin, signature: digest(syntax),
     exact: digest(shape.replace(/\r\n/g, "\n").trim()), layout: tags.length > 1 && (tags.length > 2 || tags[1] !== "/" || styles.length > 0 || !/^[a-z][\w-]*$/.test(tags[0])) ? digest(...tags) : undefined };
 }
 
@@ -121,55 +122,156 @@ export interface ComponentEdit {
 }
 
 /** Track runtime requests separately from the conservative graph used to guard writes. */
-// A spelling can be a property, a type query or a parameter that shadows the import.
-// Babel resolves value bindings without running the project's modules.
-function importedValues(program: Node) {
-  const values = new Set<string>();
+// Optional, read-only page evidence. Resolve only literal JSX inputs and simple
+// branch guards. Unknowns keep both paths, and this never governs deletion.
+type Inputs = Map<string, string>;
+function pageInputs(fn: Node | undefined, props: Inputs) {
+  const env: Inputs = new Map();
+  const params = fn?.params?.[0];
+  if (params?.type !== "ObjectPattern") return env;
+  for (const p of params.properties) {
+    if (p.computed || p.value?.type !== "Identifier") continue;
+    const value = props.get(p.key.name);
+    if (value !== undefined) env.set(p.value.name, value);
+  }
+  for (const statement of fn?.body?.body ?? []) {
+    if (statement.type !== "VariableDeclaration" || statement.kind !== "const") continue;
+    for (const { id, init } of statement.declarations) {
+      if (id.type !== "ArrayPattern" || init?.type !== "CallExpression" || init.callee.computed ||
+        init.callee.property?.name !== "split" || init.arguments.length !== 1 || init.arguments[0].type !== "StringLiteral") continue;
+      const parts = env.get(init.callee.object.name)?.split(init.arguments[0].value);
+      if (parts) id.elements.forEach((v: Node | null, i: number) => {
+        if (v?.type === "Identifier" && parts[i] !== undefined) env.set(v.name, parts[i]);
+      });
+    }
+  }
+  return env;
+}
+
+function condition(n: Node, env: Inputs): boolean | undefined {
+  if (n.type === "Identifier" && env.has(n.name)) return !!env.get(n.name);
+  if (n.type === "UnaryExpression" && n.operator === "!") {
+    const value = condition(n.argument, env);
+    return value === undefined ? undefined : !value;
+  }
+  if (n.type === "BinaryExpression" && n.left.type === "Identifier" && env.has(n.left.name) && n.right.type === "StringLiteral") {
+    const equal = env.get(n.left.name) === n.right.value;
+    if (n.operator === "===") return equal;
+    if (n.operator === "!==") return !equal;
+  }
+  if (n.type === "LogicalExpression") {
+    const left = condition(n.left, env);
+    const right = condition(n.right, env);
+    if (n.operator === "||") return left || right ? true : left === false && right === false ? false : undefined;
+    if (n.operator === "&&") return left === false || right === false ? false : left && right;
+  }
+  return undefined;
+}
+
+// Follow local function bindings from the requested export. Keep eager initializers
+// live, and retain "*" whenever the value of a namespace escapes static analysis.
+function moduleBindings(program: Node) {
+  type Use = { name: string; member: string; props: Inputs; guards: [Node, boolean][] };
+  const functions = new Map<string, Node>();
+  const refs = new Map<string, Use[]>();
+  const aliases = new Map<string, string>();
+  const components = new Map<string, { line: number; signature: string }>();
+  for (const n of program.body) {
+    if (n.source || n.exportKind === "type") continue;
+    if (n.type === "ExportDefaultDeclaration") aliases.set("default", n.declaration.id?.name ?? n.declaration.name ?? "default");
+    if (n.type !== "ExportNamedDeclaration") continue;
+    if (n.declaration?.id) aliases.set(n.declaration.id.name, n.declaration.id.name);
+    for (const item of n.declaration?.declarations ?? []) if (item.id.name) aliases.set(item.id.name, item.id.name);
+    for (const spec of n.specifiers) if (spec.exportKind !== "type") aliases.set(spec.exported.name ?? spec.exported.value, spec.local.name);
+  }
   traverse({ type: "File", program } as Parameters<typeof traverse>[0], {
     Program(path) {
+      const owners = new Map<object, string>();
       for (const [name, binding] of Object.entries(path.scope.bindings)) {
-        if (binding.kind !== "module") continue;
-        if (binding.referencePaths.some(ref => {
+        const p = binding.path;
+        const fn = p.isFunctionDeclaration() ? p.node : p.isVariableDeclarator() && p.node.id.type === "Identifier" &&
+          (p.node.init?.type === "ArrowFunctionExpression" || p.node.init?.type === "FunctionExpression") ? p.node.init : undefined;
+        if (!fn || !binding.constant) continue;
+        owners.set(fn, name);
+        functions.set(name, fn as Node);
+        if (!componentName(name)) continue;
+        let jsx = false;
+        walk(fn.body as Node, node => { if (node.type === "JSXElement" || node.type === "JSXFragment") jsx = true; });
+        if (jsx) {
+          const signature = digest(JSON.stringify(fn, (key, value) =>
+            ["loc", "start", "end", "extra", "comments", "tokens"].includes(key) ? undefined : value === binding.identifier ? "$local" : value));
+          components.set(name, { line: fn.loc!.start.line, signature });
+        }
+      }
+      for (const [name, binding] of Object.entries(path.scope.bindings)) {
+        for (const ref of binding.referencePaths) {
           const parent = ref.parentPath;
-          if (parent?.isExportSpecifier() || parent?.isExportDefaultDeclaration()) return false;
-          return !ref.findParent(p => p.isTSType() || p.isTSTypeAnnotation() || p.isTSInterfaceDeclaration());
-        })) values.add(name);
+          if (parent?.isExportSpecifier() || parent?.isExportDefaultDeclaration() || ref.isExportDeclaration()) continue;
+          if (ref.findParent(p => p.isTSType() || p.isTSTypeAnnotation() || p.isTSInterfaceDeclaration())) continue;
+          const scope = ref.findParent(p => owners.has(p.node));
+          const owner = scope ? owners.get(scope.node)! : "";
+          let member = "*";
+          if (parent?.isJSXMemberExpression()) member = parent.node.property.name;
+          if (parent?.isMemberExpression() && parent.node.object === ref.node) {
+            const prop = parent.node.property;
+            if (!parent.node.computed && prop.type === "Identifier") member = prop.name;
+            if (parent.node.computed && prop.type === "StringLiteral") member = prop.value;
+          }
+          if (!refs.has(owner)) refs.set(owner, []);
+          const props: Inputs = new Map();
+          if (parent?.isJSXOpeningElement()) {
+            for (const attr of parent.node.attributes) {
+              if (attr.type === "JSXSpreadAttribute") props.clear();
+              else if (attr.name.type === "JSXIdentifier" && attr.value?.type === "StringLiteral") props.set(attr.name.name, attr.value.value);
+            }
+          }
+          const guards: [Node, boolean][] = [];
+          for (let at = parent; at && at !== scope; at = at.parentPath) {
+            if (at.isConditionalExpression()) {
+              const { consequent, alternate, test } = at.node;
+              const inside = (branch: typeof consequent) => branch.start! <= ref.node.start! && ref.node.end! <= branch.end!;
+              if (inside(consequent) || inside(alternate)) guards.push([test as Node, inside(consequent)]);
+            }
+          }
+          refs.get(owner)!.push({ name, member, props, guards });
+        }
       }
       path.stop();
     },
   });
-  return values;
+  const reach = (symbol: string) => {
+    const names = new Set(["", ...(symbol === "*" ? aliases.values() : [aliases.get(symbol) ?? symbol])]);
+    const result = new Map<string, Set<string>>();
+    for (const owner of names) {
+      for (const { name, member } of refs.get(owner) ?? []) {
+        names.add(name);
+        if (!result.has(name)) result.set(name, new Set());
+        result.get(name)!.add(member);
+      }
+    }
+    return result;
+  };
+  const exported = new Set(aliases.values());
+  const live = reach("*");
+  const locals = [...components].flatMap(([name, info]) => {
+    if (exported.has(name)) return [];
+    const matches = [...components].filter(([peer, other]) => peer !== name && other.signature === info.signature).map(([peer]) => peer);
+    return !live.has(name) || matches.length ? [{ name, line: info.line, unused: !live.has(name), matches }] : [];
+  });
+  return { reach, locals, aliases, refs, functions };
 }
 
 function runtimeUsage() {
-  type Edge = { to: string; imported: string; exported?: string; idle?: boolean };
+  type Edge = { to: string; imported: string; exported?: string; binding?: string; namespace?: boolean };
   const dependencies = new Map<string, Edge[]>();
   const exportsByFile = new Map<string, Set<string>>();
-  const forwards = new Map<string, Map<string, string[]>>();
-  const references = new Map<string, Set<string>>();
+  const bindings = new Map<string, ReturnType<typeof moduleBindings>>();
+  const types = new Map<string, Set<string>>();
+  const active = new Map<string, Set<string>>();
   const imported = new Set<string>();
   const requested = new Map<string, Set<string>>();
   const index = (file: string, program: Node) => {
-    // A local barrel can import first, then export under a different name.
-    // Preserve an unconditional edge for any additional runtime reference.
-    const aliases = new Map<string, string[]>();
-    const used = importedValues(program);
-    for (const n of program.body) {
-      if (n.type === "ImportDeclaration" || n.source || n.exportKind === "type") continue;
-      if (n.type === "ExportNamedDeclaration" && !n.declaration) {
-        for (const spec of n.specifiers) {
-          if (spec.exportKind === "type") continue;
-          const name = spec.local.name;
-          aliases.set(name, [...aliases.get(name) ?? [], spec.exported.name ?? spec.exported.value]);
-        }
-      } else if (n.type === "ExportDefaultDeclaration" && n.declaration.type === "Identifier") {
-        const name = n.declaration.name;
-        aliases.set(name, [...aliases.get(name) ?? [], "default"]);
-      }
-    }
-    for (const name of used) aliases.delete(name);
-    forwards.set(file, aliases);
-    if (!file.endsWith(".mdx")) references.set(file, used);
+    if (!file.endsWith(".mdx")) bindings.set(file, moduleBindings(program));
     const names = new Set<string>();
     for (const n of program.body) {
       if (n.exportKind === "type") continue;
@@ -183,7 +285,12 @@ function runtimeUsage() {
     exportsByFile.set(file, names);
   };
   const edge = (from: string, to: string, node: Node) => {
-    if (node.importKind === "type" || node.exportKind === "type" || node.type === "TSImportType") return;
+    const onlyTypes = node.importKind === "type" || node.exportKind === "type" || node.type === "TSImportType";
+    if (onlyTypes || node.specifiers?.some((s: Node) => s.importKind === "type" || s.exportKind === "type")) {
+      if (!types.has(to)) types.set(to, new Set());
+      types.get(to)!.add(from);
+    }
+    if (onlyTypes) return;
     const edges = dependencies.get(from) ?? [];
     dependencies.set(from, edges);
     if (node.type === "ExportAllDeclaration") edges.push({ to, imported: "*", exported: "*" });
@@ -192,11 +299,10 @@ function runtimeUsage() {
       if (spec.importKind === "type" || spec.exportKind === "type") continue;
       const imported = spec.type === "ImportDefaultSpecifier" ? "default" :
         spec.imported?.name ?? spec.imported?.value ?? spec.local?.name ?? "*";
-      const names = node.type === "ImportDeclaration" && forwards.get(from)?.get(spec.local.name);
-      const idle = node.type === "ImportDeclaration" && !names && references.get(from)?.has(spec.local.name) === false;
-      for (const exported of names || [spec.exported?.name ?? spec.exported?.value]) {
-        edges.push({ to, idle, imported: spec.type === "ImportNamespaceSpecifier" ? "*" : imported, exported });
-      }
+      const namespace = spec.type === "ImportNamespaceSpecifier" || spec.type === "ExportNamespaceSpecifier";
+      edges.push({ to, imported: namespace ? "*" : imported, namespace,
+        binding: node.type === "ImportDeclaration" ? spec.local.name : undefined,
+        exported: spec.exported?.name ?? spec.exported?.value });
     }
   };
   const pages = new Map<string, Set<string>>();
@@ -215,21 +321,66 @@ function runtimeUsage() {
         if (!requested.has(file)) requested.set(file, new Set());
         requested.get(file)!.add(symbol);
       }
-      for (const { to, imported: symbolName, exported, idle } of dependencies.get(file) ?? []) {
+      const module = bindings.get(file);
+      const refs = module?.reach(symbol);
+      if (!sample && refs) {
+        if (!active.has(file)) active.set(file, new Set());
+        for (const name of refs.keys()) active.get(file)!.add(name);
+      }
+      for (const { to, imported: symbolName, exported, binding, namespace } of dependencies.get(file) ?? []) {
         if (exported === "*" && symbol !== "*") {
           const names = exportsByFile.get(to);
           if (symbol === "default" || (names && !names.has("*") && !names.has(symbol))) continue;
         }
         if (exported && exported !== "*" && symbol !== "*" && exported !== symbol) continue;
-        if (idle && !sample) {
-          imported.add(to);
-          continue;
+        if (binding && module && refs) {
+          const forwarded = symbol === "*" ? [...module.aliases.values()].includes(binding) : module.aliases.get(symbol) === binding;
+          const members = refs.get(binding);
+          if (!forwarded && !members) {
+            if ([...module.aliases.values()].includes(binding)) continue;
+            if (!sample) { imported.add(to); continue; }
+          }
+          if (namespace && !forwarded && members) {
+            for (const member of members) queue.push({ file: to, symbol: member });
+            continue;
+          }
         }
         queue.push({ file: to, symbol: exported === "*" ? symbol : symbolName });
       }
     }
   };
-  return { index, edge, trace, pages, examples, imported, requested };
+  const pageExports = new Map<string, Set<string>>();
+  const traceExports = (file: string) => {
+    const entry = bindings.get(file);
+    if (!entry || entry.aliases.size < 2) return;
+    for (const [label, name] of entry.aliases) {
+      if (!componentName(label) || !entry.functions.has(name)) continue;
+      const queue = [{ file, name, props: new Map<string, string>() }];
+      const seen = new Set<string>();
+      for (const step of queue) {
+        const key = JSON.stringify([step.file, step.name, [...step.props]]);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const module = bindings.get(step.file);
+        if (!module) continue;
+        const env = pageInputs(module.functions.get(step.name), step.props);
+        for (const ref of module.refs.get(step.name) ?? []) {
+          if (ref.guards.some(([test, expected]) => condition(test, env) === !expected)) continue;
+          if (module.functions.has(ref.name)) queue.push({ file: step.file, name: ref.name, props: ref.props });
+          for (const edge of dependencies.get(step.file) ?? []) {
+            if (edge.binding !== ref.name) continue;
+            const target = edge.to;
+            if (!pageExports.has(target)) pageExports.set(target, new Set());
+            pageExports.get(target)!.add(file + "::" + label);
+            const symbol = edge.namespace ? ref.member : edge.imported;
+            const next = bindings.get(target)?.aliases.get(symbol);
+            if (next) queue.push({ file: target, name: next, props: ref.props });
+          }
+        }
+      }
+    }
+  };
+  return { index, edge, trace, traceExports, pageExports, pages, examples, imported, requested, bindings, active, types };
 }
 
 /** A fresh scan also plans writes. Only report is public, never post file content back as authority. */
@@ -291,7 +442,10 @@ export function reviewComponents(config: ResolvedConfig) {
     if (info) records.set(file, { source, ...info });
   }, runtime.edge, project.baseUrls);
   for (const entry of published) runtime.trace(entry);
-  for (const root of roots) runtime.trace(root);
+  for (const root of roots) {
+    runtime.trace(root);
+    if (page(root)) runtime.traceExports(root);
+  }
   for (const sample of samples) runtime.trace(sample, true);
   const uncertain = [...new Set([...project.uncertain, ...graph.review.map(r => r.file)])].sort();
   // Compare resolution as well as syntax. The same "./Icon" can name different
@@ -366,8 +520,11 @@ export function reviewComponents(config: ResolvedConfig) {
     const tracked = managed.has(file) || !!readProvenance(info.source);
     const ambiguous = graph.unbounded || project.uncertain.size > 0 || graph.possible.has(file.toLowerCase())
       || (library && !published.size);
+    const pageExports = [...runtime.pageExports.get(file) ?? []].sort();
+    const typeConsumers = [...runtime.types.get(file) ?? []].sort();
+    const locals = runtime.bindings.get(file)?.locals ?? [];
     const usage = publicEntries.length ? "published" : pages.length ? "used" : ambiguous ? "uncertain"
-      : runtime.imported.has(file) ? "imported" : examples.length ? "examples" : "unused";
+      : runtime.imported.has(file) || typeConsumers.length ? "imported" : examples.length ? "examples" : "unused";
     const unusedInstalled = usage === "unused" && tracked;
     const orphan = usage === "unused" && !tracked;
     const matching = groups.get(info.signature)!.filter(f => f !== file);
@@ -387,13 +544,16 @@ export function reviewComponents(config: ResolvedConfig) {
     }
     const requests = runtime.requested.get(file);
     const unusedExports = requests && !requests.has("*") && info.names.length > 1
-      ? info.names.filter(name => !requests.has(name) && !(name === info.defaultName && requests.has("default")) && !info.internal.has(name)) : [];
+      ? info.names.filter(name => !requests.has(name) && !(name === info.defaultName && requests.has("default")) && !runtime.active.get(file)?.has(runtime.bindings.get(file)?.aliases.get(name) ?? name)) : [];
     const evidence = similar.map(peer => similarity[peer].includes("dependencies")
       ? [similarity[peer], implementation.get(peer), implementation.get(file)]
       : [similarity[peer], records.get(peer)!.signature]);
-    const revision = digest(file, info.source, JSON.stringify([direct, pages, examples, unusedExports, duplicates,
+    const revision = digest(file, info.source, JSON.stringify([direct, pages, pageExports, examples, typeConsumers, locals, unusedExports, duplicates,
       similar, orphan, tracked, usage, publicEntries, ...evidence]));
     const part: ReviewPart = { file, names: info.names, origin, managed: tracked,
+      ...(pageExports.length ? { pageExports } : {}),
+      ...(locals.length ? { locals } : {}),
+      ...(typeConsumers.length ? { typeConsumers } : {}),
       ...(dependencies?.length ? { dependencies } : {}),
       ...(unusedExports.length ? { unusedExports } : {}),
       ...(similar.length ? { similarity } : {}),
@@ -427,6 +587,15 @@ export function reviewComponents(config: ResolvedConfig) {
       edits.set(id, { id, file, target, before: info.source, after });
       part.merge.push({ target, id });
     }
+  }
+  // Private-only modules and entry files can have local findings too.
+  // A symbol-level suggestion must never authorize an edit to its enclosing file.
+  for (const [file, { locals }] of runtime.bindings) {
+    if (!locals.length || records.has(file) || samples.has(file) || !matchesAny(file, drift.include) || matchesAny(file, drift.exclude)) continue;
+    const pages = [...runtime.pages.get(file) ?? []].sort();
+    parts.push({ file, names: locals.map(l => l.name), locals, consumers: [], pages, publicEntries: [], examples: [],
+      usage: pages.length ? "used" : "uncertain", managed: managed.has(file), orphan: false, unusedInstalled: false,
+      duplicates: [], similar: [], merge: [], revision: digest(file, readFileSync(join(root, file), "utf8"), JSON.stringify(pages)) });
   }
   const report: ComponentReport = { parts, uncertain, scanned: files.length };
   const compare = (revision: string, other: string) => {
