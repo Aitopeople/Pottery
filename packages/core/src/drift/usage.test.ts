@@ -312,10 +312,11 @@ describe("removal before a token swap on a design-system component", () => {
 
   it("uses the export's spec for aliased cells while keeping the JSX name and import in the report", () => {
     for (const [binding, local] of [["{ TableCell as Cell }", "Cell"], ["* as Grid", "Grid.TableCell"]]) {
-      const jsx = `import ${binding} from "@/components/ui/table"; const row = <${local} className="p-[16px] text-right" />;`;
+      const jsx = `import ${binding} from "@/components/ui/table"; const row = <${local} className="p-[16px] text-right font-bold" />;`;
       const out = checkTsx(jsx, ctx({ spec }));
       expect(out.findings.find(f => f.rule === "arbitrary-value")?.candidates?.[0]).toMatchObject({ reason: "already-applied", recommended: true });
-      expect(out.findings.find(f => f.text === "text-right")).toMatchObject({ element: local, message: expect.stringContaining("pottery info table --spec") });
+      expect(out.findings.some(f => f.text === "text-right")).toBe(false);
+      expect(out.findings.find(f => f.text === "font-bold")).toMatchObject({ element: local, message: expect.stringContaining("pottery info table --spec") });
     }
   });
 

@@ -85,7 +85,7 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
   const list = (label: string, files: string[]) => <div><dt>{label}</dt><dd>{files.length ? files.map(f => <div key={f}>{link(f)}</div>) : t.none}</dd></div>;
   const term = query.trim().toLowerCase();
   const filtered = report?.parts.filter(p => !term || [
-    p.file, ...p.names, ...p.pages, ...p.publicEntries, ...p.consumers, ...p.examples,
+    p.file, ...p.names, ...(p.dependencies ?? []), ...p.pages, ...p.publicEntries, ...p.consumers, ...p.examples,
     ...[...p.duplicates, ...p.similar].flatMap(path => [path, ...byFile.get(path)?.names ?? []]),
   ].some(value => value.toLowerCase().includes(term))) ?? [];
   const parts = filtered.filter(p => matches(p, tab));
@@ -136,9 +136,10 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
             {link(p.file)}
             {!!p.unusedExports?.length && <p>{t.unusedExports} <code>{p.unusedExports.join(", ")}</code></p>}
             {p.origin && <p>{t.origin} <code>{p.origin}</code></p>}
-            <dl>{!!p.publicEntries.length && list(t.tabs.published, p.publicEntries)}{list(t.pages, p.pages)}{list(t.consumers, p.consumers)}{list(t.examples, p.examples)}</dl>
+            <dl>{!!p.publicEntries.length && list(t.tabs.published, p.publicEntries)}{list(t.pages, p.pages)}{list(t.consumers, p.consumers)}{list(t.examples, p.examples)}{p.dependencies && list(t.dependencies, p.dependencies)}</dl>
             {!!p.similar.length && <><p className="muted">{t.compare}</p>{p.similar.map(f => <div className="cleanup-actions" key={f}>{related(f)}
               {p.similarity?.[f]?.map(reason => <span className="pill" key={reason}>{t.match[reason]}</span>)}
+              {p.similarity?.[f]?.includes("dependencies") && <dl>{list(t.dependencies, byFile.get(f)?.dependencies ?? [])}</dl>}
               <button className="secondary" disabled={pending} onClick={() => compare(p, f)}>{t.diff}</button></div>)}</>}
             {!!p.duplicates.length && <><strong>{t.duplicates}</strong><p className="muted">{t.copied}</p>
               {p.duplicates.map(f => {
