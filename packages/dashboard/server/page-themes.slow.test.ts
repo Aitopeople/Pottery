@@ -1,5 +1,6 @@
 // The built server: Apply and undo in the Theme screen keep pottery/themes.css in step with the product's tokens.
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, expect, it } from "vitest";
 import { startDashboard, type DashboardServer } from "../dist/server/index.js";
@@ -19,11 +20,16 @@ async function dashboard(kind: "source" | "package") {
   const root = join(copy.dir, "examples/order-table");
   const system = kind === "source" ? join(copy.dir, "design-system") : join(root, "node_modules/@ptry/design-system");
   for (const file of ["tokens", "registry", "dist/tokens.css", "package.json"]) cpSync(join(repo, "design-system", file), join(system, file), { recursive: true });
-  for (const file of ["package.json", "vite.config.ts", "tsconfig.json", ".pottery/preview.tsx", "src/lib/utils.ts", "src/lib/sample.ts"]) cpSync(join(example, file), join(root, file), { recursive: true });
+  for (const file of ["package.json", "tsconfig.json", ".pottery/preview.tsx", "src/lib/utils.ts", "src/lib/sample.ts"]) cpSync(join(example, file), join(root, file), { recursive: true });
   const write = (rel: string, text: string) => {
     mkdirSync(dirname(join(root, rel)), { recursive: true });
     writeFileSync(join(root, rel), text);
   };
+  // The API-only fixture can close before Vite finishes prebundling. Keep the
+  // optimizer output in the test run's temp root until all workers have exited.
+  const cacheDir = mkdtempSync(join(tmpdir(), "theme-vite-"));
+  cpSync(join(example, "vite.config.ts"), join(root, "example-vite.ts"));
+  write("vite.config.ts", `import config from "./example-vite"; export default { ...config, cacheDir: ${JSON.stringify(cacheDir)} };`);
   write("pottery.config.mjs", `export default { system: ${kind === "source" ? '{ source: "../../design-system" }' : '{ package: "@ptry/design-system" }'} };`);
   write("src/styles/global.css", '@import "tailwindcss";\n@import "../../tokens.css";\n');
   write("tokens.css", "");

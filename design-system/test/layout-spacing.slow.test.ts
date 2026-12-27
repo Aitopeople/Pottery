@@ -132,12 +132,15 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
         const [group, card] = boxes("#mixed, #mixed [data-unstyled]");
         const [one, , three] = boxes("#statRows [data-slot=stat]");
         const [body, title] = boxes("#column > div, #column p");
-        const empty = getComputedStyle(document.querySelector("[data-slot=empty]")!);
+        const empty = document.querySelector("[data-slot=empty]")!;
+        const css = getComputedStyle(empty);
+        // Chromium versions serialize start alignment differently. Verify the actual content edge.
+        const offset = empty.firstElementChild!.getBoundingClientRect().left - empty.getBoundingClientRect().left - parseFloat(css.paddingLeft);
         return [first.top - header.bottom, innerWidth >= 544 ? first.top - second.top : 0,
           b.top - a.bottom, card.top - group.top, three.top - one.bottom, body.height - title.height,
-          getComputedStyle(document.querySelector("#terms")!).gridTemplateColumns.split(" ").length, empty.alignItems, empty.textAlign];
+          getComputedStyle(document.querySelector("#terms")!).gridTemplateColumns.split(" ").length, offset, css.textAlign];
       });
-      expect(composites, String(width)).toEqual([31, 0, width < 672 ? 8 : 32, 0, width < 1024 ? 8 : 32, 0, 3, "flex-start", "end"]);
+      expect(composites, String(width)).toEqual([31, 0, width < 672 ? 8 : 32, 0, width < 1024 ? 8 : 32, 0, 3, 0, "end"]);
       const combined = await page.evaluate(() => {
         const pair = (id: string) => Array.from(document.querySelectorAll(id + " section"), el => el.getBoundingClientRect());
         const [a, b] = pair("#siblings"), [c, d] = pair("#peers"), [e, f] = pair("#no-gap");
