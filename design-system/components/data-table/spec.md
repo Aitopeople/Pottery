@@ -1,5 +1,7 @@
 # Data Table
 
+Style head, sort, row, cell, expand and detail with classNames. Column classes take precedence.
+
 Renders a table from column definitions (`columns`) and rows (`rows`), with row selection, sorting, a loading state and an empty state. Cell spacing follows Table.
 
 It has two modes. **Client mode** (the default) sorts the rows it is given. **Server mode** starts when the page passes `sort`: the table shows `rows` in the order given and reports the next sort through `onSortChange`, so the server sorts and pages. Keep a list page's sort, page, tab and filters with `useTableQuery` from `@/lib/table-query`, which also keeps them in the URL.

@@ -175,20 +175,11 @@ export function ImportDialog({
   );
 }
 
-function ImportFlow({
-  onImport,
-  onDownloadTemplate,
-  accept,
-  maxSizeMB,
-  defaultFile,
-  locale,
-  l,
-}: Omit<
-  ImportDialogProps,
-  "trigger" | "open" | "defaultOpen" | "onOpenChange" | "labels"
-> & { l: ImportDialogLabels }) {
-  const id = React.useId();
-  const { number: num } = useFormat({ locale });
+type FlowOptions = Omit<ImportDialogProps, "trigger" | "open" | "defaultOpen" | "onOpenChange">;
+
+/** Reuse validation, cancellation and status in a custom page, panel or dialog. */
+export function useImportFlow({ onImport, accept, maxSizeMB, defaultFile, locale, labels }: FlowOptions) {
+  const l = useLabels(text, labels, useLocale(locale));
 
   const [initial] = React.useState(() =>
     validateFiles(defaultFile ? [defaultFile] : [], { accept, maxSizeMB, labels: l.fileUpload, locale }),
@@ -232,7 +223,7 @@ function ImportFlow({
   };
 
   const submit = async () => {
-    if (busy) return;
+    if (busy || abort.current) return;
     if (!file) {
       if (!fileError) setPhase({ name: "pick", notice: "required" });
       zone.current?.querySelector<HTMLElement>("[role=button]")?.focus();
@@ -289,6 +280,27 @@ function ImportFlow({
       set("failed");
     }
   };
+
+  const chooseFile = (next?: File) => {
+    if (busy) return;
+    setFileError(undefined);
+    setFile(next);
+    setPhase({ name: "pick", notice: null });
+  };
+  return {
+    phase, busy, file, fileError, chooseFile, pickAgain, pickKey, template, setTemplate,
+    failures, setFailures, submit, stop, run, zone, submitRef, resultRef,
+  };
+}
+
+function ImportFlow({ l, ...options }: Omit<FlowOptions, "labels"> & { l: ImportDialogLabels }) {
+  const { accept, maxSizeMB, onDownloadTemplate, locale } = options;
+  const id = React.useId();
+  const { number: num } = useFormat({ locale });
+  const {
+    phase, busy, file, fileError, chooseFile, pickAgain, pickKey, template, setTemplate,
+    failures, setFailures, submit, stop, run, zone, submitRef, resultRef,
+  } = useImportFlow({ ...options, labels: l });
 
   if (phase.name === "result") {
     const { succeeded, failed, downloadFailures } = phase;
@@ -432,12 +444,7 @@ function ImportFlow({
               maxSizeMB={maxSizeMB}
               multiple={false}
               defaultFiles={file ? [file] : undefined}
-              onFilesChange={(files) => {
-                setFileError(undefined);
-                setFile(files[0]);
-                if (files[0] && notice === "required")
-                  setPhase({ name: "pick", notice: null });
-              }}
+              onFilesChange={files => chooseFile(files[0])}
               labels={l.fileUpload}
             />
           )}

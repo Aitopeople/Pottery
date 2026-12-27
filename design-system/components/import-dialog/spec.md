@@ -1,5 +1,7 @@
 # Import Dialog
 
+Use `useImportFlow(options)` outside the dialog for custom layouts. Bind submit, stop, busy and phase. Provide focus targets and announce status in the custom view.
+
 A dialog that adds rows in bulk from a file: download the template, choose the filled-in file, upload it, and see what was imported and what wasn't. The dialog runs the flow; the product reads the file and saves the rows.
 
 ## Caller decisions

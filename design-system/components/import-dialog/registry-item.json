@@ -42,6 +42,7 @@
       }
     ],
     "exports": [
+      "useImportFlow",
       "ImportDialog",
       "importDialogLabels"
     ],

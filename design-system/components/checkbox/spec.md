@@ -1,5 +1,7 @@
 # Checkbox
 
+Use unstyled and classNames for a custom look. Preserve focus and checked states.
+
 Selects multiple items in a list, or turns a single setting on and off. Use `indeterminate` when only some children of a parent item are selected.
 
 ## Caller decisions

@@ -1,5 +1,7 @@
 # Native Select
 
+classNames로 root, control, icon을 꾸민다. unstyled에서는 브라우저 기본 선택 표시를 사용한다.
+
 다른 입력과 같은 모양으로 꾸민 브라우저 기본 `<select>`.
 
 ## 사용자가 정하는 내용

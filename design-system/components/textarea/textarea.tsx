@@ -49,8 +49,9 @@ function keepHintVisible(el: HTMLTextAreaElement) {
   };
 }
 
-export function Textarea({ className, onKeyDown, autoGrow = false, rows, style, ref, ...props }: React.ComponentProps<"textarea"> & {
+export function Textarea({ unstyled, className, onKeyDown, autoGrow = false, rows, style, ref, ...props }: React.ComponentProps<"textarea"> & {
   /** Grow with the value and placeholder. Keep rows as the minimum, even when text wraps. */
+  unstyled?: boolean;
   autoGrow?: boolean;
 }) {
   const input = React.useRef<HTMLTextAreaElement>(null);
@@ -68,7 +69,7 @@ export function Textarea({ className, onKeyDown, autoGrow = false, rows, style, 
       ref={input}
       data-slot="textarea"
       style={autoGrow ? { minHeight, ...style } : style}
-      className={cn(autoGrow && "field-sizing-content", "min-h-[5rem] w-full min-w-0 rounded-md border border-line-strong bg-surface [&[readonly]:enabled]:bg-surface-subtle [&[readonly]:enabled]:border-dashed px-sm text-body-sm pointer-coarse:text-entry text-fg transition-colors placeholder:text-fg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg aria-[invalid=true]:border-danger-fg py-xs disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-fg-disabled", className)}
+      className={cn(autoGrow && "field-sizing-content", !unstyled && "min-h-[5rem] w-full min-w-0 rounded-md border border-line-strong bg-surface [&[readonly]:enabled]:bg-surface-subtle [&[readonly]:enabled]:border-dashed px-sm text-body-sm pointer-coarse:text-entry text-fg transition-colors placeholder:text-fg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg aria-[invalid=true]:border-danger-fg py-xs disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-fg-disabled", className)}
       // A message box that sends on Enter must not send while a Korean (or any IME) composition is
       // open: the Enter that commits the last syllable does not reach the handler passed here.
       onKeyDown={(event) => {

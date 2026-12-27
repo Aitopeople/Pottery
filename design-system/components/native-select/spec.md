@@ -1,5 +1,7 @@
 # Native Select
 
+Use classNames for root, control and icon. unstyled keeps the native arrow unless you provide an icon class.
+
 The browser's own `<select>`, styled to match the other inputs.
 
 ## Caller decisions

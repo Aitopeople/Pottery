@@ -1,5 +1,7 @@
 # Textarea
 
+Use unstyled to supply your own styles. autoGrow still controls sizing.
+
 A multi-line text input for notes, messages and descriptions.
 
 ## Caller decisions

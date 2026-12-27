@@ -35,6 +35,7 @@ export interface SelectProps {
   "aria-labelledby"?: string;
   "aria-describedby"?: string;
   "aria-invalid"?: React.AriaAttributes["aria-invalid"];
+  renderOption?: (option: SelectOption) => React.ReactNode;
   unstyled?: boolean;
   classNames?: Partial<Record<"trigger" | "value" | "icon" | "positioner" | "popup" | "list" | "item" | "itemIndicator" | "itemText" | "itemIcon" | "description", string>>;
   className?: string;
@@ -66,7 +67,7 @@ export function Select({ options, placeholder: hint, unstyled, classNames, class
           <BaseSelect.Popup data-slot="select-popup" className={cn(!unstyled && "cn-popup", classNames?.popup)}>
             <BaseSelect.List className={cn(!unstyled && "cn-list", classNames?.list)}>
               {options.map((option) => (
-                <BaseSelect.Item key={option.value} value={option.value} disabled={option.disabled} className={cn(!unstyled && "cn-item", classNames?.item)}>
+                <BaseSelect.Item key={option.value} value={option.value} label={option.label} disabled={option.disabled} className={cn(!unstyled && "cn-item", classNames?.item)}>
                   <BaseSelect.ItemIndicator className={cn(!unstyled && "cn-item-indicator", classNames?.itemIndicator)}>
                     <svg className={unstyled ? undefined : "size-icon-sm shrink-0"} viewBox="0 0 12 12" aria-hidden>
                       <path d="M2.5 6.25 5 8.5l4.5-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
@@ -74,7 +75,7 @@ export function Select({ options, placeholder: hint, unstyled, classNames, class
                   </BaseSelect.ItemIndicator>
                   <span className={cn(!unstyled && "cn-item-text", classNames?.itemText)}>
                     {option.icon && <span aria-hidden="true" className={cn(!unstyled && "cn-item-icon", classNames?.itemIcon)}>{option.icon}</span>}
-                    <BaseSelect.ItemText>{option.label}</BaseSelect.ItemText>
+                    <BaseSelect.ItemText>{props.renderOption ? props.renderOption(option) : option.label}</BaseSelect.ItemText>
                     {option.description && <span className={cn(!unstyled && "cn-description", classNames?.description)}>{option.description}</span>}
                   </span>
                 </BaseSelect.Item>
