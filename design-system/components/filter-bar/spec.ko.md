@@ -1,5 +1,7 @@
 # Filter bar
 
+direction="column"으로 동작을 아래에 두고 필드와 동작을 독립적으로 꾸민다.
+
 수정 중인 조건과 적용한 조건을 구분하고 초기화와 개별 삭제를 제공하는 폼.
 
 growFields={false}로 각 필드의 너비를 유지한다. classNames로 행, 필드, 동작, 요약을 따로 꾸밀 수 있다.

@@ -1,5 +1,7 @@
 # Page shell
 
+With an @container ancestor, respondTo="container" sizes navigation, gutters and layout by the local width at 42rem and 56rem.
+
 Use classNames to style main, header, filters, content and sidebar independently.
 
 AppSurface isolates an existing shell with a sticky header. Keep body portals outside it and test the topmost dialog control and focus return.

@@ -1,6 +1,6 @@
 # Stat
 
-Choose textAlign or style label, value, change and hint via classNames. StatGroup defaults to independent heights. Use align="compare" to share tracks and gridClassName for layout.
+Choose textAlign or style label, value, change and hint via classNames. StatGroup defaults to independent heights. Use align="compare" to share tracks and gridClassName for layout. For comparisons, gridClassName spaces rows of metrics. Each Stat owns its internal gap.
 
 Stat displays a numeric measure with an optional comparison and hint. StatGroup arranges related measures in the order supplied.
 

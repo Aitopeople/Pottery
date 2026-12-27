@@ -22,3 +22,7 @@ export const WithAction = {
     />
   ),
 };
+
+export const OffsetCopy = {
+  args: { align: "end", textAlign: "start", classNames: { title: "w-full max-w-[24rem]", description: "w-full" } },
+};

@@ -1,6 +1,6 @@
 # Description list
 
-안쪽 그리드는 gridClassName, 바깥 컨테이너는 className으로 꾸민다.
+안쪽 그리드는 gridClassName, 바깥 컨테이너는 className으로 꾸민다. gridClassName에 grid-cols 유틸리티를 지정하면 자동 열 전환을 해제한다.
 
 항목과 그 값. 한 레코드의 필드를 고치지 않고 읽게 보여 준다. 회원의 이메일, 등급, 가입일 같은 것이다. 목록 자체의 폭이 넉넉해지면 1열에서 2열이 된다.
 

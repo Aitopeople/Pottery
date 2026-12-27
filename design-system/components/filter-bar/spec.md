@@ -1,5 +1,7 @@
 # Filter bar
 
+Set direction="column" for stacked actions. The fields and actions can be styled independently.
+
 A draft filter form with an applied summary and separate reset and removal actions.
 
 Use growFields={false} for intrinsic field widths. classNames controls the row, fields, actions and summary independently.

@@ -30,3 +30,23 @@ export const Default = {
 export const Plain = { ...Default, tags: ["reflow"], args: { variant: "plain" as const } };
 export const Muted = { ...Default, tags: ["reflow"], args: { variant: "muted" as const } };
 export const Outlined = { ...Default, tags: ["reflow"], args: { variant: "outlined" as const } };
+
+export const Profile = {
+  tags: ["reflow"],
+  render: () => (
+    <Item direction="column" align="center" className="text-center">
+      <ItemMedia><Avatar name={name} decorative /></ItemMedia>
+      <ItemContent><ItemTitle>{name}</ItemTitle><ItemDescription>{sample({ en: "Designer", ko: "디자이너" })}</ItemDescription></ItemContent>
+      <ItemActions><Button variant="secondary">{sample({ en: "Invite", ko: "초대" })}</Button></ItemActions>
+    </Item>
+  ),
+};
+
+export const TrailingMedia = {
+  render: () => (
+    <Item direction="row-reverse" variant="plain">
+      <ItemMedia><Avatar name={name} decorative /></ItemMedia>
+      <ItemContent className="text-end"><ItemTitle>{name}</ItemTitle></ItemContent>
+    </Item>
+  ),
+};

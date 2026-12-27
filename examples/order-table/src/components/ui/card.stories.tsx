@@ -227,3 +227,32 @@ export const Asymmetric = {
     </Card>
   ),
 };
+
+export const OptionalHeader = {
+  tags: ["reflow"],
+  render: () => (
+    <CardGroup columns={2} align="compare" gridClassName="gap-lg">
+      <Card variant="filled" style={{ gap: 31 }}>
+        <CardHeader><CardTitle>{sample({ en: "New requests", ko: "신규 요청" })}</CardTitle></CardHeader>
+        <CardContent>{sample({ en: "Awaiting review", ko: "검토 대기 중" })}</CardContent>
+      </Card>
+      <Card variant="outlined" textAlign="end" style={{ rowGap: 31 }}>
+        <CardContent>{sample({ en: "Review by Friday", ko: "금요일까지 검토" })}</CardContent>
+      </Card>
+    </CardGroup>
+  ),
+};
+
+export const MixedSurfaces = {
+  render: () => (
+    <CardGroup align="compare" columns={2} gridClassName="gap-lg">
+      <Card unstyled className="self-center text-center">
+        <CardTitle>{sample({ en: "Workshop", ko: "공방" })}</CardTitle>
+      </Card>
+      <Card variant="filled" className="gap-xs @min-[42rem]:gap-xl">
+        <CardHeader><CardTitle>{sample({ en: "Kiln schedule", ko: "가마 일정" })}</CardTitle></CardHeader>
+        <CardContent>{sample({ en: "Friday afternoon", ko: "금요일 오후" })}</CardContent>
+      </Card>
+    </CardGroup>
+  ),
+};

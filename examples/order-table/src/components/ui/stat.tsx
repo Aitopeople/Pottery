@@ -99,7 +99,7 @@ function valueLines(text: string) {
 export function Stat({ label, value, format = "number", currency, previous, goodWhen = "up", hint, locale: localeProp, labels, textAlign, classNames, style, className, ...props }: StatProps) {
   const locale = useLocale(localeProp);
   const l = useLabels(text, labels, locale);
-  const spacing = trackSpacing(className, "--stat-gap", "");
+  const spacing = trackSpacing(className, "--stat-gap", "", style);
   const change = statChange(value, previous, { format, currency, goodWhen, locale });
   return (
     <div data-slot="stat" data-direction={change?.direction} data-tone={change?.tone} className={cn("flex min-w-0 flex-col gap-(--stat-gap)", layoutClass("text", textAlign), spacing.switches, className)}
@@ -153,15 +153,15 @@ export function StatGroup({ label, align = "independent", gridClassName, classNa
       {/* An outer row gap would also reserve space for absent change and hint tracks in a subgrid.
           Put the gap before each strip and cancel the first one inside this section.
           Avoid end margins beside missing tracks on the first WebKit layout. */}
-      <div data-slot="stat-grid" data-align={align} style={{ ...rowGap.style, "--stats-row-gap": rowGap.style["--stats-row-gap"] } as React.CSSProperties} className={cn(
+      <div data-slot="stat-grid" data-align={align} style={rowGap.style as React.CSSProperties} className={cn(
         "grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-x-lg",
         align === "independent" && "gap-y-lg items-start",
         rowGap.switches, gridClassName,
         align === "compare" && [
-          "gap-y-0",
+          "gap-y-0!",
           "has-[>[data-slot=stat]]:-mt-(--stats-row-gap) [&>[data-slot=stat]]:mt-(--stats-row-gap)",
           "[&>[data-slot=stat]]:row-span-4 [&>[data-slot=stat]]:grid [&>[data-slot=stat]]:grid-cols-1",
-          "[&>[data-slot=stat]]:grid-rows-subgrid [&>[data-slot=stat]]:gap-y-0",
+          "[&>[data-slot=stat]]:grid-rows-subgrid [&>[data-slot=stat]]:gap-y-0!",
           "[&>[data-slot=stat]>:not(:first-child)]:mt-(--stat-gap)",
           "[&>[data-slot=stat]>[data-slot=stat-change]]:row-start-3",
           "[&>[data-slot=stat]>[data-slot=stat-hint]]:row-start-4",

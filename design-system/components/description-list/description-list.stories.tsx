@@ -75,3 +75,8 @@ export const LongValues = {
     </DescriptionList>
   ),
 };
+
+export const CustomTracks = {
+  tags: ["reflow"],
+  render: () => <DescriptionList gridClassName="grid-cols-1 @min-[50rem]:grid-cols-3" labels={labels()}>{member()}</DescriptionList>,
+};

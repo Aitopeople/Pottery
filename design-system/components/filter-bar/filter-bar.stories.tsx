@@ -28,8 +28,8 @@ function Example({ pending, failOnce, label, compact }: { compact?: boolean; pen
     setFailed(false);
   }
   return (
-    <FilterBar label={label} growFields={!compact}
-      classNames={compact ? { row: "flex-col items-center", fields: "basis-auto", actions: "justify-center" } : undefined}
+    <FilterBar label={label} direction={compact ? "column" : "row"} growFields={!compact}
+      classNames={compact ? { row: "items-center", actions: "justify-center" } : undefined}
       applied={applied ? [{ id: "keyword", label: applied }] : []}
       dirty={draft !== applied} pending={pending} labels={labels()}
       error={failed ? sample({ en: "Couldn’t load results. Apply again to retry.", ko: "결과를 불러오지 못했어요. 다시 적용해 주세요." }) : undefined}

@@ -1,6 +1,6 @@
 # Empty
 
-Align the content with align or style icon, title, description and action via classNames.
+Align the content with align or style icon, title, description and action via classNames. Use textAlign to align the copy separately from the items.
 
 Explains why there is nothing to show and what to do next.
 

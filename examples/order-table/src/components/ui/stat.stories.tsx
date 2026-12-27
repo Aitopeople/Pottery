@@ -133,3 +133,20 @@ export const NegativeAndMissing = {
     </StatGroup>
   ),
 };
+
+export const ResponsiveComparison = {
+  tags: ["reflow"],
+  render: () => (
+    <StatGroup label={thisMonth()} align="compare" gridClassName="grid-cols-1 md:grid-cols-2 gap-xs lg:gap-y-xl">
+      <Stat label={sample({ en: "Started", ko: "시작" })} value={86} textAlign="center" />
+      <Stat label={sample({ en: "Finished", ko: "완료" })} value={62} textAlign="end" />
+      <Stat label={sample({ en: "Waiting", ko: "대기" })} value={16} textAlign="center" />
+      <Stat label={sample({ en: "In progress", ko: "진행 중" })} value={8} textAlign="end" />
+    </StatGroup>
+  ),
+};
+
+export const InlineValue = {
+  render: () => <Stat className="flex-row flex-wrap items-baseline justify-between gap-xs"
+    label={sample({ en: "Visitors", ko: "방문자" })} value={274} />,
+};
