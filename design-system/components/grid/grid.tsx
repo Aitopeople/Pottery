@@ -30,7 +30,7 @@ const localSpans: Record<"base" | "md" | "lg", Record<Columns, string>> = {
 // A numeric containerSpan is a fraction of twelve. Resolve each breakpoint
 // against the nearest Grid, including custom column counts and nested grids.
 type Counts = readonly [Columns, Columns, Columns];
-const LocalTracks = React.createContext<Counts | null>(null);
+const LocalTracks = React.createContext<Counts | "custom" | null>(null);
 const defaultTracks: Counts = [1, 2, 12];
 
 function fraction(span: Columns, counts: Counts) {
@@ -52,25 +52,29 @@ export function Grid({
   container, gap = "md", rowGap, columnGap, align, justifyItems, columns = container ? { base: 1, md: 2, lg: 12 } : { base: 4, md: 8, lg: 12 },
   className, ...props
 }: GridProps) {
+  const custom = !!(props.style?.gridTemplateColumns || props.style?.gridTemplate || props.style?.grid ||
+    /(?:^|\s|:)!?(?:grid-cols-|\[grid(?:-template(?:-columns)?)?:)/.test(className ?? ""));
+  // A base override owns the whole range. Do not restore implicit md/lg columns over it.
+  const ownsBase = /(?:^|\s)!?(?:grid-cols-|\[grid(?:-template(?:-columns)?)?:)/.test(className ?? "");
   const c = typeof columns === "number" ? { base: columns } : { ...columns, base: columns.base ?? (container ? 1 : 4) };
   const tracks = container ? localColumns : COLS;
   const respondTo = container ? "container" : "viewport";
   // Let the same CSS query report the active preset to the inspector.
-  const preset = !className?.includes("grid-cols-") && !props.style?.gridTemplateColumns;
+  const preset = !custom;
   const counts = React.useMemo<Counts>(() => [c.base, c.md ?? c.base, c.lg ?? c.md ?? c.base], [c.base, c.md, c.lg]);
   const classes = cn(
     "grid min-w-0",
     preset && (container
       ? "[--ptry-grid-at:0] @min-[42rem]/ptry-grid:[--ptry-grid-at:1] @min-[56rem]/ptry-grid:[--ptry-grid-at:2]"
       : "[--ptry-grid-at:0] md:[--ptry-grid-at:1] lg:[--ptry-grid-at:2]"),
-    c.base && tracks.base[c.base], c.md && tracks.md[c.md], c.lg && tracks.lg[c.lg],
+    !ownsBase && [tracks.base[c.base], c.md && tracks.md[c.md], c.lg && tracks.lg[c.lg]],
     spacingClasses("gap", withBase(gap, "md"), columnGap, rowGap, respondTo),
     layoutClass("align", align, respondTo),
     layoutClass("place", justifyItems, respondTo),
     className,
   );
   const grid = <div data-slot="grid" data-space-sections="" data-grid-tracks={preset ? counts.join(" ") : undefined} data-responsive={container ? "container" : undefined} className={classes} {...props} />;
-  return <LocalTracks.Provider value={container ? counts : null}>
+  return <LocalTracks.Provider value={container ? (custom ? "custom" : counts) : null}>
     {container ? <div className="@container/ptry-grid min-w-0">{grid}</div> : grid}
   </LocalTracks.Provider>;
 }
@@ -78,8 +82,11 @@ export function Grid({
 export function GridItem({ span, containerSpan, className, ...props }: React.ComponentProps<"div"> & { span?: Responsive<Columns>; containerSpan?: Responsive<Columns> }) {
   const counts = React.useContext(LocalTracks);
   const tracks = counts || containerSpan !== undefined ? localSpans : SPAN;
-  const sizes = typeof containerSpan === "number" ? fraction(containerSpan, counts ?? defaultTracks)
+  // CSS can change track counts at arbitrary widths. Never infer them from stale props.
+  const full = counts === "custom" && containerSpan === 12;
+  const sizes = typeof containerSpan === "number"
+    ? counts === "custom" ? undefined : fraction(containerSpan, counts ?? defaultTracks)
     : containerSpan ?? (typeof span === "number" ? { base: span } : span);
-  return <div data-slot="grid-item" className={cn("min-w-0", sizes?.base && tracks.base[sizes.base],
+  return <div data-slot="grid-item" className={cn("min-w-0", full && "col-span-full", sizes?.base && tracks.base[sizes.base],
     sizes?.md && tracks.md[sizes.md], sizes?.lg && tracks.lg[sizes.lg], className)} {...props} />;
 }

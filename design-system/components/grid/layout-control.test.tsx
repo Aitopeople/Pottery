@@ -43,3 +43,19 @@ it("separates frame placement, text, axis gaps and local responsiveness", () => 
   expect(stack.className).toContain("justify-evenly");
   expect(stack.firstElementChild!.className).toBe("w-fit text-end p-xs");
 });
+
+it("leaves CSS-owned tracks alone and limits span conflicts to one scope", () => {
+  const { container } = render(<Grid container className="grid-cols-2">
+    <GridItem containerSpan={12} />
+    <GridItem containerSpan={6} />
+    <GridItem span={4} className="col-span-1 md:col-span-2 col-span-3!" />
+    <Grid container columns={4}><GridItem containerSpan={6} /></Grid>
+  </Grid>);
+  const root = container.querySelector('[data-slot="grid"]')!;
+  expect(root.className).not.toContain("grid-cols-12");
+  expect(root.hasAttribute("data-grid-tracks")).toBe(false);
+  expect(root.children[0].classList.contains("col-span-full")).toBe(true);
+  expect(root.children[1].className).not.toContain("col-span");
+  expect(root.children[2].className).toBe("min-w-0 col-span-1 md:col-span-2 col-span-3!");
+  expect(root.querySelector('[data-slot="grid"]')!.firstElementChild!.classList.contains("col-span-2")).toBe(true);
+});

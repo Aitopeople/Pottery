@@ -21,6 +21,7 @@ function propertyOf(u: string) {
   if (/^flex-(wrap|wrap-reverse|nowrap)$/.test(u)) return "wrap";
   if (/^flex-(auto|initial|none|\d+)$/.test(u)) return "flex-shorthand";
   if (/^font-\[(?:number:)?\d+\]$/.test(u)) return "weight";
+  if (/^col-(?:span-|auto$|\[|\()/.test(u)) return "grid-column";
   const layout = /^(items|justify-items|justify-self|justify|place-items|place-self|grid-cols|grid-rows|auto-cols|auto-rows)-/.exec(u);
   if (layout) return layout[1];
   const simple = /^(min-w|max-w|min-h|max-h|size|basis|grow|shrink|self|order|w|h|[mp][xytrblse]?|gap-[xy]|gap|opacity|tracking|leading)(?:-|$)/.exec(u);

@@ -8,6 +8,8 @@ Numeric containerSpan uses twelfths rounded up to whole tracks. For example, 6 t
 
 A column grid for page-level layout: 4 columns by default, 8 from `md`, 12 from `lg`.
 
+When CSS controls container tracks, use `containerSpan={12}` for the full explicit grid. Smaller numeric fractions use automatic placement because the track count is unknown. Use `span`, an object span or CSS for literal placement.
+
 ## Caller decisions
 
 Choose columns and item spans together at each breakpoint. SimpleGrid fits equal cells by available width.
