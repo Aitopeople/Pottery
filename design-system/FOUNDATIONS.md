@@ -2,6 +2,14 @@
 
 Start with what the person must find and do. Apply [surfaces](SURFACES.md) and [dark mode](DARK-MODE.md) together. Roles inherit project overrides of their source shadow or text size. A direct override of a role takes precedence.
 
+## Space, width and alignment
+
+Use optional layout roles for relationships. Inline (4px), related (8px), group (16px), block (32px), inset (24px) and column-gap (16px) follow the theme. Set exact local values when needed. One parent can space siblings while the surface supplies its own padding.
+
+Choose width independently of position. At a 16px root, `w-md` is a 16px spacing utility, `max-w-md` caps at 448px and `max-w-(--container-md)` caps at 768px. Try `max-w-(--layout-measure)` for 65ch prose. Use `w-fit`, `w-full` or a local width for other content.
+
+Move the frame with margins, distribute actions with justify, align children with items and set text alignment separately. Use start and end to follow the reading direction. A centered title, end-aligned price and full-width action can share a card.
+
 ## Elevation and portals
 
 | Context | Surface and edge | Shadow default | Interaction to inspect |

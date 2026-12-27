@@ -13,6 +13,7 @@
       "target": "utils.ts",
       "type": "registry:lib"
     },
+    { "path": "layout.ts", "target": "layout.ts", "type": "registry:lib" },
     {
       "path": "sample.ts",
       "target": "sample.ts",
@@ -46,6 +47,7 @@
     },
     "exports": [
       "cn",
+      "layoutClass",
       "sample",
       "sampleLocale",
       "formatLocale",

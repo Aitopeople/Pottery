@@ -30,6 +30,7 @@ function valid(token: ResolvedToken, raw: string) {
   if (!v || /[;{}\\\n\r]/.test(v)) return false;
   switch (token.type) {
     case "dimension": {
+      if (token.path === "layout.measure" && /^\d+(?:\.\d+)?ch$/.test(v)) return Number.isFinite(parseFloat(v)) && parseFloat(v) > 0;
       // Letter spacing grows with the text, so it is in em, and titles are usually set tighter.
       if (token.namespace === "tracking") return v === "inherit" || (/^-?\d*\.?\d+em$/.test(v) && Math.abs(parseFloat(v)) <= 0.5);
       const [min, max = Infinity] = token.editor?.range ?? [0];
