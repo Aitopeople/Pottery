@@ -271,7 +271,7 @@ it("renews review when the requested export changes in the same caller", () => {
   const { write, scan } = project();
   write(card, code + "\n" + code.replace("Card", "Tile"));
   const read = (name: string) => {
-    write("src/main.tsx", 'import {' + name + '} from "./components/Card"');
+    write("src/main.tsx", 'import {' + name + '} from "./components/Card"; export const view = <' + name + '/>');
     return scan().report.parts[0];
   };
   const first = read("Card"), next = read("Tile");
@@ -305,4 +305,34 @@ it.each([true, false])("distinguishes named and default runtime imports, default
   expect(scan().report.parts[0].unusedExports).toEqual(["Button"]);
   write("src/main.tsx", 'import {Button} from "./components/Card"; export const App = () => <Button/>');
   expect(scan().report.parts[0].unusedExports).toEqual(["Panel"]);
+});
+
+it.each([".storybook/preview.tsx", ".pottery/preview.tsx"])("protects preview decorators in %s", file => {
+  const { write, scan } = project();
+  const old = scan().report.parts[0].archive!;
+  write(file, 'import {Card} from "../src/components/Card"; export const decorators=[()=> <Card/>]');
+  const { report, edits } = scan();
+  expect(report.parts[0]).toMatchObject({ usage: "examples", examples: [file], orphan: false });
+  expect(edits.has(old)).toBe(false);
+});
+
+it("distinguishes an unused binding from a live alias and tracks default aliases", () => {
+  const { write, scan } = project();
+  write(card, "const Card = () => <div/>; export {Card as default}");
+  const statement = 'import Tile from "./components/Card";';
+  write("src/main.tsx", statement + 'export const App = () => <section/>');
+  expect(scan().report.parts[0]).toMatchObject({ names: ["Card"], usage: "imported", orphan: false });
+  expect(scan().edits.size).toBe(0);
+  write("src/main.tsx", statement + 'export const App = () => <Tile/>');
+  expect(scan().report.parts[0].usage).toBe("used");
+});
+
+it("protects resolved paths, runtime stories and framework errors", () => {
+  const { write, scan } = project();
+  write("src/main.ts", 'require.resolve("./components/Card")');
+  expect(scan().edits.size).toBe(0);
+  write("src/main.ts", "");
+  write("src/app/global-error.tsx", 'export {Demo as default} from "../stories/Demo"');
+  write("src/stories/Demo.tsx", 'import {Card} from "../components/Card"; export const Demo = () => <Card/>');
+  expect(scan().report.parts[0]).toMatchObject({ usage: "used", pages: ["src/app/global-error.tsx"] });
 });

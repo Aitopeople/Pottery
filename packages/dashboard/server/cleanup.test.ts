@@ -43,6 +43,12 @@ it("previews without writes, rejects stale cleanup, and restores archives and re
     const preview = await (await api("components/preview", id)).json() as { archive: string };
     expect(read(card)).toBe(code);
     expect(existsSync(join(root, preview.archive))).toBe(false);
+    mkdirSync(join(root, ".storybook"), { recursive: true });
+    write(".storybook/preview.tsx", 'import { Card } from "../src/components/Card"; export const decorators = [() => <Card/>]');
+    expect(await scan()).toMatchObject({ usage: "examples", orphan: false });
+    expect((await api("components/apply", id)).status).toBe(409);
+    expect(read(card)).toBe(code);
+    rmSync(join(root, ".storybook/preview.tsx"));
     write("tsconfig.json", JSON.stringify({ compilerOptions: { paths: { "@ui/*": ["./src/components/*"] } } }));
     write("src/main.ts", 'import "@ui/Card"');
     expect((await scan()).orphan).toBe(false);
