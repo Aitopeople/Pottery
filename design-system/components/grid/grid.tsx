@@ -30,7 +30,8 @@ const localSpans: Record<"base" | "md" | "lg", Record<Columns, string>> = {
 // A numeric containerSpan is a fraction of twelve. Resolve each breakpoint
 // against the nearest Grid, including custom column counts and nested grids.
 type Counts = readonly [Columns, Columns, Columns];
-const LocalTracks = React.createContext<Counts | "custom" | "cascade" | null>(null);
+type TrackInfo = { local: boolean; counts: Counts | "custom" | "cascade" };
+const LocalTracks = React.createContext<TrackInfo | null>(null);
 const defaultTracks: Counts = [1, 2, 12];
 
 function fraction(span: Columns, counts: Counts) {
@@ -55,17 +56,25 @@ export interface GridProps extends React.ComponentProps<"div"> {
 // arbitrary selectors and the actual grid declarations on the inner element.
 function frameProps(className: string | undefined, style: React.CSSProperties | undefined) {
   const outer: string[] = [], inner: string[] = [];
+  // Keep the literal utilities discoverable by Tailwind. If hidden can
+  // collapse the frame, also mirror the caller's display reset at each scope.
+  const collapses = /(?:^|\s|:)!?hidden!?(?:\s|$)/.test(className ?? "");
   for (const token of className?.split(/\s+/) ?? []) {
-    const placement = /^(?:[\w@./-]+:)*!?-?(?:(?:w|min-w|max-w|basis|self|order|mx|ms|me|ml|mr|col-span)-|(?:grow|shrink)(?:-|!?$)|flex-(?:auto|initial|none|\d+|\[))/.test(token);
-    (placement ? outer : inner).push(token);
+    const placement = /^(?:(?:[\w@./-]|\[[\d.]+(?:px|rem|em)\])+:)*!?-?(?:(?:w|min-w|max-w|basis|self|justify-self|place-self|order|m[xysetblr]?|col-(?:span|start|end)|row-(?:span|start|end))-|(?:grow|shrink)(?:-|!?$)|flex-(?:auto|initial|none|\d+|\[))/.test(token);
+    if (collapses && /^(?:[\w@./-]+:)*!?(?:grid|flex|block|inline-grid|inline-flex|inline-block)!?$/.test(token)) outer.push(token);
+    const hide = /^(?:[\w@./-]+:)*!?hidden!?$/.test(token);
+    (placement || hide ? outer : inner).push(token);
   }
   const gridStyle = { ...style }, frame: React.CSSProperties = {};
   for (const key of ["width", "maxWidth", "minWidth", "inlineSize", "maxInlineSize", "minInlineSize",
-    "flex", "flexGrow", "flexShrink", "flexBasis", "alignSelf", "justifySelf", "gridColumn", "order"] as const) {
+    "flex", "flexGrow", "flexShrink", "flexBasis", "alignSelf", "justifySelf", "placeSelf", "gridArea", "gridColumn",
+    "gridColumnStart", "gridColumnEnd", "gridRow", "gridRowStart", "gridRowEnd", "order", "margin",
+    "marginInline", "marginInlineStart", "marginInlineEnd", "marginBlock", "marginLeft", "marginRight", "marginTop", "marginBottom"] as const) {
     if (style?.[key] === undefined) continue;
     Object.assign(frame, { [key]: style[key] });
     delete gridStyle[key];
   }
+  if (style?.display === "none") frame.display = "none";
   return { outer, inner, frame, gridStyle };
 }
 
@@ -98,15 +107,19 @@ export function Grid({
     boundary?.inner ?? className,
   );
   const grid = <div data-slot="grid" data-space-sections="" data-grid-cascade={cascade || undefined} data-grid-tracks={preset ? counts.join(" ") : undefined} data-responsive={container ? "container" : undefined} className={classes} {...props} style={boundary?.gridStyle ?? props.style} />;
-  return <LocalTracks.Provider value={container ? (unknown ? "custom" : cascade ? "cascade" : counts) : null}>
-    {container ? <div className={cn("@container/ptry-grid min-w-0", boundary?.outer, containerClassName)}
+  const info = React.useMemo<TrackInfo>(() => ({
+    local: !!container, counts: unknown ? "custom" : cascade ? "cascade" : counts,
+  }), [container, unknown, cascade, counts]);
+  return <LocalTracks.Provider value={info}>
+    {container ? <div hidden={props.hidden} className={cn("@container/ptry-grid min-w-0", boundary?.outer, containerClassName)}
       style={{ ...boundary?.frame, ...containerStyle }}>{grid}</div> : grid}
   </LocalTracks.Provider>;
 }
 
 export function GridItem({ span, containerSpan, className, ...props }: React.ComponentProps<"div"> & { span?: Responsive<Columns>; containerSpan?: Responsive<Columns> }) {
-  const counts = React.useContext(LocalTracks);
-  const tracks = counts || containerSpan !== undefined ? localSpans : SPAN;
+  const context = React.useContext(LocalTracks);
+  const counts = context?.counts;
+  const tracks = (context?.local ?? (containerSpan !== undefined)) ? localSpans : SPAN;
   // CSS can change track counts at arbitrary widths. Never infer them from stale props.
   const cssTracks = counts === "custom" || counts === "cascade";
   const full = cssTracks && containerSpan === 12;

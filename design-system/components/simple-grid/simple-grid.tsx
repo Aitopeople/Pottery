@@ -11,20 +11,22 @@ export interface SimpleGridProps extends React.ComponentProps<"div"> {
   columnGap?: Responsive<Space>;
   align?: Responsive<Align>;
   justifyItems?: Responsive<"start" | "center" | "end" | "stretch">;
-  minChildWidth?: keyof typeof MIN;
+  minChildWidth?: keyof typeof MIN | (string & {});
 }
 
 export function SimpleGrid({
   respondTo, gap = "md", rowGap, columnGap, align, justifyItems, minChildWidth = "md",
-  className, ...props
+  className, style, ...props
 }: SimpleGridProps) {
+  const preset = Object.hasOwn(MIN, minChildWidth);
+  const sizing = preset ? style : { "--ptry-cell-min": minChildWidth, ...style } as React.CSSProperties;
   const classes = cn(
     "grid min-w-0",
-    MIN[minChildWidth],
+    preset ? MIN[minChildWidth as keyof typeof MIN] : "grid-cols-[repeat(auto-fill,minmax(min(100%,var(--ptry-cell-min)),1fr))]",
     spacingClasses("gap", withBase(gap, "md"), columnGap, rowGap, respondTo),
     layoutClass("align", align, respondTo),
     layoutClass("place", justifyItems, respondTo),
     className,
   );
-  return <div data-slot="simple-grid" data-space-sections="" className={classes} {...props} />;
+  return <div data-slot="simple-grid" data-space-sections="" className={classes} style={sizing} {...props} />;
 }

@@ -443,7 +443,6 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
       if (element?.item !== "grid" || element.name !== "GridItem") return;
       // Viewport and container breakpoints do not share a coordinate system.
       const localSpan = jsxAttribute(open, "containerSpan");
-      if (localSpan && !local) return;
       const prop = localSpan ? "containerSpan" : "span";
       const spans = gridSize(open, prop, key => literals?.value(key), local, cols);
       const over = spans.findIndex((span, i) => span > cols[i]);

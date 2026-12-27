@@ -1,5 +1,7 @@
 # Grid
 
+Both grid modes resolve containerSpan against the nearest Grid. Place self-alignment and visibility on the frame. Use containerClassName for custom selectors.
+
 Set rowGap and columnGap independently of gap. Use align for the cross axis and justifyItems for inline cell alignment. Responsive values accept { base, md, lg }.
 
 span sets a literal track count on the nearest Grid’s breakpoints. In container mode md and lg are 42rem and 56rem.
