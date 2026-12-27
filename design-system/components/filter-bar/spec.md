@@ -1,8 +1,10 @@
 # Filter bar
 
+Omit onApply for live filtering. Use as="div" inside an existing form. onReset is optional. Supply actions to replace the controls or null to hide them.
+
 Set direction="column" for stacked actions. The fields and actions can be styled independently.
 
-A draft filter form with an applied summary and separate reset and removal actions.
+Live or submitted filters with optional actions and summary.
 
 Use growFields={false} for intrinsic field widths. classNames controls the row, fields, actions and summary independently.
 
@@ -12,7 +14,7 @@ Supply controls, stable applied IDs, clear policy, error copy and request cancel
 
 ## Usage
 
-Separate draft controls from applied filters. The product owns the query and URL. Place controlled fields inside this named form. Keep it outside other forms. Set `dirty` while editing, `pending` until completion and `error` after a failure. Commit `applied` only after success. On Back, restore the query and fields together. Disable custom portalled controls separately when locked.
+Choose live or submitted filters. The product owns the query and URL. Use a named form for explicit submission. Set `dirty` while editing, `pending` until completion and `error` after a failure. Commit `applied` only after success. On Back, restore the query and fields together. Disable custom portalled controls separately when locked.
 
 ## Variants
 
@@ -30,7 +32,7 @@ Allow fields, actions and applied labels to reflow in reading order. Check an un
 
 ## Accessibility
 
-Label every field. Enter submits after composition. Removing an applied filter moves focus to Apply. Translate `labels` and announce the result count beside the results.
+Label every field. Enter submits after composition. Removing an applied filter moves focus to Apply or the field group. Translate `labels` and announce the result count beside the results.
 - Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Apply", "Reset", "Applied filters"). Pass `labels` with only the entries to change.
 
 ## Spacing

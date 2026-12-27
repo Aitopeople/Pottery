@@ -274,3 +274,16 @@ export const LocalRhythm = {
     </CardGroup>
   ),
 };
+
+export const MixedRegions = {
+  tags: ["narrow", "reflow"],
+  render: () => <CardGroup columns={2} align="compare">
+    <Card variant="flat" className="gap-[21px_8px]">
+      <div className="text-display-md">01</div>
+      <p>{sample({ en: "Open composition", ko: "자유로운 구성" })}</p>
+    </Card>
+    <Card textAlign="end" variant="filled">
+      <CardContent>{sample({ en: "Another perspective", ko: "다른 시선" })}</CardContent>
+    </Card>
+  </CardGroup>,
+};

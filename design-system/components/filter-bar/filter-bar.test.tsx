@@ -70,3 +70,22 @@ it("leaves sizing to the fields and accepts an independent action row", () => {
   expect(input().parentElement!.className).not.toContain("[&>*]:grow");
   expect(form().querySelector(".justify-center button")?.getAttribute("type")).toBe("reset");
 });
+
+it("supports immediate controls inside another form and reset-only actions", async () => {
+  const user = userEvent.setup();
+  const reset = vi.fn(), outer = vi.fn();
+  const { rerender } = render(<form onReset={outer}><FilterBar label="Live" growFields={false}><input aria-label="From" /></FilterBar></form>);
+  expect(document.querySelectorAll("form")).toHaveLength(1);
+  expect(screen.queryByRole("button")).toBeNull();
+  rerender(<form onReset={outer}><FilterBar label="Live" onReset={reset}><input aria-label="From" /></FilterBar></form>);
+  await user.click(button("Reset"));
+  expect(reset).toHaveBeenCalledOnce();
+  expect(outer).not.toHaveBeenCalled();
+});
+
+it("allows custom actions and protects native controls while pending", async () => {
+  const run = vi.fn();
+  render(<FilterBar label="Custom" pending actions={<button onClick={run}>Refresh</button>}><input /></FilterBar>);
+  await userEvent.setup().click(button("Refresh"));
+  expect(run).not.toHaveBeenCalled();
+});

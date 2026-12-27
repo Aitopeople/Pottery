@@ -23,8 +23,8 @@ export function ItemMedia({ className, ...props }: React.ComponentProps<"div">) 
   return <div className={cn("flex shrink-0 items-center justify-center text-fg-subtle", className)} {...props} />;
 }
 
-export function ItemContent({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("flex min-w-[min(7em,100%)] grow flex-col gap-3xs", className)} {...props} />;
+export function ItemContent({ fluid = false, className, ...props }: React.ComponentProps<"div"> & { fluid?: boolean }) {
+  return <div className={cn("flex grow flex-col gap-3xs", fluid ? "min-w-0" : "min-w-[min(7em,100%)]", className)} {...props} />;
 }
 
 export function ItemTitle({ className, ...props }: React.ComponentProps<"p">) {

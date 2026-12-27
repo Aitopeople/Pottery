@@ -91,6 +91,8 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
         h(Card, { className: "gap-xs @min-[44rem]:gap-xl" }, h(CardHeader, null, "A"), h(CardContent, null, "B"))),
       h(CardGroup, { id: "nestedGap", columns: 2, align: "compare" },
         h(Card, { style: { gap: "clamp(12px, calc(8px + 1vw), 40px) 4px" } }, h(CardHeader, null, "A"), h(CardContent, null, "B"))),
+      h(CardGroup, { id: "pairedGap", columns: 2, align: "compare" },
+        h(Card, { className: "gap-[21px_8px]" }, h(CardHeader, null, "A"), h(CardContent, null, "B"))),
       h(CardGroup, { id: "variableGap", columns: 2, align: "compare" },
         h(Card, { className: "[--card-body-gap:31px]" }, h(CardHeader, null, "A"), h(CardContent, null, "B"))),
       h(Item, { id: "column", direction: "column" }, h(ItemContent, null, h(ItemTitle, null, "Title"))),
@@ -115,11 +117,11 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
       const free = await page.evaluate(() => {
         const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
         const space = (id: string) => Math.round(box(id + " [data-slot=card-content]").top - box(id + " [data-slot=card-header]").bottom);
-        return [space("#free"), space("#nestedGap"), space("#variableGap"),
+        return [space("#pairedGap"), space("#free"), space("#nestedGap"), space("#variableGap"),
           box("#noHeaders [data-slot=card]:last-child > div").top - box("#noHeaders [data-slot=card]:last-child").top,
           box("#cssColumn > div").height - box("#cssColumn p").height, box("fieldset").height - box("fieldset input").height];
       });
-      expect(free, String(width)).toEqual([width < 704 ? 8 : 32, Math.round(8 + width / 100), width < 544 ? 16 : 31, 0, 0, 0]);
+      expect(free, String(width)).toEqual([21, width < 704 ? 8 : 32, Math.round(8 + width / 100), width < 544 ? 16 : 31, 0, 0, 0]);
       const result = await page.evaluate(() => {
         const pick = (s: string) => document.querySelector(s)!;
         const gap = (a: Element, b: Element) => Math.round(b.getBoundingClientRect().top - a.getBoundingClientRect().bottom);

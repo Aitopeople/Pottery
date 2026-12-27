@@ -1,5 +1,7 @@
 # Item
 
+Use fluid on ItemContent for content that can shrink below the default reading width.
+
 Use direction and align to position media, text and actions. Column and reverse-column layouts size content by its natural height.
 
 Gives a list row a consistent structure: media, title and description, actions.

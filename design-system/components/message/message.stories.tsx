@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Message } from "@/components/ui/message";
 import { sample } from "@/lib/sample";
 
-export default { title: "AI/Message", component: Message };
+export default { title: "Communication/Message", component: Message };
 
 export const Conversation = {
   render: () => (
@@ -63,4 +63,15 @@ export const WithActions = {
       </Message>
     </div>
   ),
+};
+
+export const TeamThread = {
+  tags: ["narrow", "reflow"],
+  render: () => <div className="flex flex-col gap-lg">
+    <Message name="Alex" bubble={false}>{sample({ en: "The first draft is ready.", ko: "첫 시안을 준비했어요." })}</Message>
+    <Message align="center" bubble={{ tone: "plain" }}>{sample({ en: "Today", ko: "오늘" })}</Message>
+    <Message align="start" name="Min" bubble={{ tone: "primary", corner: "none" }}>
+      {sample({ en: "Can we try a wider layout?", ko: "좀 더 넓게 배치해 볼까요?" })}
+    </Message>
+  </div>,
 };

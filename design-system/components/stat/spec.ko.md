@@ -1,5 +1,7 @@
 # Stat
 
+공유 행의 간격은 gap-x와 gap-y로 나누어 정한다. 자식 종류가 섞이거나 두 값을 함께 쓴 gap 클래스는 독립 배치를 유지한다.
+
 textAlign 또는 classNames의 label, value, change, hint를 조절할 수 있다. StatGroup은 각 항목의 자연 높이를 유지한다. 비교할 때 align="compare"를 쓰고 gridClassName으로 배치한다. 비교 모드에서 gridClassName은 지표 행 사이 간격을, 각 Stat은 내부 간격을 정한다.
 
 Stat은 수치에 이름을 붙이고 필요에 따라 비교값과 도움말을 보여 준다. StatGroup은 관련 지표를 넘긴 순서대로 배치한다.
@@ -12,7 +14,7 @@ Stat은 수치에 이름을 붙이고 필요에 따라 비교값과 도움말을
 ## 사용자가 정하는 내용
 
 - 지표와 이름, 위치, 정밀도를 고른다. 직접 만든 `format(value, locale)`은 단위를 포함한 문구를 돌려준다. 반올림을 확인하기 위해 변화량의 절댓값과 0도 전달한다. 변화량의 부호는 Stat이 붙인다.
-- 같은 단위끼리 비교한다. 기준값이 있을 때만 `previous`를 넘기고 `labels.vsPrevious`나 `hint`에 기준을 적는다. 변화의 의미에 따라 `goodWhen`을 고른다. 기본은 `"up"`이다. 어느 쪽이 더 좋다고 할 수 없으면 `"neutral"`을 쓴다.
+- 같은 단위끼리 비교한다. 기준값이 있을 때만 `previous`를 넘기고 `labels.vsPrevious`나 `hint`에 기준을 적는다. 변화의 의미에 따라 `goodWhen`을 고른다. 기본은 `"neutral"`이다. 어느 쪽이 더 좋다고 할 수 없으면 `"neutral"`을 쓴다.
 - 지표 수와 순서를 정한다. 많은 값을 행과 열로 비교해야 하면 표를 고려한다.
 
 ## 변형

@@ -15,8 +15,8 @@ Supply the message and speaker context. Use Message to add identity, time or act
 
 ## Variants
 
-- `user` — right-aligned (`ml-auto`) in `color.primary` with `color.on-primary` text; the bottom-right corner is tightened to `radius.sm`
-- `assistant` — the default: left-aligned in `color.surface.muted` with `color.fg.default` text; the bottom-left corner is tightened to `radius.sm`
+- `align` — start, center or end in the current writing direction.
+- `tone` — muted, primary or plain. Choose corner independently or use unstyled to clear surface defaults.
 
 ## Narrow screens
 
@@ -24,7 +24,7 @@ Wrap unbroken links without forcing an outer horizontal scroller. Keep the messa
 
 ## States
 
-- `default` — `from` omitted, so it renders as `assistant` → `Assistant`
+- `default` — start alignment, muted tone → `Assistant`
 - Bubble has no interactive state: it is static text.
 
 ## Accessibility

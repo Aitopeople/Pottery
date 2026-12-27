@@ -15,8 +15,8 @@
 
 ## 변형
 
-- `user` — 오른쪽 정렬(`ml-auto`), `color.primary` 배경에 `color.on-primary` 글자. 오른쪽 아래 모서리를 `radius.sm`으로 좁힌다
-- `assistant` — 기본값. 왼쪽 정렬, `color.surface.muted` 배경에 `color.fg.default` 글자. 왼쪽 아래 모서리를 `radius.sm`으로 좁힌다
+- `align` — start, center, end. 글쓰기 방향을 따른다.
+- `tone` — muted, primary, plain. corner로 모서리를 따로 정한다. unstyled로 기본 표면을 뺀다.
 
 ## 좁은 화면
 
@@ -24,7 +24,7 @@
 
 ## 상태
 
-- `default` — `from`을 주지 않으면 `assistant`로 그린다 → `Assistant`
+- `default` — 시작 정렬과 muted 색상 → `Assistant`
 - Bubble에는 상호작용 상태가 없다. 정적인 텍스트다.
 
 ## 접근성

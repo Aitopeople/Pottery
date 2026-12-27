@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useLabels, useLocale } from "@/components/ui/pottery-provider";
 import { formatCompact, formatLocale, formatMoney, formatNumber, numberGroups, type FormatLocale } from "@/lib/format";
-import { layoutClass, trackSpacing } from "@/lib/layout";
+import { hasPairedGap, layoutClass, trackSpacing } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 
 const text = {
@@ -53,7 +53,7 @@ export interface StatChange {
  */
 export function statChange(value: number | null | undefined, previous: number | null | undefined, options: StatFormatOptions & { format?: StatFormat | StatFormatter; goodWhen?: "up" | "down" | "neutral" } = {}): StatChange | null {
   if (value == null || previous == null) return null;
-  const { format = "number", goodWhen = "up" } = options;
+  const { format = "number", goodWhen = "neutral" } = options;
   const locale = formatLocale(options.locale);
   const diff = value - previous;
   if (!Number.isFinite(diff)) return null;
@@ -96,7 +96,7 @@ function valueLines(text: string) {
 }
 
 /** One headline number: label, value, the change from the period before and a hint. */
-export function Stat({ label, value, format = "number", currency, previous, goodWhen = "up", hint, locale: localeProp, labels, textAlign, classNames, style, className, ...props }: StatProps) {
+export function Stat({ label, value, format = "number", currency, previous, goodWhen = "neutral", hint, locale: localeProp, labels, textAlign, classNames, style, className, ...props }: StatProps) {
   const locale = useLocale(localeProp);
   const l = useLabels(text, labels, locale);
   const spacing = trackSpacing("--ptry-stat-gap", style);
@@ -147,16 +147,18 @@ export interface StatGroupProps extends React.ComponentProps<"section"> {
 
 /** Named group of related measures. The grid fits the available space in caller order. */
 export function StatGroup({ label, align = "independent", gridClassName, className, children, ...props }: StatGroupProps) {
+  const shared = align === "compare" && !hasPairedGap(gridClassName) && React.Children.toArray(children).every(child =>
+    React.isValidElement<StatProps>(child) && child.type === Stat && !hasPairedGap(child.props.className));
   return (
     <section data-slot="stat-group" aria-label={label} className={cn("min-w-0 flow-root", className)} {...props}>
       {/* An outer row gap would also reserve space for absent change and hint tracks in a subgrid.
           Put the gap before each strip and cancel the first one inside this section.
           Avoid end margins beside missing tracks on the first WebKit layout. */}
-      <div data-slot="stat-grid" data-align={align} className={cn(
+      <div data-slot="stat-grid" data-align={shared ? "compare" : "independent"} className={cn(
         "grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-x-lg [--stats-row-gap:var(--ptry-row,var(--spacing-lg))] [--ptry-stat-gap:var(--stat-gap)]",
-        align === "independent" && "gap-y-lg items-start",
+        !shared && "gap-y-lg items-start",
         gridClassName,
-        align === "compare" && [
+        shared && [
           "[row-gap:0]!",
           "has-[>[data-slot=stat]]:-mt-(--stats-row-gap) [&>[data-slot=stat]]:mt-(--stats-row-gap)",
           "[&>[data-slot=stat]]:row-span-4 [&>[data-slot=stat]]:grid [&>[data-slot=stat]]:grid-cols-1",
