@@ -180,6 +180,7 @@ export const api = {
   previewTokens: (edits: Edits, seeds: SeedsPatch, signal?: AbortSignal) => call<PreviewResult>("POST", "/api/tokens/preview", { edits, seeds }, signal),
   applyTokens: (edits: Edits, seeds: SeedsPatch, hash?: string) => call<{ files: string[]; overridesHash?: string }>("POST", "/api/tokens/apply", { edits, seeds, hash }),
   drift: () => call<CheckReport>("GET", "/api/drift"),
+  keepStyles: (ids: string[], keep: boolean) => call<{ ok: boolean }>("POST", "/api/drift/keep", { ids, keep }),
   reuseToken: (token: string, locations: string[], revision?: string) =>
     call<{ revision: string; diffs: { file: string; lines: DiffLine[] }[] }>("POST", "/api/drift/reuse", { token, locations, revision }),
   replace: (body: { file: string; line: number; column: number; from: string; to: string }) =>

@@ -70,6 +70,9 @@ export interface Candidate {
 export interface Finding {
   /** A default visual suggestion collected for later review, never an error or project override. */
   designReview?: true;
+  /** Dashboard-only decisions. Never change lint severity or product source. */
+  styleRevision?: string;
+  styleKept?: boolean;
   rule: RuleId;
   severity: Severity;
   file: string;

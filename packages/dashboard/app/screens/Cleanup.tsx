@@ -134,6 +134,7 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
           </summary>
           <div className="cleanup-body">
             {link(p.file)}
+            {p.missingBase && <p className="muted">{t.missingBase}</p>}
             {!!p.locals?.length || !!p.unusedExports?.length && <p>{t.unusedExports} <code>{p.unusedExports.join(", ")}</code></p>}
             {!!p.typeConsumers?.length && <dl>{list(t.typeConsumers, p.typeConsumers)}</dl>}
             {p.locals?.map(l => <p key={l.name}><a href={editorLink(root, p.file, l.line)}>{l.name} · {l.line}</a> {l.unused && t.localUnused} {!!l.matches.length && <>{t.localMatch} {l.matches.join(", ")}</>}</p>)}
@@ -152,7 +153,7 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
                 </div>;
               })}</>}
             {comparison?.file === p.file && <Diff file={comparison.other} lines={comparison.lines} />}
-            {!p.archive && !p.merge.length && (p.orphan || p.unusedInstalled || !!p.similar.length || !!p.duplicates.length) && <p className="muted">{t.manual}</p>}
+            {!p.archive && !p.merge.length && (p.orphan || p.unusedInstalled || !!p.similar.length || !!p.duplicates.length) && <p className="muted">{p.unusedInstalled ? t.installReview : t.manual}</p>}
             <div className="cleanup-actions">
               {p.archive && !kept.includes(p.revision) && <button className="secondary" disabled={pending} onClick={() => inspect(p.file, p.archive!)}>{t.archive}</button>}
               {(p.usage === "imported" || p.usage === "uncertain" || !!p.locals?.length || !!p.unusedExports?.length || p.orphan || p.unusedInstalled || !!p.similar.length || !!p.duplicates.length || kept.includes(p.revision)) &&

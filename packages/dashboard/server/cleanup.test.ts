@@ -116,6 +116,22 @@ it("previews without writes, rejects stale cleanup, and restores archives and re
     expect(read(story)).toBe(originals[story]);
     expect(read(".pottery/base/" + source)).toBe(originals[source]);
 
+    rmSync(join(root, ".pottery/base"), { recursive: true });
+    const fresh = await chip();
+    expect(fresh.missingBase).toBe(true);
+    expect(fresh.archive).toBeTruthy();
+    expect((await api("components/apply", remove)).status).toBe(409);
+    write(source, originals[source] + " // modified");
+    expect((await chip()).archive).toBeUndefined();
+    write(source, originals[source]);
+    expect((await api("components/preview", fresh.archive)).status).toBe(200);
+    expect((await api("components/apply", fresh.archive)).status).toBe(200);
+    expect(existsSync(join(root, source))).toBe(false);
+    expect(await undo()).toBe(200);
+    expect(read(source)).toBe(originals[source]);
+    expect(read("pottery.lock")).toBe(lock);
+    expect(existsSync(join(root, ".pottery/base/" + source))).toBe(false);
+
     const panel = '<Stack gap={{ base: "sm", lg: "block" }} />';
     write("src/Panel.tsx", panel);
     mkdirSync(join(root, "src/lib"), { recursive: true });
@@ -187,6 +203,19 @@ it("previews without writes, rejects stale cleanup, and restores archives and re
       headers: { "x-pottery-token": token, "Content-Type": "application/json" }, method: "POST",
       body: JSON.stringify({ revision, token: hits[0].candidates![0].token, locations: hits.map(f => JSON.stringify([f.file, f.line, f.column, f.text])) }),
     });
+    const decide = (keep: boolean) => fetch(server.url + "/api/drift/keep", {
+      headers: { "x-pottery-token": token, "Content-Type": "application/json" }, method: "POST",
+      body: JSON.stringify({ ids: hits.map(f => f.styleRevision), keep }),
+    });
+    expect((await decide(true)).status).toBe(200);
+    expect(read("src/a.tsx")).toBe(styles);
+    const again = await (await api("drift")).json() as CheckReport;
+    expect(again.findings.filter(f => f.styleKept && f.text === "gap-[16px]")).toHaveLength(2);
+    expect((await reuse()).status).toBe(409);
+    write("src/a.tsx", styles + " // changed");
+    expect((await decide(false)).status).toBe(409);
+    write("src/a.tsx", styles);
+    expect((await decide(false)).status).toBe(200);
     const plan = await (await reuse()).json() as { revision: string };
     expect(plan.revision).toBeTruthy();
     expect(read("src/a.tsx")).toBe(styles);
