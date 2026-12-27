@@ -7,7 +7,7 @@ import { useAction } from "../useAction.ts";
 import { editorLink } from "./Drift.tsx";
 import "./cleanup.css";
 
-const tabs = ["review", "orphan", "duplicate", "kept", "all"] as const;
+const tabs = ["review", "orphan", "unusedInstalled", "duplicate", "similar", "kept", "all"] as const;
 type Tab = typeof tabs[number];
 type Preview = Awaited<ReturnType<typeof api.previewCleanup>> & { id: string; file: string; target?: string };
 
@@ -66,9 +66,11 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
     if (filter === "kept") return keep;
     if (filter === "all") return true;
     if (keep) return false;
+    if (filter === "unusedInstalled") return p.unusedInstalled;
+    if (filter === "similar") return !!p.similar.length;
     if (filter === "orphan") return p.orphan;
     if (filter === "duplicate") return !!p.duplicates.length;
-    return p.orphan || !!p.duplicates.length;
+    return p.orphan || p.unusedInstalled || !!p.similar.length || !!p.duplicates.length;
   };
   const link = (file: string) => <a className="mono" href={editorLink(root, file, 1)}>{file}</a>;
   const list = (label: string, files: string[]) => <div><dt>{label}</dt><dd>{files.length ? files.map(f => <div key={f}>{link(f)}</div>) : t.none}</dd></div>;
@@ -95,6 +97,8 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
           <summary><span><strong>{p.names.join(", ")}</strong><small className="mono muted">{p.file}</small></span>
             <span className="cleanup-tags">
               {p.managed && <span className="pill">{t.managed}</span>}
+              {p.unusedInstalled && <span className="pill pill-warn">{t.tabs.unusedInstalled}</span>}
+              {!!p.similar.length && <span className="pill">{t.tabs.similar}</span>}
               {p.orphan && <span className="pill pill-warn">{t.tabs.orphan}</span>}
               {!!p.duplicates.length && <span className="pill">{t.tabs.duplicate}</span>}
               {kept.includes(p.revision) && <span className="pill">{t.kept}</span>}
@@ -105,6 +109,7 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
             {link(p.file)}
             {p.origin && <p>{t.origin} <code>{p.origin}</code></p>}
             <dl>{list(t.pages, p.pages)}{list(t.consumers, p.consumers)}{list(t.examples, p.examples)}</dl>
+            {!!p.similar.length && <><p className="muted">{t.compare}</p><dl>{list(t.tabs.similar, p.similar)}</dl></>}
             {!!p.duplicates.length && <><strong>{t.duplicates}</strong><p className="muted">{t.copied}</p>
               {p.duplicates.map(f => {
                 const option = p.merge.find(m => m.target === f);
@@ -112,10 +117,10 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
                   {option && <button className="secondary" disabled={pending} onClick={() => inspect(p.file, option.id, f)}>{t.merge}</button>}
                 </div>;
               })}</>}
-            {!p.archive && !p.merge.length && (p.orphan || !!p.duplicates.length) && <p className="muted">{t.manual}</p>}
+            {!p.archive && !p.merge.length && (p.orphan || p.unusedInstalled || !!p.similar.length || !!p.duplicates.length) && <p className="muted">{t.manual}</p>}
             <div className="cleanup-actions">
               {p.archive && <button className="secondary" disabled={pending} onClick={() => inspect(p.file, p.archive!)}>{t.archive}</button>}
-              {(p.orphan || !!p.duplicates.length || kept.includes(p.revision)) &&
+              {(p.orphan || p.unusedInstalled || !!p.similar.length || !!p.duplicates.length || kept.includes(p.revision)) &&
                 <button className="secondary" disabled={pending} onClick={() => toggle(p)}>{kept.includes(p.revision) ? t.undoKeep : t.keep}</button>}
             </div>
             {preview?.file === p.file && <section className="cleanup-preview" aria-label={t.preview}>
