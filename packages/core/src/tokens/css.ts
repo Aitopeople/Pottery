@@ -2,7 +2,7 @@ import { tailwindDefaults } from "./tailwind.js";
 import type { ResolvedToken, TokenSet } from "./types.js";
 
 /** Namespaces whose px values are emitted in rem so they follow the user's font size. */
-const REM_NAMESPACES = new Set(["spacing", "text", "radius", "breakpoint", "container"]);
+const REM_NAMESPACES = new Set(["spacing", "text", "radius", "breakpoint", "container", "layout"]);
 /** Tailwind namespaces the generator must always emit, because `--*: initial` removes the defaults. */
 export const REQUIRED_NAMESPACES = ["breakpoint", "container"];
 

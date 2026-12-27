@@ -1,7 +1,7 @@
 {
   "$generated": {
     "by": "pottery",
-    "sha256": "744c7ddbdafee0aa31a536312b4e32cab9174310530b7ca9948df6926dc326e2"
+    "sha256": "11728686172d7b33870088813cebf5c8ec66e71fedeba8b0c61192cf9de4b852"
   },
   "color": {
     "surface": {
@@ -2544,6 +2544,104 @@
     }
   },
   "layout": {
+    "inline": {
+      "$type": "dimension",
+      "$value": "4px",
+      "$description": "Icon and label",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "아이콘과 레이블 사이"
+            }
+          }
+        }
+      }
+    },
+    "related": {
+      "$type": "dimension",
+      "$value": "8px",
+      "$description": "Related details",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "연관된 세부 정보 사이"
+            }
+          }
+        }
+      }
+    },
+    "group": {
+      "$type": "dimension",
+      "$value": "16px",
+      "$description": "Items in one group",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "그룹 안의 항목 사이"
+            }
+          }
+        }
+      }
+    },
+    "block": {
+      "$type": "dimension",
+      "$value": "32px",
+      "$description": "Independent blocks",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "독립된 블록 사이"
+            }
+          }
+        }
+      }
+    },
+    "inset": {
+      "$type": "dimension",
+      "$value": "24px",
+      "$description": "Surface inset",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "표면 안쪽 여백"
+            }
+          }
+        }
+      }
+    },
+    "column-gap": {
+      "$type": "dimension",
+      "$value": "16px",
+      "$description": "Columns in a row",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "한 행의 열 사이"
+            }
+          }
+        }
+      }
+    },
+    "measure": {
+      "$type": "dimension",
+      "$value": "65ch",
+      "$description": "Reading measure",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "본문 한 줄 너비"
+            }
+          }
+        }
+      }
+    },
     "page-top": {
       "$type": "dimension",
       "$value": "32px",

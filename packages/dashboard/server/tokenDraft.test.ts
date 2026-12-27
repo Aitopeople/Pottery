@@ -82,3 +82,9 @@ it("separates spacing, controls, geometry and radius, preserving old links until
   expect(() => tokenDraft(source, { "spacing.md": { light: "16px", dark: "17px" } })).toThrow();
   expect(() => tokenDraft(source, { "component.table-cell.padding-y": "{component.table-cell.padding}" })).not.toThrow();
 });
+
+it("accepts a local reading measure in characters without changing spacing units", () => {
+  expect(tokenDraft(source, { "layout.measure": "58ch" }).overrides["layout.measure"]).toBe("58ch");
+  expect(() => tokenDraft(source, { "layout.measure": "0ch" })).toThrow("layout.measure");
+  expect(() => tokenDraft(source, { "layout.inset": "2ch" })).toThrow("layout.inset");
+});

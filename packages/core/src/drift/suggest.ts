@@ -111,6 +111,8 @@ export function suggestTokens(opts: {
     .filter((t) => {
       if (t.deprecated) return false;
       if (t.path === recommendedPath) return true;
+      // A relationship between siblings is not a width or height.
+      if (opts.category === "layout" && /^layout\.(inline|related|group|block|inset|column-gap)$/.test(t.path)) return false;
       // Icon and hit-area dimensions share Tailwind's spacing namespace. A matching
       // value alone does not make them appropriate for padding, margins or gaps.
       if (opts.category === "spacing" && (t.path.startsWith("spacing.icon-") || t.path === "spacing.touch")) return false;

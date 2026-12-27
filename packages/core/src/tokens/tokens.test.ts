@@ -194,3 +194,12 @@ describe("type scale", () => {
     expect(sizes({ base: 10, ratio: 1.25 })).toEqual(["10px", "10px", "10px", "38px"]);
   });
 });
+
+it("scales page spacing with type while keeping the reading measure character-based", () => {
+  const source = readTokenSource(templateDir);
+  const set = generateTokens({ ...source, overrides: { "spacing.md": "20px" } });
+  const css = renderTokensCss(set);
+  expect(css).toContain("--layout-group: 1.25rem;");
+  expect(css).toContain("--layout-measure: 65ch;");
+  expect(css).toContain("--layout-section-gap: 3rem;");
+});
