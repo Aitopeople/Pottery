@@ -8,6 +8,8 @@ Supply the purpose, title, content, initial focus and completion or cancellation
 
 ## Usage
 
+DialogContent accepts `classNames` for backdrop, viewport, popup and scroll. Keep focus and scrolling usable.
+
 - Use for a short task that pauses the current one: a few fields, a choice, a confirmation.
 - For long edits, use Sheet (Drawer on mobile) or a separate screen. For irreversible actions, use AlertDialog.
 - It must always close with the close button and `Escape`: render a DialogClose inside DialogContent.

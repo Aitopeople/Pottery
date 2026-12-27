@@ -22,6 +22,8 @@ const iconSizes = {
 } as const;
 
 export interface ButtonProps extends Omit<React.ComponentProps<typeof BaseButton>, "className"> {
+  /** Use caller styles and keep the native control behavior. */
+  unstyled?: boolean;
   variant?: keyof typeof variants;
   size?: keyof typeof sizes;
   /** Align a text action with adjacent content while preserving its minimum target height. */
@@ -33,13 +35,13 @@ export interface ButtonProps extends Omit<React.ComponentProps<typeof BaseButton
   className?: string;
 }
 
-export function Button({ variant = "primary", size = "md", flush = false, iconOnly = false, loading = false, className, ...props }: ButtonProps) {
+export function Button({ unstyled = false, variant = "primary", size = "md", flush = false, iconOnly = false, loading = false, className, ...props }: ButtonProps) {
   return (
     <BaseButton
       data-slot="button"
       data-icon-only={iconOnly || undefined}
       data-flush={flush && !iconOnly || undefined}
-      className={cn("cn-root", variants[variant], iconOnly ? iconSizes[size] : sizes[size], className)}
+      className={unstyled ? className : cn("cn-root", variants[variant], iconOnly ? iconSizes[size] : sizes[size], className)}
       {...props}
       disabled={loading || props.disabled}
       focusableWhenDisabled={loading || props.focusableWhenDisabled}

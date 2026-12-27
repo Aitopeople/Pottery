@@ -77,3 +77,16 @@ it("retains keyboard focus during loading and blocks repeated activation", async
   await user.keyboard("{Enter}");
   expect(onClick).toHaveBeenCalledOnce();
 });
+
+it("keeps keyboard and pending behavior with caller-owned visuals", async () => {
+  const user = userEvent.setup(), click = vi.fn();
+  const {rerender} = render(<Button unstyled className="custom" onClick={click}>Go</Button>);
+  const button = screen.getByRole("button", { name: "Go" });
+  expect(button.className).toBe("custom");
+  await user.tab();
+  await user.keyboard("{Enter}");
+  rerender(<Button unstyled loading onClick={click}>Go</Button>);
+  await user.keyboard("{Enter}");
+  expect(button.getAttribute("aria-busy")).toBe("true");
+  expect(click).toHaveBeenCalledTimes(1);
+});

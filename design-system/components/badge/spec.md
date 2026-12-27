@@ -8,6 +8,8 @@ Choose the text and meaning of each tone from the product vocabulary. Include a 
 
 ## Usage
 
+Use `unstyled` for caller-owned visuals. Supply visible focus and state cues for interactive controls.
+
 - Use next to a record to show its status (배송 중, 취소) or category (신규). Keep the text to one or two words.
 - Pick the tone by meaning, not by look: the same status always gets the same tone across the product.
 - Don't use a badge as a control: for an action use Button, for an on/off filter use Toggle.

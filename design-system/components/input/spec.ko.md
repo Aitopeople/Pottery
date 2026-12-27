@@ -8,6 +8,8 @@
 
 ## 사용
 
+`unstyled`로 기본 외형을 뺄 수 있다. 조작 요소에는 초점과 상태가 보이게 스타일을 지정한다.
+
 - 이름, 주문번호, 검색어, 이메일처럼 짧은 자유 입력에 쓴다. 내용에 맞게 `type`, `inputMode`, `autoComplete`를 준다.
 - FieldLabel(필요하면 FieldDescription이나 FieldError도)과 함께 Field 안에 둔다. 레이블·입력·도움말 사이는 `spacing.2xs`, 나란한 입력 사이는 `spacing.sm`.
 - 세 줄 이상의 텍스트는 Textarea를 쓴다. 입력에 아이콘, 단위, 버튼을 붙이려면 InputGroup을 쓴다. 작은 범위의 정수는 NumberField, 자리수가 정해진 코드는 InputOTP를 쓴다.

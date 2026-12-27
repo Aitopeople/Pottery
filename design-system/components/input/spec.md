@@ -8,6 +8,8 @@ Choose the field name, label, type, autocomplete purpose and validation rules. K
 
 ## Usage
 
+Use `unstyled` for caller-owned visuals. Supply visible focus and state cues for interactive controls.
+
 - Use for short free text: names, order numbers, search terms, email addresses. Set `type`, `inputMode` and `autoComplete` to match the content.
 - Put it in a Field with a FieldLabel (and FieldDescription or FieldError as needed). Label, input and help text are spaced `spacing.2xs` apart; adjacent inputs are spaced `spacing.sm`.
 - For text of three or more lines, use Textarea. For an icon, unit or button attached to the input, use InputGroup. For small-range integers, use NumberField; for fixed-length codes, use InputOTP.

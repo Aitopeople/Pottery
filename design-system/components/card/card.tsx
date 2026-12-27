@@ -57,12 +57,24 @@ export function CardGroup({ align = "independent", columns = 3, children, classN
 export interface CardProps extends React.ComponentProps<"div"> {
   /** Omit to retain the original framed card with a small shadow. */
   variant?: keyof typeof surfaces;
+  unstyled?: boolean;
+  /** Styles for the root and immediate slots. Individual slot props take precedence. */
+  classNames?: Partial<Record<"root" | "header" | "content" | "footer" | "title" | "description", string>>;
   heightMode?: "content" | "stretch";
 }
 
-export function Card({ variant, heightMode, className, ...props }: CardProps) {
+export function Card({ variant, heightMode, unstyled, classNames, className, children, ...props }: CardProps) {
   const surface = variant === undefined ? "rounded-lg border border-line bg-surface-raised [--surface-here:var(--color-surface-raised)] p-lg shadow-sm" : surfaces[variant];
-  return <div data-slot="card" data-variant={variant} className={cn("flex min-w-0 flex-col gap-md text-fg", surface, heightMode === "content" && "self-start", heightMode === "stretch" && "self-stretch", className)} {...props} />;
+  const root = cn(!unstyled && "flex min-w-0 flex-col gap-md text-fg", !unstyled && surface,
+    heightMode === "content" && "self-start", heightMode === "stretch" && "self-stretch", classNames?.root, className);
+  const content = !classNames ? children : React.Children.map(children, child => {
+    if (!React.isValidElement<{ className?: string }>(child)) return child;
+    const style = child.type === CardHeader ? classNames.header : child.type === CardContent ? classNames.content :
+      child.type === CardFooter ? classNames.footer : child.type === CardTitle ? classNames.title :
+      child.type === CardDescription ? classNames.description : undefined;
+    return style ? React.cloneElement(child, { className: cn(style, child.props.className) }) : child;
+  });
+  return <div data-slot="card" data-variant={variant} className={root} {...props}>{content}</div>;
 }
 
 export function CardHeader({ className, ...props }: React.ComponentProps<"div">) {

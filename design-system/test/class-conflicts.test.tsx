@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { renderStory, storyModules, storyNames } from "./stories.tsx";
 
 /**
- * `cn` merges layout classes only, so two other utilities that set the same CSS property under the
+ * Outside the utilities merged by `cn`, two utilities that set the same CSS property under the
  * same variants (`text-fg` and `text-fg-subtle`, `p-md` and `p-sm`) leave the winner to Tailwind's
  * stylesheet order, not to the order in the class string. This check renders every story and fails on
  * any element that carries such a pair. Refinements that are not conflicts (`p-md` with `px-sm`) pass.
