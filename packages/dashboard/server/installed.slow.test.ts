@@ -43,7 +43,7 @@ describe.runIf(existsSync(chromium.executablePath()))("UI installed by the relea
       cpSync(join(example, file), join(root, file), { recursive: true });
     }
     execFileSync(process.execPath, [join(repo, "packages/cli/dist/index.js"), "add", "--examples",
-      "data-table", "table", "overflow", "search-panel", "tags-input", "menubar", "popover", "textarea", "drag-drop", "card", "grid", "stat", "tabs", "drawer", "sheet", "scroll-area", "chart", "toast", "tooltip",
+      "data-table", "table", "overflow", "filter-bar", "tags-input", "menubar", "popover", "textarea", "drag-drop", "card", "grid", "stat", "tabs", "drawer", "sheet", "scroll-area", "chart", "toast", "tooltip",
       "direction", "editable", "dialog"], { cwd: root });
     mkdirSync(join(root, "src/pages"), { recursive: true });
     writeFileSync(join(root, "src/pages/grid-proof.stories.tsx"), gridProof, { flag: "wx" });
@@ -190,49 +190,17 @@ describe.runIf(existsSync(chromium.executablePath()))("UI installed by the relea
     await check();
   });
 
-  it("uses panel width for fields, keeps native dates and both actions legible at 2× touch scale", { timeout: 45_000 }, async () => {
+  it("applies and resets custom fields at 2× touch scale", { timeout: 45_000 }, async () => {
     await page.close();
     await openPage(true);
-    await open("search-panel::Searched", 320, 640, 200);
-    const action = page.getByRole("button", { name: "검색", exact: true });
-    await action.tap();
-    await page.getByText(/검색했어요/).waitFor();
-    await settle();
-    const dates = await page.locator('input[type="date"]').evaluateAll(inputs => inputs.map(input => {
-      const style = getComputedStyle(input);
-      return (input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)) / parseFloat(style.fontSize);
-    }));
-    expect(await issues(), "date content widths (em) " + dates.join(", ")).toEqual([]);
-    expect(dates).toHaveLength(2);
-    for (const width of dates) expect(width).toBeGreaterThanOrEqual(6.75);
-    for (const button of [action, page.getByRole("button", { name: "초기화" })]) {
-      expect(await button.evaluate(el => {
-        const run = document.createRange();
-        run.selectNodeContents(el);
-        return run.getClientRects().length;
-      })).toBe(1);
-    }
+    await open("filter-bar::CenteredSearch", 320, 640, 200);
+    const field = page.getByRole("textbox");
+    await field.fill("새 값");
+    await page.getByRole("button", { name: "적용", exact: true }).tap();
+    await page.getByRole("button", { name: "새 값 삭제" }).waitFor();
+    await check();
     await page.getByRole("button", { name: "초기화" }).tap();
-    await open("search-panel::TwoColumns", 1440, 920);
-    const panel = page.getByRole("search");
-    const size = (width: number) => panel.evaluate((form, w) => {
-      form.style.width = w + "px";
-      const grid = form.querySelector('[data-slot="search-panel-fields"]')!;
-      const field = grid.querySelector('[data-slot="search-field"]')!;
-      return {
-        columns: getComputedStyle(grid).gridTemplateColumns.split(" ").length,
-        overflow: form.scrollWidth - form.clientWidth,
-        entry: field.lastElementChild!.getBoundingClientRect().width,
-      };
-    }, width);
-    expect(await size(320)).toMatchObject({ columns: 1, overflow: 0 });
-    expect(await size(880)).toMatchObject({ columns: 2, overflow: 0 });
-    await panel.locator('[data-slot="search-field"] > label').evaluateAll(labels => {
-      for (const el of labels) el.textContent = "LongUnbrokenLabel".repeat(12);
-    });
-    const large = await size(1060);
-    expect(large).toMatchObject({ columns: 4, overflow: 0 });
-    expect(large.entry).toBeGreaterThan(280);
+    expect(await field.inputValue()).toBe("");
     await check();
   });
 

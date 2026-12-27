@@ -1,10 +1,10 @@
 {
   "name": "trace",
   "title": "Trace",
-  "description": "Record of the steps an agent took and their status",
+  "description": "Execution steps and their status",
   "i18n": {
     "ko": {
-      "description": "에이전트가 거친 단계와 상태를 보여주는 기록"
+      "description": "작업 단계와 상태를 보여주는 기록"
     }
   },
   "registryDependencies": [
@@ -31,9 +31,9 @@
     "roles": [
       {
         "export": "Trace",
-        "en": ["agent trace", "agent execution steps"],
-        "ko": ["에이전트 실행 기록", "추론 단계 상태"],
-        "when": {"en": "Show reported steps and results of an agent run. Distinguish pending work from failures.", "ko": "에이전트가 공개한 실행 단계와 결과를 보여 준다. 진행 중과 실패를 구분한다."}
+        "en": ["execution trace", "task progress", "agent execution steps"],
+        "ko": ["작업 실행 기록", "진행 단계 상태"],
+        "when": {"en": "Show reported steps and results of a task. Distinguish pending work from failures.", "ko": "작업의 실행 단계와 결과를 보여 준다. 진행 중과 실패를 구분한다."}
       }
     ],
     "exports": [

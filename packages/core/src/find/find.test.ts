@@ -395,7 +395,7 @@ describe("the default design system", () => {
     expect(find(real, "날짜 선택").hits[0].id).toBe("date-picker");
     for (const [term, id] of Object.entries({
       "시각 입력": "time-field", 시간입력: "time-field", "비밀번호 입력": "password-field",
-      "주소 검색": "address-field", "요약 지표": "stat", "개인정보 가리기": "masked-value",
+      "검색 조건": "filter-bar", "요약 지표": "stat", "개인정보 가리기": "masked-value",
       "표 셀 간격": "component.table-cell.padding", "페이지 너비": "page-shell", "기간 선택": "date-range-picker",
     })) expect(find(real, term).hits[0]?.id, term).toBe(id);
     expect(find(real, "dialog", { kind: "component" }).hits[0].id).toBe("dialog");
