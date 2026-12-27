@@ -41,3 +41,11 @@ export const IndependentAxes = {
     </Grid>
   ),
 };
+
+export const CustomTracks = {
+  tags: ["reflow"],
+  render: () => <Grid container style={{ gridTemplateColumns: "minmax(0,2fr) minmax(0,1fr)" }} columnGap="xs" rowGap="lg">
+    <GridItem containerSpan={12}><Cell label="1 / -1" /></GridItem>
+    <GridItem><Cell label="2fr" /></GridItem><GridItem><Cell label="1fr" /></GridItem>
+  </Grid>,
+};
