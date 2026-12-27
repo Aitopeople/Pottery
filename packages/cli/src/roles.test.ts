@@ -1,3 +1,4 @@
+import { globSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import {
@@ -28,7 +29,15 @@ it("reads both contracts of every UI from the installed spec parser, excluding n
     expect(ko.decisions, name).not.toEqual(en.decisions);
     expect(ko.narrow, name).toMatch(/[가-힣]/);
   }
-  expect(checked.size).toBeGreaterThanOrEqual(105);
+  // Compare the built registry against the actual UI sources, including new
+  // additions and intentional removals. A minimum count misses substitutions.
+  const source = new Set<string>();
+  for (const path of globSync("components/*/registry-item.json", { cwd: systemDir })) {
+    const item = JSON.parse(readFileSync(resolve(systemDir, path), "utf8"));
+    if (item.files.some((file: { type: string }) => file.type === "registry:ui")) source.add(item.name);
+  }
+  expect(source.has("table")).toBe(true);
+  expect(checked).toEqual(source);
 });
 
 it("serves every shipped UI role in both languages with a real import, without alias collisions", { timeout: 30_000 }, () => {
