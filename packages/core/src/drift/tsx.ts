@@ -1,4 +1,4 @@
-import { parserPlugins } from "../registry/analysis.js";
+import { parserPlugins, walk as visitNodes } from "../registry/analysis.js";
 import { gridSize, tracks, unwrapGrid } from "./grid.js";
 import { classLiterals } from "./bindings.js";
 import { parse } from "@babel/parser";
@@ -921,6 +921,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
     }
   };
   walk(ast);
+  interactionReview(ast, code, addReview);
   if (ctx.copy) findings.push(...checkCopy(ast, ctx));
   findings.push(...checkContent(ast, code, ctx, systemElement));
   findings.push(...checkImmersive(ast, code, ctx));
@@ -949,4 +950,40 @@ function varCandidates(cls: string, verdict: ClassVerdict, element: string | und
     format: (t) => (whole ? tokenClass(cls, verdict.prefix, t, ctx.theme) : swapVar(cls, name, t.cssVar)),
   });
   return candidates.length ? candidates : undefined;
+}
+
+// These are verification prompts. Source order cannot prove actual focus or motion behavior.
+function interactionReview(ast: Node, code: string, add: (n: Node, reason: string) => void) {
+  if (!/aria-controls|prefers-reduced-motion|IntersectionObserver/.test(code)) return;
+  const nav = new Set<string>();
+  const messages = coreMessages().drift;
+  const literal = (n: Node, name: string) => {
+    const v = n.attributes.find((a: Node) => a.name?.name === name)?.value;
+    return v?.type === "StringLiteral" ? v.value : undefined;
+  };
+  visitNodes(ast, node => {
+    const n = node as Node;
+    if (n.type === "JSXOpeningElement") {
+      const id = literal(n, "id");
+      if (id && elementName(n.name) === "nav") nav.add(id);
+      if (nav.has(literal(n, "aria-controls")) && attributeText(n, "aria-expanded") !== "absent"
+        && !/\.focus\s*\(/.test(code)) add(n, messages.navFocus);
+    }
+    if (n.type === "MemberExpression" && n.property.name === "matches" && n.object.type === "CallExpression"
+      && (n.object.callee.name ?? n.object.callee.property?.name) === "matchMedia"
+      && /prefers-reduced-motion/.test(n.object.arguments[0]?.value ?? "")
+      && !/\.onchange\b|\.addListener\(|addEventListener\(\s*["']change/.test(code)) add(n, messages.motionChange);
+    if (n.type === "FunctionDeclaration" && n.id && code.includes("IntersectionObserver")) {
+      // A visibility check around draw() alone leaves a self-scheduling callback active.
+      for (const statement of n.body.body) {
+        const body = statement.type === "IfStatement" ? statement.consequent : statement;
+        if (body.type !== "ExpressionStatement") continue;
+        const call = body.expression.right ?? body.expression;
+        if (call.type !== "CallExpression" || call.callee.name !== "requestAnimationFrame" || call.arguments[0]?.name !== n.id.name) continue;
+        const prefix = code.slice(n.body.start, statement.start);
+        if (/\b(?:visible|inView|isVisible)\b/.test(prefix) && !/\breturn\b/.test(prefix)
+          && !/\b(?:visible|inView|isVisible)\b/.test(code.slice(statement.start, call.start))) add(call, messages.offscreenLoop);
+      }
+    }
+  });
 }

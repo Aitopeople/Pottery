@@ -53,10 +53,11 @@ export function checkCopy(ast: Node, ctx: CheckContext): Finding[] {
   const findings: Finding[] = [];
   const m = coreMessages().drift;
   const level = (rule: "copy-terms" | "hardcoded-josa" | "locale-free-format") => severityOf(ctx.rules, rule);
-  const push = (rule: "copy-terms" | "hardcoded-josa" | "locale-free-format", node: Node, message: string, text: string) => {
+  const push = (rule: "copy-terms" | "hardcoded-josa" | "locale-free-format", node: Node, message: string, text: string, register = false) => {
     const severity = level(rule);
     if (severity === "off") return;
-    findings.push({ rule, severity, file: ctx.file, line: node.loc.start.line, column: node.loc.start.column + 1, message, text });
+    const advisory = register && !ctx.copy?.projectRegister && severity === "warn" && !ctx.rules.overrides.some(o => o.rule === rule);
+    findings.push({ rule, severity, ...(advisory && { designReview: true as const }), file: ctx.file, line: node.loc.start.line, column: node.loc.start.column + 1, message, text });
   };
 
   /** copy-terms and the speech level on one piece of text a person reads. */
@@ -70,8 +71,8 @@ export function checkCopy(ast: Node, ctx: CheckContext): Finding[] {
       return;
     }
     if (!HANGUL.test(text)) return;
-    if (copy.ko.register === "haeyo" && !copy.ko.formalForWarnings && HAPNIDA_END.test(text)) push("copy-terms", node, m.copyRegister(text.trim(), "haeyo"), text.trim());
-    else if (copy.ko.register === "hapnida" && HAEYO_END.test(text)) push("copy-terms", node, m.copyRegister(text.trim(), "hapnida"), text.trim());
+    if (copy.ko.register === "haeyo" && !copy.ko.formalForWarnings && HAPNIDA_END.test(text)) push("copy-terms", node, m.copyRegister(text.trim(), "haeyo"), text.trim(), true);
+    else if (copy.ko.register === "hapnida" && HAEYO_END.test(text)) push("copy-terms", node, m.copyRegister(text.trim(), "hapnida"), text.trim(), true);
   };
 
   /** Strings in a value a person reads: a literal, a template's text, an object's values (labels, sample). */

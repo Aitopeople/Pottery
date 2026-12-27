@@ -99,3 +99,23 @@ describe("locale-free-format", () => {
     expect(texts(code, "locale-free-format")).toEqual([".toLocaleString()", "${…}원", "{…}원", "getMonth()/getDate()", "getMonth()/getDate()"]);
   });
 });
+
+it("leaves editorial register to review unless the project chooses one", () => {
+  const code = '<p>시작합니다</p>';
+  expect(found(code, "copy-terms")[0]?.designReview).toBe(true);
+  const chosen = resolveCopy(undefined, { ko: { register: "haeyo" } });
+  expect(found(code, "copy-terms", { copy: chosen })[0]?.designReview).toBeUndefined();
+  expect(found('<p>변경하실 수 있어요</p>', "copy-terms")[0]?.designReview).toBeUndefined();
+});
+
+it("reports navigation order, a snapshot motion preference and offscreen scheduling only for review", () => {
+  const code = `
+    const view = <><nav id="main"/><Button aria-controls="main" aria-expanded={open}/></>;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const io = new IntersectionObserver(observe);
+    function tick() { if (visible) draw(); if (!pause) raf = requestAnimationFrame(tick); }
+  `;
+  const review = checkTsx(code, ctx()).review;
+  expect(review.map(r => r.line)).toEqual([2, 3, 5]);
+  expect(checkTsx(code.replace("!pause", "visible && !pause") + "target.focus(); mq.addEventListener('change', update);", ctx()).review).toEqual([]);
+});
