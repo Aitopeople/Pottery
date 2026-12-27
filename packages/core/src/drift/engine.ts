@@ -3,7 +3,7 @@ import { loadCopyRules, type CopyRules } from "../copy/copy.js";
 import { dirname, join } from "node:path";
 import { loadConfig, type ResolvedConfig } from "../config.js";
 import { installedFiles, readLock, type Lockfile } from "../registry/lock.js";
-import { readCopyProvenance } from "../registry/provenance.js";
+import { readCopyProvenance, readProvenance } from "../registry/provenance.js";
 import { coreMessages, getLocale } from "../i18n/index.js";
 import { generateTokens } from "../tokens/generate.js";
 import { TOKEN_FILES } from "../tokens/source.js";
@@ -27,7 +27,7 @@ import { loadUsageIndex, type UsageIndex } from "./usage.js";
 
 const designRules = new Set<Finding["rule"]>([
   "hardcoded", "arbitrary-value", "layout-only-classname", "no-theme-overrides", "raw-html", "primitive-usage", "raw-webgl", "effect-page-budget",
-  "no-reach-in-selectors", "scene-in-app", "effect-color-literal",
+  "fixed-token-override", "no-reach-in-selectors", "scene-in-app", "effect-color-literal",
 ]);
 
 /** CLI view. Keep the full report intact for the dashboard, baselines and explicit audits. */
@@ -130,27 +130,24 @@ function componentFromImport(source: string, config: ResolvedConfig): string | u
 
 const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
 
-/**
- * Files under the components folder that started as a copy (`pottery add <name> --as <new-name>`), and the
- * items they make up. A copy is the product's own code (registry/provenance.ts, `copyLine`): it is checked as
- * product code, and importing it does not make an element a design-system component, so the usage rules
- * (layout-only-classname, no-reach-in-selectors, composition) leave it to the product. Only files pottery.lock
- * does not record are read.
- */
-function projectCopies(config: ResolvedConfig, installed: Set<string>, session?: CheckSession): { files: Set<string>; items: Set<string> } {
+/** Product modules and independent copies may live next to installed components. */
+function productModules(config: ResolvedConfig, installed: Set<string>, session?: CheckSession) {
   const dir = toPosix(config.components.dir).replace(/^\.\//, "");
-  const files = new Set<string>();
+  const managed = new Set(installed);
   const items = new Set<string>();
+  const shared = new Set<string>();
   for (const file of findFiles(config.root, [`${dir}/**/*.{ts,tsx,js,jsx}`], [])) {
-    if (installed.has(file)) continue;
     const abs = join(config.root, file);
-    const isCopy = () => readCopyProvenance(readFileSync(abs, "utf8")) !== undefined;
-    if (!(session ? session.copies.get(abs, isCopy) : isCopy())) continue;
-    files.add(file);
+    const system = () => {
+      const code = readFileSync(abs, "utf8");
+      return !readCopyProvenance(code) && (config.root === config.systemDir || !!readProvenance(code));
+    };
+    if (installed.has(file) || (session ? session.managed.get(abs, system) : system())) managed.add(file);
     const item = itemOfPath(file.slice(dir.length + 1));
-    if (item) items.add(item.replace(SOURCE_FILE, ""));
+    if (item) (managed.has(file) ? shared : items).add(item.replace(SOURCE_FILE, ""));
   }
-  return { files, items };
+  for (const item of shared) items.delete(item);
+  return { managed, items };
 }
 
 export async function runCheck(options: CheckOptions): Promise<CheckReport> {
@@ -185,7 +182,7 @@ export class CheckSession {
   /** @internal */ readonly cssVars = new StampCache<string[]>();
   /** @internal */ readonly themeSteps = new StampCache<SheetStep[]>();
   /** @internal */ readonly motionConfig = new StampCache<boolean>();
-  /** @internal */ readonly copies = new StampCache<boolean>();
+  /** @internal */ readonly managed = new StampCache<boolean>();
 
   async environment(config: ResolvedConfig): Promise<CheckEnvironment> {
     const key = environmentKey(config.systemDir) + "|" + fileStamp(join(config.root, PROJECT_THEME));
@@ -215,7 +212,7 @@ export class CheckSession {
     for (const id of this.results.keys()) if (!keep.has(id.slice(id.indexOf(":") + 1))) this.results.delete(id);
     this.cssVars.prune(keep);
     this.motionConfig.prune(keep);
-    this.copies.prune(keep);
+    this.managed.prune(keep);
   }
 }
 
@@ -280,10 +277,10 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
   const readClasses = classSources(root, only ? scope : () => files);
   const lock = readLock(root);
   const installed = installedFiles(lock);
-  const copies = projectCopies(config, installed, session);
+  const modules = productModules(config, installed, session);
   const componentOf = (source: string) => {
     const item = componentFromImport(source, config);
-    return item !== undefined && copies.items.has(item) ? undefined : item;
+    return item !== undefined && modules.items.has(item) ? undefined : item;
   };
 
   const localVars = new Set<string>();
@@ -308,9 +305,9 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
   const product: ThemeIndex = { ...known, productVars: sheet.names, pageVars: sheet.pageNames };
   /** A marketing page may use Tailwind's own scale as well. */
   const onPage = (index: ThemeIndex): ThemeIndex => ({ ...index, productVars: new Set([...(index.productVars ?? []), ...sheet.pageNames]), pageVars: sheet.pageNames });
-  const [knownPage, productPage] = [onPage(known), onPage(product)];
+  const productPage = onPage(product);
   const list = (names: Iterable<string>) => [...names].sort().join(",");
-  const varsKey = session ? [list(localVars), list(copies.items), list(sheet.defined), list(sheet.pageNames), sheet.open].join("|") : "";
+  const varsKey = session ? [list(localVars), list(modules.items), list(sheet.defined), list(sheet.pageNames), sheet.open].join("|") : "";
   const productKey = session ? `${varsKey}|${list(sheet.names)}` : "";
 
   const marketing = marketingRules(rules);
@@ -318,8 +315,7 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
   const allTokens = new Set<string>();
   for (const file of files) {
     const abs = join(root, file);
-    const inComponents = file.startsWith(`${config.components.dir}/`) && !copies.files.has(file);
-    const inSystem = installed.has(file) || inComponents;
+    const inSystem = modules.managed.has(file);
     const declared = declaredSurface(file, config);
     const appScreen = declared === "app";
     const ctx: CheckContext = { file, theme: inSystem ? known : product, rules, spec, localVars, componentOf, usage, inSystem, copy, immersive, appScreen, effectBudget: config.raw.effectBudget, effectOrigins: config.raw.effectOrigins };
@@ -327,8 +323,8 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
       const inputs: ClassInputs = new Map();
       const code = readFileSync(abs, "utf8");
       // The design system's own components are checked by its rules wherever they are installed.
-      const own = !inComponents && declared === "marketing";
-      const out = analyze(code, { ...ctx, ...(own ? { marketing: true, rules: marketing, theme: inSystem ? knownPage : productPage } : {}), readClass: readClasses(file, inputs) });
+      const own = !inSystem && declared === "marketing";
+      const out = analyze(code, { ...ctx, ...(own ? { marketing: true, rules: marketing, theme: productPage } : {}), readClass: readClasses(file, inputs) });
       if (out && own) out.marketing = true;
       if (out && inputs.size) out.classInputs = inputs;
       return out;

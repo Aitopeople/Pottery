@@ -117,7 +117,7 @@ describe("CheckSession", () => {
     const env = await session.environment(config);
     const rules = resolveRules({ tailwind: { themeReset: false } });
     mkdirSync(join(root, config.components.dir), { recursive: true });
-    write(join(root, config.components.dir, "example.tsx"), '<div className="bg-card" />');
+    write(join(root, config.components.dir, "example.tsx"), '// pottery: example@1.0.0 base-ui sha256:3f9a1c2b7d4e\n<div className="bg-card" />');
     write(file, '<div className="dark:bg-card text-sm bg-card/oops -p-4 p-1.25 h-news w-news max-w-feature" />');
     write(join(root, "src/global.css"), [
       "@theme { --color-card: white; --text-sm: 1rem; --spacing: .25rem; --container-news: 30rem; }",
