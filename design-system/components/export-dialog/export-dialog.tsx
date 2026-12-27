@@ -212,20 +212,11 @@ export function ExportDialog({
   );
 }
 
-function ExportForm({
-  scopes,
-  columns,
-  sensitive,
-  onExport,
-  defaultScope,
-  locale,
-  l,
-}: Omit<
-  ExportDialogProps,
-  "trigger" | "open" | "defaultOpen" | "onOpenChange" | "labels"
-> & { l: ExportDialogLabels }) {
-  const id = React.useId();
-  const { number: num } = useFormat({ locale });
+type FlowOptions = Omit<ExportDialogProps, "trigger" | "open" | "defaultOpen" | "onOpenChange">;
+
+/** Reuse validation, cancellation and status in a custom page, panel or dialog. */
+export function useExportFlow({ scopes, columns, sensitive, onExport, defaultScope, locale, labels }: FlowOptions) {
+  const l = useLabels(allLabels, labels, useLocale(locale));
 
   const firstWithRows =
     scopes.find((s) => s.value === "selected" && s.count > 0) ??
@@ -272,7 +263,7 @@ function ExportForm({
 
   const validate = (): Errors => {
     const next: Errors = {};
-    if (!selected.length) next.columns = l.columnsRequired;
+    if (!columns.some(c => selected.includes(c.key))) next.columns = l.columnsRequired;
     if (asksReason && !reason.trim()) next.reason = l.reasonRequired;
     if (asksPassword) {
       if (!checkPassword(password))
@@ -282,11 +273,11 @@ function ExportForm({
     return next;
   };
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const submit = async (event?: React.FormEvent) => {
+    event?.preventDefault();
     // React events pass through the dialog's portal: a form around the trigger would submit too.
-    event.stopPropagation();
-    if (busy || !scope) return;
+    event?.stopPropagation();
+    if (busy || abort.current || !scope || count <= 0) return;
     const next = validate();
     setErrors(next);
     const first = (["columns", "reason", "password", "confirm"] as const).find(
@@ -331,6 +322,23 @@ function ExportForm({
     // The Stop button is gone: focus goes to the button that starts the export again.
     submitRef.current?.focus();
   };
+
+  return {
+    phase, busy, scope, setScope, selected, setSelected, reason, setReason, password,
+    setPassword, confirm, setConfirm, count, errors, setErrors, rule, checkPassword,
+    asksSensitive, asksReason, asksPassword, submit, stop, refs, doneRef, submitRef,
+  };
+}
+
+function ExportForm({ l, ...options }: Omit<FlowOptions, "labels"> & { l: ExportDialogLabels }) {
+  const { scopes, columns, locale } = options;
+  const id = React.useId();
+  const { number: num } = useFormat({ locale });
+  const {
+    phase, busy, scope, setScope, selected, setSelected, reason, setReason, password,
+    setPassword, confirm, setConfirm, count, errors, setErrors, rule, checkPassword,
+    asksSensitive, asksReason, asksPassword, submit, stop, refs, doneRef, submitRef,
+  } = useExportFlow({ ...options, labels: l });
 
   if (phase.name === "done") {
     const download = phase.result?.download;

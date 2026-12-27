@@ -103,6 +103,7 @@ export interface DataTableProps<T> {
   /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
   "aria-label"?: string;
+  classNames?: Partial<Record<"head" | "sort" | "row" | "cell" | "expand" | "detail", string>>;
   className?: string;
 }
 
@@ -379,13 +380,13 @@ export function DataTable<T>({
                 style={pins[i]}
                 aria-sort={col.sortable && direction ? (direction === "asc" ? "ascending" : "descending") : undefined}
                 data-resizable={fixed && col.resizable || undefined}
-                className={cn(col.align === "right" && "cn-numeric", col.className)}
+                className={cn(col.align === "right" && "cn-numeric", props.classNames?.head, col.className)}
               >
                 {col.sortable ? (
                   <button
                     type="button"
                     data-slot="data-table-sort"
-                    className={cn("cn-sort-button", col.align === "right" && "cn-sort-button-right")}
+                    className={cn("cn-sort-button", col.align === "right" && "cn-sort-button-right", props.classNames?.sort)}
                     onClick={() => setSort(nextSort(sort, col.key, col.sortFirst))}
                   >
                     {col.header}
@@ -438,7 +439,7 @@ export function DataTable<T>({
             const detailId = uid + "-" + encodeURIComponent(id);
             return (
               <React.Fragment key={id}>
-                <TableRow selected={isSelected} highlightOnHover={props.highlightOnHover}>
+                <TableRow className={props.classNames?.row} selected={isSelected} highlightOnHover={props.highlightOnHover}>
                   {selectable && (
                     <SelectionCell id={id} label={l.selectRow(id)} checked={isSelected}
                       disabled={props.selectionDisabled} change={changeSelection} />
@@ -446,7 +447,7 @@ export function DataTable<T>({
                   {props.renderExpandedRow && (
                     <TableCell data-control="" align="center" className="cn-detail-cell">
                       {expandable && (
-                        <button type="button" className="cn-expand" aria-expanded={visible}
+                        <button type="button" className={cn("cn-expand", props.classNames?.expand)} aria-expanded={visible}
                           aria-controls={visible ? detailId : undefined} aria-label={l.details(id)} onClick={() => toggle(id)}>
                           <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
                             <path d={visible ? "M3 10l5-5 5 5" : "M3 6l5 5 5-5"} />
@@ -456,14 +457,14 @@ export function DataTable<T>({
                     </TableCell>
                   )}
                   {columns.map((col, i) => (
-                    <ValueCell key={col.key} data-control={col.control || undefined} style={pins[i]} overflowMode={col.overflowMode} align={col.align} className={cn(col.align === "right" && "cn-numeric", col.className)}>
+                    <ValueCell key={col.key} data-control={col.control || undefined} style={pins[i]} overflowMode={col.overflowMode} align={col.align} className={cn(col.align === "right" && "cn-numeric", props.classNames?.cell, col.className)}>
                       {col.cell(row)}
                     </ValueCell>
                   ))}
                 </TableRow>
                 {visible && (
                   <TableRow id={detailId}>
-                    <TableCell colSpan={colSpan} overflowMode="wrap"><div className="cn-detail">{props.renderExpandedRow?.(row)}</div></TableCell>
+                    <TableCell colSpan={colSpan} overflowMode="wrap"><div className={cn("cn-detail", props.classNames?.detail)}>{props.renderExpandedRow?.(row)}</div></TableCell>
                   </TableRow>
                 )}
               </React.Fragment>

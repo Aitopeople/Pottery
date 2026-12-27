@@ -1,5 +1,7 @@
 # Switch
 
+Use unstyled and classNames for a custom look. Preserve focus and checked states.
+
 Turns a single setting on or off, and the change applies immediately.
 
 ## Caller decisions

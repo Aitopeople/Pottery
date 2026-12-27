@@ -1,5 +1,7 @@
 # Checkbox
 
+unstyled와 classNames로 꾸밀 때도 포커스와 선택 상태를 구분한다.
+
 목록에서 여러 항목을 고르거나 하나의 설정을 켜고 끈다. 상위 항목이 일부만 선택되면 `indeterminate`를 쓴다.
 
 ## 사용자가 정하는 내용

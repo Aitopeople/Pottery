@@ -1,5 +1,7 @@
 # Data Table
 
+classNames로 head, sort, row, cell, expand, detail을 꾸민다. 각 열의 클래스가 우선한다.
+
 열 정의(`columns`)와 행(`rows`)으로 표를 그리고, 행 선택, 정렬, 로딩 상태, 빈 상태를 지원한다. 셀 간격은 Table을 따른다.
 
 두 가지 모드가 있다. **클라이언트 모드**(기본값)는 받은 행을 직접 정렬한다. **서버 모드**는 페이지가 `sort`를 넘기면 시작된다. 표는 `rows`를 받은 순서대로 보여 주고 다음 정렬을 `onSortChange`로 알리므로, 정렬과 페이지 나누기는 서버가 한다. 목록 페이지의 정렬, 페이지, 탭, 필터는 `@/lib/table-query`의 `useTableQuery`로 관리한다. URL에도 같이 남는다.

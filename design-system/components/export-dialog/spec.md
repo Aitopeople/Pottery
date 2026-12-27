@@ -1,5 +1,7 @@
 # Export Dialog
 
+Use `useExportFlow(options)` outside the dialog for custom layouts. Bind submit, stop, busy and phase. Provide focus targets and announce status in the custom view.
+
 A dialog that exports a list's rows to a file: which rows, which columns, and, for personal data, why and with what password. The dialog runs the flow; the product makes the file.
 
 ## Caller decisions

@@ -52,6 +52,7 @@ interface ComboboxBaseProps {
   autoFocus?: boolean;
   /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<ComboboxLabels>;
+  renderOption?: (option: ComboboxOption) => React.ReactNode;
   unstyled?: boolean;
   classNames?: Partial<Record<"group" | "input" | "chips" | "chip" | "chipLabel" | "chipRemove" | "trigger" | "positioner" | "popup" | "empty" | "list" | "item" | "indicator", string>>;
   className?: string;
@@ -121,7 +122,7 @@ function SingleCombobox({ options, placeholder, emptyText, labels, unstyled, cla
         <BaseCombobox.Input placeholder={placeholder} aria-label={props["aria-label"]} autoFocus={autoFocus} className={cn(!unstyled && "cn-input", classNames?.input)} onKeyDown={onInputKeyDown} />
         <ComboboxTrigger unstyled={unstyled} classNames={classNames} label={l.open} />
       </BaseCombobox.InputGroup>
-      <ComboboxPopup unstyled={unstyled} classNames={classNames} emptyText={emptyText ?? l.empty} />
+      <ComboboxPopup renderOption={props.renderOption} unstyled={unstyled} classNames={classNames} emptyText={emptyText ?? l.empty} />
     </BaseCombobox.Root>
   );
 }
@@ -181,7 +182,7 @@ function MultipleCombobox({ options, placeholder, emptyText, labels, unstyled, c
         </BaseCombobox.Chips>
         <ComboboxTrigger unstyled={unstyled} classNames={classNames} label={l.open} />
       </BaseCombobox.InputGroup>
-      <ComboboxPopup unstyled={unstyled} classNames={classNames} emptyText={emptyText ?? l.empty} />
+      <ComboboxPopup renderOption={props.renderOption} unstyled={unstyled} classNames={classNames} emptyText={emptyText ?? l.empty} />
     </BaseCombobox.Root>
   );
 }
@@ -196,7 +197,7 @@ function ComboboxTrigger({ label, unstyled, classNames }: { label: string } & Pi
   );
 }
 
-function ComboboxPopup({ emptyText, unstyled, classNames }: { emptyText: string } & Pick<ComboboxBaseProps, "unstyled" | "classNames">) {
+function ComboboxPopup({ renderOption, emptyText, unstyled, classNames }: { emptyText: string } & Pick<ComboboxBaseProps, "renderOption" | "unstyled" | "classNames">) {
   return (
     <RegionPortal of={BaseCombobox.Portal}>
       <BaseCombobox.Positioner className={cn(!unstyled && "cn-positioner", classNames?.positioner)} sideOffset={4}>
@@ -208,7 +209,7 @@ function ComboboxPopup({ emptyText, unstyled, classNames }: { emptyText: string 
                 <BaseCombobox.ItemIndicator className={cn(!unstyled && "cn-indicator", classNames?.indicator)}>
                   <svg className={unstyled ? undefined : "size-icon-sm shrink-0"} viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.75"><path d="M2.5 6.25 5 8.5l4.5-5" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </BaseCombobox.ItemIndicator>
-                <span className={unstyled ? undefined : "col-start-2"}>{option.label}</span>
+                <span className={unstyled ? undefined : "col-start-2"}>{renderOption ? renderOption(option) : option.label}</span>
               </BaseCombobox.Item>
             )}
           </BaseCombobox.List>

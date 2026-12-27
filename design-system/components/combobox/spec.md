@@ -1,5 +1,7 @@
 # Combobox
 
+Use renderOption for custom option content. Keep label as the plain text search key.
+
 A text input that filters a fixed list of options as you type, then picks one, or several with `multiple`.
 
 Use `unstyled` to supply your own visual styles, including visible focus and state cues. Use `classNames` to style individual slots.
