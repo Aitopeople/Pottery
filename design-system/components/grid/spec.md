@@ -53,3 +53,5 @@ Use a responsive span such as `span={{ base: 1, md: 2 }}` with matching columns.
   "Grid": { "gap": "spacing.md" }
 }
 ```
+
+Gap accepts a CSS length or variable alongside responsive presets. Use Grid columns="2fr 3fr" for custom tracks.

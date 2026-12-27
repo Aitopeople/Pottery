@@ -685,7 +685,10 @@ export function extractPropsSchema(code: string, component: string, options: { d
       ? literalStrings(args(record)[0]).filter(slotKey) : [];
     const union: Node[] = t?.type === "TSUnionType" ? t.types : [];
     const auto = union.length === 2 && union.find(p => p.literal?.value === "auto");
-    const target = auto ? union.find(p => p !== auto) : t;
+    // A CSS string alternative does not invalidate editable preset maps.
+    // Unrecognized literals still go through the read-only expression guard.
+    const fluid = union.length === 2 && union.some(p => p.type === "TSStringKeyword");
+    const target = auto ? union.find(p => p !== auto) : fluid ? union.find(p => imports.get(p.typeName?.name) === "Responsive") : t;
     const responsive = imports.get(target?.typeName?.name) === "Responsive";
     const inner = responsive ? args(target)[0] : t;
     const choices = layout?.get(imports.get(inner?.typeName?.name) ?? "");

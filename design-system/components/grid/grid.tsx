@@ -1,6 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { layoutClass, spacingClasses, withBase, type Responsive, type Space, type Align } from "@/lib/layout";
+import { layoutClass, gapProps, type Responsive, type Space, type Align } from "@/lib/layout";
 export type { Space } from "@/lib/layout";
 
 type Columns = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
@@ -44,12 +44,12 @@ export interface GridProps extends React.ComponentProps<"div"> {
   /** Extra layout on the query boundary, e.g. placement inside a parent grid. */
   containerClassName?: string;
   containerStyle?: React.CSSProperties;
-  gap?: Responsive<Space>;
-  rowGap?: Responsive<Space>;
-  columnGap?: Responsive<Space>;
+  gap?: Responsive<Space> | string;
+  rowGap?: Responsive<Space> | string;
+  columnGap?: Responsive<Space> | string;
   align?: Responsive<Align>;
   justifyItems?: Responsive<"start" | "center" | "end" | "stretch">;
-  columns?: Responsive<Columns>;
+  columns?: Responsive<Columns> | string;
 }
 
 // Width and flex sizing must affect the query owner. Keep decoration, padding,
@@ -58,18 +58,23 @@ function frameProps(className: string | undefined, style: React.CSSProperties | 
   const outer: string[] = [], inner: string[] = [];
   // Keep the literal utilities discoverable by Tailwind. If hidden can
   // collapse the frame, also mirror the caller's display reset at each scope.
-  const collapses = /(?:^|\s|:)!?hidden!?(?:\s|$)/.test(className ?? "");
-  for (const token of className?.split(/\s+/) ?? []) {
-    const placement = /^(?:(?:[\w@./-]|\[[\d.]+(?:px|rem|em)\])+:)*!?-?(?:(?:w|min-w|max-w|basis|self|justify-self|place-self|order|m[xysetblr]?|col-(?:span|start|end)|row-(?:span|start|end))-|(?:grow|shrink)(?:-|!?$)|flex-(?:auto|initial|none|\d+|\[))/.test(token);
-    if (collapses && /^(?:[\w@./-]+:)*!?(?:grid|flex|block|inline-grid|inline-flex|inline-block)!?$/.test(token)) outer.push(token);
-    const hide = /^(?:[\w@./-]+:)*!?hidden!?$/.test(token);
-    (placement || hide ? outer : inner).push(token);
+  const tokens = (className?.split(/\s+/) ?? []).map(token => {
+    // Query variants may contain arbitrary breakpoints. Never move child selectors.
+    const utility = /^(?:(?:[\w@./-]|\[[\d.]+(?:px|rem|em)\])+:)*!?([^:]+)$/.exec(token)?.[1]?.replace(/!$/, "") ?? "";
+    return { token, utility };
+  });
+  const collapses = tokens.some(({ utility }) => utility === "hidden");
+  for (const { token, utility } of tokens) {
+    const placement = /^-?(?:(?:size|w|min-w|max-w|basis|self|justify-self|place-self|order|m[xysetblr]?|col-(?:span|start|end)|row-(?:span|start|end))-|(?:grow|shrink)(?:-|$)|flex-(?:auto|initial|none|\d+|\[))/.test(utility);
+    if (collapses && /^(?:grid|flex|block|inline-grid|inline-flex|inline-block)$/.test(utility)) outer.push(token);
+    if (utility.startsWith("size-")) inner.push("h-full");
+    (placement || utility === "hidden" ? outer : inner).push(token);
   }
   const gridStyle = { ...style }, frame: React.CSSProperties = {};
   for (const key of ["width", "maxWidth", "minWidth", "inlineSize", "maxInlineSize", "minInlineSize",
     "flex", "flexGrow", "flexShrink", "flexBasis", "alignSelf", "justifySelf", "placeSelf", "gridArea", "gridColumn",
     "gridColumnStart", "gridColumnEnd", "gridRow", "gridRowStart", "gridRowEnd", "order", "margin",
-    "marginInline", "marginInlineStart", "marginInlineEnd", "marginBlock", "marginLeft", "marginRight", "marginTop", "marginBottom"] as const) {
+    "marginInline", "marginInlineStart", "marginInlineEnd", "marginBlock", "marginBlockStart", "marginBlockEnd", "marginLeft", "marginRight", "marginTop", "marginBottom"] as const) {
     if (style?.[key] === undefined) continue;
     Object.assign(frame, { [key]: style[key] });
     delete gridStyle[key];
@@ -83,30 +88,32 @@ export function Grid({
   className, containerClassName, containerStyle, ...props
 }: GridProps) {
   const boundary = container ? frameProps(className, props.style) : undefined;
-  const unknown = !!(props.style?.gridTemplateColumns || props.style?.gridTemplate || props.style?.grid ||
+  const custom = typeof columns === "string";
+  const unknown = custom || !!(props.style?.gridTemplateColumns || props.style?.gridTemplate || props.style?.grid ||
     /(?:^|\s|:)!?\[grid(?:-template(?:-columns)?)?:/.test(className ?? ""));
   // For mixed queries the stylesheet knows the winning grid-cols utility.
   const cascade = !unknown && /(?:^|\s|:)!?grid-cols-/.test(className ?? "");
   // A base override owns the whole range. Do not restore implicit md/lg columns over it.
-  const ownsBase = /(?:^|\s)!?(?:grid-cols-|\[grid(?:-template(?:-columns)?)?:)/.test(className ?? "");
-  const c = typeof columns === "number" ? { base: columns } : { ...columns, base: columns.base ?? (container ? 1 : 4) };
+  const ownsBase = custom || /(?:^|\s)!?(?:grid-cols-|\[grid(?:-template(?:-columns)?)?:)/.test(className ?? "");
+  const c = custom ? { base: 1 as const } : typeof columns === "number" ? { base: columns } : { ...columns, base: columns.base ?? (container ? 1 : 4) };
   const tracks = container ? localColumns : COLS;
   const respondTo = container ? "container" : "viewport";
   // Let the same CSS query report the active preset to the inspector.
   const preset = !unknown && !cascade;
   const counts = React.useMemo<Counts>(() => [c.base, c.md ?? c.base, c.lg ?? c.md ?? c.base], [c.base, c.md, c.lg]);
+  const gaps = gapProps(gap, columnGap, rowGap, respondTo, "md");
   const classes = cn(
     "grid min-w-0",
     preset && (container
       ? "[--ptry-grid-at:0] @min-[42rem]/ptry-grid:[--ptry-grid-at:1] @min-[56rem]/ptry-grid:[--ptry-grid-at:2]"
       : "[--ptry-grid-at:0] md:[--ptry-grid-at:1] lg:[--ptry-grid-at:2]"),
     !ownsBase && [tracks.base[c.base], c.md && tracks.md[c.md], c.lg && tracks.lg[c.lg]],
-    spacingClasses("gap", withBase(gap, "md"), columnGap, rowGap, respondTo),
+    gaps.className,
     layoutClass("align", align, respondTo),
     layoutClass("place", justifyItems, respondTo),
     boundary?.inner ?? className,
   );
-  const grid = <div data-slot="grid" data-space-sections="" data-grid-cascade={cascade || undefined} data-grid-tracks={preset ? counts.join(" ") : undefined} data-responsive={container ? "container" : undefined} className={classes} {...props} style={boundary?.gridStyle ?? props.style} />;
+  const grid = <div data-slot="grid" data-space-sections="" data-grid-cascade={cascade || undefined} data-grid-tracks={preset ? counts.join(" ") : undefined} data-responsive={container ? "container" : undefined} className={classes} {...props} style={{ ...gaps.style, ...(custom && { gridTemplateColumns: columns }), ...(boundary?.gridStyle ?? props.style) }} />;
   const info = React.useMemo<TrackInfo>(() => ({
     local: !!container, counts: unknown ? "custom" : cascade ? "cascade" : counts,
   }), [container, unknown, cascade, counts]);

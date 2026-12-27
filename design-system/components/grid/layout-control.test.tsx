@@ -99,3 +99,21 @@ it("accepts a product minimum with local track overrides", () => {
   expect(el.style.getPropertyValue("--ptry-cell-min")).toBe("var(--tile)");
   expect(el.className).not.toContain("auto-fill");
 });
+
+it("keeps custom tracks and fluid lengths with the intended owner", () => {
+  const { container } = render(<Grid container columns="2fr 3fr" className="size-[240px] hidden min-[500px]:grid max-[320px]:hidden [&>div]:hidden"
+    style={{ marginBlockStart: 10 }} gap="clamp(4px, 2vw, 20px)" rowGap="md">
+    <Box width="min(100%, 42rem)" /><Stack gap="var(--air)" />
+  </Grid>);
+  const frame = container.firstElementChild as HTMLElement;
+  const grid = frame.firstElementChild as HTMLElement;
+  expect(frame.className).toContain("size-[240px] hidden min-[500px]:grid max-[320px]:hidden");
+  expect(frame.style.marginBlockStart).toBe("10px");
+  expect(grid.className).toContain("[&>div]:hidden");
+  expect(grid.className).not.toContain("grid-cols-");
+  expect(grid.style.gridTemplateColumns).toBe("2fr 3fr");
+  expect(grid.className).toContain("gap-y-md");
+  expect(grid.style.getPropertyValue("--ptry-fluid-gap-x")).toBe("clamp(4px, 2vw, 20px)");
+  expect(grid.innerHTML).toContain("--ptry-fluid-width");
+  expect(grid.innerHTML).toContain("--ptry-fluid-gap");
+});

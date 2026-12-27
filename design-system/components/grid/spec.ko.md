@@ -53,3 +53,5 @@ span은 가까운 Grid의 기준을 따라 실제 열 수를 지정한다. conta
   "Grid": { "gap": "spacing.md" }
 }
 ```
+
+간격은 반응형 프리셋과 CSS 길이 또는 변수를 지원한다. Grid의 열은 columns="2fr 3fr"처럼 지정할 수 있다.
