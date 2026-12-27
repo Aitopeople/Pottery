@@ -59,15 +59,21 @@ export function Grid({
   const c = typeof columns === "number" ? { base: columns } : { ...columns, base: columns.base ?? (container ? 1 : 4) };
   const tracks = container ? localColumns : COLS;
   const respondTo = container ? "container" : "viewport";
+  // Let the same CSS query report the active preset to the inspector.
+  const preset = !className?.includes("grid-cols-") && !props.style?.gridTemplateColumns;
+  const counts = [c.base, c.md ?? c.base, c.lg ?? c.md ?? c.base];
   const classes = cn(
     "grid min-w-0",
+    preset && (container
+      ? "[--ptry-grid-at:0] @min-[42rem]/ptry-grid:[--ptry-grid-at:1] @min-[56rem]/ptry-grid:[--ptry-grid-at:2]"
+      : "[--ptry-grid-at:0] md:[--ptry-grid-at:1] lg:[--ptry-grid-at:2]"),
     c.base && tracks.base[c.base], c.md && tracks.md[c.md], c.lg && tracks.lg[c.lg],
     spacingClasses("gap", withBase(gap, "md"), columnGap, rowGap, respondTo),
     layoutClass("align", align, respondTo),
     layoutClass("place", justifyItems, respondTo),
     className,
   );
-  const grid = <div data-slot="grid" data-space-sections="" data-responsive={container ? "container" : undefined} className={classes} {...props} />;
+  const grid = <div data-slot="grid" data-space-sections="" data-grid-tracks={preset ? counts.join(" ") : undefined} data-responsive={container ? "container" : undefined} className={classes} {...props} />;
   return container ? <div className="@container/ptry-grid min-w-0">{grid}</div> : grid;
 }
 

@@ -1,5 +1,5 @@
 import { readFileSync, realpathSync, statSync } from "node:fs";
-import { dirname, isAbsolute, relative, resolve } from "node:path";
+import { dirname, isAbsolute, posix, relative, resolve } from "node:path";
 import { moduleReference, parseModule, walk } from "../registry/analysis.js";
 import { toPosix } from "../util.js";
 
@@ -103,7 +103,29 @@ export function sourceGraph(
       }
       visit?.(file, source, program);
       walk(program, node => {
-        if (node.type === "CallExpression" && node.callee?.object?.type === "MetaProperty" && node.callee?.property?.name === "glob") hold("dynamic");
+        if (node.type === "CallExpression" && node.callee?.object?.type === "MetaProperty" && node.callee?.property?.name === "glob") {
+          // Only the component inventory has every local module. The affected-test
+          // planner has just its entries and must remain conservative.
+          const [arg, options] = node.arguments;
+          const pattern = arg?.type === "StringLiteral" ? arg.value : "";
+          const simple = !options || (options.type === "ObjectExpression" && options.properties.every(
+            (p: typeof node) => p.type === "ObjectProperty" && !p.computed && p.key.name === "eager" && p.value.type === "BooleanLiteral"));
+          if (!visit || !edge || !simple || node.arguments.length > 2 ||
+              !/^\.{1,2}\/(?:[\w.-]+\/)*\*[\w.-]*\.[cm]?[jt]sx?$/.test(pattern)) return hold("dynamic");
+          const target = posix.join(posix.dirname(file), pattern);
+          if (outside(target) || target.includes("node_modules/")) return hold("dynamic");
+          const [prefix, suffix] = target.split("*");
+          for (const dep of inventory) {
+            if (!dep.startsWith(prefix) || !dep.endsWith(suffix) || dep.slice(prefix.length).includes("/")) continue;
+            // A gallery discovers available stories. Removing a bundled story
+            // doesn't break this wildcard. Explicit imports still guard the file.
+            if (/\.stories\.[jt]sx?$/.test(file) && /\.stories\.[jt]sx?$/.test(dep)) continue;
+            edge(file, dep, node);
+            if (!parents.has(dep)) parents.set(dep, new Set());
+            parents.get(dep)!.add(file);
+          }
+          return;
+        }
         const ref = moduleReference(node);
         if (!ref) return;
         if (typeof ref.source !== "string") { hold("dynamic"); return; }

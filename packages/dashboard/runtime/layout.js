@@ -87,10 +87,26 @@ export function measureLayout(doc = document, onIssue, onGuide) {
     if (rect(el).width < 6 * em && el.parentElement?.clientWidth >= 12 * em)
       report("reading-width", "check reading width and theme aliases", [el], "warn");
   }
+  // Local spacing and extra tracks can be intentional. Report geometry only.
+  for (const section of doc.querySelectorAll("[data-slot=section] + [data-slot=section]")) {
+    const owner = section.parentElement;
+    if (!shown(section) || !shown(section.previousElementSibling) || !owner) continue;
+    const parent = win.getComputedStyle(owner);
+    if (!/^(inline-)?(grid|flex)$/.test(parent.display)) continue;
+    if (parent.display.endsWith("flex") && !parent.flexDirection.startsWith("column")) continue;
+    const gap = parseFloat(parent.rowGap);
+    const margin = parseFloat(win.getComputedStyle(section).marginBlockStart);
+    if (gap > 0 && margin > 0)
+      report("section-spacing", "row-gap " + gap + "px + margin " + margin + "px", [owner, section], "warn");
+  }
   for (const grid of doc.querySelectorAll("[data-slot=grid]")) {
     if (!shown(grid)) continue;
     const style = win.getComputedStyle(grid);
     const tracks = style.gridTemplateColumns.match(/[\d.]+px/g) || [];
+    const point = style.getPropertyValue("--ptry-grid-at").trim();
+    const planned = Number(grid.dataset.gridTracks?.split(" ")[Number(point)]);
+    if (point && planned > 0 && tracks.length > planned)
+      report("grid-tracks", planned + " → " + tracks.length, [grid], "warn");
     if (tracks.length > 1 && (tracks.length - 1) * parseFloat(style.columnGap) >= grid.clientWidth)
       report("grid-gaps", "grid gaps consume the available width", [grid]);
   }

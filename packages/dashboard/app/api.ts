@@ -101,7 +101,7 @@ export type LiveValue = PropValue | { kind: "undefined" | "function" | "node" | 
 
 /** A usage selected in inspect mode, as the preview iframe describes it. */
 export interface Selection {
-  layout?: { width: string; height: string; display: string; gap: string; padding: string; margin: string; alignItems: string; justifyContent: string; textAlign: string };
+  layout?: { width: string; minWidth?: string; maxWidth?: string; columns?: string; basis?: string; justifyItems?: string; rowGap?: string; columnGap?: string; height: string; display: string; gap: string; padding: string; margin: string; alignItems: string; justifyContent: string; textAlign: string };
   /** `src/pages/a.tsx:12:5` or `story:<file>::<Story>`. */
   src: string;
   module?: string;

@@ -10,7 +10,7 @@ export const en = {
     scope: "Checks declared alignment, clipping and scroll regions in this view. Use verify for touch and keyboard.",
     draft: "Compact unavailable during theme edits. Drafts stay out of links.",
     rules: {
-      "focus-obscured": "Keyboard focus hidden", "table-badge-wrap": "Badge wraps over two lines", "reading-width": "Narrow reading area", "grid-gaps": "Grid gaps exceed width", "tab-selection": "Missing selected tab style", "tab-marker": "Detached tab indicator", "dialog-covered": "Header covers a dialog action", "table-spacing": "Table cell spacing", "table-cell-overflow": "Content outside column", "card-alignment": "Card alignment", "stat-alignment": "Metric alignment", "content-bounds": "Content outside its container", "scroll-unreachable": "Clipped scroll area",
+      "focus-obscured": "Keyboard focus hidden", "table-badge-wrap": "Badge wraps over two lines", "reading-width": "Narrow reading area", "section-spacing": "Section margin and parent gap", "grid-tracks": "Additional grid columns", "grid-gaps": "Grid gaps exceed width", "tab-selection": "Missing selected tab style", "tab-marker": "Detached tab indicator", "dialog-covered": "Header covers a dialog action", "table-spacing": "Table cell spacing", "table-cell-overflow": "Content outside column", "card-alignment": "Card alignment", "stat-alignment": "Metric alignment", "content-bounds": "Content outside its container", "scroll-unreachable": "Clipped scroll area",
       "nested-scroll": "Nested vertical scrolling", "overlay-unreachable": "Blocked dialog content",
       "action-wrap": "Button wraps every letter", "date-space": "Check the full date and picker",
       "document-width": "Page overflow", "expanded-cell-overflow": "Expanded cell overflows", "text-clipped": "Clipped text", "text-disclosure": "Truncated text · check full value by touch and keyboard", "popup-bounds": "Popup outside viewport",
@@ -99,7 +99,7 @@ export const ko: typeof en = {
     scope: "현재 화면의 정렬 기준, 잘림, 스크롤 영역을 봅니다. 터치와 키보드는 verify에서 확인하세요.",
     draft: "테마 편집 중에는 밀도를 바꿀 수 없어요. 링크에는 초안을 담지 않아요.",
     rules: {
-      "focus-obscured": "키보드 초점 가림", "table-badge-wrap": "표 배지 세 줄 이상", "reading-width": "읽기 영역 폭 부족", "grid-gaps": "열 간격이 그리드 폭 이상", "tab-selection": "선택 탭 스타일 누락", "tab-marker": "선택 탭 표시 이탈", "dialog-covered": "헤더가 대화 동작을 가림", "table-spacing": "표 셀 여백", "table-cell-overflow": "열 경계 밖의 내용", "card-alignment": "카드 정렬", "stat-alignment": "수치 정렬", "content-bounds": "내용이 컨테이너를 벗어남", "scroll-unreachable": "스크롤 영역 잘림",
+      "focus-obscured": "키보드 초점 가림", "table-badge-wrap": "표 배지 세 줄 이상", "reading-width": "읽기 영역 폭 부족", "section-spacing": "구역 여백과 부모 간격 중첩", "grid-tracks": "선언보다 많은 열", "grid-gaps": "열 간격이 그리드 폭 이상", "tab-selection": "선택 탭 스타일 누락", "tab-marker": "선택 탭 표시 이탈", "dialog-covered": "헤더가 대화 동작을 가림", "table-spacing": "표 셀 여백", "table-cell-overflow": "열 경계 밖의 내용", "card-alignment": "카드 정렬", "stat-alignment": "수치 정렬", "content-bounds": "내용이 컨테이너를 벗어남", "scroll-unreachable": "스크롤 영역 잘림",
       "nested-scroll": "세로 스크롤 중첩", "overlay-unreachable": "대화상자에서 접근 불가",
       "action-wrap": "버튼이 한 글자씩 줄바꿈됨", "date-space": "날짜 전체와 달력 버튼 확인 필요",
       "document-width": "페이지 너비 초과", "expanded-cell-overflow": "펼친 셀의 원문 넘침", "text-clipped": "텍스트 잘림", "text-disclosure": "말줄임 · 터치와 키보드로 원문 확인 필요", "popup-bounds": "팝업이 화면을 벗어남",

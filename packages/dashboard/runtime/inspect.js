@@ -130,11 +130,16 @@ function measuredLayout(fiber) {
   while (f && !f.sibling && f.tag !== HOST && f.tag !== 4) f = f.child;
   if (!f || f.sibling || f.tag !== HOST || !(f.stateNode instanceof Element)) return;
   const el = f.stateNode;
-  // A local Grid or CardGroup wraps the grid in a query container.
+  // A local Grid, StatGroup or CardGroup wraps the grid in a query container.
   const grid = el.firstElementChild;
-  const box = grid?.matches("[data-slot=grid][data-responsive=container], [data-card-align]") ? grid : el;
-  const { width, height, display, gap, padding, margin, alignItems, justifyContent, textAlign } = getComputedStyle(box);
-  return { width, height, display, gap, padding, margin, alignItems, justifyContent, textAlign };
+  const box = grid?.matches("[data-slot=grid][data-responsive=container], [data-card-align], [data-slot=stat-grid]") ? grid : el;
+  const css = getComputedStyle(box);
+  const { width, minWidth, maxWidth, height, display, gap, rowGap, columnGap, padding, margin, alignItems, justifyContent, textAlign } = css;
+  const gridInfo = display === "grid" ? {
+    columns: String((css.gridTemplateColumns.match(/[\d.]+px/g) || []).length),
+    justifyItems: css.justifyItems, ...(box.dataset.responsive ? { basis: box.dataset.responsive } : {}),
+  } : {};
+  return { width, minWidth, maxWidth, height, display, gap, rowGap, columnGap, padding, margin, alignItems, justifyContent, textAlign, ...gridInfo };
 }
 
 /** `instances`: the count when the caller already listed the usage's fibers, saving a second walk. */
