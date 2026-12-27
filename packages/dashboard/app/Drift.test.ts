@@ -97,3 +97,20 @@ it("counts each visual decision once and separates local from repeated values", 
   expect(filterDrift(report, "error", "", "").count).toBe(1);
   expect(report.findings).toHaveLength(5);
 });
+
+it("prioritizes actionable and recurring work without dropping optional design details", () => {
+  const item = { designReview: true, rule: "arbitrary-value", text: "p-[17px]", property: "padding", file: "x", column: 1 };
+  const report = { findings: [
+    { ...item, line: 1 }, { ...item, line: 2 }, { ...item, line: 3 },
+    { ...item, line: 4, text: "p-[13px]" },
+    { file: "y", severity: "warn", rule: "grid-span" },
+  ], review: [{ file: "z" }] } as unknown as CheckReport;
+  const view = filterDrift(report, "priority", "", "");
+  expect(view.active.map(f => f.line)).toEqual([1, 2, 3, undefined]);
+  expect(view.review).toEqual(report.review);
+  expect(filterDrift(report, "local", "", "").count).toBe(3);
+  expect(filterDrift(report, "repeated", "", "").count).toBe(0);
+  expect(filterDrift(report, "priority", "arbitrary-value", "").count).toBe(4);
+  expect(filterDrift(report, "", "", "").count).toBe(6);
+  expect(filterDrift(report, "design", "", "").count).toBe(4);
+});

@@ -1,3 +1,4 @@
+import { generatedCss } from "../tokens/build.js";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -288,4 +289,16 @@ it("leaves text alignment to callers while respecting explicit rules", async () 
   expect(alignment(await check(root))).toHaveLength(0);
   const strict = await check(root, { drift: { rules: { "layout-only-classname": { severity: "error", reason: "test policy" } } } });
   expect(alignment(strict).map(f => f.severity)).toEqual(["error", "error"]);
+});
+
+it("recognizes an exact generated token sheet, never a banner pasted onto edited CSS", async () => {
+  const path = "src/styles/tokens.css";
+  const root = project({ [path]: "" });
+  const env = await loadCheckEnvironment(root, configOf(root));
+  const session = new CheckSession();
+  const css = generatedCss(env.tokens);
+  writeFileSync(join(root, path), css.replaceAll("\n", "\r\n"));
+  expect(found(runCheckWith(env, undefined, session), path)).toEqual([]);
+  writeFileSync(join(root, path), css + "\n.x { color: var(--color-nonexistent); }");
+  expect(found(runCheckWith(env, undefined, session), path)).toContain("unknown-token error");
 });

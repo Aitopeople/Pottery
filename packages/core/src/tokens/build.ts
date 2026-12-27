@@ -124,3 +124,8 @@ export function planTokenOutputs(systemDir: string, set: TokenSet, options: { fo
     return { display, abs, before, after: renderGenerated(display, data) };
   });
 }
+
+/** Exact stylesheet produced by the generator, including its provenance header. */
+export function generatedCss(set: TokenSet) {
+  return renderGenerated(GENERATED_FILES.css, renderTokensCss(set));
+}

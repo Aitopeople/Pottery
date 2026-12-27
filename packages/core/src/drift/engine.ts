@@ -1,3 +1,4 @@
+import { generatedCss } from "../tokens/build.js";
 import { existsSync, globSync, mkdirSync, readFileSync } from "node:fs";
 import { loadCopyRules, type CopyRules } from "../copy/copy.js";
 import { dirname, join } from "node:path";
@@ -312,6 +313,7 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
 
   const marketing = marketingRules(rules);
   const reports: FileReport[] = [];
+  let canonical: string | undefined;
   const allTokens = new Set<string>();
   for (const file of files) {
     const abs = join(root, file);
@@ -322,6 +324,10 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
     const compute = () => {
       const inputs: ClassInputs = new Map();
       const code = readFileSync(abs, "utf8");
+      // Still collect variables above. Only ignore a byte-equivalent output of
+      // this project's token generator, never an edited file or a marker alone.
+      if (file.endsWith(".css") && code.includes("/* pottery:generated sha256=") &&
+          code.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n") === (canonical ??= generatedCss(env.tokens))) return;
       // The design system's own components are checked by its rules wherever they are installed.
       const own = !inSystem && declared === "marketing";
       const out = analyze(code, { ...ctx, ...(own ? { marketing: true, rules: marketing, theme: productPage } : {}), readClass: readClasses(file, inputs) });
