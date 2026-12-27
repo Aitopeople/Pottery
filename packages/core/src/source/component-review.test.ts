@@ -145,8 +145,9 @@ it("traces values through named and star exports, excluding types, stories and d
 it("distinguishes installed, formatted and similar components without widening edits", () => {
   const { write, scan } = project();
   write("pottery.lock", JSON.stringify({ components: { card: { files: { [card]: "a" } } } }));
-  write("src/components/Tile/index.tsx", code.replace("Card()", "Tile () "));
-  write("src/components/Tag.tsx", code.replace("Card", "Tag").replace("Value", "Other"));
+  write(card, code.replaceAll("span", "strong"));
+  write("src/components/Tile/index.tsx", code.replaceAll("span", "strong").replace("Card()", "Tile () "));
+  write("src/components/Tag.tsx", code.replaceAll("span", "strong").replace("Card", "Tag").replace("Value", "Other"));
   const {report} = scan();
   const part = report.parts.find(p => p.file === card)!;
   expect(part.unusedInstalled).toBe(true);
@@ -154,4 +155,24 @@ it("distinguishes installed, formatted and similar components without widening e
   expect(part.similar).toEqual(["src/components/Tag.tsx"]);
   expect(report.parts.flatMap(p => p.merge)).toEqual([]);
   expect(report.parts.find(p => p.file.endsWith("index.tsx"))?.archive).toBeUndefined();
+});
+
+it("tracks aliases through local barrels and reports unrequested exports without editing them", () => {
+  const { write, scan } = project();
+  write("components/UI.tsx", "export const Hero = () => <h1/>; export const Ad = () => <aside/>;");
+  write("components/index.ts", 'import { Hero as H } from "./UI"; import { Card } from "../src/components/Card"; export { H as Heading, Card };');
+  write("app/shop/page.tsx", 'import { Heading } from "../../components"; export default () => <Heading/>');
+  write("app/shop/Promo.tsx", code);
+  const parts = scan().report.parts;
+  expect(parts.find(p => p.file === "components/UI.tsx")).toMatchObject({ pages: ["app/shop/page.tsx"], unusedExports: ["Ad"] });
+  expect(parts.find(p => p.file === card)).toMatchObject({ orphan: true, consumers: ["components/index.ts"] });
+  expect(parts.find(p => p.file.endsWith("Promo.tsx"))?.orphan).toBe(true);
+  expect(scan().edits.size).toBe(0);
+});
+
+it("does not equate unrelated bare wrappers or different accessibility roles", () => {
+  const { write, scan } = project();
+  write("src/components/Badge.tsx", code.replace("Value", "Other"));
+  for (const role of ["meter", "progressbar"]) write("src/components/" + role + ".tsx", 'export const Gauge = () => <div role="' + role + '"><div/></div>');
+  expect(scan().report.parts.flatMap(p => p.similar)).toEqual([]);
 });
