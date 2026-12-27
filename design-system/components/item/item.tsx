@@ -1,4 +1,5 @@
 import * as React from "react";
+import { layoutClass } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 
 const surfaces = {
@@ -8,11 +9,13 @@ const surfaces = {
 } as const;
 
 export interface ItemProps extends React.ComponentProps<"div"> {
+  align?: "start" | "center" | "baseline" | "end" | "stretch";
+  direction?: "row" | "column" | "row-reverse" | "column-reverse";
   variant?: keyof typeof surfaces;
 }
 
-export function Item({ variant = "outlined", className, ...props }: ItemProps) {
-  return <div data-slot="item" data-variant={variant} className={cn("flex min-w-0 flex-wrap items-center gap-md", surfaces[variant], className)} {...props} />;
+export function Item({ align, direction, variant = "outlined", className, ...props }: ItemProps) {
+  return <div data-slot="item" data-variant={variant} className={cn("flex min-w-0 flex-wrap items-center gap-md", surfaces[variant], layoutClass("align", align), layoutClass("direction", direction), className)} {...props} />;
 }
 
 export function ItemMedia({ className, ...props }: React.ComponentProps<"div">) {

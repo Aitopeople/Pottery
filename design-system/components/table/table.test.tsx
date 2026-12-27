@@ -34,7 +34,7 @@ describe("Table alignment", () => {
     expect(region.style.scrollbarGutter).toBe("");
   });
 
-  it("aligns heads left by default and right with align, with one text-align class each", () => {
+  it("aligns heads at the logical start by default and right with align, with one text-align class each", () => {
     render(
       <Table>
         <TableHeader>
@@ -53,7 +53,7 @@ describe("Table alignment", () => {
     );
     const order = screen.getByRole("columnheader", { name: "Order" }).className;
     const total = screen.getByRole("columnheader", { name: "Total" }).className;
-    expect(order).toContain("text-left");
+    expect(order).toContain("text-start");
     expect(total).toContain("text-right");
     expect(total).not.toContain("text-left");
     expect(screen.getByRole("cell", { name: "₩12,000" }).className).toContain("text-right");

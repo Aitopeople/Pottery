@@ -13,6 +13,7 @@ export interface DescriptionListProps extends React.ComponentProps<"dl"> {
    * `auto` (default): one column, two once the list's own width reaches `container.md`. `1`: always one
    * column, for a narrow panel or values that read best stacked.
    */
+  gridClassName?: string;
   columns?: "auto" | 1;
   /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
@@ -22,12 +23,12 @@ export interface DescriptionListProps extends React.ComponentProps<"dl"> {
  * Terms and their values, the fields of one record read rather than edited: a member's email, plan, joined
  * date. One or two columns by the space it gets.
  */
-export function DescriptionList({ columns = "auto", labels, className, children, ...props }: DescriptionListProps) {
+export function DescriptionList({ columns = "auto", gridClassName, labels, className, children, ...props }: DescriptionListProps) {
   const l = useLabels(allLabels, labels);
   return (
     // The wrapper is the container the columns follow, so a list in a side panel stays one column.
     <div data-slot="description-list" data-columns={columns} className={cn("@container", className)}>
-      <dl className={cn("grid grid-cols-1 gap-x-(--description-list-column-gap) gap-y-(--description-list-row-gap)", columns === "auto" && "@md:grid-cols-2")} {...props}>
+      <dl className={cn("grid grid-cols-1 gap-x-(--description-list-column-gap) gap-y-(--description-list-row-gap)", columns === "auto" && "@md:grid-cols-2", gridClassName)} {...props}>
         <LabelsContext.Provider value={l}>{children}</LabelsContext.Provider>
       </dl>
     </div>

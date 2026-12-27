@@ -1,5 +1,7 @@
 # Stat
 
+textAlign 또는 classNames의 label, value, change, hint를 조절할 수 있다. StatGroup은 gridClassName과 자연 높이를 위한 align="independent"를 받는다.
+
 Stat은 수치에 이름을 붙이고 필요에 따라 비교값과 도움말을 보여 준다. StatGroup은 관련 지표를 넘긴 순서대로 배치한다.
 
 ## 사용

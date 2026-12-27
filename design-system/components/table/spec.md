@@ -1,5 +1,7 @@
 # Table
 
+The default header follows start. Choose start or end for logical alignment, left or right for a physical side.
+
 Shows data compared across rows and columns, built from plain table parts.
 
 ## Usage
@@ -26,7 +28,7 @@ Rows in either layout start at the rem equivalents of 36px, 44px and 52px for co
 
 `density` adjusts vertical padding (compact, regular or spacious). `component.table-cell.padding-y` defaults to spacing.xs and may be linked to horizontal padding. With `overflowMode="truncate"`, press a shortened text cell to expand it. Custom content stays visible.
 
-Set `align` on TableHead and TableCell. Headers align left by default. Use `align="right"` for numeric columns and `className` for widths.
+Set `align` on TableHead and TableCell. Use `align="right"` for numeric columns and `className` for widths.
 
 ## Narrow screens
 

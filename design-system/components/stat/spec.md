@@ -1,5 +1,7 @@
 # Stat
 
+Choose textAlign or style label, value, change and hint via classNames. StatGroup accepts gridClassName and align="independent" for natural item heights.
+
 Stat displays a numeric measure with an optional comparison and hint. StatGroup arranges related measures in the order supplied.
 
 ## Usage

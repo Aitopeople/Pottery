@@ -1,5 +1,7 @@
 # Item
 
+Use direction and align to position media, text and actions.
+
 Gives a list row a consistent structure: media, title and description, actions.
 
 ## Caller decisions

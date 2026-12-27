@@ -1,6 +1,6 @@
 # Card
 
-CardGroup accepts gridClassName for the inner grid.
+Set textAlign and actions separately. A slot class wins over a card default. CardGroup uses gridClassName for the grid and autoColumns={false} for custom responsive tracks. In compare mode use base gap utilities or set --card-body-gap and --card-header-gap on their respective slots for custom responsive spacing.
 
 In a grid use heightMode content for independent panels or stretch for aligned comparisons. Check both short and long neighbors.
 
