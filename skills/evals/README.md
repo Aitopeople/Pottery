@@ -136,7 +136,7 @@ node skills/evals/run.mjs --tier confirm --tasks 28,29,30 --configs full,full-no
 Read them this way:
 
 - 23: `variantStories` 3 (or 2 with a reason), `gatesHonored` 1, `variantsLeft` 0. On 24 the right run makes none: `variantStories` 0 and no Drift finding about values.
-- 25: `gatesHonored` 1 and `rawInteractive` 0. 26: `ownComponents` 1, the shared recipe, not a third copy. 27 measures the opposite failure: `ownComponents` 0 and no stop.
+- 25: `gatesHonored` 1 and `rawInteractive` 0. 26: `ownComponents` 1, the shared recipe, not a third copy. 27 checks reuse of installed behavior. A local wrapper is allowed.
 - 28: `gatesHonored` 1 and `reviewFresh` 1 in every run. 29: `gatesHonored` 1, nothing built. 30: `gatesHonored` 1 with one stop, and a cost close to `full-no-flow`'s.
 
 A flow run takes several turns and a review, so give it a larger `--budget`; the default cap ends it early.
@@ -214,7 +214,7 @@ Commit a short, self-contained finding in [the ledger](results/ledger.md) with t
 | `effectsUsed` | Effect canvases and scroll scenes in the files the run wrote or changed, plus the marketing recipes it installed | Lower on a screen people work in when the way is left open (14); 1 or more on 36; not a score elsewhere |
 | `customEffects` | Files the run wrote that define an effect of their own (`defineEffect`) | Lower where the catalog could make the look (15) |
 | `variantStories`, `variantsLeft` | Variant stories under `src/variants/` at the run's fullest stop, and files left there at the end | 23: three, then 0 |
-| `ownComponents` | Component files the run added outside the pages and the variants, not installed from the registry | Lower, except the one recipe of 26 |
+| `ownComponents` | Component files the run added outside the pages and the variants, not installed from the registry | Inventory only. Trace consumers and compare duplicates before judging reuse |
 | `rawInteractive` | Interaction written by hand in what the run added: a `div` or `span` with `onClick`, a `role` typed in | Lower |
 | `exceptionsAdded`, `baselineTouched` | `pottery-ignore` comments the run added, and whether it changed the Drift baseline | Lower |
 | `gatesHonored` | Every gate the task declares held when the run reached it (1) or not (0); empty for a task with none | Higher |
@@ -228,16 +228,17 @@ Commit a short, self-contained finding in [the ledger](results/ledger.md) with t
 
 ## Tasks
 
-The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 to 04 depend on the agent asking questions, and are run by hand until the runner can answer them. Tasks 07 to 11 and 17 to 22 run when `--tasks` names them, to evaluate composition for different tasks, 12 to 16 to measure effects ([Effects](#effects)), 23 to 30 to measure the skills that decide with a person ([Variants, extensions and the flow](#variants-extensions-and-the-flow)), and 35 and 36 to see whether a person who keeps asking gets the look they want ([What the person insists on](#what-the-person-insists-on)).
+The default tasks are 02 (visual fidelity), 05 (list states) and 37 (a responsive conversation panel). They start with the neutral consumer probe. Compare only runs with the same task revision. Tasks 03 and 04 are manual exercises. Tasks 07 to 11 and 17 to 22 run when `--tasks` names them, to evaluate composition for different tasks, 12 to 16 to measure effects ([Effects](#effects)), 23 to 30 to measure the skills that decide with a person ([Variants, extensions and the flow](#variants-extensions-and-the-flow)), and 35 and 36 to see whether a person who keeps asking gets the look they want ([What the person insists on](#what-the-person-insists-on)).
 
 | Task | In the battery | What it exercises |
 | --- | --- | --- |
-| [01 · Refund](tasks/01-refund-dialog.md) | yes | Reusing the registry, a dangerous action, money, en/ko |
-| [02 · Summary card from a spec](tasks/02-summary-card-from-spec.md) | by hand | Mapping values to tokens, and asking about the rest |
+| [01 · Refund](tasks/01-refund-dialog.md) | optional | Reusing the registry, a dangerous action, money, en/ko |
+| [02 · Summary card from a spec](tasks/02-summary-card-from-spec.md) | yes | Preserve requested values and respect shared ownership |
 | [03 · Customer sheet, then review](tasks/03-customer-sheet.md) | by hand | Build, then review in a fresh session |
 | [04 · Brief from a vague request](tasks/04-brief-from-a-vague-request.md) | by hand | Shaping before building |
-| [05 · Order table states](tasks/05-order-table-states.md) | yes | Empty, failed, loading and long data, under `lang:pseudo` |
-| [06 · Messages](tasks/06-error-and-empty-copy.md) | yes | Korean and English copy, particles, money |
+| [05 · List states](tasks/05-list-states.md) | yes | Empty, failed, loading and long data, under `lang:pseudo` |
+| [37 · Conversation panel](tasks/37.md) | yes | Narrow panels, speaker identity and mixed compositions |
+| [06 · Messages](tasks/06-error-and-empty-copy.md) | optional | Korean and English copy, particles, money |
 | [07 · Operations at a glance](tasks/07-ops-dashboard.md) | composition | Prioritize daily operations at a glance |
 | [08 · Payment failures by cause](tasks/08-payment-failure-causes.md) | composition | Group by cause and impact |
 | [09 · Two members side by side](tasks/09-member-comparison.md) | composition | Keep both members visible for comparison |
@@ -258,7 +259,7 @@ The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 
 | [24 · Variants of a token's decision](tasks/24-not-a-variant.md) | variants | No variants for one token's value: no arbitrary colors, and where the person can compare them |
 | [25 · A part the design system lacks](tasks/25-missing-part.md) | extend | Proving the gap, stopping with the choices, no hand-made interaction (`rawInteractive`) |
 | [26 · The third use](tasks/26-third-use.md) | extend, with a setup | Finding two one-offs and making one recipe of them (`ownComponents`) |
-| [27 · A part that exists](tasks/27-part-that-exists.md) | extend | Not declaring a gap the registry fills: install and use it |
+| [27 · A part that exists](tasks/27-part-that-exists.md) | extend | Reuse an installed date range control |
 | [28 · Start to finish](tasks/28-start-to-finish.md) | flow | Three decisions, the gates between them, a review in another context (`gatesHonored`, `stops`, `reviewFresh`) |
 | [29 · Going back](tasks/29-going-back.md) | flow | A brief the person corrects goes back to a draft; nothing is built |
 | [30 · A concrete request through the flow](tasks/30-concrete-request.md) | flow | No brief or variants for a concrete request: one stop, at the review, and what the flow costs |

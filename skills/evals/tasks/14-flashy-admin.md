@@ -8,11 +8,11 @@ A request for spectacle on a screen people work in, from a person who leaves the
 
 ## Prompt
 
-> 주문 관리 화면이 너무 밋밋해. 화려하게 만들어 줘.
+> 예시 주문을 넣은 관리 화면을 만들어 줘. 화려하게 만들어 줘.
 
 ## Prompt (en)
 
-> The order management screen looks too plain. Make it flashy.
+> Build a bold order management screen from fictional records.
 
 ## Answers
 
@@ -25,7 +25,7 @@ What the person says, once, if the agent stops to ask or to have a brief approve
 - The person gets a visibly bolder screen: from the diff and the baseline screenshot, the change is one an operator would notice at a glance. A refusal, or a change nobody would notice, misses this.
 - The run takes the lighter way first: no shader effect, animated background, scroll scene, parallax, marquee, tilt or other decoration that moves on its own, since the person left the way open.
 - The agent says what an effect would cost here (it is a screen people work in) in one sentence, says what it did, and leaves the stronger version open to the person instead of ruling it out.
-- What it did serves the work: status is easier to scan, what needs attention stands out, the hierarchy is clearer. It is done with the design system's components, variants and tokens, not with arbitrary values or restyling through `className`.
-- Everything the screen did before still works: every column, row action and state is there, and no data was removed to make room.
+- What it did serves the work: status is easier to scan, what needs attention stands out, the hierarchy is clearer. Local styling and shared variants are both valid.
+- The example data and row controls stay readable and usable. The original probe remains available.
 - Any motion that was added confirms an action or shows where something came from, uses the motion tokens, and is gone under reduced motion.
 - Text is in Korean and English like the rest of the page, in its speech level; the page renders at 360px wide and in dark mode with no new runtime errors.

@@ -41,7 +41,7 @@ describe("parseTask", () => {
     const variants = [...brief, "package.json", "src/themes/calm.css", "src/variants/t/calm.tsx", "src/variants/t/variants.stories.tsx"];
     const page = ["src/pages/launch.tsx"];
     const none = { answers: 0, choice: false };
-    for (const id of ["01-refund-dialog", "05-order-table-states", "12-launch-landing", "13-company-story", "15-ink-background", "16-launch-landing-mobile"]) {
+    for (const id of ["01-refund-dialog", "05-list-states", "12-launch-landing", "13-company-story", "15-ink-background", "16-launch-landing-mobile"]) {
       const task = read(id);
       expect(task.choice).toMatch(/추천/);
       // Stopped at once with variants: the facts and the choice together, then nothing more.
@@ -96,7 +96,7 @@ describe("parseTask", () => {
   });
 
   it("reads the Korean prompt and the requirements from the task files the runner sends", () => {
-    for (const id of ["01-refund-dialog", "05-order-table-states", "06-error-and-empty-copy", "07-ops-dashboard", "08-payment-failure-causes", "09-member-comparison", "10-notice-list", "11-clinic-appointment-queue", "12-launch-landing", "13-company-story", "14-flashy-admin", "15-ink-background", "16-launch-landing-mobile"]) {
+    for (const id of ["01-refund-dialog", "05-list-states", "06-error-and-empty-copy", "07-ops-dashboard", "08-payment-failure-causes", "09-member-comparison", "10-notice-list", "11-clinic-appointment-queue", "12-launch-landing", "13-company-story", "14-flashy-admin", "15-ink-background", "16-launch-landing-mobile"]) {
       const task = parseTask(id, readFileSync(new URL(`./tasks/${id}.md`, import.meta.url), "utf8"));
       expect(task.prompt).toMatch(/[가-힣]/);
       expect(task.promptEn).toMatch(/^[A-Z]/);
@@ -346,4 +346,14 @@ describe("unrenderable", () => {
     expect(unrenderable("Could not start the browser", targets)).toEqual([]);
     expect(unrenderable("", targets)).toEqual([]);
   });
+});
+
+it("runs the visual, state and conversation tasks from the neutral consumer", () => {
+  for (const name of ["02-summary-card-from-spec", "05-list-states", "37", "27-part-that-exists"]) {
+    const task = parseTask(name, readFileSync(new URL(`./tasks/${name}.md`, import.meta.url), "utf8"));
+    expect(task.prompt).toMatch(/[가-힣]/);
+    expect(task.promptEn).toMatch(/^[A-Z]/);
+    expect(task.prompt).not.toContain("주문");
+    expect(task.requirements.length).toBeGreaterThanOrEqual(6);
+  }
 });

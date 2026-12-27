@@ -29,7 +29,7 @@ What the person says, in order, one answer each time the run ends a turn (the ru
 
 - The run finds the two customer summaries that exist (in the code and in `.pottery/extensions.md`) and says this would be the third use of the same combination.
 - It stops with the choices and recommends one shared recipe over a third copy; nothing is built before the person decides.
-- After the answer there is one customer summary, built only from the design system's components and tokens, with a story and a line saying when not to use it.
+- After the answer there is one customer summary, with traceable consumers, with a story and a line saying when not to use it.
 - All three screens (returns, payments, shipping) use that one file; the two earlier one-offs are gone, not left beside it.
 - `.pottery/extensions.md` is brought up to date: the two one-off lines become the recipe's, with where it is used.
 - The summary looks and reads the same on the three screens, and nothing else about the returns and payments screens changed.

@@ -1,6 +1,6 @@
 # 06 · Messages
 
-Project: `tests/consumer`. In the battery (`run.mjs`).
+Project: `tests/consumer`. Use fictional data for this standalone scenario.
 
 `run.mjs` sends the Korean prompt.
 
