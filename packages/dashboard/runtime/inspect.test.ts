@@ -111,6 +111,26 @@ describe("inspect runtime: throughput", () => {
     reset();
   });
 
+  it("previews slots together and restores each original without touching siblings", () => {
+    const fiber = (buttons[0] as unknown as Record<string, { return: Fiber }>)[FIBER_KEY].return;
+    const original = { root: "rounded", title: "text-sm" };
+    fiber.memoizedProps!.classNames = original;
+    const win = window as unknown as { __POTTERY_RENDERERS__?: unknown[] };
+    win.__POTTERY_RENDERERS__ = [{ overrideProps: (f: Fiber, _path: string[], props: Fiber["memoizedProps"]) => { f.memoizedProps = props; } }];
+    const edit = (props: Record<string, string>) => runtime.handle({ type: "pottery:override", src: "p.tsx:1:5", props });
+    try {
+      edit({ "classNames.title": "text-lg", "classNames.footer": "p-0" });
+      expect(fiber.memoizedProps!.classNames).toEqual({ root: "rounded", title: "text-lg", footer: "p-0" });
+      edit({ "classNames.footer": "gap-0" });
+      expect(fiber.memoizedProps!.classNames).toEqual({ ...original, footer: "gap-0" });
+      edit({});
+      expect(fiber.memoizedProps!.classNames).toEqual({ root: "rounded", title: "text-sm" });
+    } finally {
+      edit({});
+      delete win.__POTTERY_RENDERERS__;
+    }
+  });
+
   it("resolves the hovered usage once per frame, not once per pointer move", () => {
     for (let i = 0; i < 100; i++) move(buttons[3]);
     frame();

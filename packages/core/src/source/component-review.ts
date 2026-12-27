@@ -21,6 +21,8 @@ export interface ReviewPart {
   examples: string[];
   duplicates: string[];
   similar: string[];
+  usage: "used" | "published" | "uncertain" | "examples" | "unused";
+  publicEntries: string[];
   unusedInstalled: boolean;
   orphan: boolean;
   managed: boolean;
@@ -188,12 +190,21 @@ export function reviewComponents(config: ResolvedConfig) {
   const lock = readLock(root);
   const installed = Object.values(lock?.components ?? {});
   const managed = new Set(installed.flatMap(c => Object.keys(c.files)));
-  const files = globSync("**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}", {
+  const files = globSync("**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs,mdx}", {
     cwd: root, exclude: p => ignored.has(basename(p)) || basename(p).startsWith("."),
   }).map(toPosix).filter(f => !f.endsWith(".d.ts")).sort();
   const manifest = join(root, "package.json");
   const pkg = existsSync(manifest) ? JSON.parse(readFileSync(manifest, "utf8")) : {};
   const library = !!(pkg.exports || pkg.main || pkg.module || pkg.bin || pkg.types);
+  // Resolve source package entry points, including export conditions and barrels.
+  const targets: string[] = [];
+  const collect = (value: unknown) => {
+    if (typeof value === "string") targets.push(value.replace(/^\.\//, ""));
+    else if (value && typeof value === "object") Object.values(value).forEach(collect);
+  };
+  [pkg.exports, pkg.main, pkg.module, pkg.bin].forEach(collect);
+  const published = new Set(files.filter(file => matchesAny(file, targets) ||
+    targets.some(target => target === file.replace(/\.[cm]?[jt]sx?$/, ""))));
   const section = (file: string) => /(?:^|\/)_?(?:parts|components|sections)\//.test(file);
   const page = (file: string) => !section(file) && (matchesAny(file, config.preview.pages) || /^(?:src\/)?(?:pages|routes)\//.test(file) || (/^(?:src\/)?app\//.test(file) && entry(file)));
   const runtime = runtimeUsage();
@@ -203,7 +214,7 @@ export function reviewComponents(config: ResolvedConfig) {
   const graph = sourceGraph(root, files, [], project.aliases, (file, source, program) => {
     if (example(file)) return;
     runtime.index(file, program);
-    if (page(file) || /^(?:src\/)?(?:main|index|app)\.[cm]?[jt]sx?$/i.test(file)) {
+    if (file.endsWith(".mdx") || page(file) || /^(?:src\/)?(?:main|index|app|entry(?:[.-](?:client|server))?)\.[cm]?[jt]sx?$/i.test(file)) {
       roots.add(file);
       return;
     }
@@ -213,6 +224,7 @@ export function reviewComponents(config: ResolvedConfig) {
     const info = describe(program, source, file);
     if (info) records.set(file, { source, ...info });
   }, runtime.edge);
+  for (const entry of published) runtime.trace(entry);
   for (const root of roots) runtime.trace(root);
   const uncertain = [...new Set([...project.uncertain, ...graph.review.map(r => r.file)])].sort();
   const groups = new Map<string, string[]>();
@@ -268,23 +280,30 @@ export function reviewComponents(config: ResolvedConfig) {
     const consumers = direct.filter(f => !example(f));
     const upstream = new Set(consumers);
     for (const parent of upstream) for (const next of graph.parents.get(parent) ?? []) if (!example(next)) upstream.add(next);
-    const pages = [...runtime.pages.get(file) ?? []].sort();
+    const reached = [...runtime.pages.get(file) ?? []].sort();
+    const pages = reached.filter(f => roots.has(f));
+    const publicEntries = reached.filter(f => published.has(f));
     const examples = direct.filter(example);
     const tracked = managed.has(file) || !!readProvenance(info.source);
-    const unusedInstalled = !pages.length && tracked;
-    const orphan = !pages.length && !unusedInstalled;
+    const ambiguous = graph.unbounded || project.uncertain.size > 0 || graph.possible.has(file.toLowerCase())
+      || (library && !published.size);
+    const usage = publicEntries.length ? "published" : pages.length ? "used" : ambiguous ? "uncertain"
+      : !tracked && examples.length && !consumers.length ? "examples" : "unused";
+    const unusedInstalled = usage === "unused" && tracked;
+    const orphan = usage === "unused" && !tracked;
     const duplicates = groups.get(info.signature)!.filter(f => f !== file);
     const { origin, layout } = info;
     const similar = [...new Set([...(layout ? groups.get(layout)! : []), ...(origin ? groups.get("origin:" + origin)! : [])])]
       .filter(f => f !== file && records.get(f)!.signature !== info.signature);
-    const revision = digest(file, info.source, JSON.stringify([direct, pages, duplicates, similar, orphan, tracked]));
+    const revision = digest(file, info.source, JSON.stringify([direct, pages, duplicates, similar, orphan, tracked, usage, publicEntries]));
     const requests = runtime.requested.get(file);
     const unusedExports = requests && !requests.has("*") && !info.defaultExport && info.names.length > 1
       ? info.names.filter(name => !requests.has(name)) : [];
     const part: ReviewPart = { file, names: info.names, origin, managed: tracked,
       ...(unusedExports.length ? { unusedExports } : {}),
-      consumers, pages, examples, duplicates, similar, unusedInstalled, orphan, revision, merge: [] };
+      consumers, pages, publicEntries, usage, examples, duplicates, similar, unusedInstalled, orphan, revision, merge: [] };
     parts.push(part);
+    if (usage === "uncertain" || usage === "published" || usage === "examples") continue;
     if (unusedInstalled && !entry(file)) {
       const plan = installation(file);
       if (plan) {

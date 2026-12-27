@@ -43,6 +43,7 @@
       "Calendar"
     ],
     "tokens": [
+      "font-weight.semibold",
       "component.calendar.cell-size",
       "component.calendar.row-gap",
       "color.primary",

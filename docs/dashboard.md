@@ -17,6 +17,10 @@ Open the change count to review draft values, related components and source file
 | **Project** | Browse the project's files as a folder tree. |
 | **Changes** | See what the dashboard wrote and your uncommitted git changes, with diffs and revert. |
 
+In Inspect, edit individual `classNames` slots on JSX components with a declared string slot map. Preview changes together and save or undo them. Computed values, spreads and commented maps stay in source.
+
+Cleanup distinguishes public package entries, examples, uncertain uses and live consumers. It follows static single-line MDX imports and common client and server entry files. Review unresolved MDX and dynamic references before cleanup.
+
 Cleanup stores decisions in `.pottery/component-review.json`. Changed revisions return for review. Missing imports, external callers, modified files or missing originals can prevent a cleanup. Preview up to 50 eligible files together from the unused tabs. For an installation, review its story, original copies and lock change too. Check consumers outside the project before applying.
 
 Drift groups matching values by CSS property. When all locations offer an existing token with the same value, review the combined diff before applying it. Check both themes afterwards.

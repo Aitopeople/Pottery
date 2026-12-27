@@ -37,7 +37,7 @@ it("keeps story-only usage visible and prevents archiving a file with a caller",
   expect(id).toBeTruthy();
   write("src/Card.stories.tsx", 'import {Card} from "./components/Card"');
   const { report, edits } = scan();
-  expect(report.parts[0]).toMatchObject({ orphan: true, examples: ["src/Card.stories.tsx"] });
+  expect(report.parts[0]).toMatchObject({ orphan: false, usage: "examples", examples: ["src/Card.stories.tsx"] });
   expect(edits.has(id)).toBe(false);
   expect(report.parts[0].archive).toBeUndefined();
 });
@@ -175,4 +175,27 @@ it("does not equate unrelated bare wrappers or different accessibility roles", (
   write("src/components/Badge.tsx", code.replace("Value", "Other"));
   for (const role of ["meter", "progressbar"]) write("src/components/" + role + ".tsx", 'export const Gauge = () => <div role="' + role + '"><div/></div>');
   expect(scan().report.parts.flatMap(p => p.similar)).toEqual([]);
+});
+
+it("protects MDX consumers, nonstandard entry files, and public re-exports", () => {
+  const { write, scan } = project();
+  const old = scan().report.parts[0].archive!;
+  write("src/app/page.mdx", 'import {Card} from "../components/Card"\n\n# Details\n<Card />');
+  expect(scan().report.parts[0]).toMatchObject({ usage: "used", pages: ["src/app/page.mdx"] });
+  expect(scan().edits.has(old)).toBe(false);
+  write("src/app/page.mdx", "# Docs");
+  write("src/entry-client.tsx", 'import {Card} from "./components/Card"; export const example = <Card/>;');
+  expect(scan().report.parts[0].usage).toBe("used");
+  write("src/entry-client.tsx", "");
+  write("src/public.ts", 'export { Card } from "./components/Card"');
+  write("package.json", JSON.stringify({ exports: { ".": { import: "./src/public.ts" } } }));
+  expect(scan().report.parts[0]).toMatchObject({ usage: "published", publicEntries: ["src/public.ts"], orphan: false });
+  expect(scan().edits.size).toBe(0);
+});
+
+it("keeps uncertain MDX usage out of archive and merge plans", () => {
+  const { write, scan } = project();
+  write("src/guide.mdx", "# Guide\n{import(path)}");
+  expect(scan().report.parts[0]).toMatchObject({ usage: "uncertain", orphan: false });
+  expect(scan().edits.size).toBe(0);
 });

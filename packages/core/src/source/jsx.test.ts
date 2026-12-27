@@ -243,3 +243,18 @@ export default App;`)).toEqual([]);
     expect(setJsxProps(code, 2, 11, "Button", { children: "a\nb" })).toContain('<Button>{"a\\nb"}</Button>');
   });
 });
+
+it("edits literal slot classes independently without overwriting computed code", () => {
+  const component = 'function Card({classNames}: { classNames?: Partial<Record<"root" | "title", string>> }) {}';
+  expect(extractPropsSchema(component, "Card")[0].slots).toEqual(["root", "title"]);
+  const change = (src: string) => setJsxProps(src, 1, 1, "Card", { "classNames.title": "text-xl", unstyled: true });
+  expect(change("<Card />")).toContain('classNames={{"title":"text-xl"}}');
+  const edited = change('<Card classNames={{root: "p-0", title: "text-sm"}} />');
+  expect(readJsxElement(edited, 1, 1)?.attributes.map(a => [a.name, a.value])).toEqual([
+    ["classNames.root", "p-0"], ["classNames.title", "text-xl"], ["unstyled", true],
+  ]);
+  expect(setJsxProps(edited, 1, 1, "Card", { "classNames.title": null })).toContain('classNames={{"root":"p-0"}}');
+  for (const attrs of ['classNames={styles}', 'classNames={{...styles}}', 'classNames={{title: compute()}}', '{...props}']) {
+    expect(() => change("<Card " + attrs + " />")).toThrow(SourceEditError);
+  }
+});
