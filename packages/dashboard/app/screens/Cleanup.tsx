@@ -123,6 +123,7 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
             {p.origin && <p>{t.origin} <code>{p.origin}</code></p>}
             <dl>{!!p.publicEntries.length && list(t.tabs.published, p.publicEntries)}{list(t.pages, p.pages)}{list(t.consumers, p.consumers)}{list(t.examples, p.examples)}</dl>
             {!!p.similar.length && <><p className="muted">{t.compare}</p>{p.similar.map(f => <div className="cleanup-actions" key={f}>{link(f)}
+              {p.similarity?.[f]?.map(reason => <span className="pill" key={reason}>{t.match[reason]}</span>)}
               <button className="secondary" disabled={pending} onClick={() => compare(p, f)}>{t.diff}</button></div>)}</>}
             {!!p.duplicates.length && <><strong>{t.duplicates}</strong><p className="muted">{t.copied}</p>
               {p.duplicates.map(f => {

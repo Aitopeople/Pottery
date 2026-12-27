@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, type InspectResult, type JsxAttribute, type LiveValue, type PropSchema, type PropValue, type Selection } from "../api.ts";
 import { NumberInput, Select, Switch } from "../controls.tsx";
 import { useT, type Messages } from "../i18n.tsx";
+import type { Override } from "../useInspect.ts";
 import { ResetIcon } from "../icons.tsx";
 import { useAction } from "../useAction.ts";
 
@@ -29,7 +30,55 @@ function summary(v: LiveValue | undefined, m: Messages["inspect"]["summary"]): s
   return "";
 }
 
-function rowsOf(selection: Selection, info: InspectResult | undefined): Row[] {
+const points = ["base", "md", "lg"] as const;
+type Point = typeof points[number];
+
+function initialPoints(field: PropSchema, live: Selection["props"]): Record<string, PropValue | undefined> {
+  if (field.tracks) return live[field.tracks.flag] === true ? field.tracks.on : field.tracks.off;
+  return { base: field.default };
+}
+
+// Adding a first md or lg override must not silently remove the default gap
+// on small screens, or discard Grid's other default column counts.
+export function withDefaults(edits: Edits, info: InspectResult | undefined, live: Selection["props"]) {
+  const result = { ...edits };
+  for (const field of info?.schema ?? []) {
+    if (!field.responsive || info?.element.attributes.some(a => a.name === field.name)) continue;
+    if (!points.some(at => edits[field.name + "." + at] != null)) continue;
+    const props = field.tracks && field.tracks.flag in edits ? { ...live, [field.tracks.flag]: edits[field.tracks.flag] } : live;
+    for (const [at, value] of Object.entries(initialPoints(field, props))) {
+      const key = field.name + "." + at;
+      if (value != null && !(key in edits)) result[key] = value;
+    }
+  }
+  return result;
+}
+
+export function previewEdits(edits: Edits, info?: InspectResult): Override["props"] {
+  const result: Override["props"] = {};
+  for (const [key, value] of Object.entries(edits)) {
+    if (!key.includes(".") || key.startsWith("classNames.")) {
+      result[key] = value ?? undefined;
+      continue;
+    }
+    const [name] = key.split(".");
+    if (Object.hasOwn(result, name)) continue;
+    const attr = info?.element.attributes.find(a => a.name === name);
+    const values = { ...attr?.points };
+    if (typeof attr?.value === "string" || typeof attr?.value === "number") values.base = attr.value;
+    for (const at of points) {
+      const edit = edits[name + "." + at];
+      if (edit === null) delete values[at];
+      else if (typeof edit === "string" || typeof edit === "number") values[at] = edit;
+    }
+    result[name] = !Object.keys(values).length ? undefined
+      : !attr?.points && name !== "containerSpan" && Object.keys(values).length === 1 && values.base !== undefined
+        ? values.base : values;
+  }
+  return result;
+}
+
+export function rowsOf(selection: Selection, info: InspectResult | undefined, at: Point): Row[] {
   const attrs = info?.element.attributes ?? [];
   const canEditSlots = info?.ref.kind === "jsx" && !attrs.some(a => a.kind === "spread" || a.name === "classNames");
   const schema: PropSchema[] = (info?.schema ?? []).flatMap((field): PropSchema[] =>
@@ -43,6 +92,22 @@ function rowsOf(selection: Selection, info: InspectResult | undefined): Row[] {
   Object.keys(selection.props).forEach(add);
   return keys
     .map((key) => ({ key, schema: schema.find((s) => s.name === key), attr: attrs.find((a) => a.name === key), live: selection.props[key] }))
+    .flatMap((row): Row[] => {
+      const { schema, attr, key } = row;
+      if (!schema?.responsive) return [row];
+      if (info?.ref.kind !== "jsx") return [row];
+      const source = attr?.source ?? "...";
+      const values: Record<string, PropValue | undefined> = attr?.points ?? (attr ? { base: attr.value } : {});
+      const safe = !attrs.some(a => a.kind === "spread") && attrs.filter(a => a.name === key).length <= 1 &&
+        !/\/\*|\/\//.test(source) && Object.values(values).every(v =>
+          typeof v === (schema.numeric ? "number" : "string") && schema.options?.includes(String(v)));
+      if (!safe) return [{ ...row, attr: { name: key, kind: "expression", source } }];
+      if (key === "containerSpan" && attr?.kind === "literal") return [row];
+      const value = values[at];
+      const name = key + "." + at;
+      return [{ key: name, schema: { ...schema, default: !attr ? initialPoints(schema, selection.props)[at] : undefined },
+        live: undefined, attr: value === undefined ? undefined : { name, kind: "literal", value, source: String(value) } }];
+    })
     .filter((r) => !(r.live && typeof r.live === "object" && "kind" in r.live && r.live.kind === "function"))
     .filter((r) => !(r.schema?.type === "other" && !isPrimitive(r.live) && !r.attr));
 }
@@ -52,7 +117,7 @@ function PropControl({ row, value, onChange }: { row: Row; value: PropValue | un
   const type = row.schema?.type;
   const label = row.key;
   if (type === "select" && row.schema?.options) {
-    return <Select label={label} value={value == null ? "" : String(value)} onChange={onChange} placeholder={t.inspect.defaultValue} options={row.schema.options.map((o) => ({ label: o, value: o }))} />;
+    return <Select label={label} value={value == null ? "" : String(value)} onChange={v => onChange(row.schema?.numeric ? Number(v) : v)} placeholder={row.schema.responsive && /\.(md|lg)$/.test(label) ? t.inspect.inherit : t.inspect.defaultValue} options={row.schema.options.map((o) => ({ label: o, value: o }))} />;
   }
   if (type === "boolean" || typeof value === "boolean") return <Switch label={label} checked={value === true} onChange={onChange} />;
   if (type === "number" || typeof value === "number") return <NumberInput label={label} value={typeof value === "number" ? value : 0} onChange={onChange} />;
@@ -67,9 +132,10 @@ export function SelectionPanel({
   selection: Selection;
   onClose: () => void;
   /** Live edits for the preview; `saved` once the source holds them. */
-  onLive: (override: { src: string; props: Record<string, PropValue | undefined>; saved?: boolean }) => void;
+  onLive: (override: Override) => void;
 }) {
   const t = useT();
+  const [at, setAt] = useState<Point>("base");
   const [info, setInfo] = useState<InspectResult>();
   const [error, setError] = useState<string>();
   const [edits, setEdits] = useState<Edits>({});
@@ -79,6 +145,8 @@ export function SelectionPanel({
 
   // A new selection starts clean; the source is read again whenever it may have changed.
   useEffect(() => {
+    setAt("base");
+    setInfo(undefined);
     setEdits({});
     setSaved(undefined);
   }, [selection.src]);
@@ -94,7 +162,7 @@ export function SelectionPanel({
     };
   }, [selection.src, version]);
 
-  const rows = useMemo(() => rowsOf(selection, info), [selection, info]);
+  const rows = useMemo(() => rowsOf(selection, info, at), [selection, info, at]);
   const where = info ? (info.ref.kind === "jsx" ? `${info.ref.file}:${info.ref.line}` : t.inspect.storyArgs(info.ref.file, info.ref.story)) : selection.src;
   const name = info?.element.name || selection.component;
 
@@ -105,7 +173,7 @@ export function SelectionPanel({
     setEdits(next);
     setSaved(undefined);
     // null removes the prop in the source; live, the component default applies again.
-    onLive({ src: selection.src, props: Object.fromEntries(Object.entries(next).map(([k, v]) => [k, v === null ? undefined : v])) });
+    onLive({ src: selection.src, props: previewEdits(withDefaults(next, info, selection.props), info) });
   };
 
   const reset = () => {
@@ -117,7 +185,7 @@ export function SelectionPanel({
   const apply = () =>
     run(async () => {
       setError(undefined);
-      const result = await api.saveProps({ src: selection.src, name, props: edits });
+      const result = await api.saveProps({ src: selection.src, module: selection.module, name, props: withDefaults(edits, info, selection.props) });
       onLive({ src: selection.src, props: {}, saved: true });
       setEdits({});
       setSaved(result.file);
@@ -137,6 +205,7 @@ export function SelectionPanel({
       setVersion((v) => v + 1);
     });
 
+  const box = selection.layout;
   const editCount = Object.keys(edits).length;
 
   return (
@@ -156,6 +225,22 @@ export function SelectionPanel({
       {selection.instances > 1 && <p className="notice warn">{t.inspect.instances(selection.instances)}</p>}
       {error && <p className="notice error">{error}</p>}
 
+      {box && (
+        <details className="inspect-layout">
+          <summary>{t.inspect.layout} · {box.width} × {box.height}</summary>
+          <dl>{Object.entries(box).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
+        </details>
+      )}
+      {rows.some(row => row.schema?.responsive && row.key.includes(".")) && (
+        <div className="prop-row">
+          <span className="ed-note">{t.inspect.breakpoint}</span>
+          <div className="format-tabs" role="group" aria-label={t.inspect.breakpoint}>
+            {points.map(p => <button type="button" key={p} aria-pressed={at === p} onClick={() => setAt(p)}>
+              {p}{Object.keys(edits).some(k => k.endsWith("." + p) && !k.startsWith("classNames.")) && " •"}
+            </button>)}
+          </div>
+        </div>
+      )}
       <section className="ed-section">
         {!info && !error && <p className="ed-note">{t.inspect.loading}</p>}
         {info &&
@@ -178,7 +263,7 @@ export function SelectionPanel({
                     </span>
                   ) : editable ? (
                     <>
-                      <PropControl row={row} value={value ?? undefined} onChange={(v) => setEdit(row.key, v === sourceValue && !changed ? undefined : v)} />
+                      <PropControl row={row} value={value ?? undefined} onChange={(v) => setEdit(row.key, v === sourceValue ? undefined : v)} />
                       {(changed || row.attr) && (
                         <button
                           className="icon-button small"

@@ -108,6 +108,7 @@ export interface JsxAttribute {
   /** literal: a value Pottery can rewrite. expression: computed in code. spread: `{...props}`. */
   kind: "literal" | "expression" | "spread";
   value?: PropValue;
+  points?: Record<string, string | number>;
   /** Source text of the value, for display. */
   source: string;
 }
@@ -194,6 +195,22 @@ function readSlots(opening: Node, code: string): Map<string, string> | undefined
   return slots;
 }
 
+const point = (key: string) => key === "base" || key === "md" || key === "lg";
+
+// Keep the original expression for other consumers. Only an explicit Responsive<T>
+// declaration in the installed component enables the breakpoint editor.
+function readPoints(value: Node, source: string) {
+  if (value?.expression?.type !== "ObjectExpression" || /\/\*|\/\//.test(source)) return;
+  const points: Record<string, string | number> = {};
+  for (const item of value.expression.properties as Node[]) {
+    const key = propKey(item);
+    if (!key || !point(key) || Object.hasOwn(points, key) ||
+        !["NumericLiteral", "StringLiteral"].includes(item.value.type)) return;
+    points[key] = item.value.value;
+  }
+  return points;
+}
+
 export function readJsxElement(code: string, line: number, column: number): JsxElementInfo | undefined {
   const ast = parseTsx(code);
   const hit = findOpening(ast, line, column);
@@ -216,7 +233,8 @@ export function readJsxElement(code: string, line: number, column: number): JsxE
     }
     const lit = literalOf(a.value);
     const source = a.value ? code.slice(a.value.start!, a.value.end!) : "true";
-    attributes.push(lit.ok ? { name, kind: "literal", value: lit.value, source } : { name, kind: "expression", source });
+    const points = readPoints(a.value, source);
+    attributes.push(lit.ok ? { name, kind: "literal", value: lit.value, source } : { name, kind: "expression", source, ...(points && { points }) });
   }
   const kids = childrenText(element, code);
   if (kids) attributes.push({ name: kids.name, kind: kids.kind, value: kids.value, source: kids.source });
@@ -276,7 +294,7 @@ function formatChildren(value: string): string {
  * Rewrite literal props of the element whose `<` is at line:column. `null` removes the prop so the
  * component default applies. Props computed in code are refused rather than overwritten.
  */
-export function setJsxProps(code: string, line: number, column: number, expectedName: string, props: Record<string, PropValue>): string {
+export function setJsxProps(code: string, line: number, column: number, expectedName: string, props: Record<string, PropValue>, schema: PropSchema[] = []): string {
   const ast = parseTsx(code, "write");
   const hit = findOpening(ast, line, column);
   if (!hit) throw new SourceEditError(coreMessages().source.elementNotFound(line, column));
@@ -289,6 +307,42 @@ export function setJsxProps(code: string, line: number, column: number, expected
   const lastAttr = (opening.attributes as Node[])[opening.attributes.length - 1];
   const insertAt = (lastAttr ?? opening.typeArguments ?? opening.typeParameters ?? opening.name).end as number;
   const additions: string[] = [];
+
+  const responsive = new Set(Object.keys(props).filter(k => k.includes(".") && !k.startsWith("classNames.")).map(k => k.split(".")[0]));
+  for (const key of responsive) {
+    const field = schema.find(s => s.responsive && s.name === key);
+    const named = attrs.filter(a => a.name.name === key);
+    const existing = named[0];
+    const source = existing ? code.slice(existing.start!, existing.end!) : "";
+    const conflict = () => new SourceEditError(coreMessages().source.computedProp(key, source || expectedName));
+    if (!field?.options || named.length > 1 || attrs.length !== opening.attributes.length ||
+        Object.hasOwn(props, key) || /\/\*|\/\//.test(source)) throw conflict();
+    const valid = (v: PropValue) => typeof v === (field.numeric ? "number" : "string") && field.options!.includes(String(v));
+    const map = readPoints(existing?.value, source);
+    const values = map ?? {};
+    if (existing && !map) {
+      const lit = literalOf(existing.value);
+      // A numeric containerSpan is a preset, not the base track count.
+      if (key === "containerSpan" || !lit.ok || !valid(lit.value)) throw conflict();
+      values.base = lit.value as string | number;
+    }
+    if (!Object.values(values).every(valid)) throw conflict();
+    for (const [name, v] of Object.entries(props)) {
+      if (!name.startsWith(key + ".")) continue;
+      const at = name.slice(key.length + 1);
+      if (!point(at) || (v !== null && !valid(v))) throw conflict();
+      if (v === null) delete values[at];
+      else values[at] = v as string | number;
+    }
+    const text = !Object.keys(values).length ? ""
+      : !map && key !== "containerSpan" && Object.keys(values).length === 1 && values.base !== undefined
+        ? formatAttribute(key, values.base) : key + "={" + JSON.stringify(values) + "}";
+    if (existing) {
+      let start = existing.start!;
+      if (!text) while (start > 0 && /\s/.test(code[start - 1])) start--;
+      edits.push({ start, end: existing.end!, text });
+    } else if (text) additions.push(text);
+  }
 
   const slotEdits = Object.entries(props).filter(([key]) => key.startsWith("classNames."));
   if (slotEdits.length) {
@@ -309,7 +363,7 @@ export function setJsxProps(code: string, line: number, column: number, expected
   }
 
   for (const [key, value] of Object.entries(props)) {
-    if (key.startsWith("classNames.")) continue;
+    if (key.includes(".")) continue;
     if (key === "children" && !opening.selfClosing) {
       const kids = childrenText(element, code);
       if (kids?.kind === "expression") throw new SourceEditError(coreMessages().source.computedChildren);
@@ -436,6 +490,10 @@ export function setStoryArgs(code: string, story: string, props: Record<string, 
 // --- Prop schema --------------------------------------------------------------------------------
 
 export interface PropSchema {
+  responsive?: boolean;
+  /** Literal breakpoint defaults selected by a boolean prop, such as Grid.container. */
+  tracks?: { flag: string; on: Record<string, string | number>; off: Record<string, string | number> };
+  numeric?: boolean;
   slots?: string[];
   name: string;
   type: "boolean" | "number" | "string" | "select" | "node" | "other";
@@ -447,6 +505,36 @@ export interface PropSchema {
   declaration?: string;
 }
 
+// Read the scale from the installed utility, including project-specific tokens.
+// No library code is executed, and a missing/custom utility remains opaque.
+function layoutTypes(source: string) {
+  const scales = new Map<string, string[]>();
+  const types = new Map<string, string[]>();
+  const body = parseTsx(source).program.body as Node[];
+  for (const node of body) {
+    if (node.type !== "VariableDeclaration" || node.kind !== "const") continue;
+    for (const d of node.declarations) {
+      if (d.id.name !== "classes" || !d.init) continue;
+      const table = unwrap(d.init);
+      if (table.type !== "ObjectExpression") continue;
+      for (const item of table.properties) {
+        const key = propKey(item);
+        if (key && item.value.type === "ObjectExpression") scales.set(key, (item.value.properties as Node[]).map(propKey).filter((v): v is string => !!v));
+      }
+    }
+  }
+  for (const node of body) {
+    const decl = node.declaration;
+    if (decl?.type !== "TSTypeAliasDeclaration") continue;
+    const type = decl.typeAnnotation;
+    const scale = type.operator === "keyof" && type.typeAnnotation?.objectType?.typeName?.name === "Scale"
+      ? scales.get(type.typeAnnotation.indexType?.literal?.value) : undefined;
+    const choices = scale ?? literalStrings(type);
+    if (choices.length) types.set(decl.id.name, choices);
+  }
+  return types;
+}
+
 /**
  * Read a component's declared props from its source: the first parameter's type (a local interface,
  * type alias or literal, following local `extends`, `Omit` and intersections), select options from
@@ -454,7 +542,7 @@ export interface PropSchema {
  * Props inherited from libraries are not visible here; the editor adds them from the live values.
  * With declarations, retain non-editable callbacks and the TypeScript spelling of each local field.
  */
-export function extractPropsSchema(code: string, component: string, options: { declarations?: boolean } = {}): PropSchema[] {
+export function extractPropsSchema(code: string, component: string, options: { declarations?: boolean; layoutSource?: string } = {}): PropSchema[] {
   const ast = parseTsx(code);
   const types = new Map<string, Node>();
   const aliases = new Map<string, Node>();
@@ -483,12 +571,20 @@ export function extractPropsSchema(code: string, component: string, options: { d
   if (!param) return [];
 
   const defaults = new Map<string, PropValue>();
+  const tracks = new Map<string, PropSchema["tracks"]>();
   if (param.type === "ObjectPattern") {
     for (const p of param.properties as Node[]) {
       const key = propKey(p);
       if (key && p.value?.type === "AssignmentPattern") {
         const lit = literalOf(p.value.right);
         if (lit.ok) defaults.set(key, lit.value);
+        const expr = p.value.right;
+        if (expr.type === "ConditionalExpression" && expr.test.type === "Identifier") {
+          const source = code.slice(expr.start, expr.end);
+          const on = readPoints({ type: "JSXExpressionContainer", expression: expr.consequent }, source);
+          const off = readPoints({ type: "JSXExpressionContainer", expression: expr.alternate }, source);
+          if (on && off) tracks.set(key, { flag: expr.test.name, on, off });
+        }
       }
     }
   }
@@ -559,6 +655,12 @@ export function extractPropsSchema(code: string, component: string, options: { d
     members.set("className", { type: "TSPropertySignature", key: { type: "Identifier", name: "className" }, typeAnnotation: { typeAnnotation: { type: "TSStringKeyword" } } });
   }
 
+  const imports = new Map<string, string>();
+  for (const item of ast.program.body as Node[]) {
+    if (options.declarations || item.type !== "ImportDeclaration" || !/(?:^|\/)lib\/layout(?:\.js)?$/.test(item.source.value)) continue;
+    for (const spec of item.specifiers) if (spec.imported?.name) imports.set(spec.local.name, spec.imported.name);
+  }
+  const layout = imports.size && options.layoutSource ? layoutTypes(options.layoutSource) : undefined;
   const out: PropSchema[] = [];
   for (const [name, m] of members) {
     const t = m.typeAnnotation?.typeAnnotation as Node | undefined;
@@ -566,12 +668,22 @@ export function extractPropsSchema(code: string, component: string, options: { d
     const record = t?.typeName?.name === "Partial" ? args(t)[0] : t;
     const slots = name === "classNames" && record?.typeName?.name === "Record" && args(record)[1]?.type === "TSStringKeyword"
       ? literalStrings(args(record)[0]).filter(slotKey) : [];
-    const schema = m.type === "TSMethodSignature" ? undefined : describeType(propType(t, aliases), consts);
+    const responsive = imports.get(t?.typeName?.name) === "Responsive";
+    const inner = responsive ? args(t)[0] : t;
+    const choices = layout?.get(imports.get(inner?.typeName?.name) ?? "");
+    const resolved = propType(inner, aliases);
+    const numeric = !options.declarations && resolved?.type === "TSUnionType" && resolved.types.every((v: Node) => v.literal?.type === "NumericLiteral");
+    const schema = m.type === "TSMethodSignature" ? undefined
+      : choices || numeric ? { type: "select" as const, options: choices ?? resolved!.types.map((v: Node) => String(v.literal.value)) }
+      : describeType(resolved, consts);
     if (!schema && !options.declarations) continue;
     const comment = (m.leadingComments as Node[] | undefined)?.map((c) => c.value).join("\n");
     out.push({
       name,
       ...schema ?? { type: "other" },
+      ...(numeric ? { numeric: true } : {}),
+      ...(responsive && tracks.has(name) ? { tracks: tracks.get(name) } : {}),
+      ...(responsive && schema?.type === "select" ? { responsive: true } : {}),
       ...(slots.length && !options.declarations ? { slots } : {}),
       ...(options.declarations && m.start != null && m.end != null ? {
         required: !m.optional,

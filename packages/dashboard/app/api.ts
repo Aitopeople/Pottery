@@ -101,6 +101,7 @@ export type LiveValue = PropValue | { kind: "undefined" | "function" | "node" | 
 
 /** A usage selected in inspect mode, as the preview iframe describes it. */
 export interface Selection {
+  layout?: { width: string; height: string; display: string; gap: string; padding: string; margin: string; alignItems: string; justifyContent: string; textAlign: string };
   /** `src/pages/a.tsx:12:5` or `story:<file>::<Story>`. */
   src: string;
   module?: string;
@@ -126,7 +127,7 @@ export interface ChangeEntry {
   files: { display: string; diff: DiffLine[] }[];
   src?: string;
   storyId?: string;
-  beforeProps?: Record<string, PropValue>;
+  beforeProps?: Record<string, PropValue | Record<string, string | number>>;
   revertedAt?: string;
   revertable: boolean;
 }
@@ -183,7 +184,7 @@ export const api = {
   replace: (body: { file: string; line: number; column: number; from: string; to: string }) =>
     call<{ diff: DiffLine[]; report: CheckReport }>("POST", "/api/drift/replace", body),
   inspect: (body: { src: string; component?: string; module?: string }) => call<InspectResult>("POST", "/api/source/inspect", body),
-  saveProps: (body: { src: string; name: string; props: Record<string, PropValue> }) => call<{ file: string; diff: DiffLine[] }>("POST", "/api/source/props", body),
+  saveProps: (body: { src: string; name: string; module?: string; props: Record<string, PropValue> }) => call<{ file: string; diff: DiffLine[] }>("POST", "/api/source/props", body),
   undoSource: () => call<{ file: string }>("POST", "/api/source/undo"),
   recovery: () => call<{ recovery: import("@ptry/core").InstallRecovery | null }>("GET", "/api/installation"),
   installPlan: (name: string) => call<{

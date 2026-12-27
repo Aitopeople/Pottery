@@ -153,6 +153,7 @@ it("distinguishes installed, formatted and similar components without widening e
   expect(part.unusedInstalled).toBe(true);
   expect(part.duplicates).toEqual(["src/components/Tile/index.tsx"]);
   expect(part.similar).toEqual(["src/components/Tag.tsx"]);
+  expect(part.similarity).toEqual({ "src/components/Tag.tsx": ["structure"] });
   expect(report.parts.flatMap(p => p.merge)).toEqual([]);
   expect(report.parts.find(p => p.file.endsWith("index.tsx"))?.archive).toBeUndefined();
 });

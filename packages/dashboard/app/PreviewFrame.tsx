@@ -1,6 +1,7 @@
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import type { PropValue, Selection, StoryEntry, StoryInfo } from "./api.ts";
+import type { Override } from "./useInspect.ts";
+import type { Selection, StoryEntry, StoryInfo } from "./api.ts";
 import { Hint, PortalContainer, Select, Switch } from "./controls.tsx";
 import { Columns2, SlidersHorizontal } from "lucide-react";
 import { EffectEditor, type EffectDraft, type EffectLayers, type EffectStats } from "./EffectEditor.tsx";
@@ -13,7 +14,7 @@ import { CollapseIcon, DesktopIcon, ExpandIcon, InspectIcon, MoonIcon, PhoneIcon
 const BEZEL = 12;
 
 /** Must match PREVIEW_PROTOCOL in server/preview.ts; a running preview server older than this page says so. */
-export const PREVIEW_PROTOCOL = 13;
+export const PREVIEW_PROTOCOL = 14;
 
 type SceneFrame = { mode: "live" | "still" | "poster"; time: number; progress: number };
 const initialFrame: SceneFrame = { mode: "live", time: 0, progress: 0 };
@@ -112,7 +113,7 @@ export interface PreviewFrameProps {
   /** The selected usage re-rendered (hot update, live edit): fresh prop values. */
   onSelectionProps?: (selection: Selection) => void;
   /** Live prop edits for one usage. `saved` drops them without restoring, because the source now matches. */
-  override?: { src: string; props: Record<string, PropValue | undefined>; saved?: boolean } | null;
+  override?: Override | null;
   onInspectError?: (message: string) => void;
   /** Counts replay requests from the screen (the theme screen's motion section): each new value remounts the story. */
   replay?: number;

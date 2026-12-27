@@ -26,6 +26,9 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
     const { Stack } = await load("stack");
     const { PageShell } = await load("page-shell");
     const stories = await server.ssrLoadModule("/components/card/card.stories.tsx");
+    const { ResponsiveInsets } = await server.ssrLoadModule("/components/box/box.stories.tsx");
+    const { IndependentAxes } = await server.ssrLoadModule("/components/grid/grid.stories.tsx");
+    const { ReadingWidth } = await server.ssrLoadModule("/components/container/container.stories.tsx");
     const examples = ["Centered", "Horizontal", "Media", "Split", "Profile", "Asymmetric"];
     const pair = (wrap: boolean) => ["A", "B"].map(key => wrap ? h("div", { key }, h(Section, null, key)) : h(Section, { key }, key));
     const html = renderToStaticMarkup(h("div", null,
@@ -37,6 +40,9 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
       h("div", { className: "@container w-[320px]" }, h(Stack, { respondTo: "container", gap: { base: "xs", lg: "xl" } })),
       h("div", { id: "standalone" }, pair(false)),
       h(PageShell, { id: "direct" }, pair(false)), h(PageShell, { id: "wrapped" }, pair(true)),
+      h("div", { id: "insets" }, ResponsiveInsets.render()),
+      h("div", { id: "axes" }, IndependentAxes.render()),
+      h("div", { id: "reading" }, ReadingWidth.render()),
       examples.map(key => h("div", { id: key, key }, stories[key].render(stories[key].args ?? {}))),
     ));
     const css = (file: string) => readFileSync(file, "utf8");
@@ -45,7 +51,7 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
     await page.setContent("<!doctype html>" + html);
     const classes = await page.evaluate(() => Array.from(document.querySelectorAll("[class]")).flatMap(el => [...el.classList]));
     await page.addStyleTag({ content: sheet.build(classes) });
-    for (const width of [360, 543, 544, 1280]) {
+    for (const width of [360, 543, 544, 671, 672, 768, 895, 896, 1024, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       const result = await page.evaluate(() => {
         const pick = (s: string) => document.querySelector(s)!;
@@ -62,6 +68,16 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
             return gap(a, b);
           })];
       });
+      const layout = await page.evaluate(() => {
+        const axes = getComputedStyle(document.querySelector("#axes [data-slot=grid]")!);
+        const insets = getComputedStyle(document.querySelector("#insets > div")!);
+        const reading = document.querySelector("#reading > div")!.getBoundingClientRect();
+        return [axes.gridTemplateColumns.split(" ").length, axes.rowGap, axes.columnGap, axes.justifyItems,
+          insets.paddingLeft, insets.textAlign, Math.round(reading.right)];
+      });
+      expect(layout, String(width)).toEqual([width < 672 ? 1 : width < 896 ? 2 : 3, "16px", "4px",
+        width < 672 ? "stretch" : width < 896 ? "center" : "end",
+        width < 768 ? "12px" : "24px", width < 768 ? "center" : width < 1024 ? "start" : "end", width]);
       expect(await page.evaluate(ids => ids.filter(id => {
         const el = document.getElementById(id)!;
         return el.scrollWidth > el.clientWidth + 1;

@@ -154,6 +154,16 @@ function assertEditableSource(config: ResolvedConfig, rel: string): string {
   return abs;
 }
 
+function inspectSchema(config: ResolvedConfig, module: string | undefined, name: string) {
+  if (!module || !/^[\w-]+$/.test(module) || !name) return [];
+  const file = ["tsx", "jsx"].map(ext => join(config.root, config.components.dir, module + "." + ext)).find(f => existsSync(f));
+  if (!file) return [];
+  const lib = join(config.root, config.raw.components?.libDir ?? "src/lib", "layout.ts");
+  const code = readFileSync(file, "utf8");
+  const layoutSource = code.includes("lib/layout") && existsSync(lib) ? readFileSync(lib, "utf8") : undefined;
+  return extractPropsSchema(code, name.split(".").pop()!, { layoutSource });
+}
+
 function validatedDraft(...args: Parameters<typeof tokenDraft>) {
   try {
     return tokenDraft(...args);
@@ -623,10 +633,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
         if (!attributes) throw new HttpError(409, t().storyNotFound(ref.story));
         element = { name: body.component ?? "", attributes };
       }
-      const module = body.module && /^[\w-]+$/.test(body.module) ? body.module : undefined;
-      const exportName = (ref.kind === "jsx" ? element.name.split(".").pop() : body.component) ?? "";
-      const componentFile = module ? ["tsx", "jsx"].map((ext) => join(config.root, config.components.dir, `${module}.${ext}`)).find((f) => existsSync(f)) : undefined;
-      const schema = componentFile && exportName ? extractPropsSchema(readFileSync(componentFile, "utf8"), exportName) : [];
+      const schema = inspectSchema(config, body.module, ref.kind === "jsx" ? element.name : body.component ?? "");
       let findings: unknown[] = [];
       if (ref.kind === "jsx" && element.line) {
         const report = await drift([ref.file]);
@@ -636,24 +643,28 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
     },
 
     "POST /api/source/props": async (req) => {
-      const body = await readBody<{ src: string; name: string; props: Record<string, PropValue> }>(req);
+      const body = await readBody<{ src: string; name: string; module?: string; props: Record<string, PropValue> }>(req);
       const ref = parseSourceRef(body.src);
       const abs = assertEditableSource(config, ref.file);
       const before = readFileSync(abs, "utf8");
       let after: string;
       try {
-        after = ref.kind === "jsx" ? setJsxProps(before, ref.line, ref.column, body.name, body.props) : setStoryArgs(before, ref.story, body.props);
+        const points = Object.keys(body.props).some(k => k.includes(".") && !k.startsWith("classNames."));
+        if (points && ref.kind !== "jsx") throw new HttpError(409, t().elementNotInSource);
+        const schema = points ? inspectSchema(config, body.module, body.name) : [];
+        after = ref.kind === "jsx" ? setJsxProps(before, ref.line, ref.column, body.name, body.props, schema) : setStoryArgs(before, ref.story, body.props);
       } catch (error) {
         if (error instanceof SourceEditError) throw new HttpError(409, error.message);
         throw error;
       }
       if (after !== before) {
         const attrs = (ref.kind === "jsx" ? readJsxElement(before, ref.line, ref.column)?.attributes : readStoryArgs(before, ref.story)) ?? [];
-        const old = (k: string) => attrs.find((a) => a.name === k);
-        const beforeProps: Record<string, string | number | boolean | null> = {};
+        const rootKey = (k: string) => k.startsWith("classNames.") ? k : k.split(".")[0];
+        const old = (k: string) => attrs.find((a) => a.name === rootKey(k));
+        const beforeProps: Record<string, PropValue | Record<string, string | number>> = {};
         for (const k of Object.keys(body.props)) {
           const a = old(k);
-          beforeProps[k] = a?.kind === "literal" ? (a.value ?? null) : null;
+          beforeProps[rootKey(k)] = a?.points ?? a?.value ?? null;
         }
         history.apply({
           kind: "props",

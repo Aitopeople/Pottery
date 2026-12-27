@@ -109,6 +109,27 @@ it("previews without writes, rejects stale cleanup, and restores archives and re
     expect(read(story)).toBe(originals[story]);
     expect(read(".pottery/base/" + source)).toBe(originals[source]);
 
+    const panel = '<Stack gap={{ base: "sm", lg: "block" }} />';
+    write("src/Panel.tsx", panel);
+    mkdirSync(join(root, "src/lib"), { recursive: true });
+    write("src/lib/layout.ts", readFileSync(resolve(import.meta.dirname, "../../../design-system/components/utils/layout.ts"), "utf8"));
+    write(ui + "/stack.tsx", readFileSync(resolve(import.meta.dirname, "../../../design-system/components/stack/stack.tsx"), "utf8"));
+    const sourcePost = (action: string, props?: object) => fetch(server.url + "/api/source/" + action, {
+      headers: { "x-pottery-token": token, "Content-Type": "application/json" }, method: "POST",
+      body: JSON.stringify({ src: "src/Panel.tsx:1:1", module: "stack", name: "Stack", props }),
+    });
+    const inspect = await (await sourcePost("inspect")).json() as { schema: { name: string; options?: string[] }[] };
+    expect(inspect.schema.find(f => f.name === "gap")?.options).toContain("related");
+    expect((await sourcePost("props", { "gap.md": "related" })).status).toBe(200);
+    expect(read("src/Panel.tsx")).toContain('"base":"sm","lg":"block","md":"related"');
+    const changes = await (await api("changes")).json() as { entries: unknown[] };
+    expect(changes.entries[0]).toMatchObject({ beforeProps: { gap: { base: "sm", lg: "block" } } });
+    expect(await undo()).toBe(200);
+    expect(read("src/Panel.tsx")).toBe(panel);
+    write("src/Panel.tsx", "<Stack gap={theme.space} />");
+    expect((await sourcePost("props", { "gap.md": "related" })).status).toBe(409);
+    expect(read("src/Panel.tsx")).toBe("<Stack gap={theme.space} />");
+
     const slotSource = '<Chip classNames={{ root: "p-0", title: "text-sm" }} />';
     write("src/Panel.tsx", slotSource);
     const saveSlots = () => fetch(server.url + "/api/source/props", {

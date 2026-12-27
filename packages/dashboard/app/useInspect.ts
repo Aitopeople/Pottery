@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PropValue, Selection } from "./api.ts";
 
-export type Override = { src: string; props: Record<string, PropValue | undefined>; saved?: boolean };
+export type Override = { src: string; props: Record<string, PropValue | Record<string, string | number> | undefined>; saved?: boolean };
 
 /**
  * Inspect-mode state shared by the screens that show a preview: the selected usage, its live edits and
