@@ -2,7 +2,7 @@
 
 width, maxWidth, textAlign과 p, px, py를 각각 정한다. 반응형 값은 { base, md, lg }를 쓴다. 기본은 화면 기준이다. @container 부모 아래에서 respondTo="container"를 주면 42rem과 56rem 기준으로 전환한다.
 
-패딩을 spacing 토큰 이름으로만 받는 범용 블록. 임의 px 값은 받지 않는다.
+폭과 정렬, 안쪽 여백을 각각 설정하는 블록이다. 패딩 속성에는 간격 토큰을 쓰고, 원하는 값은 className과 style로 지정한다.
 
 ## 사용자가 정하는 내용
 

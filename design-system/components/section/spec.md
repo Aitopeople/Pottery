@@ -1,6 +1,6 @@
 # Section
 
-Use spacing="none" for fully custom padding. PageShell leaves explicit padding alone.
+Use spacing="none" to remove the automatic sibling margin. Explicit padding is independent.
 
 A page section with the product's page-level vertical spacing, for pages that should share one rhythm.
 
@@ -16,7 +16,7 @@ Choose the heading level, subject and actions. Let PageShell space top-level sec
 
 ## Variants
 
-Auto adds one gap between adjacent sections outside a spacing shell.
+Auto spaces adjacent sections in plain flow. Stack, Flex, Wrap, Grid, SimpleGrid and PageShell own the gap between direct children, including zero.
 
 ## Narrow screens
 

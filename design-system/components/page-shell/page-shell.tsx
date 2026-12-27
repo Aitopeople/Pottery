@@ -2,6 +2,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useLabels } from "@/components/ui/pottery-provider";
+import { gutterClasses, layoutClass, type Responsive, type Limit, type Space } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 
 const defaultLabels = { menu: "Open navigation", navigation: "Navigation", close: "Close navigation" };
@@ -18,7 +19,6 @@ const WIDTH = {
   full: "max-w-none",
 } as const;
 
-const GUTTER = "px-(--layout-gutter-narrow) lg:px-(--layout-gutter)";
 
 /** Bound existing sticky headers to the app surface. Keep body portals outside this layer. */
 export function AppSurface({ className, ...props }: React.ComponentProps<"div">) {
@@ -44,6 +44,9 @@ export interface PageShellProps extends Omit<React.ComponentProps<"div">, "title
    * Wide keeps gutters, full removes content gutters.
    */
   width?: keyof typeof WIDTH;
+  /** Optional responsive cap independent of the shell's gutter preset. */
+  maxWidth?: Responsive<Limit>;
+  gutter?: "auto" | Responsive<Space>;
   /**
    * `page` (default) gives the page its top, bottom and section spacing. `none` leaves all of it to the children:
    * for a workspace that fills the window (`className="h-dvh"`), or sections that set their own rhythm.
@@ -78,7 +81,8 @@ function CloseIcon() {
  * A main landmark with responsive gutters and optional navigation. The caller decides
  * which header parts to include and the order of sections in the body.
  */
-export function PageShell({ title, description, actions, filters, sidebar, width = "default", spacing = "page", scrollbarGutter, labels, classNames, className, children, ...props }: PageShellProps) {
+export function PageShell({ title, description, actions, filters, sidebar, maxWidth, gutter = "auto", width = "default", spacing = "page", scrollbarGutter, labels, classNames, className, children, ...props }: PageShellProps) {
+  const insets = gutterClasses(gutter);
   const l = useLabels(allLabels, labels);
   const [navOpen, setNavOpen] = React.useState(false);
   const menu = React.useRef<HTMLButtonElement>(null);
@@ -102,9 +106,9 @@ export function PageShell({ title, description, actions, filters, sidebar, width
     if ((event.target as Element).closest("a[href]")) setNavOpen(false);
   };
   const main = (
-    <main data-slot="page-shell-main" className={cn("mx-auto w-full min-w-0", own ? "flex min-h-0 flex-1 flex-col" : "pt-md md:pt-(--layout-page-top) pb-(--layout-content-bottom)", WIDTH[width], classNames?.main)}>
+    <main data-slot="page-shell-main" className={cn("mx-auto w-full min-w-0", own ? "flex min-h-0 flex-1 flex-col" : "pt-md md:pt-(--layout-page-top) pb-(--layout-content-bottom)", WIDTH[width], layoutClass("limit", maxWidth), classNames?.main)}>
       {(hasHeader || hasSidebar) && (
-        <header data-slot="page-shell-header" className={cn("flex flex-wrap items-start justify-between gap-md", own && "py-sm", !hasHeader && "lg:hidden", GUTTER, classNames?.header)}>
+        <header data-slot="page-shell-header" className={cn("flex flex-wrap items-start justify-between gap-md", own && "py-sm", !hasHeader && "lg:hidden", insets, classNames?.header)}>
           {(hasSidebar || hasHeading) && (
             <div className={cn("flex min-w-0 flex-wrap items-start gap-xs", hasHeading ? "grow basis-auto md:basis-[16rem]" : "lg:hidden")}>
               {hasSidebar && (
@@ -140,16 +144,16 @@ export function PageShell({ title, description, actions, filters, sidebar, width
         </header>
       )}
       {hasFilters && (
-        <div data-slot="page-shell-filters" className={cn("flex flex-wrap items-center gap-xs md:gap-sm", own ? "pb-sm" : hasHeader ? "mt-md md:mt-lg" : hasSidebar && "mt-md lg:mt-0", GUTTER, classNames?.filters)}>
+        <div data-slot="page-shell-filters" className={cn("flex flex-wrap items-center gap-xs md:gap-sm", own ? "pb-sm" : hasHeader ? "mt-md md:mt-lg" : hasSidebar && "mt-md lg:mt-0", insets, classNames?.filters)}>
           {filters}
         </div>
       )}
-      {/* With page spacing the shell owns the space between sections, so a Section child drops its own padding. */}
-      <div data-slot="page-shell-content" data-space-sections={!own || undefined} className={cn(
+      {/* The shell owns sibling gaps, including an explicit zero. */}
+      <div data-slot="page-shell-content" data-space-sections="" className={cn(
         "flex flex-col",
         own ? "min-h-0 flex-1" : "gap-(--layout-section-gap)",
         !own && (hasFilters || hasHeader ? "mt-md md:mt-(--layout-section-gap)" : hasSidebar && "mt-md lg:mt-0"),
-        width !== "full" && GUTTER,
+        (width !== "full" || gutter !== "auto") && insets,
         classNames?.content,
       )}>
         {children}

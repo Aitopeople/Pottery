@@ -1,6 +1,6 @@
 # Stack
 
-Set rowGap and columnGap independently of gap. Use align for the cross axis and justify for distribution. Responsive values accept { base, md, lg }. The default uses the viewport. With an @container ancestor, respondTo="container" switches at 42rem and 56rem of local width.
+Set rowGap and columnGap independently of gap. Each axis takes precedence from its first explicit value. Partial maps keep the default below their first breakpoint. Use align for the cross axis and justify for distribution. Responsive values accept { base, md, lg }. The default uses the viewport. With an @container ancestor, respondTo="container" switches at 42rem and 56rem of local width.
 
 Use shrinkChildren for flexible children with long text. Keep a minimum target for actions and check the actual panel width.
 
@@ -15,7 +15,7 @@ Choose direction, gap and whether the sequence can wrap. Use Grid when separate 
 - Use for elements in a single column or row with even spacing: form fields, a card's contents, a row of filters.
 - `Stack` is a column by default; `HStack` is a row with items centred; `VStack` is a column.
 - Between page sections use Section when pages share one rhythm, or the page's own spacing utilities when it sets its own.
-- For reversed direction or space-around justification, use Flex. For tags or chips that wrap, use Wrap.
+- Stack supports reverse directions and space-around. Flex and Wrap are alternatives for rows and wrapping groups.
 
 ## Variants
 

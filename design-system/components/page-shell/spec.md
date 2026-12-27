@@ -10,7 +10,7 @@ PageShell provides a main landmark, responsive content width, gutters and sectio
 
 - Use it when what it does fits the page: centred content under a heading, or navigation that folds into a panel. When the page leads with a picture, a map, a player, a conversation or a text, lay it out directly.
 - If the host already provides a `<main>`, use a Container or arrange sections directly.
-- Use `width` for the space the content needs. The shell applies the gutters and section gaps; pass `spacing="none"` when the content sets its own rhythm.
+- Use `width` for the space the content needs. Override the cap with responsive `maxWidth` and set `gutter` independently for header, filters and body. The shell applies the gutters and section gaps; pass `spacing="none"` when the content sets its own rhythm.
 - Keep one page heading. Pass `title` to render an `<h1>` in the built-in header, or supply that heading in the body when its position or structure is part of the content.
 
 ## Caller decisions

@@ -16,7 +16,7 @@
 
 ## 변형
 
-auto는 PageShell이 간격을 맡지 않는 곳에서 인접한 구역 사이에 한 번만 간격을 더한다.
+auto는 일반 흐름에서 인접한 구역 사이에만 여백을 더한다. Stack, Flex, Wrap, Grid, SimpleGrid와 PageShell 안에서는 간격이 0이어도 부모 설정을 따른다.
 
 ## 좁은 화면
 

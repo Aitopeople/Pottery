@@ -1,6 +1,6 @@
 # Stack
 
-gap과 별도로 rowGap과 columnGap을 정할 수 있다. align은 교차축을, justify는 주축 분배를 정한다. 반응형 값은 { base, md, lg }를 쓴다. 기본은 화면 기준이다. @container 부모 아래에서 respondTo="container"를 주면 42rem과 56rem 기준으로 전환한다.
+축별 간격을 지정하면 해당 지점부터 gap보다 우선한다. 첫 지정 지점 전에는 기본값을 유지한다. align은 교차축을, justify는 주축 분배를 정한다. 반응형 값은 { base, md, lg }를 쓴다. 기본은 화면 기준이다. @container 부모 아래에서 respondTo="container"를 주면 42rem과 56rem 기준으로 전환한다.
 
 긴 텍스트를 담은 가변 자식에 shrinkChildren을 쓴다. 실제 패널 폭에서 동작 대상의 최소 크기를 확인한다.
 
@@ -15,7 +15,7 @@ gap과 별도로 rowGap과 columnGap을 정할 수 있다. align은 교차축을
 - 폼 필드, 카드 내용, 필터 행처럼 한 열이나 한 행에 고른 간격으로 놓을 요소에 쓴다.
 - `Stack`은 기본이 열이다. `HStack`은 항목을 세로 가운데로 맞춘 행, `VStack`은 열이다.
 - 페이지 구역 사이에는, 페이지끼리 같은 리듬을 쓰면 Section을, 페이지가 리듬을 직접 정하면 간격 유틸리티를 쓴다.
-- 방향 반전이나 균등 배치가 필요하면 Flex, 넘치면 줄이 바뀌는 태그나 칩은 Wrap을 쓴다.
+- Stack에서도 방향 반전과 균등 배치를 지원한다. 행과 줄바꿈에는 Flex나 Wrap도 쓸 수 있다.
 
 ## 변형
 

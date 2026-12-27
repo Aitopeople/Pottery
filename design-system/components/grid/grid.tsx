@@ -1,6 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { layoutClass, type Responsive, type Space, type Align } from "@/lib/layout";
+import { layoutClass, spacingClasses, withBase, type Responsive, type Space, type Align } from "@/lib/layout";
 export type { Space } from "@/lib/layout";
 
 type Columns = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
@@ -56,20 +56,18 @@ export function Grid({
   container, gap = "md", rowGap, columnGap, align, justifyItems, columns = container ? { base: 1, md: 2, lg: 12 } : { base: 4, md: 8, lg: 12 },
   className, ...props
 }: GridProps) {
-  const c = typeof columns === "number" ? { base: columns } : columns;
+  const c = typeof columns === "number" ? { base: columns } : { ...columns, base: columns.base ?? (container ? 1 : 4) };
   const tracks = container ? localColumns : COLS;
   const respondTo = container ? "container" : "viewport";
   const classes = cn(
     "grid min-w-0",
     c.base && tracks.base[c.base], c.md && tracks.md[c.md], c.lg && tracks.lg[c.lg],
-    layoutClass("gap", gap, respondTo),
-    layoutClass("gap-y", rowGap, respondTo),
-    layoutClass("gap-x", columnGap, respondTo),
+    spacingClasses("gap", withBase(gap, "md"), columnGap, rowGap, respondTo),
     layoutClass("align", align, respondTo),
     layoutClass("place", justifyItems, respondTo),
     className,
   );
-  const grid = <div data-slot="grid" data-responsive={container ? "container" : undefined} className={classes} {...props} />;
+  const grid = <div data-slot="grid" data-space-sections="" data-responsive={container ? "container" : undefined} className={classes} {...props} />;
   return container ? <div className="@container/ptry-grid min-w-0">{grid}</div> : grid;
 }
 
