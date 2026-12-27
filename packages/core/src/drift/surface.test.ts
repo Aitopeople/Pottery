@@ -4,7 +4,6 @@ import { dirname, join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { resolveConfig, type PotteryConfig } from "../config.js";
 import { withLocale } from "../i18n/index.js";
-import { withProvenance } from "../registry/provenance.js";
 import { tailwindDefaults } from "../tokens/tailwind.js";
 import { CheckSession, loadCheckEnvironment, runCheckWith } from "./engine.js";
 import { formatReport } from "./format.js";
@@ -27,7 +26,7 @@ function project(files: Record<string, string>, installed: Record<string, string
     mkdirSync(dirname(join(root, file)), { recursive: true });
     writeFileSync(join(root, file), code);
   }
-  const components = Object.fromEntries(Object.entries(installed).map(([name, paths]) => [name, { version: "0.1.0", implementation: "base-ui", kind: "template", files: Object.fromEntries(paths.map((p) => [p, "x"])) }]));
+  const components = Object.fromEntries(Object.entries(installed).map(([name, paths]) => [name, { version: "0.1.0", implementation: "base-ui", files: Object.fromEntries(paths.map((p) => [p, "x"])) }]));
   writeFileSync(join(root, "pottery.lock"), JSON.stringify({ registry: { source: systemDir, version: "0.1.0" }, components }));
   return root;
 }
@@ -161,14 +160,6 @@ describe("marketing pages", () => {
       for (const f of onApp) expect(f.message).toContain("only marketing pages use");
     });
 
-    it("take it in a page installed from a landing template, still not in an installed component", async () => {
-      const { content } = withProvenance(page(jsx), { name: "landing-demo", version: "0.8.0", implementation: "base-ui" });
-      const root = themed({ [LAUNCH]: content, "src/components/ui/mine.tsx": page(jsx) }, { "landing-demo": [LAUNCH], mine: ["src/components/ui/mine.tsx"] });
-      const report = await check(root, { styles: styles.styles });
-      expect(found(report, LAUNCH)).toEqual([]);
-      expect(found(report, "src/components/ui/mine.tsx").filter((f) => f.startsWith("off-theme-class"))).toHaveLength(8);
-    });
-
     it("read a variable of that scale, and still find a misspelled name", async () => {
       const own = '<p className="text-(--color-amber-400) w-3xl" style={{ color: "var(--color-amber-950)" }} />';
       const report = await check(themed({ [LAUNCH]: page(own), [ORDERS]: page(own), "src/pages/orders/a.css": ".a { color: var(--color-amber-400); }\n" }), styles);
@@ -205,36 +196,17 @@ describe("marketing pages", () => {
     expect(found(await check(project({ [LAUNCH]: page(jsx) }), { surfaces: marketing, drift: { rules } }), LAUNCH)).toEqual(["arbitrary-value error", "layout-only-classname error"]);
   });
 
-  it("may hold a scroll scene whatever template the file came from", async () => {
-    const scene = 'import { ScrollScene } from "@/components/ui/recipes/scroll-scene";\nexport const Page = () => <ScrollScene id="a" length="200vh" />;\n';
-    const file = "src/pages/list-page.tsx";
-    const { content } = withProvenance(scene, { name: "list-page", version: "0.7.4", implementation: "base-ui" });
-    const root = project({ [file]: content }, { "list-page": [file] });
-    expect(found(await check(root), file)).toEqual(["scene-in-app warn"]);
-    expect(found(await check(root, { surfaces: { marketing: [file] } }), file)).toEqual([]);
-  });
 });
 
 describe("which files are marketing pages", () => {
   const raw = '<h1 className="text-[9rem]">Sale</h1>';
 
-  it("none without a config or a marketing template, so an existing project's report does not change", async () => {
+  it("none without a config, so an existing project's report does not change", async () => {
     const root = project({ [LAUNCH]: page(raw), "src/marketing/landing.tsx": page(raw) });
     const report = await check(root);
     expect(report.summary.warnings).toBe(2);
     expect(report).not.toHaveProperty("marketing");
     expect(formatReport(report, "text")).not.toContain("marketing pages");
-  });
-
-  it("those of an installed marketing template, but not an app template's or a shared part's", async () => {
-    const from = (name: string) => withProvenance(page(raw), { name, version: "0.7.4", implementation: "base-ui" }).content;
-    const files = { "src/pages/landing-event.tsx": from("landing-event"), "src/pages/list-page.tsx": from("list-page"), "src/pages/shared/parts/LandingFrame.tsx": from("landing-event") };
-    const report = await check(project(files, { "landing-event": ["src/pages/landing-event.tsx", "src/pages/shared/parts/LandingFrame.tsx"], "list-page": ["src/pages/list-page.tsx"] }));
-    expect(report.marketing).toEqual(["src/pages/landing-event.tsx"]);
-    expect(report.summary.warnings).toBe(2);
-    // The config decides over the template.
-    const strict = await check(project(files), { drift: { appPaths: ["src/pages/landing-event.tsx"] } });
-    expect(strict).not.toHaveProperty("marketing");
   });
 
   it("never the design system's own components, though a glob covers them", async () => {

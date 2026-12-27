@@ -27,8 +27,8 @@
 
 Pottery는 디자인 시스템과 그걸로 만든 UI, 그리고 둘이 어긋나지 않게 하는 검사를 한 흐름으로 묶어요.
 
-- **바로 쓸 수 있는 디자인 시스템**에는 토큰, Base UI로 만든 컴포넌트 106개, 페이지 템플릿 21개가 있다. 프로젝트에 소스로 복사해 팀이 직접 고칠 수 있다.
-- **CLI**는 필요한 역할에 맞는 컴포넌트를 먼저 찾고, 원할 때 예시 템플릿도 설치해요. 맞는 컴포넌트나 토큰을 찾아 주고, 코드(Drift)와 렌더된 화면(`verify`)을 검사해요.
+- **바로 쓸 수 있는 디자인 시스템**에는 토큰, Base UI로 만든 컴포넌트 106개가 있다. 프로젝트에 소스로 복사해 팀이 직접 고칠 수 있다.
+- **CLI**는 필요한 역할에 맞는 컴포넌트를 먼저 찾아요. 맞는 컴포넌트나 토큰을 찾아 주고, 코드(Drift)와 렌더된 화면(`verify`)을 검사해요.
 - **로컬 대시보드**: 토큰을 고치면서 바로 미리 보고, 페이지에서 props를 고칠 수 있어요. 코드가 디자인 시스템에서 벗어난 곳도 보여 줘요.
 - **에이전트 스킬**: 코딩 에이전트도 같은 방식으로 일해요. 쓰기 전에 찾아보고, 토큰을 쓰고, 만든 화면을 스스로 검사해요.
 
@@ -117,59 +117,10 @@ pnpm 12는 공개된 지 하루가 지난 버전만 설치해요. 그래서 Pott
 
 `pnpm pottery find --kind component "데이터 표"`로 부품을 찾고 `pnpm pottery info data-table --json --brief --spec --lang ko`로 지원 기능과 사용자가 결정할 내용을 확인하세요. 열 이름과 순서, 어떤 정보를 펼칠지는 제품이 정해요.
 
-### 선택 사항인 페이지 예시
-
-화면 구성은 자유롭게 정하세요. `build`로 참고할 예시를 찾고 `info`로 구획 목록을 볼 수 있어요.
-
-```bash
-pnpm pottery build "행사 일정과 참가 신청"
-pnpm pottery info landing-event
-pnpm pottery add landing-event --part DayPlan --dry-run
-pnpm pottery add landing-event --part DayPlan
-```
-
-`src/pages/landing-event/parts/DayPlan.tsx`에서 `DayPlan`을 가져와 원하는 위치에 두고 데이터를 연결하세요. 여러 구획은 `pnpm pottery add dashboard-overview --part KpiStrip,TrendCard`처럼 선택해요. 구획과 의존성만 설치하고 페이지와 테마, 스토리는 제외해요. 완성 예제는 `pnpm pottery add landing-event`로 설치하세요. 설치 위치는 `preview.pages`를 따라요. 새 Next.js 프로젝트에서는 보통 `src/screens`예요.
-
-직접 구성할 때 `build --json`은 `recommendation: null`을 반환해요. 맞는 예시가 있으면 `recommendation.sections`에서 구획별 명령을 확인하세요. [구성과 이전 방법](docs/composition.ko.md)
-
-| 템플릿 | 답하는 질문 |
-| --- | --- |
-| `card-grid` | 표지를 보고 어떤 프로젝트를 열거나 즐겨찾기에 추가할까요? |
-| `inbox-page` | 아직 읽지 않은 메시지는 무엇이고, 어디서 이어서 처리할까요? |
-| `kanban-board` | 각 단계에 어떤 작업이 있고 다음에는 어디로 옮겨야 하나요? |
-| `calendar-page` | 어떤 일정이 있고 언제 새 예약을 넣을 수 있나요? |
-| `unified-results` | 워크스페이스 전체에서 프로젝트, 문서, 작업을 어떻게 찾을까요? |
-| `list-page` | 어떤 레코드가 있고, 무엇을 할 수 있나요? |
-| `queue-page` | 어떤 요청이 기다리고 있고, 어떻게 다음 단계로 넘기나요? |
-| `detail-page` | 이 레코드는 지금 어떤 상태이고, 다음엔 무슨 일이 일어나나요? |
-| `form-page` | 레코드를 만들거나 바꾸려면 무엇을 입력하나요? |
-| `settings-page` | 이 설정을 어떻게 바꾸고 저장하나요? |
-| `dashboard-overview` | 지금 어떻게 되고 있나요? |
-| `dashboard-comparison` | A와 B는 어떻게 다른가요? |
-| `status-page` | 왜 이 페이지를 볼 수 없고, 어디로 가면 되나요? |
-| `members-page` | 워크스페이스 멤버의 권한은 무엇이고, 아직 수락하지 않은 초대는 누구에게 보냈는가? |
-| `form-wizard` | 설정을 여러 단계로 나눠 진행하고 중단한 곳에서 이어 하려면 어떻게 하는가? |
-| `billing-page` | 이 계정은 어떤 요금제를 쓰고, 얼마나 사용했으며, 어떤 청구서를 받았는가? |
-| `auth-page` | 어떻게 로그인하고, 코드를 확인하거나 계정 접근 권한을 되찾는가? |
-| `landing-output` | 이 제품이 무엇을 만들어 주고, 그 값을 왜 믿을 수 있나요? |
-| `landing-moment` | 언제 움직여야 하고, 놓치면 어떻게 되나요? |
-| `landing-event` | 하루를 낼 만한 행사인가요? 가려면 무엇을 알아야 하나요? |
-| `landing-demo` | 써 보면 무엇이 달라지고, 어디까지 해 주나요? |
-
-0.2.0에서 템플릿 8종을 도입하고 0.3.0에서 4종을 추가했다. 0.4.0에서는 프로젝트 갤러리, 받은편지함, 통합 검색 템플릿 3종을 실험 단계로 추가했다. 0.7.4에서는 랜딩 페이지 템플릿 4종을 실험 단계로 추가했다.
-
-한 건씩 찾는 화면은 [`list-page`](design-system/templates/list-page/template.ko.md)를 설치하고 `<ListPage responsive />`로 렌더링한다. 목록 너비가 40rem 미만이면 카드로 전환한다. 현재 페이지에서 선택한 항목은 너비가 바뀌어도 유지하고 검색·필터·정렬·페이지가 바뀌면 해제한다. 열끼리 비교하는 화면은 기본 표를 유지한다. 목록 스토리의 `ResponsiveMembers`, `InvoiceDetail`, `PurchaseHistory`에서 확인할 수 있다. [Table 예시](design-system/components/table/spec.ko.md)에서는 프로젝트 행을 펼쳐 예산 내역을 확인한다.
-
-`InvoiceList`는 좁은 화면에서 번호·금액·상태를 먼저 보여 준다. `GroupedInvoices`에서 결제 상태별 합계와 페이지 소계를 비교할 수 있다. `WorkLog`에서는 작업 시간과 담당자를 수정한다. `SaveFailed`와 `TimeConflict`로 입력을 유지한 채 재시도하거나 최신 값을 선택하는 과정을 확인한다. 이 예시들은 로컬 데이터만 사용한다.
-
-템플릿은 한 가지 페이지를 상태까지 갖춰 완성한 예시예요. 그 모양을 그대로 쓸 때를 위해 구획마다 필수, 선택, 예시(바꿔 쓰는 자리) 중 하나로 표시돼 있고, 내용에 다른 배치가 맞으면 바꿔도 돼요. 언제 쓰지 말아야 하는지는 템플릿의 `template.ko.md`에 있어요. 템플릿이 지켜야 할 규칙은 [`design-system/templates/README.md`](design-system/templates/README.md)에서 볼 수 있어요.
-
-랜딩 템플릿 4종은 이펙트, 큰 제목, 카드, 스크롤 장면을 함께 쓴 완성 화면이에요. 한국어와 영어 문구가 모두 들어 있고 `PageShell`은 쓰지 않아요. 페이지 색은 `content.ts`에 있으니 예시 문구와 함께 제품에 맞게 바꾸세요.
-
 ### 맞는 컴포넌트와 토큰 찾기
 
 ```bash
-pnpm pottery find 날짜 선택         # 컴포넌트, 토큰, 템플릿, 셰이더 조각을 낱말로 찾아요 (영어, 한국어)
+pnpm pottery find 날짜 선택         # 컴포넌트, 토큰, 셰이더 조각을 낱말로 찾아요 (영어, 한국어)
 pnpm pottery find --value 16px    # 디자인 값에 맞는 토큰을 찾아요. 정확히 같은 값이 먼저 나와요
 pnpm pottery info                 # 버전, 설치한 컴포넌트, 토큰 이름, Drift 규칙을 보여 줘요
 ```
@@ -244,13 +195,11 @@ export const RowActions = {
 
 [표면과 경계 기준](design-system/SURFACES.ko.md)에서 제목과 여백, 배경색, 선 한 겹, 그림자를 언제 쓰는지 확인하세요. 0.5.5에서는 Card와 Item의 `variant`를 명시해 기존 화면을 바꾸지 않고도 경계를 선택할 수 있어요.
 
-좁은 화면에서는 목록의 정렬 기준을 펼쳐 바꾸고, 구성원 카드에서 바로 역할을 바꿀 수 있습니다. `list-page`의 `Tasks` 스토리는 업무 목록 예시입니다. 기존 프로젝트는 `pnpm exec pottery add list-page --dry-run`으로 로컬 수정과 공용 파일을 먼저 확인하세요. 테마 v1과 기본 설치 방식은 유지됩니다.
 
 `pnpm pottery find --kind component "카드 하단 정렬" --lang ko --json`은 `CardGroup`의 가져오기 구문과 `role.when`에 선택 기준을 반환합니다. 등록된 표현과 일치할 때 해당 내보내기를 추천합니다. 긴 요청과 일부 낱말이 겹친 후보는 명세를 읽고 고르세요.
 
-0.7.1 개발본에서는 `pnpm pottery info data-table --json --brief --spec --lang ko`로 역할과 사용자 결정 사항을 확인하세요. 템플릿 없이도 컴포넌트를 조합할 수 있습니다. [컴포넌트 편집기](docs/dashboard.md)에서 스타일과 상태를 바꿔 보고, 사용처와 토큰의 원래 정의를 확인할 수 있습니다. [표면과 글자, 조작 기준](design-system/FOUNDATIONS.ko.md)도 함께 보세요.
+0.7.1 개발본에서는 `pnpm pottery info data-table --json --brief --spec --lang ko`로 역할과 사용자 결정 사항을 확인하세요. [컴포넌트 편집기](docs/dashboard.md)에서 스타일과 상태를 바꿔 보고, 사용처와 토큰의 원래 정의를 확인할 수 있습니다. [표면과 글자, 조작 기준](design-system/FOUNDATIONS.ko.md)도 함께 보세요.
 
-새 템플릿에서 `PageShell`의 `width="md"`와 `width="lg"`를 사용합니다. 기존 폭과 기본값은 그대로입니다. 직접 고친 PageShell은 `pnpm exec pottery add page-shell --dry-run`으로 변경점을 확인하고 두 폭을 먼저 반영하세요.
 
 - `pnpm exec pottery info button --json --brief`로 Button의 Props와 스토리, 의존성만 좁혀 봅니다. 허용 참조와 실제 값이 필요하면 `--brief` 대신 `--values`를 사용하세요.
 - 설정이 있는 프로젝트에서 `pnpm exec pottery add page-shell --minimal --dry-run --json`으로 호출부, 보류 이유와 후속 검사를 확인하세요. 반환된 revision을 `pnpm exec pottery add page-shell --minimal --expect <revision>`에 넣어 적용합니다. 계획이 달라지면 다시 검토하세요.
@@ -260,7 +209,6 @@ export const RowActions = {
 
 이미 복사한 컴포넌트는 패키지만 올려도 바뀌지 않아요. `pnpm pottery add card item`으로 다시 가져오세요. 직접 고친 구현을 유지할 때는 해당 컴포넌트의 스토리와 설치 기록도 함께 유지해요. 새 변형을 쓰기 전에 `.pottery/base`의 원본과 팀이 수정한 부분을 비교하고 필요한 변경을 병합하세요.
 
-템플릿을 업데이트할 때는 `pnpm exec pottery add list-page queue-page --dry-run --json`의 `items[].hold`를 확인하세요. 직접 고친 구현을 새 버전에서도 바꿨거나, 변경될 파일을 다른 설치 화면과 공유하면 관련 화면과 원본을 함께 보류합니다. 누락된 화면을 같은 명령에 포함하세요. 충돌이 있으면 팀 수정을 별도 패치로 보관하고 해당 파일만 검증된 원본으로 되돌려 업데이트한 뒤 수정을 다시 병합하세요. 프로젝트 타입 검사와 두 화면의 동작을 확인하세요. 일괄 `--overwrite`는 다른 수정까지 지울 수 있습니다.
 
 기존 모듈에 새 코드가 쓰는 내보내기나 명시된 속성이 없어도 설치를 보류할 수 있습니다. 안내에 나온 파일과 호출부를 함께 확인하세요. `--as` 복사는 의존 파일을 먼저 확인하며, 쓰기에 실패하면 복사본과 의존 파일을 함께 복구합니다. 이때 `--overwrite`는 복사 대상에만 적용됩니다. 동적 호출과 프로젝트의 재내보내기는 타입 검사로 확인하세요.
 
@@ -341,7 +289,7 @@ import "@fontsource-variable/hahmlet";
 | `pottery-shape` | 절차 | 요청을 말로 된 브리프로 정리해요(할 일, 쓰는 사람, 브랜드와 내용과 참고 자료, 장소와 행동, 한계). 승인을 받을 때까지 기다려요 |
 | `pottery-variants` | 절차 | 직접 고르고 싶을 때 써요. 방향을 정할 때는 첫 화면 셋을, 그다음에는 디자인 질문 하나를 놓고 시안을 스크린샷으로 비교해 보여 주고 선택을 기다려요 |
 | `pottery-extend` | 절차 | 필요한 부품과 쓰임을 기록한다. 기존 부품 사용, 일회성 부품, 제품 안에서 공유하는 레시피, 디자인 시스템 변경 중에서 사용자가 고른다 |
-| `pottery-build` | 절차 | 승인한 브리프, Figma 프레임, 이미지, 설명을 내용에 맞게 배치한 페이지로 만들어요. 레지스트리 컴포넌트와 토큰을 쓰고, 템플릿은 필요할 때 보는 예시예요 |
+| `pottery-build` | 절차 | 승인한 브리프, Figma 프레임, 이미지, 설명을 내용에 맞게 배치한 페이지로 만들어요. 레지스트리 컴포넌트와 토큰을 써요 |
 | `pottery-states` | 절차 | 정상 흐름에서 벗어난 상태를 하나씩, 현실적인 최악의 데이터로 스토리를 만들고 `pottery verify`로 확인해요 |
 | `pottery-review` | 절차 | 먼저 페이지의 목적에 비춰 디자인을 보고, Drift, 접근성 기준, 문구, 렌더된 화면을 봐요. 가장 쉬운 방법부터 고치고, 고친 것·막힌 것·권하는 것·확인하지 못한 것으로 나눠 알려 줘요 |
 | `pottery-flow` | 절차 | 열린 디자인 결정, 여러 단계의 작업, 공용 변경과 영향이 큰 동작을 독립 리뷰까지 진행한다. `.pottery/work/<작업>/`의 기록에서 이어 간다 |
@@ -359,10 +307,10 @@ import "@fontsource-variable/hahmlet";
 | 명령 | 하는 일 |
 | --- | --- |
 | `pottery init` | 디자인 시스템을 가져와요: 설정, `global.css`, 고른 컴포넌트(`--components`), 에이전트 스킬 |
-| `pottery add <이름>` | 컴포넌트를 설치하거나, 페이지 템플릿을 페이지 폴더에 설치해요. 직접 고친 파일은 덮어쓰지 않아요 |
+| `pottery add <이름>` | 컴포넌트를 설치해요. 직접 고친 파일은 덮어쓰지 않아요 |
 | `pottery add <이름> --as <새 이름>` | 컴포넌트 하나를 새 이름으로 복사해 일회성 컴포넌트의 출발점으로 삼아요. 복사본은 제품의 코드이고 `pottery.lock`에 기록하지 않아요 |
-| `pottery build "<아이디어>"` | 맞는 템플릿이 있는지, 내용에 맞게 직접 배치할지 알려 줘요. 다음 후보, 맞지 않는 점, 없는 부품도 알려 줘요 |
-| `pottery find <낱말>` | 컴포넌트, 토큰, 템플릿, 효과를 만들 때 쓰는 GLSL 조각을 낱말로 찾거나, 값으로 토큰을 찾아요(`--value 16px`) |
+| `pottery build "<아이디어>"` | 관련 컴포넌트를 찾아요. 구성과 배치는 직접 정해요 |
+| `pottery find <낱말>` | 컴포넌트, 토큰, 효과를 만들 때 쓰는 GLSL 조각을 낱말로 찾거나, 값으로 토큰을 찾아요(`--value 16px`) |
 | `pottery info` | 프로젝트의 디자인 시스템 정보를 보여 줘요: 버전, 컴포넌트, 토큰 이름, 프로젝트에서 바꾼 단계까지 반영한 Drift 규칙(`--json`) |
 | `pottery check` | 오류가 있으면 종료 코드 1을 내요. 디자인 제안도 보려면 `--design`을 붙이세요 |
 | `pottery verify [대상]` | 스토리와 페이지를 여러 기기 조건으로 띄우고, 깨지는 곳을 알려 줘요(`--changed`) |
@@ -370,7 +318,7 @@ import "@fontsource-variable/hahmlet";
 | `pottery skills [list\|add\|update]` | CLI에 들어 있는 에이전트 스킬을 보거나 설치해요 |
 | `pottery tokens build` | 패키지를 사용하는 프로젝트에서는 테마 CSS를 다시 만들어요. 디자인 시스템 저장소에서는 토큰 JSON, resolver, CSS를 만들어요. |
 | `pottery tokens check` | 패키지 프로젝트의 저장된 테마를 파일 변경 없이 검사해요. 갱신할 파일이 있거나 대비 기준에 미달하면 실패로 종료해요. |
-| `pottery registry build` | 컴포넌트와 템플릿을 레지스트리 파일로 빌드해요(디자인 시스템 저장소에서) |
+| `pottery registry build` | 컴포넌트를 레지스트리 파일로 빌드해요(디자인 시스템 저장소에서) |
 | `pottery maturity [이름]` | 컴포넌트가 experimental → beta 기준을 지키는지 검사해요(디자인 시스템 저장소에서) |
 
 모든 명령에 `--lang en|ko`와 `--help`를 쓸 수 있어요.
@@ -398,7 +346,6 @@ import "@fontsource-variable/hahmlet";
 | [docs/composition.ko.md](docs/composition.ko.md) | Pottery가 일관되게 지키는 것, 페이지가 스스로 정하는 것, 이전 버전에서 옮기는 방법 |
 | [docs/drift.md](docs/drift.md) | Drift 규칙 전체, 규칙마다 허용하는 것, 대신 쓸 값을 고르는 방법 (영어) |
 | [docs/components.md](docs/components.md) | 두 언어로 쓰는 예시 문구, 기본 문구와 `labels`, 클래스를 덮어쓰는 대신 props를 쓰는 이유, 아이콘 (영어) |
-| [design-system/templates/README.md](design-system/templates/README.md) | 페이지 템플릿 규칙: 폴더 구조, 레지스트리 항목, `content.ts`, `template.md` (영어) |
 | [design-system/MATURITY.ko.md](design-system/MATURITY.ko.md) | 컴포넌트 성숙도 단계와 다음 단계로 올라가는 기준 |
 | [CHANGELOG.md](CHANGELOG.md) | 버전마다 바뀐 내용 (영어) |
 
@@ -406,10 +353,10 @@ import "@fontsource-variable/hahmlet";
 
 | 경로 | 내용 |
 | --- | --- |
-| `packages/core` | 토큰 생성, Drift 엔진, 템플릿 추천, 레지스트리 빌드와 설치를 맡아요. CLI와 대시보드가 모두 이걸 써서 같은 결과를 내요 |
+| `packages/core` | 토큰 생성, Drift 엔진, 레지스트리 빌드와 설치를 맡아요. CLI와 대시보드가 모두 이걸 써서 같은 결과를 내요 |
 | `packages/cli` | `pottery` 명령 |
 | `packages/dashboard` | 로컬 대시보드와 `pottery verify`의 렌더러 |
-| `design-system` | 기본 디자인 시스템의 토큰 원본, 컴포넌트 106개(Base UI), 페이지 템플릿 21개, Drift 규칙, 기기 목록 |
+| `design-system` | 기본 디자인 시스템의 토큰 원본, 컴포넌트 106개(Base UI), Drift 규칙, 기기 목록 |
 | `skills` | CLI에 들어가는 에이전트 스킬과 한국어판, 스킬 효과를 재는 `evals` |
 | `examples/order-table` | Vite + React + Tailwind v4로 만든 주문 운영 표예요. 처음 검증에 쓴 예제예요 |
 

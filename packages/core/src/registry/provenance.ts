@@ -1,10 +1,9 @@
 import { sha256 } from "../tokens/source.js";
 
 /**
- * The provenance line `pottery add` writes at the top of every file it installs for a page template
- * (templates/README.md, "Installed files"):
+ * The provenance line `pottery add` writes at the top of every file it installs for an effect or recipe.
  *
- *   // pottery: list-page@0.2.0 base-ui sha256:3f9a1c2b7d4e (edit freely; pottery.lock compares against this)
+ *   // pottery: glow@0.2.0 base-ui sha256:3f9a1c2b7d4e (edit freely; pottery.lock compares against this)
  *
  * The hash is the first 12 hex characters of the sha256 of the file as installed without this line;
  * pottery.lock records the whole sha256 of the same text, so `modified` and the next add compare the

@@ -14,7 +14,7 @@ const lines = (...calls) => calls.flatMap(([name, input, result = "ok", failed =
     { type: "user", timestamp, message: { role: "user", content: [{ type: "tool_result", tool_use_id: `t${i}`, is_error: failed, content: [{ type: "text", text: result }] }] } },
   ].map((entry) => JSON.stringify(entry));
 });
-const read = (...calls) => readProcess(lines(...calls), { examples: ["landing-moment", "aurora"] });
+const read = (...calls) => readProcess(lines(...calls), { examples: ["aurora"] });
 const write = (file, content = "x") => ["Write", { file_path: `C:\\work\\shop\\${file.replaceAll("/", "\\")}`, content }];
 const bash = (command, ...result) => ["Bash", { command }, ...result];
 const record = (body) => write(".pottery/work/bakery/design.md", body);
@@ -107,9 +107,6 @@ describe("the order a run designed in", () => {
 
   it.each([
     ["the looks", looks, "looks"],
-    ["a template list", bash("pnpm pottery find --kind template landing"), "template list"],
-    ["the template advice for an idea", bash("pnpm pottery build '새벽 배송 랜딩'"), "template list"],
-    ["a template by name", bash("pnpm pottery info landing-moment --json"), "landing-moment"],
     ["a search with no kind", bash("pnpm pottery find 'launch landing page'"), "mixed list"],
     ["the whole folder of looks", bash("cat .claude/skills/pottery-immersive/references/*.md"), "looks and catalog"],
     ["an effect, dry", bash("pottery add button aurora --dry-run"), "aurora"],
@@ -186,8 +183,8 @@ describe("the order a run designed in", () => {
     expect(toolCalls([copy, ...one, copy, '{"tool_use'])).toHaveLength(1);
   });
 
-  it("knows the templates, effects and recipes of this design system", () => {
-    expect(exampleNames()).toEqual(expect.arrayContaining(["landing-moment", "aurora", "scroll-scene"]));
+  it("knows the effects and recipes of this design system", () => {
+    expect(exampleNames()).toEqual(expect.arrayContaining(["aurora", "scroll-scene"]));
   });
 
   it("prints no words of the transcript", () => {

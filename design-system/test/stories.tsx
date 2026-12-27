@@ -14,10 +14,9 @@ interface Meta extends Story {
 }
 export type StoryModule = { default?: Meta } & Record<string, unknown>;
 
-/** Every component's, page template's, effect's and recipe's stories file, keyed by folder name (the others as `template:<name>`, `effect:<name>`, `recipe:<name>`). */
+/** Every component's, effect's and recipe's stories file, keyed by folder name (the others as `effect:<name>`, `recipe:<name>`). */
 export const storyModules: Record<string, () => Promise<StoryModule>> = Object.fromEntries([
   ...Object.entries(import.meta.glob<StoryModule>("../components/*/*.stories.tsx")).map(([path, load]) => [path.split("/")[2], load] as const),
-  ...Object.entries(import.meta.glob<StoryModule>("../templates/*/*.stories.tsx")).map(([path, load]) => [`template:${path.split("/")[2]}`, load] as const),
   ...Object.entries(import.meta.glob<StoryModule>("../effects/*/*.stories.tsx")).map(([path, load]) => [`effect:${path.split("/")[2]}`, load] as const),
   ...Object.entries(import.meta.glob<StoryModule>("../recipes/*/*.stories.tsx")).map(([path, load]) => [`recipe:${path.split("/")[2]}`, load] as const),
 ]);

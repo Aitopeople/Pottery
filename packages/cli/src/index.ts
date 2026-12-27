@@ -32,7 +32,6 @@ import {
   loadContext,
   parseLocale,
   parseValue,
-  planBuild,
   runCheckWith,
   setLocale,
   writeBaseline,
@@ -44,7 +43,6 @@ import {
 import { runAdd, runInit } from "./init.js";
 import { formatFind, formatInfo, formatJson } from "./lookup.js";
 import { describeItem, itemInfo } from "./itemInfo.js";
-import { buildOutput, formatBuild } from "./plan.js";
 import { formatVerify, playwrightCommands, resumeKey } from "./verify.js";
 import { runSkills, skillSource } from "./skills.js";
 import { t } from "./messages.js";
@@ -106,7 +104,6 @@ cli
   .option("--json", m.add.json)
   .option("--minimal", m.add.minimal)
   .option("--examples", m.add.examples)
-  .option("--part <names>", m.add.part)
   .option("--as <name>", m.add.as)
   .action(async (names: string[], opts: Parameters<typeof runAdd>[2]) => {
     await runAdd(process.cwd(), names, opts);
@@ -213,7 +210,7 @@ cli.command("registry <action>", m.registry.description).action(async (action: s
   if (action !== "build") throw new Error(m.unknownAction("registry", action));
   const dir = await systemDirFor(process.cwd());
   const { index, written } = buildRegistry(dir);
-  console.log(m.registry.built(index.version, index.items.length, index.templates?.length ?? 0, index.effects?.length ?? 0, index.recipes?.length ?? 0, written.length));
+  console.log(m.registry.built(index.version, index.items.length, index.effects?.length ?? 0, index.recipes?.length ?? 0, written.length));
 });
 
 cli
@@ -225,7 +222,7 @@ cli
     const dir = await systemDirFor(process.cwd());
     const report = await checkMaturity(dir, { only: names });
     console.log(opts.format === "json" ? JSON.stringify(report, null, 2) : formatMaturityReport(report, { all: opts.all }));
-    // Experimental components and templates may have findings. CI enforces each declared level.
+    // Experimental components may have findings. CI enforces each declared level.
     process.exitCode = report.summary.blocking > 0 ? 1 : 0;
   });
 
@@ -292,7 +289,7 @@ cli
   .option("--value <value>", m.find.value)
   .option("--json", m.find.json)
   .action(async (query: string[], opts: { kind?: string; limit: number; value?: string | number; json?: boolean }) => {
-    if (opts.kind !== undefined && !["token", "component", "template", "effect", "recipe", "chunk"].includes(String(opts.kind))) throw new Error(m.find.badKind(String(opts.kind)));
+    if (opts.kind !== undefined && !["token", "component", "effect", "recipe", "chunk"].includes(String(opts.kind))) throw new Error(m.find.badKind(String(opts.kind)));
     const limit = Number(opts.limit);
     if (!Number.isInteger(limit) || limit < 1) throw new Error(m.find.badLimit(opts.limit));
     // cac reads `--value 0.95` as a number; the lookup wants the text as written.
@@ -312,8 +309,8 @@ cli
     const words = idea.join(" ").trim();
     if (!words) throw new Error(m.build.needIdea);
     const catalog = loadCatalog(await lookupContext());
-    const plan = planBuild(catalog, words, { locale: getLocale() });
-    console.log(opts.json ? formatJson(buildOutput(plan)) : formatBuild(plan));
+    const result = find(catalog, words, { kind: "component", limit: 8, locale: getLocale() });
+    console.log(opts.json ? formatJson({ idea: words, approach: { kind: "compose" }, components: result.hits.map(hit => ({ name: hit.id, description: hit.description, inspect: "pottery info " + hit.id + " --json --brief --spec" })) }) : formatFind(result));
   });
 
 cli

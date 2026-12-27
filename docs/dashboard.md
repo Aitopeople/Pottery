@@ -152,15 +152,13 @@ On the **Components** screen, turn on **Pick element** and click any design-syst
 - Values computed in code (`disabled={selected.length === 0}`) are shown but not editable. An element drawn from a loop says how many instances one edit changes.
 - Drift findings on the element's opening tag are listed with the recommended replacement.
 
-## Preview pages and templates
+## Preview pages
 
 Exported components that work without props in `src/pages`, `src/app/**/page.tsx`, `src/routes`, `src/views` and `src/screens` appear on **Pages**. Adjust these locations with `preview.pages` in `pottery.config.ts`. **Pick element** works here too. Server components such as async Next.js pages cannot render in this preview.
 
-Before installing a template, run `pnpm pottery add kanban-board --dry-run`. Follow each dependency path and review files that would stay local. If the package and your team changed the same implementation, compare the installed original in `.pottery/base` with the project and package versions. A missing or unverified original requires manual review. The command needs a built registry and leaves the project untouched. The preview covers installations, so omit `--as` when reviewing an item you plan to copy. Run your project's typecheck after installation to confirm API compatibility.
+Before installing a component, run `pnpm pottery add data-table --dry-run`. Follow each dependency path and review files that would stay local. If the package and your team changed the same implementation, compare the installed original in `.pottery/base` with the project and package versions. A missing or unverified original requires manual review. The command needs a built registry and leaves the project untouched. The preview covers installations, so omit `--as` when reviewing an item you plan to copy. Run your project's typecheck after installation to confirm API compatibility.
 
-The dashboard uses `pottery.lock` to show template entry points and exclude their supporting parts. If a page needs inputs or its imported Props type cannot be checked locally, **Example** opens its installed `Default` story or the first available story. Run `pottery verify` on that story to check it. Direct page entries can be verified by page file. Both page entries and template stories use the page's own margins. Component examples keep their preview padding.
-
-Keep your router and providers in the project's preview decorators. Storybook preview settings take precedence over `preview.setup`. A template that needs toasts uses the installed `ToastProvider` in the preview. The project's existing provider keeps its viewport and labels. For a render error, check the displayed setup path and expand **Error details** to see the stack.
+Keep your router and providers in the project's preview decorators. Storybook preview settings take precedence over `preview.setup`. The project's existing provider keeps its viewport and labels. For a render error, check the displayed setup path and expand **Error details** to see the stack.
 
 How it works: the preview server tags every usage of a component from the components dir with `data-pottery-src="file:line:col"`. It does this only in the preview build, never in your app's own dev server or build. A DevTools hook captures React's dev-mode renderer, which provides `overrideProps` for live edits. Component implementations are never edited from here. Change those in the design system.
 

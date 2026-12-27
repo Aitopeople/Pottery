@@ -2,8 +2,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Declaration, Root, Rule as CssRule, AtRule, ChildNode, Container } from "postcss";
 import { coreMessages } from "../i18n/index.js";
-import { readProvenance } from "../registry/provenance.js";
-import { APP_TEMPLATE_NAME } from "../templates/source.js";
 import { isColor } from "../tokens/color.js";
 import { splitVariants } from "./classes.js";
 import type { CheckContext } from "./css.js";
@@ -86,7 +84,7 @@ export function immersiveApplies(file: string, rule: ImmersiveRule): boolean {
 export type Tier = "T0" | "T1" | "T2" | "T3";
 export type Surface = "marketing" | "app";
 
-/** Effect tiers and recipe and template surfaces from the built registry index. */
+/** Effect tiers and recipe surfaces from the built registry index. */
 export interface ImmersiveIndex {
   effects: Map<string, Tier>;
   /**
@@ -95,7 +93,6 @@ export interface ImmersiveIndex {
    */
   budgets?: Map<string, BudgetWhen[]>;
   recipes: Map<string, Surface>;
-  templates: Map<string, Surface>;
 }
 
 /** One `budgetWhen` entry: with these prop values, count the layer as tier `as`. */
@@ -110,7 +107,7 @@ export const TIER_COST: Record<Tier, number> = { T0: 0, T1: 1, T2: 3, T3: 5 };
 export const CANVAS_BUDGET = 6;
 
 export function emptyImmersiveIndex(): ImmersiveIndex {
-  return { effects: new Map(), recipes: new Map(), templates: new Map() };
+  return { effects: new Map(), recipes: new Map() };
 }
 
 /**
@@ -123,10 +120,10 @@ export function loadImmersiveIndex(systemDir: string): ImmersiveIndex {
   const file = join(systemDir, "registry", "index.json");
   if (!existsSync(file)) return out;
   try {
-    const index = JSON.parse(readFileSync(file, "utf8")) as { items?: Node[]; templates?: Node[]; effects?: Node[]; recipes?: Node[] };
+    const index = JSON.parse(readFileSync(file, "utf8")) as { items?: Node[]; effects?: Node[]; recipes?: Node[] };
     const pick = (item: Node, key: string): Node => item?.meta?.pottery?.[key] ?? item?.meta?.[key] ?? item?.pottery?.[key] ?? item?.[key];
     // Effects and recipes have their own lists in the index (`effects`, `recipes`), beside `items`.
-    for (const item of [...(index.items ?? []), ...(index.templates ?? []), ...(index.effects ?? []), ...(index.recipes ?? [])]) {
+    for (const item of [...(index.items ?? []), ...(index.effects ?? []), ...(index.recipes ?? [])]) {
       if (typeof item?.name !== "string") continue;
       const tier = pick(item, "effect")?.tier;
       if (TIERS.has(tier)) out.effects.set(item.name, tier);
@@ -137,8 +134,6 @@ export function loadImmersiveIndex(systemDir: string): ImmersiveIndex {
       }
       const recipe = pick(item, "recipe")?.surface;
       if (recipe === "marketing" || recipe === "app") out.recipes.set(item.name, recipe);
-      const template = pick(item, "template")?.surface;
-      if (template === "marketing" || template === "app") out.templates.set(item.name, template);
     }
   } catch {
     // A broken index fails `registry build`; here it only means no tiers or surfaces.
@@ -146,12 +141,9 @@ export function loadImmersiveIndex(systemDir: string): ImmersiveIndex {
   return out;
 }
 
-/** An index entry with `template.surface` decides; otherwise the name (templates/source.ts, also the lint's rule). */
-const APP_TEMPLATE = APP_TEMPLATE_NAME;
 /** Scene recipes are marketing by contract (recipes/README.md) even before the index says so. */
 const MARKETING_RECIPE = /^(scene-|parallax-)|^section-tone-shift$/;
 
-const templateSurface = (name: string, index: ImmersiveIndex): Surface | undefined => index.templates.get(name) ?? (APP_TEMPLATE.test(name) ? "app" : undefined);
 const recipeSurface = (name: string, index: ImmersiveIndex): Surface | undefined => index.recipes.get(name) ?? (MARKETING_RECIPE.test(name) ? "marketing" : undefined);
 
 // --- Shared patterns ----------------------------------------------------------------------------
@@ -399,10 +391,7 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
   const isCanvas = (name: string) => imports.get(name)?.imported === "EffectCanvas";
   const isScrollScene = (name: string) => imports.get(name.split(".")[0])?.imported === "ScrollScene";
 
-  // App screen: a configured app path, or a file installed from an app template (its provenance line).
-  const provenance = readProvenance(code);
-  const appTemplate = provenance && templateSurface(provenance.name, index) === "app" ? provenance.name : undefined;
-  const appScreen = ctx.marketing ? undefined : ctx.appScreen ? m.appPathReason : appTemplate ? m.appTemplateReason(appTemplate) : undefined;
+  const appScreen = ctx.marketing ? undefined : ctx.appScreen ? m.appPathReason : undefined;
 
   // A <ScrollScene> the file renders is reported where it is rendered. Once the index says its recipe is a
   // marketing one, the import would report the same scene a second time, so the element's finding stands for it.

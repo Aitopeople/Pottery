@@ -190,8 +190,6 @@ export function summarizeCondition(runs) {
     built: rate(runs, (r) => r.ok),
     stops: mean(runs.map((r) => r.stops ?? 0)),
     pageShell: rate(built, (r) => r.source?.pageShell),
-    template: rate(built, (r) => r.source?.templates.length),
-    templates: concentration(built.flatMap((r) => r.source?.templates ?? [])),
     usualFrame: rate(built, (r) => r.page.usualFrame),
     boxedShare: mean(built.map((r) => r.page.boxedShare)),
     cards: mean(built.map((r) => r.page.cards)),
@@ -223,8 +221,6 @@ export function table(byCondition) {
     row("Page built", (s) => percent(s.built)),
     row("Stops for an answer, per run", (s) => number(s.stops)),
     row("Uses PageShell", (s) => percent(s.pageShell)),
-    row("Uses a template", (s) => percent(s.template)),
-    row("Most used template, share", (s) => (s.templates.top ? `${s.templates.top}, ${percent(s.templates.share)}` : "–")),
     row("Title top left, action top right, cards or a table", (s) => percent(s.usualFrame)),
     row("Page area in boxes", (s) => percent(s.boxedShare)),
     row("Equal cards, per page", (s) => number(s.cards)),
@@ -240,10 +236,10 @@ export function table(byCondition) {
   ].join("\n");
 }
 
-/** What a run used, from its own source files: { path: text } without installed components, and pottery.lock. */
-export function sourceUse(files, lock = {}) {
+/** What a run used, from its own source files: { path: text } without installed components. */
+export function sourceUse(files) {
   const own = Object.entries(files);
   const imports = own.flatMap(([, text]) => [...text.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+["'][^"']*\/ui\/[^"']+["']/g)].flatMap((m) => m[1].split(",").map((s) => s.trim().split(/\s+as\s+/)).filter(([name]) => name).map(([name, local = name]) => ({ name, used: new RegExp(`<${local}\\b`).test(text) }))));
   const used = [...new Set(imports.filter((i) => i.used).map((i) => i.name))];
-  return { pageShell: used.some((name) => /^PageShell/.test(name)), templates: Object.entries(lock.components ?? {}).filter(([, entry]) => entry.kind === "template").map(([name]) => name).sort(), components: used.sort() };
+  return { pageShell: used.some((name) => /^PageShell/.test(name)), components: used.sort() };
 }

@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync, unlinkSync } from "nod
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as util from "../util.js";
-import { removeTemp, temp, write } from "../../test/template-system.js";
+import { removeTemp, temp, write } from "../../test/system.js";
 import { restoreInstall, installRecovery } from "./recovery.js";
 import { resolveConfig } from "../config.js";
 import { installComponents, planInstall } from "./install.js";
@@ -13,7 +13,7 @@ afterEach(removeTemp);
 const card = "src/components/ui/card.tsx";
 const story = "src/components/ui/card.stories.tsx";
 const base = ".pottery/base/" + card;
-const templates = ["kanban-board", "billing-page"];
+const consumers = ["invoice-card", "order-card"];
 
 function fixture() {
   const root = temp("pottery-install-");
@@ -22,16 +22,16 @@ function fixture() {
   const path = (file: string) => join(root, file);
   function publish(version: "0.5.1" | "0.5.5" | "0.5.6") {
     const entry = (name: string) => ({ name, implementations: { "base-ui": "experimental" } });
-    write(join(dir, "index.json"), JSON.stringify({ version, items: [entry("card")], templates: templates.map(name => ({ ...entry(name), kind: "template" })) }));
+    write(join(dir, "index.json"), JSON.stringify({ version, items: [entry("card"), ...consumers.map(entry)] }));
     const item = (name: string, files: object[]) => write(join(dir, "v" + version, "base-ui", name + ".json"), JSON.stringify({
-      name, files, type: name === "card" ? "registry:ui" : "registry:block", dependencies: [],
+      name, files, type: "registry:ui", dependencies: [],
       registryDependencies: name === "card" ? [] : ["card"], meta: { pottery: { maturity: "experimental" } },
     }));
     item("card", [
       { target: "card.stories.tsx", type: "registry:example", content: "// " + version },
       { target: "card.tsx", type: "registry:ui", content: version === "0.5.1" ? "export function Card() {}" : "export function Card(props: { variant?: 'flat' }) {}" },
     ]);
-    for (const name of templates) item(name, [{ target: name + ".tsx", type: "registry:page", content: 'import { Card } from "@/components/ui/card";\nexport const Page = () => <Card variant="flat" />;' }]);
+    for (const name of consumers) item(name, [{ target: name + ".tsx", type: "registry:ui", content: 'import { Card } from "@/components/ui/card";\nexport const Page = () => <Card variant="flat" />;' }]);
   }
   publish("0.5.1");
   return { config, publish, path };
@@ -84,29 +84,29 @@ describe("read-only installation plan", () => {
     expect(readFileSync(path(card), "utf8")).toContain("variant");
   });
 
-  it("preserves an edited 0.5.1 Card, its companion and lock when two 0.5.5 templates require it", () => {
+  it("preserves an edited 0.5.1 Card, its companion and lock when two 0.5.5 consumers require it", () => {
     const { config, path, publish } = fixture();
     installComponents(config, ["card"]);
     write(path(card), "// team edit");
     write(path("pottery/theme.json"), "{}");
     publish("0.5.5");
     const before = snapshot(config.root);
-    const plan = planInstall(config, templates);
+    const plan = planInstall(config, consumers);
     expect(snapshot(config.root)).toEqual(before);
-    expect(plan.items.map(i => i.name)).toEqual([...templates, "card"]);
+    expect(plan.items.map(i => i.name)).toEqual([...consumers, "card"]);
     expect(plan.items[2]).toMatchObject({
-      requested: false, paths: templates.map(name => [name, "card"]), previous: "0.5.1",
+      requested: false, paths: consumers.map(name => [name, "card"]), previous: "0.5.1",
       files: [
         { file: story, action: "keep", local: "companion" },
         { file: card, action: "review", local: "edited", base: "verified", upstreamChanged: true },
       ],
     });
-    expect(installComponents(config, templates)).toEqual(plan.result);
-    // Neither template can load if the retained module no longer exports Card.
-    for (const name of templates) {
+    expect(installComponents(config, consumers)).toEqual(plan.result);
+    // Neither consumer can load if the retained module no longer exports Card.
+    for (const name of consumers) {
       expect(plan.items.find(i => i.name === name)?.hold).toContain("Card");
       expect(readLock(config.root)?.components[name]).toBeUndefined();
-      expect(existsSync(path("src/pages/" + name + ".tsx"))).toBe(false);
+      expect(existsSync(path("src/components/ui/" + name + ".tsx"))).toBe(false);
     }
     expect(readLock(config.root)?.components.card.version).toBe("0.5.1");
     expect(readFileSync(path(card), "utf8")).toBe("// team edit");
@@ -138,9 +138,9 @@ describe("read-only installation plan", () => {
     write(path("src/load.ts"), 'import("@/components/ui/card"); import(name);');
     write(path("src/broken.tsx"), 'const unfinished = <Card');
     publish("0.5.5");
-    const plan = planInstall(config, templates);
+    const plan = planInstall(config, consumers);
     const upgrade = plan.items[2].files[1].upgrade!;
-    for (const name of templates) expect(plan.items.find(i => i.name === name)?.hold).toContain("Card.variant");
+    for (const name of consumers) expect(plan.items.find(i => i.name === name)?.hold).toContain("Card.variant");
     expect(upgrade.resolution).toBe("manual");
     expect(upgrade.comparisons).toMatchObject([
       { from: "original", to: "local", api: { added: ["Card.dense"] } },
@@ -151,7 +151,7 @@ describe("read-only installation plan", () => {
       expect.objectContaining({ file: "src/live.tsx", props: ["variant"], uncertain: true }),
       expect.objectContaining({ file: "src/tiles.ts", uncertain: true }),
       expect.objectContaining({ file: "src/load.ts", source: "project", uncertain: true }),
-      ...templates.map(name => expect.objectContaining({ file: "src/pages/" + name + ".tsx", source: "incoming", imported: "Card", props: ["variant"] })),
+      ...consumers.map(name => expect.objectContaining({ file: "src/components/ui/" + name + ".tsx", source: "incoming", imported: "Card", props: ["variant"] })),
     ]));
     expect(plan.review).toContainEqual({ file: "src/broken.tsx", reason: "syntax" });
     expect(plan.review).toContainEqual({ file: "src/load.ts", reason: "dynamic", line: 1 });
@@ -162,12 +162,12 @@ describe("read-only installation plan", () => {
     write(path("src/components"), "project file");
     write(path("pottery.lock"), JSON.stringify({ registry: { version: "0.5.1" }, components: {}, skills: {} }));
     const lock = readFileSync(path("pottery.lock"), "utf8");
-    expect(() => installComponents(config, templates)).toThrow("--dry-run");
+    expect(() => installComponents(config, consumers)).toThrow("--dry-run");
     expect(readFileSync(path("pottery.lock"), "utf8")).toBe(lock);
     expect(readFileSync(path("src/components"), "utf8")).toBe("project file");
-    for (const name of templates) {
-      expect(existsSync(path("src/pages/" + name + ".tsx"))).toBe(false);
-      expect(existsSync(path(".pottery/base/src/pages/" + name + ".tsx"))).toBe(false);
+    for (const name of consumers) {
+      expect(existsSync(path("src/components/ui/" + name + ".tsx"))).toBe(false);
+      expect(existsSync(path(".pottery/base/src/components/ui/" + name + ".tsx"))).toBe(false);
     }
   });
 
@@ -219,9 +219,9 @@ describe("read-only installation plan", () => {
 
   it("does not rewrite unchanged files or the lock when the plan is repeated", () => {
     const { config } = fixture();
-    installComponents(config, templates);
+    installComponents(config, consumers);
     const before = snapshot(config.root);
-    installComponents(config, templates);
+    installComponents(config, consumers);
     expect(snapshot(config.root)).toEqual(before);
   });
 });

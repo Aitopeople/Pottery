@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
-import { removeTemp, temp, write } from "../../test/template-system.js";
+import { removeTemp, temp, write } from "../../test/system.js";
 import { resolveConfig } from "../config.js";
 import { installComponents, planInstall } from "./install.js";
 import { readLock } from "./lock.js";
@@ -12,7 +12,7 @@ afterEach(removeTemp);
 
 const util = "src/lib/utils.ts";
 const button = "src/components/ui/button.tsx";
-const page = "src/pages/panel.tsx";
+const page = "src/components/ui/panel.tsx";
 const story = "src/components/ui/other.stories.tsx";
 
 function fixture() {
@@ -25,9 +25,9 @@ function fixture() {
   function publish(version: number) {
     const names = ["utils", "button", "plain", "other"];
     const entry = (name: string) => ({ name, implementations: { "base-ui": "beta" } });
-    write(join(dir, "index.json"), JSON.stringify({ version: String(version), items: names.map(entry), templates: [{ ...entry("panel"), kind: "template" }] }));
+    write(join(dir, "index.json"), JSON.stringify({ version: String(version), items: [...names, "panel"].map(entry) }));
     const item = (name: string, registryDependencies: string[], ...files: object[]) => write(join(dir, "v" + version, "base-ui", name + ".json"), JSON.stringify({
-      name, files, type: name === "panel" ? "registry:block" : name === "utils" ? "registry:lib" : "registry:ui",
+      name, files, type: name === "utils" ? "registry:lib" : "registry:ui",
       dependencies: [], registryDependencies, meta: { pottery: { maturity: "beta" } },
     }));
     const ui = (name: string, content: string) => ({ target: name + ".tsx", type: "registry:ui", content });
@@ -41,7 +41,7 @@ function fixture() {
       type: "registry:example", target: "other.stories.tsx",
       content: newer ? 'export { ButtonGroup as Demo } from "./button";' : 'export { Button as Demo } from "./button";',
     });
-    item("panel", ["button"], { type: "registry:page", target: "panel.tsx", content: newer
+    item("panel", ["button"], { type: "registry:ui", target: "panel.tsx", content: newer
       ? 'import { ButtonGroup } from "@/components/ui/button"; export default ButtonGroup;'
       : 'import { Button } from "@/components/ui/button"; export default Button;' });
   }

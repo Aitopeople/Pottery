@@ -98,7 +98,6 @@ export const en = {
     sceneInApp: (what: string, why: string) =>
       `${what} is for marketing surfaces (landing, product, campaign pages), and this is an app screen (${why}). App screens use state-change motion only`,
     appPathReason: "under drift.appPaths",
-    appTemplateReason: (template: string) => `built from the ${template} template`,
     scrollStyleRead: (fn: string, where: "raf" | "scroll") =>
       `${fn}() in a ${where === "raf" ? "requestAnimationFrame callback" : "scroll handler"} forces a layout on every frame. Measure on resize with ResizeObserver or IntersectionObserver, and read only scrollY per frame`,
     motionConfigReduced: (source: string) =>
@@ -170,9 +169,6 @@ export const en = {
       `${s.total} components · experimental ${s.byMaturity.experimental} · beta ${s.byMaturity.beta} · stable ${s.byMaturity.stable} · deprecated ${s.byMaturity.deprecated} · passing every gate ${s.ready} · beta/stable failing ${s.blocking} · design review pending ${s.reviewPending}`,
     immersiveSummary: (s: { total: number; ready: number; blocking: number }) =>
       `${s.total} effects and recipes · passing every gate ${s.ready} · failing their level ${s.blocking}`,
-    templateLabel: (name: string, level: string | null) => `template ${name}${level ? ` (${level})` : ""}`,
-    templateSummary: (s: { total: number; passing: number; blocking: number }) =>
-      `${s.total} page template${s.total === 1 ? "" : "s"} · passing template lint ${s.passing} · beta/stable failing ${s.blocking}`,
   },
   install: {
     conflictingModes: "Choose either --minimal or --examples.",
@@ -189,17 +185,8 @@ export const en = {
     blockedUI: "the component implementation was kept locally, so its companion files were also left unchanged",
     dependencyHold: (file: string, symbol: string, caller: string) => `Held ${caller}. Could not verify ${symbol} in the retained ${file}. Reconcile the dependency before retrying.`,
     implementationHold: (file: string) => `Update held. Reconcile the local and incoming implementation of ${file} before retrying.`,
-    templateConflict: (file: string) => `Template update held. Reconcile the project and incoming versions of ${file} together before retrying.`,
-    partMoved: (file: string, to?: string) =>
-      `Template update held. Your team edited ${file}, and the new version ${to ? `uses ${to} instead` : "no longer uses it"}. To update, carry the edit over: run add again with --overwrite, which keeps ${file} but replaces other edited files, then apply the edit ${to ? `in ${to}` : "where the new page needs it"}.`,
-    partLeft: (file: string, to?: string) =>
-      `your team's edited copy stays here, but the page no longer uses it. Carry the edit over ${to ? `to ${to}` : "where the new page needs it"}`,
-    templateShared: (file: string, page: string) => `Template update held because ${file} is shared with the pending ${page} update.`,
-    templateOutside: (file: string, page: string) => `Template update held. Include ${page} in the same add command to upgrade ${file} together.`,
     teamEdited: (base: string) => `edited by the team, so it was not overwritten. Compare it with the installed original at ${base}, or pass --overwrite to replace it`,
     copyUnknown: (name: string, components: string) => `"${name}" is not a component of this design system. Components: ${components}`,
-    copyTemplate: (name: string) =>
-      `"${name}" is a page template, and --as copies a component or a catalog effect. A template is installed as the product's own page: run pottery add ${name}, then rename and edit the page`,
     copyRecipe: (name: string) => `"${name}" is a recipe, and --as copies a component or a catalog effect. A recipe is installed and used as it is: pottery add ${name}`,
     copyEffect: (name: string) => `"${name}" is a catalog effect: copy it with pottery add effect ${name} --as <new-name>`,
     copyLib: (name: string) =>

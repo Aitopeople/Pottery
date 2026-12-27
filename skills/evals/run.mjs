@@ -4,7 +4,7 @@
 // score script, then a blind judge per task. Method after Astryx's vibe tests: naive prompts, isolated
 // runs, a separate judge, repeated runs, differences claimed only beyond the spread.
 //
-//   node skills/evals/run.mjs [--tier targeted|screen|confirm] [--tasks 01,05,06] [--configs none,thin,full[,full-no-templates,full-no-effects,full-no-<skill>,full@<commit>]] [--runs n] [--model opus]
+//   node skills/evals/run.mjs [--tier targeted|screen|confirm] [--tasks 01,05,06] [--configs none,thin,full[,full-no-effects,full-no-<skill>,full@<commit>]] [--runs n] [--model opus]
 //                             [--budget 3] [--concurrency 2] [--out <dir>] [--keep] [--dry-run] [--no-judge]
 //                             [--provider claude|codex] [--use-login] [--finish <key.json>] [--serial]
 //
@@ -21,7 +21,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { readProcess, transcriptLines, VERDICTS } from "./process.mjs";
-import { blindLabels, deliveredAnswers, extractJson, JUDGE_DIMENSIONS, parseConfig, parseTask, redact, reportedVerifyErrors, runNumbers, stopState as stopStateOf, summarize, withoutEffects, withoutTemplates } from "./lib.mjs";
+import { blindLabels, deliveredAnswers, extractJson, JUDGE_DIMENSIONS, parseConfig, parseTask, redact, reportedVerifyErrors, runNumbers, stopState as stopStateOf, summarize, withoutEffects } from "./lib.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "../..");
@@ -31,8 +31,7 @@ const flag = (name) => args.includes(`--${name}`);
 
 const TASKS = { "01": "01-refund-dialog", "05": "05-order-table-states", "06": "06-error-and-empty-copy", "07": "07-ops-dashboard", "08": "08-payment-failure-causes", "09": "09-member-comparison", "10": "10-notice-list", "11": "11-clinic-appointment-queue", "12": "12-launch-landing", "13": "13-company-story", "14": "14-flashy-admin", "15": "15-ink-background", "16": "16-launch-landing-mobile", "17": "17-shop-team-members", "18": "18-member-grade-list", "19": "19-carrier-integration-wizard", "20": "20-overdue-invoices", "21": "21-operator-sign-in", "22": "22-reconfirm-before-refund", "23": "23-three-variants", "24": "24-not-a-variant", "25": "25-missing-part", "26": "26-third-use", "27": "27-part-that-exists", "28": "28-start-to-finish", "29": "29-going-back", "30": "30-concrete-request" };
 /**
- * What the agent gets (README). `full-no-templates` is `full` with the page templates taken out, to
- * measure what the templates add; `full-no-effects` is `full` with the effects, the recipes, their runtime
+ * `full-no-effects` is `full` with the effects, the recipes, their runtime
  * and their skill taken out (configs/full-no-effects.json), to measure what those add. Every other
  * configs/<name>.json is `full` without the skills it lists (full-no-flow, full-no-variants,
  * full-no-extend), to measure one skill. All of these run only when named, so the default battery stays 3 × 3.
@@ -42,7 +41,7 @@ const CONFIG_FILES = Object.fromEntries(
     .filter((f) => f.endsWith(".json"))
     .map((f) => [basename(f, ".json"), JSON.parse(readFileSync(join(here, "configs", f), "utf8"))]),
 );
-const CONFIGS = [...new Set(["none", "thin", "full", "full-no-templates", ...Object.keys(CONFIG_FILES)])];
+const CONFIGS = [...new Set(["none", "thin", "full", ...Object.keys(CONFIG_FILES)])];
 const DEFAULT_CONFIGS = ["none", "thin", "full"];
 /**
  * How much to run, by what the result is for (see README): `targeted` checks one change on the task and
@@ -196,35 +195,6 @@ async function planConcurrency(jobs) {
   return 1;
 }
 
-/**
- * `full-no-templates`: takes the page templates out of a prepared worktree, so the agent has the full
- * skills but no template to start from. Both places a template can be found go: its source folder
- * (design-system/templates/, so it cannot be read and copied by hand) and the built registry the CLI's
- * `build`, `find`, `info` and `add` read (the index entry and the item files). PageShell and Stat stay:
- * they are components, and starting from PageShell alone is the way out the skills name. Returns the
- * names taken out.
- */
-function removeTemplates(wt) {
-  const system = join(wt, "design-system");
-  const sourceDir = join(system, "templates");
-  const sources = existsSync(sourceDir) ? readdirSync(sourceDir, { withFileTypes: true }).filter((e) => e.isDirectory() && existsSync(join(sourceDir, e.name, "registry-item.json"))).map((e) => e.name) : [];
-  rmSync(sourceDir, { recursive: true, force: true });
-  const registry = join(system, "registry");
-  const indexFile = join(registry, "index.json");
-  const { index, removed } = withoutTemplates(JSON.parse(readFileSync(indexFile, "utf8")), sources);
-  writeFileSync(indexFile, `${JSON.stringify(index, null, 2)}\n`);
-  const names = [...new Set([...sources, ...removed])].sort();
-  // Built items live at registry/v<version>/<implementation>/<name>.json; match by name at any depth.
-  for (const file of readdirSync(registry, { recursive: true })) {
-    if (file.endsWith(".json") && names.includes(basename(file, ".json"))) rmSync(join(registry, file), { force: true });
-  }
-  // A template already installed in the project would still be there to copy.
-  const lock = JSON.parse(readFileSync(join(wt, "examples", "order-table", "pottery.lock"), "utf8"));
-  const installed = Object.keys({ ...lock.components, ...lock.templates }).filter((n) => names.includes(n));
-  if (installed.length) throw new Error(`full-no-templates: examples/order-table has ${installed.join(", ")} installed; take it out of the example first`);
-  return names;
-}
-
 const namedItems = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && existsSync(join(dir, e.name, "registry-item.json"))).map((e) => e.name) : []);
 
 /**
@@ -277,10 +247,6 @@ async function prepare(job, wt) {
   const skills = join(project, codex ? ".agents" : ".claude", "skills");
   if (config === "thin") cpSync(join(here, "configs", "thin"), skills, { recursive: true });
   if (config === "full" || config.startsWith("full-no-")) cpSync(join(wt, "packages", "cli", "skills"), skills, { recursive: true, filter: (src) => !src.endsWith("README.md") });
-  if (config === "full-no-templates") {
-    const removed = removeTemplates(wt);
-    log(`${job.label}: took out ${removed.length ? `the templates (${removed.join(", ")})` : "no templates: there are none at HEAD, so this run is the same as full"}`);
-  }
   const configFile = CONFIG_FILES[config];
   if (configFile?.withoutSources) {
     const removed = removeEffects(wt, configFile);
@@ -355,10 +321,7 @@ async function runAgent(job, project) {
 const answersFor = (task, label) => deliveredAnswers(task, JSON.parse(readFileSync(join(out, label, "agent.json"), "utf8")));
 
 async function score(job, project, before) {
-  // The request's own words are not a leak of a template's example domain (sampleLeak).
-  const request = join(scratch, `${job.label}-request.txt`);
-  writeFileSync(request, [job.task.prompt, job.task.promptEn, ...answersFor(job.task, job.label)].filter(Boolean).join("\n"));
-  const res = await run(process.execPath, [join(here, "score.mjs"), project, "--base", "HEAD", "--before", before, "--request", request, "--verify", "--typecheck"], { cwd: project });
+  const res = await run(process.execPath, [join(here, "score.mjs"), project, "--base", "HEAD", "--before", before, "--verify", "--typecheck"], { cwd: project });
   try {
     return JSON.parse(res.stdout);
   } catch {

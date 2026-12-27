@@ -236,21 +236,35 @@ describe("files that are not the build's", () => {
   });
 });
 
-describe("installing a template with a page theme", () => {
+describe("installing a component with a project theme", () => {
+  function themed(global: string | null = GLOBAL) {
+    const f = fixture({}, global);
+    const name = "sale-card";
+    f.config.components.registry = join(f.root, "registry");
+    f.write("registry/index.json", JSON.stringify({ version: "1", items: [{ name, implementations: { "base-ui": "experimental" } }] }));
+    f.write("registry/v1/base-ui/sale-card.json", JSON.stringify({
+      name, type: "registry:ui", dependencies: [], registryDependencies: [], meta: { pottery: { maturity: "experimental" } },
+      files: [
+        { target: "sale-card.tsx", type: "registry:ui", content: "export const SaleCard = () => <article />;" },
+        { target: "sale-card.json", type: "registry:theme", content: JSON.stringify({ version: 1, ...sale }) },
+      ],
+    }));
+    return f;
+  }
   it("previews the sheet and the import without writing them", () => {
-    const { root, config } = fixture();
-    expect(planInstall(config, ["landing-event"]).result.generated).toEqual([PAGE_THEMES_CSS, config.styles.global]);
+    const { root, config } = themed();
+    expect(planInstall(config, ["sale-card"]).result.generated).toEqual([PAGE_THEMES_CSS, config.styles.global]);
     expect(existsSync(join(root, "pottery"))).toBe(false);
   }, 20_000);
 
   it("writes the theme, its sheet and the import, and undoes them together", () => {
-    const { root, config, read } = fixture();
-    const result = installComponents(config, ["landing-event"]);
-    expect(result.installed.find((i) => i.name === "landing-event")!.files).toContain("pottery/themes/landing-event.json");
-    expect(readPageThemes(root).map((t) => t.name)).toEqual(["landing-event"]);
-    expect(read(PAGE_THEMES_CSS)).toContain('[data-page-theme="landing-event"]');
+    const { root, config, read } = themed();
+    const result = installComponents(config, ["sale-card"]);
+    expect(result.installed.find((i) => i.name === "sale-card")!.files).toContain("pottery/themes/sale-card.json");
+    expect(readPageThemes(root).map((t) => t.name)).toEqual(["sale-card"]);
+    expect(read(PAGE_THEMES_CSS)).toContain('[data-page-theme="sale-card"]');
     expect(read(config.styles.global)).toContain('@import "../../pottery/themes.css";');
-    expect(installComponents(config, ["landing-event"]).generated).toBeUndefined();
+    expect(installComponents(config, ["sale-card"]).generated).toBeUndefined();
 
     const recovery = installRecovery(root)!;
     restoreInstall(root, recovery.id);
@@ -259,11 +273,11 @@ describe("installing a template with a page theme", () => {
   }, 20_000);
 
   it("keeps a theme the team changed and still installs without a stylesheet to import it", () => {
-    const { config, read, write } = fixture({}, null);
-    expect(installComponents(config, ["landing-event"]).manualImport).toBe('@import "../../pottery/themes.css";');
+    const { config, read, write } = themed(null);
+    expect(installComponents(config, ["sale-card"]).manualImport).toBe('@import "../../pottery/themes.css";');
     const mine = JSON.stringify({ version: 1, scheme: "light", seeds: { color: { primary: "#0b5d63" } } });
-    write("pottery/themes/landing-event.json", mine);
-    installComponents(config, ["landing-event"]);
-    expect(read("pottery/themes/landing-event.json")).toBe(mine);
+    write("pottery/themes/sale-card.json", mine);
+    installComponents(config, ["sale-card"]);
+    expect(read("pottery/themes/sale-card.json")).toBe(mine);
   }, 20_000);
 });

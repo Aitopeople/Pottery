@@ -27,8 +27,8 @@
 
 Pottery keeps a design system, the UI built from it and the checks between them in one workflow:
 
-- **A design system to start from** includes tokens, 106 components on Base UI and 21 page templates, copied into your project as source you own. Use it as it is or make it your own.
-- **A CLI** that finds components by role, installs components and optional templates, looks up tokens, and checks both the code (Drift) and the rendered screens (`verify`).
+- **A design system to start from** includes tokens, 106 components on Base UI, copied into your project as source you own. Use it as it is or make it your own.
+- **A CLI** that finds components by role, installs components, looks up tokens, and checks both the code (Drift) and the rendered screens (`verify`).
 - **A local dashboard** to edit tokens with a live preview, edit props on a page, and see where the code drifts from the system.
 - **Agent skills** that make a coding agent work the same way: look things up before writing them, use tokens, check its own screens.
 
@@ -107,59 +107,10 @@ pnpm 12 installs a version only once it has been public for a day. On the day of
 
 Run `pnpm pottery find --kind component "data table"`, then `pnpm pottery info data-table --json --brief --spec` for capabilities and caller decisions. The product chooses the fields, order and disclosure content.
 
-### Optional page examples
-
-Choose the layout first. Use `build` to find optional references and `info` to list the sections of one example.
-
-```bash
-pnpm pottery build "event schedule with registration"
-pnpm pottery info landing-event
-pnpm pottery add landing-event --part DayPlan --dry-run
-pnpm pottery add landing-event --part DayPlan
-```
-
-Import `DayPlan` from `src/pages/landing-event/parts/DayPlan.tsx` and supply your own data. Use `--part KpiStrip,TrendCard` with `dashboard-overview` for multiple sections. Only their imports and dependencies come along. The page, theme and stories stay out. Use `pnpm pottery add landing-event` for the complete example. The destination follows `preview.pages` (normally `src/screens` in new Next.js projects).
-
-For agents, `build --json` returns `recommendation: null` when composing from scratch. A matching example lists independent commands in `recommendation.sections`. See [composition and migration](docs/composition.md).
-
-| Template | The question it answers |
-| --- | --- |
-| `card-grid` | Which project do I recognize by its cover and want to open or save? |
-| `inbox-page` | Which messages still need my attention, and where can I follow up? |
-| `kanban-board` | Which tasks are in each stage and where should they move next? |
-| `calendar-page` | What's on the schedule, and when is there room for another booking? |
-| `unified-results` | Where can I find a project, document or task across my workspace? |
-| `list-page` | Which records are there, and what can I do with them? |
-| `queue-page` | Which requests are waiting, and how do I move them on? |
-| `detail-page` | What state is this record in, and what happens next? |
-| `form-page` | What do I enter to create or change a record? |
-| `settings-page` | How do I change these settings and save them? |
-| `dashboard-overview` | How are we doing right now? |
-| `dashboard-comparison` | How do A and B differ? |
-| `status-page` | Why can't I see this page, and where do I go? |
-| `members-page` | Who belongs to this workspace, who has an invitation, and what can each member do? |
-| `form-wizard` | How do I complete a setup in steps and resume where I left off? |
-| `billing-page` | What plan is this account on, how much has it used, and which invoices has it received? |
-| `auth-page` | How do I sign in, verify a code or recover access to my account? |
-| `landing-output` | What would this product hand me, and why should I believe it? |
-| `landing-moment` | When do I have to act, and what happens if I don't? |
-| `landing-event` | Is this worth a day of mine, and what do I need to know to come? |
-| `landing-demo` | What does it do when I try it, and where does it stop? |
-
-Pottery shipped eight templates in 0.2.0 and added four in 0.3.0. Version 0.4.0 adds three experimental templates for project galleries, inboxes and unified search. Version 0.7.4 adds four experimental landing pages.
-
-For individual lookups, install [`list-page`](design-system/templates/list-page/template.md) and render `<ListPage responsive />`. Below 40rem of list width, records become cards. Selection covers the current page and survives resizing. Searching, filtering, sorting or paging clears it. Keep the default table to compare columns. Try `ResponsiveMembers`, `InvoiceDetail` and `PurchaseHistory` in the list stories. The [Table examples](design-system/components/table/spec.md) also show how to expand a project budget in place.
-
-`InvoiceList` keeps the ID, amount and status visible on narrow screens. Compare totals by payment status with page subtotals in `GroupedInvoices`. Edit minutes and assignees in `WorkLog`. Try `SaveFailed` and `TimeConflict` to retry a draft or keep the latest record. These examples use local data.
-
-A template is a finished example for one kind of page, with its states. Its sections are marked required, optional or an example to replace, for a page that keeps its shape; change the layout when your content asks for another. Its `template.md` says when not to use it. The contract is [`design-system/templates/README.md`](design-system/templates/README.md).
-
-The four landing pages combine effects, large type, cards and scroll scenes in finished pages, in English and Korean. They do not use `PageShell`. Each sets its own colors in `content.ts`; replace them and every sample fact with the product's.
-
 ### Find the right component or token
 
 ```bash
-pnpm pottery find date picker     # components, tokens, templates and shader chunks by words, English or Korean
+pnpm pottery find date picker     # components, tokens and shader chunks by words, English or Korean
 pnpm pottery find --value 16px    # the token for a design value, exact matches first
 pnpm pottery info                 # versions, installed components, every token name, Drift rules
 ```
@@ -227,13 +178,11 @@ Choose **Compare light and dark modes** beside the theme switch. Both views shar
 
 The [surface guide](design-system/SURFACES.md) explains when to use space, fills, a single edge or elevation. In 0.5.5, choose a Card or Item `variant` explicitly to change one surface without restyling existing screens.
 
-On small screens, expand the current sort or change a role on a member card. See the `Tasks` story in `list-page` for a team task list. In existing projects, run `pnpm exec pottery add list-page --dry-run` to check local edits and shared files. Theme v1 and installation defaults are unchanged.
 
 `pnpm pottery find --kind component "align card footers" --json` returns the `CardGroup` import and its selection guidance in `role.when`. Whole phrases can identify a specific export. Check the specs when only part of a longer request matches.
 
-In the 0.7.1 candidate, use `pnpm pottery info data-table --json --brief --spec` for the component role and caller decisions. Templates are optional. To inspect changes, use the [component editor](docs/dashboard.md) to try styles and states, locate project imports and trace token definitions. See the [foundations](design-system/FOUNDATIONS.md) for surface, type and interaction guidance.
+In the 0.7.1 candidate, use `pnpm pottery info data-table --json --brief --spec` for the component role and caller decisions. To inspect changes, use the [component editor](docs/dashboard.md) to try styles and states, locate project imports and trace token definitions. See the [foundations](design-system/FOUNDATIONS.md) for surface, type and interaction guidance.
 
-New templates use `width="md"` and `width="lg"` on `PageShell`. Existing widths and defaults still work. If you customized PageShell, preview `pnpm exec pottery add page-shell --dry-run` and merge both widths before updating templates.
 
 - Run `pnpm exec pottery info button --json --brief` for Button props, stories and dependencies. Replace `--brief` with `--values` to inspect allowed references and resolved values.
 - In a configured project, run `pnpm exec pottery add page-shell --minimal --dry-run --json`. Review callers, blockers and checks. Use `pnpm exec pottery add page-shell --minimal --expect <revision>` with the returned revision. If it changes, review a fresh plan.
@@ -243,7 +192,6 @@ New templates use `width="md"` and `width="lg"` on `PageShell`. Existing widths 
 
 Upgrading the packages leaves previously copied components in place. Run `pnpm pottery add card item` to refresh them. When the installer keeps an edited implementation, it also keeps that component's stories and lock entry. Compare local edits with the original in `.pottery/base` and merge the changes you need before using new variants.
 
-Check `items[].hold` in `pnpm exec pottery add list-page queue-page --dry-run --json`. When the same implementation changed locally and upstream, the installer holds the page, its base and other pages connected by changed parts. Include any missing owners of a changed part in the same command. Save local edits as a separate patch, restore only the conflicting file from its verified original, apply the upgrade and merge the patch back. Typecheck and exercise both pages. A blanket `--overwrite` can discard other edits.
 
 A component can also be held when a kept module lacks a named export or a declared prop used by new source. Review the named file and caller. A copy made with `--as` checks its dependencies before writing. If a write fails, Pottery attempts to roll back the copy and dependencies together. `--overwrite` on a copy only applies to the destination. Typecheck dynamic calls and local re-exports in your project.
 
@@ -317,7 +265,7 @@ The table lists the skills in this repository. `pottery init` installs the skill
 | `pottery-shape` | procedure | A request → a brief in words (the job, who it is for, the brand, content and references, places and actions, limits); stops for your approval |
 | `pottery-variants` | procedure | When you want to choose: shows three first screens for the direction, or views that differ on one design question, with screenshots, and waits for you |
 | `pottery-extend` | procedure | Documents a missing part and its uses, then asks you to choose among reusing what exists, a one-off, a product recipe or a design-system change |
-| `pottery-build` | procedure | Approved brief, Figma frame, image or description → a page laid out for its content with registry components and tokens; templates are optional examples |
+| `pottery-build` | procedure | Approved brief, Figma frame, image or description → a page laid out for its content with registry components and tokens |
 | `pottery-states` | procedure | Every state off the normal path as its own story with realistic worst-case data, checked with `pottery verify` |
 | `pottery-review` | procedure | The design judged by what the page is for, then Drift, the floor, a copy pass and the rendered screens; fixes the cheapest way first and reports Fixed, Blocking, Recommended and Not verified |
 | `pottery-flow` | procedure | Guides open design decisions, multi-step work, shared changes and consequential actions through independent review. Resumes from `.pottery/work/<task>/` |
@@ -335,10 +283,10 @@ Pottery 0.3.0 includes `pottery-variants`, `pottery-extend` and `pottery-flow`. 
 | Command | What it does |
 | --- | --- |
 | `pottery init` | Adopt a design system: config, `global.css`, the chosen components (`--components`), the agent skills |
-| `pottery add <names>` | Install components, or a page template into the pages folder; never overwrites a file you edited |
+| `pottery add <names>` | Install components; never overwrites a file you edited |
 | `pottery add <name> --as <new-name>` | Copy one component under a new name as the start of a one-off: your own code, left out of `pottery.lock` |
-| `pottery build "<idea>"` | Say whether a template fits the idea or the page should be laid out for its content, with alternatives, what does not fit and the parts it lacks |
-| `pottery find <words>` | Look up components, tokens, templates and the GLSL chunks for a custom effect by words, or a token by value (`--value 16px`) |
+| `pottery build "<idea>"` | Find components for an idea and choose your own layout |
+| `pottery find <words>` | Look up components, tokens and the GLSL chunks for a custom effect by words, or a token by value (`--value 16px`) |
 | `pottery info` | The project's design-system facts: versions, components, token names, Drift rules with the levels the project changed (`--json`) |
 | `pottery check` | Exit 1 on errors. Add `--design` to include visual suggestions |
 | `pottery verify [targets]` | Render stories and pages under the device matrix and report what breaks (`--changed`) |
@@ -346,7 +294,7 @@ Pottery 0.3.0 includes `pottery-variants`, `pottery-extend` and `pottery-flow`. 
 | `pottery skills [list\|add\|update]` | The agent skills that ship with the CLI |
 | `pottery tokens build` | Rebuild the project theme CSS when using a package. In a design system, generate token JSON, the resolver and CSS. |
 | `pottery tokens check` | Check the package project's saved theme without writing. A stale file or a failed contrast check returns a nonzero exit status. |
-| `pottery registry build` | Build the components and templates into registry files (in a design system) |
+| `pottery registry build` | Build the components into registry files (in a design system) |
 | `pottery maturity [names]` | Check components against the experimental → beta gates (in a design system) |
 
 Every command takes `--lang en|ko` and `--help`.
@@ -367,7 +315,6 @@ The dashboard and CLI speak English and Korean: the dashboard follows the browse
 | [docs/composition.md](docs/composition.md) | What Pottery keeps consistent, what a page decides for itself, and moving from an earlier version |
 | [docs/drift.md](docs/drift.md) | Every Drift rule, what it allows, and how a replacement is picked |
 | [docs/components.md](docs/components.md) | Sample text in two languages, built-in text and `labels`, why components take props instead of override classes, icons |
-| [design-system/templates/README.md](design-system/templates/README.md) | The page-template contract: folder, registry item, `content.ts`, `template.md` |
 | [design-system/MATURITY.md](design-system/MATURITY.md) | Component maturity levels and promotion gates |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each release |
 
@@ -375,10 +322,10 @@ The dashboard and CLI speak English and Korean: the dashboard follows the browse
 
 | Path | What it is |
 | --- | --- |
-| `packages/core` | Token generator, Drift engine, template recommendation, registry build and install. Every entry point calls it, so they give the same verdict |
+| `packages/core` | Token generator, Drift engine, registry build and install. Every entry point calls it, so they give the same verdict |
 | `packages/cli` | The `pottery` command |
 | `packages/dashboard` | The local dashboard and `pottery verify`'s renderer |
-| `design-system` | The default design system with token sources, 106 components (Base UI), 21 page templates, Drift rules and device matrix |
+| `design-system` | The default design system with token sources, 106 components (Base UI), Drift rules and device matrix |
 | `skills` | The agent skills the CLI ships, with Korean copies, and `evals` for measuring them |
 | `examples/order-table` | An order operations table in Vite + React + Tailwind v4, the first validation case |
 

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { effectsSystem } from "../../test/effects-system.js";
-import { removeTemp, temp, write } from "../../test/template-system.js";
+import { removeTemp, temp, write } from "../../test/system.js";
 import { resolveConfig } from "../config.js";
 import { withLocale } from "../i18n/index.js";
 import { buildRegistry } from "./build.js";
@@ -62,7 +62,7 @@ function item(root: string, name: string, files: { path: string; target?: string
   );
 }
 
-/** The effects fixture system (components, templates, effects, a recipe) with a button written like a real one. */
+/** The effects fixture system (components, effects, a recipe) with a button written like a real one. */
 function project(raw: { rsc?: boolean } = {}) {
   const systemDir = effectsSystem();
   item(
@@ -188,7 +188,6 @@ describe("pottery add <name> --as <new-name> for a component", () => {
 
   it.each([
     ["a name the design system does not have", "sparkles", "my-sparkles", /"sparkles" is not a component of this design system\. Components: .*button/],
-    ["a page template", "record-list", "order-list", /"record-list" is a page template.*pottery add record-list/],
     ["a recipe", "scroll-progress", "read-progress", /"scroll-progress" is a recipe.*pottery add scroll-progress/],
     ["an effect, which has its own copy", "glow", "soft-glow", /"glow" is a catalog effect: copy it with pottery add effect glow --as <new-name>/],
     ["library code", "utils", "my-utils", /"utils" is library code the components share.*pottery add utils installs it/],
@@ -206,7 +205,6 @@ describe("pottery add <name> --as <new-name> for a component", () => {
   it("says why in Korean too", () => {
     const config = project();
     expect(() => withLocale("ko", () => copyComponent(config, "utils", "my-utils"))).toThrow("컴포넌트들이 함께 쓰는 라이브러리 코드다");
-    expect(() => withLocale("ko", () => copyComponent(config, "record-list", "order-list"))).toThrow("페이지 템플릿이고, --as는 컴포넌트나 카탈로그 효과를 복사한다");
   });
 
   it("leaves a file in the way, and the dependencies uninstalled, unless asked to overwrite", () => {

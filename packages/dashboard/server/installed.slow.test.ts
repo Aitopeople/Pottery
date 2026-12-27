@@ -1,6 +1,6 @@
 // Installed, compiled classes and the real preview. A jsdom story test cannot see a 28px shift.
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { testRun } from "../../../scripts/test-temp.mjs";
 import { join, resolve } from "node:path";
 import { buildThemeIndex, checkTsx, generateTokens, readTokenSource, resolveRules } from "@ptry/core";
@@ -43,8 +43,9 @@ describe.runIf(existsSync(chromium.executablePath()))("UI installed by the relea
       cpSync(join(example, file), join(root, file), { recursive: true });
     }
     execFileSync(process.execPath, [join(repo, "packages/cli/dist/index.js"), "add", "--examples",
-      "data-table", "table", "overflow", "search-panel", "tags-input", "menubar", "popover", "textarea", "drag-drop", "card", "grid", "stat", "tabs", "drawer", "sheet", "scroll-area", "list-page", "kanban-board",
-      "dashboard-overview", "dashboard-comparison", "billing-page", "direction", "card-grid", "editable", "dialog"], { cwd: root });
+      "data-table", "table", "overflow", "search-panel", "tags-input", "menubar", "popover", "textarea", "drag-drop", "card", "grid", "stat", "tabs", "drawer", "sheet", "scroll-area", "chart", "toast", "tooltip",
+      "direction", "editable", "dialog"], { cwd: root });
+    mkdirSync(join(root, "src/pages"), { recursive: true });
     writeFileSync(join(root, "src/pages/grid-proof.stories.tsx"), gridProof, { flag: "wx" });
     server = await startDashboard({ root, port: 5800 + 2 * Math.floor(Math.random() * 250) });
     browser = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
@@ -273,41 +274,6 @@ describe.runIf(existsSync(chromium.executablePath()))("UI installed by the relea
     await check();
   });
 
-  it("keeps the gallery gutter and checks the intermediate RTL resize frames", { timeout: 40_000 }, async () => {
-    await open("pages/card-grid");
-    const card = page.locator('[data-slot="card"]');
-    const measure = () => page.evaluate(() => {
-      const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
-      return [rect("input").width, rect('[data-slot="card"]').width, rect('[data-slot="card-footer"]').top];
-    });
-    expect(await card.count()).toBe(6);
-    const before = await measure();
-    await page.locator("input").first().fill("Orbit");
-    await expect.poll(() => card.count()).toBe(1);
-    await settle();
-    const after = await measure();
-    after.forEach((v, i) => expect(Math.abs(v - before[i])).toBeLessThan(1));
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await open("direction::RightToLeft");
-    const widths = await page.evaluateHandle(() => {
-      const doc = document.documentElement;
-      const frames: number[] = [];
-      const sample = () => {
-        if (innerWidth === 360) frames.push(doc.scrollWidth - doc.clientWidth);
-        if (frames.length < 16) requestAnimationFrame(sample);
-      };
-      requestAnimationFrame(sample);
-      return frames;
-    });
-    await page.setViewportSize({ width: 360, height: 800 });
-    await page.waitForFunction(frames => frames.length === 16, widths);
-    expect(Math.max(...await widths.jsonValue())).toBe(0);
-    await widths.dispose();
-    const tab = page.getByRole("tab").last();
-    await tab.click();
-    expect(await tab.getAttribute("aria-selected")).toBe("true");
-  });
-
   it("reserves comparison space and gives a nested dialog first use of Escape", { timeout: 45_000 }, async () => {
     await page.addInitScript(() => {
       if (window.top === window) Object.defineProperty(Element.prototype, "requestFullscreen", {
@@ -403,49 +369,6 @@ describe.runIf(existsSync(chromium.executablePath()))("UI installed by the relea
       await page.setViewportSize({ width, height: 800 });
       await settle();
       expect((await tracks()).at(-1)).toBe(count);
-    }
-  });
-
-  it("keeps known section anchors and exposes the active series without hover", { timeout: 90_000 }, async () => {
-    const start = async (selector: string) => {
-      const target = page.locator(selector).first();
-      await target.waitFor({ state: "visible" });
-      return (await target.boundingBox())!.y;
-    };
-    for (const id of ["billing-page", "dashboard-overview", "dashboard-comparison"]) {
-      const first = id === "billing-page" ? "[data-slot=card]" : "[data-slot=stat]";
-      await open("pages/" + id + "::Loading", 360, 800, 200);
-      const pending = await start(first);
-      await open("pages/" + id, 360, 800, 200);
-      await page.waitForFunction(() => !document.querySelector('[data-slot=card][aria-busy=true]'));
-      expect(Math.abs(await start(first) - pending), id).toBeLessThanOrEqual(1);
-      await check();
-      if (id === "billing-page") continue;
-
-      const group = page.locator("[data-slot=chart-group]");
-      const trigger = group.getByRole("button").first();
-      const list = group.locator("[data-slot=chart-values]");
-      expect(await group.locator("figure").isVisible()).toBe(false);
-      await trigger.focus();
-      await page.keyboard.press("Enter");
-      await list.waitFor({ state: "visible" });
-      expect(await list.locator("dt").count()).toBeGreaterThan(1);
-      expect(await list.innerText()).toContain("원");
-      const mark = await trigger.locator("svg").boundingBox();
-      expect(mark!.width).toBeGreaterThanOrEqual(14);
-      await page.keyboard.press("Space");
-      await list.waitFor({ state: "hidden" });
-      expect(await trigger.evaluate(el => document.activeElement === el)).toBe(true);
-
-      await page.setViewportSize({ width: 1280, height: 800 });
-      await page.evaluate(() => document.documentElement.style.fontSize = "100%");
-      await group.locator("figure").waitFor({ state: "visible" });
-      await trigger.click();
-      await page.locator("[data-slot=card]").filter({ has: group }).locator("[data-slot=toggle-group] button").nth(1).click();
-      await settle();
-      expect(await list.innerText()).not.toContain("원");
-      expect(await list.locator("dt").count()).toBeGreaterThan(1);
-      await check();
     }
   });
 
@@ -643,94 +566,4 @@ describe.runIf(existsSync(chromium.executablePath()))("UI installed by the relea
     expect(await boundaries()).toEqual(start);
   });
 
-  it("retains the actual column boundaries, selection and pagination through unequal pages", { timeout: 50_000 }, async () => {
-    await open("pages/list-page");
-    const nav = page.locator("[data-slot=pagination] nav");
-    const first = page.locator("tbody tr").first();
-    const next = nav.getByRole("button", { name: "다음 페이지" });
-    const boundaries = () => page.locator("thead th").evaluateAll(els => els.map(el => {
-      const r = el.getBoundingClientRect();
-      return [Math.round(r.left), Math.round(r.right)];
-    }));
-    const original = await first.textContent();
-    const select = first.getByRole("checkbox");
-    await select.click();
-    await settle();
-    const start = await boundaries();
-    expect(start.length).toBeGreaterThan(2);
-    const top = await nav.evaluate(el => el.getBoundingClientRect().top);
-    for (let i = 2; i <= 3; i++) {
-      await next.press("Enter");
-      await expect.poll(() => nav.locator('[aria-current="page"]').textContent()).toBe(String(i));
-      await settle();
-      expect(await first.textContent()).not.toBe(original);
-      expect(await boundaries()).toEqual(start);
-      expect(await nav.evaluate(el => el.getBoundingClientRect().top)).toBeCloseTo(top, 0);
-      expect(await next.evaluate(el => document.activeElement === el)).toBe(true);
-      await check();
-    }
-    await nav.getByRole("button", { name: "1", exact: true }).click();
-    await expect.poll(() => first.textContent()).toBe(original);
-    expect(await select.getAttribute("aria-checked")).toBe("true");
-    const text = page.locator("td [data-slot=table-disclosure]").first();
-    const value = await text.textContent();
-    await text.press("Enter");
-    expect(await text.getAttribute("aria-expanded")).toBe("true");
-    expect(await text.textContent()).toBe(value);
-    expect(await text.locator("span").evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1)).toBe(true);
-    await text.press("Space");
-    expect(await text.getAttribute("aria-expanded")).toBe("false");
-    expect(await text.evaluate(el => el === document.activeElement)).toBe(true);
-    expect(await boundaries()).toEqual(start);
-  });
-
-  it("keeps the overlay inside one item, cancelling then committing in the dashboard iframe", { timeout: 60_000 }, async () => {
-    await page.addInitScript(() => {
-      if (window.top !== window) return;
-      const observer = new MutationObserver(() => {
-        if (!document.head) return;
-        observer.disconnect();
-        const el = document.createElement("meta");
-        el.name = "referrer";
-        el.content = "no-referrer";
-        document.head.appendChild(el);
-      });
-      observer.observe(document, { subtree: true, childList: true });
-    });
-    await page.setViewportSize({ width: 1900, height: 980 });
-    await page.goto(server.url + "/#components/" + encodeURIComponent("src/pages/kanban-board.stories.tsx::Default"));
-    const frame = page.frameLocator("iframe").first();
-    const items = frame.locator("[data-drag-item]");
-    const source = items.first();
-    await source.waitFor();
-    expect(await source.evaluate(el => el.ownerDocument.referrer)).toBe("");
-    const original = () => items.evaluateAll(list => list.map(el => el.getAttribute("data-drag-item")));
-    const keys = await original();
-    const selected = keys[0]!;
-    expect(keys.length).toBeGreaterThan(2);
-    const target = frame.locator("[data-drop-zone]").nth(1);
-    const active = frame.locator("[data-slot=drag-overlay]");
-    const drag = async () => {
-      const grip = (await source.locator("[data-drag-handle]").boundingBox())!;
-      const dest = (await target.boundingBox())!;
-      await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
-      await page.mouse.down();
-      await page.mouse.move(dest.x + dest.width / 2, dest.y + 8, { steps: 6 });
-      await active.waitFor();
-      const text = await active.innerText();
-      expect(keys.filter(key => text.includes(key!))).toEqual([selected]);
-      expect(await frame.locator("[data-dragging=true]").count()).toBe(1);
-      expect((await active.boundingBox())!.width).toBeLessThanOrEqual((await source.boundingBox())!.width + 1);
-    };
-    await drag();
-    await page.keyboard.press("Escape");
-    await page.mouse.up();
-    await active.waitFor({ state: "hidden" });
-    expect(await original()).toEqual(keys);
-    await drag();
-    await page.mouse.up();
-    await active.waitFor({ state: "hidden" });
-    await expect.poll(() => target.locator("[data-drag-item]").first().getAttribute("data-drag-item")).toBe(selected);
-    expect((await original()).filter(key => key !== selected)).toEqual(keys.slice(1));
-  });
 });

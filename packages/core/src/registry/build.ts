@@ -4,7 +4,6 @@ import { classifyDependencies, type DependencyRoles } from "./dependencies.js";
 import type { ContentTranslations } from "../i18n/index.js";
 import { readJson, writeFileAtomic } from "../util.js";
 import type { ClassNameAccepts, CompositionRule } from "../drift/usage.js";
-import { normalizeTemplateMeta, readTemplateSources, rewriteTemplateImports, templateTargets, templateTranslations, type TemplateMeta, type TemplateTranslations } from "../templates/source.js";
 import {
   checkCatalogItem,
   exportedNames,
@@ -94,8 +93,7 @@ export interface ComponentSource {
 export interface RegistryItem {
   $schema: string;
   name: string;
-  /** `registry:block` is a page template (design-system/templates). */
-  type: "registry:ui" | "registry:lib" | "registry:block";
+  type: "registry:ui" | "registry:lib";
   title: string;
   description: string;
   dependencies: string[];
@@ -113,32 +111,16 @@ export interface RegistryItem {
       tokens: string[];
       client: boolean;
       reviews?: ComponentReviews;
-      i18n?: ContentTranslations | TemplateTranslations;
+      i18n?: ContentTranslations;
       classNameAccepts?: ClassNameAccepts;
       composition?: Record<string, CompositionRule>;
       roles?: ComponentRole[];
-      /** Page templates only. */
-      template?: TemplateMeta;
       /** Catalog effects only (design-system/effects). */
       effect?: EffectMeta;
       /** Recipes only (design-system/recipes). */
       recipe?: RecipeMeta;
     };
   };
-}
-
-/** A page template in the registry index: what find, info and build read without the sources. */
-export interface RegistryTemplateEntry {
-  name: string;
-  kind: "template";
-  title: string;
-  description: string;
-  i18n?: TemplateTranslations;
-  /** Implementation → maturity. */
-  implementations: Record<string, string>;
-  /** Components the template installs with it. */
-  registryDependencies: string[];
-  template: TemplateMeta;
 }
 
 /** An effect or a recipe in the registry index: what find, info and the skill read without the sources. */
@@ -188,14 +170,9 @@ export interface RegistryIndex {
     composition?: Record<string, CompositionRule>;
     roles?: ComponentRole[];
   }[];
-  /**
-   * Page templates, apart from `items` so that everything reading `items` as components (init's
-   * `--components all`, the dashboard, Drift) keeps doing so. Absent in a registry built before templates.
-   */
-  templates?: RegistryTemplateEntry[];
-  /** Catalog effects, apart from `items` like templates. Absent in a registry built before effects. */
+  /** Catalog effects, apart from `items`. Absent in a registry built before effects. */
   effects?: RegistryEffectEntry[];
-  /** Recipes, apart from `items` like templates. Absent in a registry built before recipes. */
+  /** Recipes, apart from `items`. Absent in a registry built before recipes. */
   recipes?: RegistryRecipeEntry[];
 }
 
@@ -227,69 +204,6 @@ export function classNameAccepts(src: ComponentSource, uiCode: string[]): ClassN
 export interface BuildRegistryResult {
   index: RegistryIndex;
   written: string[];
-}
-
-/**
- * Build each page template into a `registry:block` per implementation, next to the components: a
- * template installs through the same path and the same lock as a component. Template files carry no
- * class-map placeholders; their relative imports are rewritten for the install targets.
- */
-function buildTemplates(systemDir: string, version: string, componentNames: Set<string>, items: RegistryItem[]): RegistryTemplateEntry[] {
-  const sources = readTemplateSources(systemDir);
-  const targets = templateTargets(sources);
-  const entries: RegistryTemplateEntry[] = [];
-  for (const { dir, src } of sources) {
-    if (componentNames.has(src.name)) throw new Error(`templates/${src.name}: a component has the same name; \`pottery add ${src.name}\` could only install one of them`);
-    const i18n = templateTranslations(dir, src);
-    // A part shared from another template (README: imported by path) installs that template with this one.
-    const imported = new Set<string>();
-    const files = src.files.map((f) => {
-      const source = readFileSync(join(dir, f.path), "utf8").replace(/\r\n/g, "\n");
-      const { content, templates } = rewriteTemplateImports(source, { template: src.name, path: f.path, target: f.target, files: src.files.map((x) => x.path) }, targets);
-      for (const t of templates) imported.add(t);
-      return { path: f.target, type: f.type, target: f.target, content };
-    });
-    const registryDependencies = [...new Set([...(src.registryDependencies ?? []), ...imported])];
-    // Built structured: a plain-string notFor becomes { when }, a missing context or sampleTerms an empty list.
-    const template = normalizeTemplateMeta(src.meta.template);
-    for (const impl of Object.keys(src.meta.maturity)) {
-      const item: RegistryItem = {
-        $schema: "https://ui.shadcn.com/schema/registry-item.json",
-        name: src.name,
-        type: "registry:block",
-        title: src.title,
-        description: src.description,
-        dependencies: src.dependencies ?? [],
-        registryDependencies,
-        files,
-        meta: {
-          pottery: {
-            version,
-            implementation: impl,
-            maturity: src.meta.maturity[impl],
-            owner: src.meta.owner,
-            exports: [],
-            tokens: [],
-            client: false,
-            ...(i18n ? { i18n } : {}),
-            template,
-          },
-        },
-      };
-      items.push(item);
-    }
-    entries.push({
-      name: src.name,
-      kind: "template",
-      title: src.title,
-      description: src.description,
-      ...(i18n ? { i18n } : {}),
-      implementations: { ...src.meta.maturity },
-      registryDependencies,
-      template,
-    });
-  }
-  return entries;
 }
 
 /**
@@ -351,7 +265,7 @@ function buildCatalogItems<K extends CatalogItemKind>(
 
 /**
  * Rules for effects and recipes before anything is built: each item's own metadata, effects depending only
- * on `effects` and other effects, and no name shared with a component, a template or each other (`pottery add
+ * on `effects` and other effects, and no name shared with a component or each other (`pottery add
  * <name>` could install only one of them).
  */
 function checkCatalogItems(effects: { dir: string; src: CatalogItemSource }[], recipes: { dir: string; src: CatalogItemSource }[], taken: Map<string, string>): void {
@@ -459,7 +373,7 @@ export function undeclaredDependencies(item: DeclaredItem, contents: string[], o
 
 type DeclaredSource = { dir: string; src: { name: string; registryDependencies?: string[]; files: { path: string; target: string; type: string }[] } };
 
-/** Fails the build when the files of any component, template, effect or recipe import an item it does not install. */
+/** Fails the build when the files of any component, effect or recipe import an item it does not install. */
 function checkDependencies(...groups: DeclaredSource[][]) {
   const items: DeclaredItem[] = groups.flat().map(({ dir, src }) => ({ name: src.name, registryDependencies: src.registryDependencies ?? [], files: src.files, dir }));
   const owners = moduleOwners(items);
@@ -474,7 +388,7 @@ function checkDependencies(...groups: DeclaredSource[][]) {
 }
 
 /**
- * Build every component, page template, effect and recipe into one file per implementation: registry/v<version>/<impl>/<name>.json.
+ * Build every component, effect and recipe into one file per implementation: registry/v<version>/<impl>/<name>.json.
  * Versioned paths stay fixed, so `update` can always fetch the exact version a project installed.
  */
 export function buildRegistry(systemDir: string): BuildRegistryResult {
@@ -484,13 +398,12 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
     .filter((d) => d.isDirectory() && existsSync(join(componentsDir, d.name, "registry-item.json")))
     .map((d) => ({ dir: join(componentsDir, d.name), src: readJson<ComponentSource>(join(componentsDir, d.name, "registry-item.json")) }));
 
-  const templateSources = readTemplateSources(systemDir);
   const effects = readCatalogItemSources(systemDir, "effect");
   const recipes = readCatalogItemSources(systemDir, "recipe");
   // Before anything is written, so a failing check leaves the previous registry as it was.
-  const taken = new Map<string, string>([...sources.map(({ src }) => [src.name, `the component ${src.name}`] as const), ...templateSources.map(({ src }) => [src.name, `the template ${src.name}`] as const)]);
+  const taken = new Map<string, string>([...sources.map(({ src }) => [src.name, `the component ${src.name}`] as const)]);
   checkCatalogItems(effects, recipes, taken);
-  checkDependencies(sources, templateSources, effects, recipes);
+  checkDependencies(sources, effects, recipes);
 
   const implementations = new Set<string>();
   for (const { src } of sources) for (const impl of Object.keys(src.meta.maturity)) implementations.add(impl);
@@ -564,7 +477,6 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
     });
   }
   index.items.sort((a, b) => a.name.localeCompare(b.name));
-  index.templates = buildTemplates(systemDir, pkg.version, new Set(index.items.map((i) => i.name)), items);
   index.effects = buildCatalogItems("effect", effects, pkg.version, items);
   index.recipes = buildCatalogItems("recipe", recipes, pkg.version, items);
   for (const impl of new Set(items.map(item => item.meta.pottery.implementation))) {

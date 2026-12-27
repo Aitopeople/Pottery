@@ -22,9 +22,9 @@ export function dependencyRoles(item: RegistryItem): DependencyRoles {
 
 export const stem = (file: string) => file.replace(/\.[cm]?[jt]sx?$/, "").replace(/\/index$/, "");
 export const pathOf = (item: RegistryItem, file: RegistryItem["files"][number]) =>
-  posix.join(item.type === "registry:block" ? "pages" : file.type === "registry:lib" ? "@/lib" : "@/components/ui", file.target);
+  posix.join(file.type === "registry:lib" ? "@/lib" : "@/components/ui", file.target);
 
-/** Resolve actual modules after template rewriting and implementation selection. A dependency
+/** Resolve actual modules after implementation selection. A dependency
  * imported through another declaration can still be essential after the story edges are removed. */
 export function classifyDependencies(items: RegistryItem[]) {
   const owners = new Map<string, string>();
@@ -32,8 +32,6 @@ export function classifyDependencies(items: RegistryItem[]) {
     for (const file of item.files) owners.set(stem(pathOf(item, file)), item.name);
   }
   for (const item of items) {
-    // A shared template part can ship in several items. Importing a part shipped
-    // here must not install every other page that happens to share that path.
     const ownModules = new Set(item.files.map(file => stem(pathOf(item, file))));
     const implementation = new Set<string>();
     const examples = new Set<string>();

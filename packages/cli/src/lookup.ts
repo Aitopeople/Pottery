@@ -49,11 +49,6 @@ export function formatInfo(info: PotteryInfo): string {
     if (modified.length) lines.push(row("", m.modified(modified.join(", "))));
     if (missing.length) lines.push(row("", m.missing(missing.join(", "))));
   } else lines.push(row(m.components, String(components.available.length)));
-  if (info.templates.available.length) {
-    lines.push(row(m.templates, m.templatesSummary(info.templates.available.map((tpl) => tpl.name).join(", "), info.templates.installed.length)));
-    const modified = info.templates.installed.filter((c) => c.modified?.length).map((c) => c.name);
-    if (modified.length) lines.push(row("", m.modified(modified.join(", "))));
-  }
   // Effects as "grain (pointwise T1)", recipes as "scroll-progress (marketing, light)".
   const groups = [
     { label: m.effects, installed: info.effects.installed, names: info.effects.available.map((e) => `${e.name} (${e.kind} ${e.tier})`) },
@@ -96,11 +91,6 @@ export function formatFind(result: FindResult): string {
     if (hit.kind === "component") {
       if (hit.role) notes.push(hit.role.when);
       if (hit.installed !== undefined) notes.push(hit.installed ? m.installed : m.notInstalled(hit.id));
-      if (hit.maturity) notes.push(hit.maturity);
-    } else if (hit.kind === "template") {
-      // `write` already is the add command, so only say when it is installed.
-      if (hit.question) notes.push(hit.question);
-      if (hit.installed) notes.push(m.installed);
       if (hit.maturity) notes.push(hit.maturity);
     } else if (hit.kind === "effect" || hit.kind === "recipe") {
       if (hit.effect) {

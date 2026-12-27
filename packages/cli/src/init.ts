@@ -169,8 +169,6 @@ function report(root: string, result: InstallResult, global: string): void {
   if (result.manualImport) console.log(t().tokens.manualImport(global, result.manualImport));
   if (result.skipped.some(s => s.file)) console.log(t().add.reviewSkipped);
   if (result.dependencies.length) console.log(t().add.dependencies(result.dependencies.join(" ")));
-  const templates = result.installed.filter((i) => i.kind === "template").map((i) => i.name);
-  if (templates.length) console.log(t().add.templateHint(templates.join(", ")));
   console.log(`\npottery.lock: ${toPosix(relative(process.cwd(), join(root, "pottery.lock"))) || "pottery.lock"}`);
 }
 
@@ -296,7 +294,6 @@ export async function runInit(
 export async function runAdd(root: string, names: string[], opts: InstallOptions & { system?: string; as?: string; dryRun?: boolean; json?: boolean }): Promise<void> {
   if (names.length === 0) throw new Error(t().add.needNames);
   if (opts.json && !opts.dryRun) throw new Error(t().add.dryOnly);
-  if (opts.part !== undefined && (opts.as !== undefined || opts.examples || names.length !== 1)) throw new Error(t().add.part);
   if ((opts.minimal && opts.examples) || (opts.as !== undefined && (opts.minimal || opts.examples))) throw new Error(t().add.modes);
   const effectWord = names[0] === "effect";
   if (effectWord) names = names.slice(1);
@@ -344,5 +341,5 @@ export async function runAdd(root: string, names: string[], opts: InstallOptions
     return;
   }
   report(root, installComponents(config, names, opts), config.styles.global);
-  if (opts.minimal && opts.part === undefined) console.log(t().add.restore(names.join(" ")));
+  if (opts.minimal) console.log(t().add.restore(names.join(" ")));
 }

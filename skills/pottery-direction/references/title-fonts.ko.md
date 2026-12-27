@@ -10,4 +10,4 @@
 4. 새 서체는 전역 스타일시트가 아니라 그 페이지의 파일에서 import해 다른 화면이 불러오지 않게 한다. 정적 패키지는 보통 굵기만 불러오므로 쓰는 굵기마다 그 파일을 import한다(`@fontsource/gowun-batang/700.css`).
 5. 페이지 테마의 `overrides`에 `font.display`, `font-weight.title`(불러온 굵기), `tracking.display`를 정한다. 본문 서체는 `font.sans`에 적으며 페이지의 조작 요소, 메뉴, 대화상자까지 닿는다. 그다음 `pottery tokens build`를 실행한다. `Heading` 컴포넌트 없이 쓴 제목에는 `font-(family-name:--font-display)`를 단다. `font-display`는 아무 일도 하지 않는다.
 
-랜딩 템플릿의 서체는 예시다. 제품마다 다시 고른다.
+제품마다 다시 고른다.

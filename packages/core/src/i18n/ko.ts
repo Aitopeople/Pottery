@@ -95,7 +95,6 @@ export const ko: CoreMessages = {
     sceneInApp: (what, why) =>
       `${josa(what, "은/는")} 마케팅 화면(랜딩, 제품, 캠페인 페이지)용인데 여기는 앱 화면이다(${why}). 앱 화면에는 상태 변화 모션만 쓴다`,
     appPathReason: "drift.appPaths 아래",
-    appTemplateReason: (template) => `${template} 템플릿으로 만든 화면`,
     scrollStyleRead: (fn, where) =>
       `${where === "raf" ? "requestAnimationFrame 콜백" : "스크롤 핸들러"} 안의 ${josa(`${fn}()`, "이/가")} 매 프레임 레이아웃을 강제한다. 크기는 ResizeObserver나 IntersectionObserver로 바뀔 때만 재고, 프레임마다는 scrollY만 읽는다`,
     motionConfigReduced: (source) =>
@@ -165,8 +164,6 @@ export const ko: CoreMessages = {
     summary: (s) =>
       `컴포넌트 ${s.total}개 · experimental ${s.byMaturity.experimental} · beta ${s.byMaturity.beta} · stable ${s.byMaturity.stable} · deprecated ${s.byMaturity.deprecated} · 기준 모두 통과 ${s.ready} · 기준 미달 beta/stable ${s.blocking} · 디자인 리뷰 대기 ${s.reviewPending}`,
     immersiveSummary: (s) => `효과·레시피 ${s.total}개 · 기준 모두 통과 ${s.ready} · 자기 단계 기준 미달 ${s.blocking}`,
-    templateLabel: (name, level) => `템플릿 ${name}${level ? ` (${level})` : ""}`,
-    templateSummary: (s) => `페이지 템플릿 ${s.total}개 · 템플릿 검사 통과 ${s.passing} · 기준 미달 beta/stable ${s.blocking}`,
   },
   install: {
     conflictingModes: "--minimal과 --examples 중 하나만 선택하세요.",
@@ -183,17 +180,8 @@ export const ko: CoreMessages = {
     blockedUI: "프로젝트의 컴포넌트 구현을 유지해 함께 쓰는 파일도 변경하지 않았다",
     dependencyHold: (file: string, symbol: string, caller: string) => `기존 ${file}에서 ${symbol} 항목을 확인할 수 없어 ${caller} 설치를 보류했습니다. 의존 파일을 먼저 조정한 뒤 다시 실행하세요.`,
     implementationHold: (file: string) => `${file}의 기존 구현과 새 구현을 함께 검토할 때까지 업데이트를 보류했습니다.`,
-    templateConflict: (file: string) => `템플릿 업데이트를 보류했습니다. ${file}의 프로젝트 수정과 새 버전 변경을 함께 검토한 뒤 다시 실행하세요.`,
-    partMoved: (file, to) =>
-      `템플릿 업데이트를 보류했습니다. 프로젝트에서 수정한 ${file} 파일을 새 버전은 ${to ? `쓰지 않고 ${to} 파일을 씁니다` : "더 이상 쓰지 않습니다"}. 업데이트하려면 수정 내용을 옮겨야 합니다. --overwrite를 붙여 다시 실행하면 이 파일은 남지만 수정한 다른 파일은 새 버전으로 바뀝니다. 그다음 ${to ? `${to} 파일에` : "새 페이지의 알맞은 곳에"} 수정 내용을 옮기세요.`,
-    partLeft: (file, to) =>
-      `프로젝트에서 수정한 파일은 그대로 두었지만 페이지가 더 이상 쓰지 않습니다. 수정 내용을 ${to ? `${to} 파일에` : "새 페이지의 알맞은 곳에"} 옮기세요`,
-    templateShared: (file: string, page: string) => `${page} 업데이트가 보류되어 ${file} 파일을 함께 사용하는 이 템플릿도 보류했습니다.`,
-    templateOutside: (file: string, page: string) => `템플릿 업데이트를 보류했습니다. 같은 add 명령에 ${page}도 포함해 ${file} 파일을 함께 갱신하세요.`,
     teamEdited: (base) => `팀이 고친 파일이라 덮어쓰지 않았다. 설치 당시 원본(${base})과 비교하거나, --overwrite로 덮어쓴다`,
     copyUnknown: (name, components) => `${josa(`"${name}"`, "은/는")} 이 디자인 시스템의 컴포넌트가 아니다. 컴포넌트: ${components}`,
-    copyTemplate: (name) =>
-      `${josa(`"${name}"`, "은/는")} 페이지 템플릿이고, --as는 컴포넌트나 카탈로그 효과를 복사한다. 템플릿은 설치하면 제품의 페이지가 된다. ${josa(`pottery add ${name}`, "으로/로")} 설치한 뒤 페이지의 이름을 바꾸고 고친다`,
     copyRecipe: (name) => `${josa(`"${name}"`, "은/는")} 레시피이고, --as는 컴포넌트나 카탈로그 효과를 복사한다. 레시피는 설치해서 그대로 쓴다: pottery add ${name}`,
     copyEffect: (name) => `${josa(`"${name}"`, "은/는")} 카탈로그 효과다. 이렇게 복사한다: pottery add effect ${name} --as <새 이름>`,
     copyLib: (name) => `${josa(`"${name}"`, "은/는")} 컴포넌트들이 함께 쓰는 라이브러리 코드다. 일회성 컴포넌트의 출발점이 아니므로 --as로 복사하지 않는다. 설치: pottery add ${name}`,

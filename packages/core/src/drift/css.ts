@@ -30,7 +30,7 @@ export interface CheckContext {
   inSystem?: boolean;
   /** The design system's voice (copy.json with the product's overrides), for the copy rules. */
   copy?: CopyRules;
-  /** Effect tiers and recipe and template surfaces from the registry index, for the effects and scene rules. */
+  /** Effect tiers and recipe surfaces from the registry index, for the effects and scene rules. */
   immersive?: ImmersiveIndex;
   effectBudget?: import("../config.js").EffectBudget;
   /** The file is under one of the project's configured app paths (`drift.appPaths`): an app screen. */

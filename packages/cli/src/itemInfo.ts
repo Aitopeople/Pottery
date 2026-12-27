@@ -37,7 +37,7 @@ export function componentSpec(systemDir: string, name: string) {
 export function itemInfo(context: PotteryContext, name: string, options: { brief?: boolean; values?: boolean; spec?: boolean } = {}) {
   const { registryDir, implementation, lock } = context;
   const index = readRegistryIndex(registryDir);
-  const match = [...index.items, ...index.templates ?? [], ...index.effects ?? [], ...index.recipes ?? []]
+  const match = [...index.items, ...index.effects ?? [], ...index.recipes ?? []]
     .find(entry => entry.name === name);
   if (!match || !Object.hasOwn(match.implementations, implementation)) throw Error(t().info.unknownItem(name));
   if (options.spec && "kind" in match) throw Error(t().info.specComponent);
@@ -57,8 +57,6 @@ export function itemInfo(context: PotteryContext, name: string, options: { brief
     .map(({ path, cssVar, ref, editor, light, dark, overridden }) => options.brief ? path : {
       path, cssVar, ref, editor, overridden, ...(options.values ? { light, dark } : {}),
     });
-  const template = meta.template;
-  const workflow = template?.workflow;
   return {
     schema: 1, name, version: index.version, implementation,
     description: localized(item.description, meta.i18n, "description") ?? item.description,
@@ -71,15 +69,11 @@ export function itemInfo(context: PotteryContext, name: string, options: { brief
       export: role.export, phrases: role[getLocale()], when: role.when[getLocale()],
     })) }),
     ...(options.spec && { spec: componentSpec(context.systemDir, name), classNameAccepts: meta.classNameAccepts }),
-    ...(template && { template: { question: template.question, notFor: template.notFor,
-      sections: Object.keys(template.parts).map(part => ({ name: part, install: `pottery add ${name} --part ${part}` })),
-      context: template.context, workflow: workflow && { ...workflow[getLocale()], stories: workflow.stories } } }),
-    ...(!template && { preview: "pottery add " + name + " --dry-run" }),
+    preview: "pottery add " + name + " --dry-run",
   };
 }
 
 export function describeItem(info: ReturnType<typeof itemInfo>) {
-  const flow = info.template?.workflow;
   const spec = info.spec;
   const names = headings[spec?.locale ?? getLocale()];
   return [
@@ -90,9 +84,8 @@ export function describeItem(info: ReturnType<typeof itemInfo>) {
     ...(info.roles?.map(role => role.export + " · " + role.when) ?? []),
     ...(Object.keys(names) as Section[]).flatMap(key => spec?.[key] ? [names[key], spec[key]] : []),
     ...Object.entries(spec?.other ?? {}).flat(),
-    ...flow ? [flow.task + " → " + flow.success, flow.recovery, flow.stories.join(" · ")] : [],
     ...info.tokens.map(token => typeof token === "string" ? token :
       [token.path, token.editor?.kind, token.editor?.reason, token.light, token.dark].filter(Boolean).join(" · ")),
-    ...(info.template ? [t().build.sections, ...info.template.sections.map(s => s.install)] : [info.preview]),
+    info.preview,
   ].join("\n");
 }

@@ -14,7 +14,7 @@ const json = (path) => JSON.parse(readFileSync(path, "utf8"));
 const { version } = json("design-system/package.json");
 const index = json("design-system/registry/index.json");
 assert.equal(index.version, version);
-for (const group of ["items", "templates", "effects", "recipes"]) {
+for (const group of ["items", "effects", "recipes"]) {
   assert.ok(index[group]?.length, `Missing registry group: ${group}`);
   for (const entry of index[group]) {
     for (const impl of Object.keys(entry.implementations)) {

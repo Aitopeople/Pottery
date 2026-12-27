@@ -29,7 +29,6 @@ const index: ImmersiveIndex = {
     ["marquee", "marketing"],
     ["number-roll", "app"],
   ]),
-  templates: new Map(),
 };
 const ctx = (extra: Partial<CheckContext> = {}): CheckContext => ({ file: "src/pages/landing.tsx", theme, rules: resolveRules(), spec: new Map(), localVars: new Set(), immersive: index, ...extra });
 const found = (code: string, rule: RuleId, extra?: Partial<CheckContext>) => checkTsx(code, ctx(extra)).findings.filter((f) => f.rule === rule);
@@ -513,19 +512,8 @@ describe("scene-in-app", () => {
     expect(texts(twice, "scene-in-app", { appScreen: true, immersive: known })).toEqual(["<ScrollScene>", "<ScrollScene>"]);
   });
 
-  it("flags them on a page installed from an app template", () => {
-    const code = `// pottery: list-page@0.2.0 base-ui sha256:3f9a1c2b7d4e (edit freely; pottery.lock compares against this)\n${scene}`;
-    const [first] = found(code, "scene-in-app");
-    expect(first.message).toContain("list-page template");
-  });
-
-  it("leaves marketing pages, app recipes and templates that are not app screens", () => {
+  it("leaves pages outside configured app paths alone", () => {
     expect(texts(scene, "scene-in-app")).toEqual([]);
-    const landing = `// pottery: launch-landing@0.2.0 base-ui sha256:3f9a1c2b7d4e (edit freely)\n${scene}`;
-    expect(texts(landing, "scene-in-app")).toEqual([]);
-    const marketingTemplate: ImmersiveIndex = { ...index, templates: new Map([["dashboard-story", "marketing"]]) };
-    const story = `// pottery: dashboard-story@0.2.0 base-ui sha256:3f9a1c2b7d4e (edit freely)\n${scene}`;
-    expect(texts(story, "scene-in-app", { immersive: marketingTemplate })).toEqual([]);
   });
 });
 
@@ -738,14 +726,13 @@ describe("registry index", () => {
         { name: "button" },
         { name: "bad", effect: { tier: "T9" } },
       ];
-      writeFileSync(join(dir, "registry", "index.json"), JSON.stringify({ items, templates: [{ name: "launch-page", template: { surface: "marketing" } }] }));
+      writeFileSync(join(dir, "registry", "index.json"), JSON.stringify({ items }));
       const loaded = loadImmersiveIndex(dir);
       expect([...loaded.effects]).toEqual([
         ["mesh-gradient", "T1"],
         ["plasma-volume", "T2"],
       ]);
       expect([...loaded.recipes]).toEqual([["scene-expand", "marketing"]]);
-      expect([...loaded.templates]).toEqual([["launch-page", "marketing"]]);
       // The shape the registry build writes: effects and recipes in their own lists.
       writeFileSync(
         join(dir, "registry", "index.json"),

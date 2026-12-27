@@ -1,20 +1,18 @@
 import { existsSync, readFileSync } from "node:fs";
-import { basename, join, relative } from "node:path";
+import { join, relative } from "node:path";
 import type { ResolvedConfig } from "../config.js";
 import { coreMessages, pick } from "../i18n/index.js";
 import { isPageThemeFile, planPageThemes } from "../tokens/page-themes.js";
 import { readProjectTokens } from "../tokens/project.js";
 import type { FileChange } from "../file-changes.js";
 import { sha256 } from "../tokens/source.js";
-import { selectSections } from "../templates/sections.js";
-import { pagesDir } from "../templates/source.js";
 import { readJson, toPosix } from "../util.js";
 import type { RegistryIndex, RegistryItem } from "./build.js";
 import { dependencyRoles, type DependencyRoles } from "./dependencies.js";
 import { BASE_DIR, readLock, type Lockfile } from "./lock.js";
 import { commitInstall, installSnapshot } from "./commit.js";
 import { canCarryProvenance, lockHash, readProvenance, withProvenance } from "./provenance.js";
-import { holdUpdates, templatePartHashes, type ItemUpdate } from "./upgrade-holds.js";
+import { holdUpdates, type ItemUpdate } from "./upgrade-holds.js";
 import { retainedImports, type IncomingModule } from "./retained-imports.js";
 import { callerTargets, compareUpgrade, inspectCallers, type ReviewSite, type Upgrade } from "./upgrade.js";
 
@@ -48,22 +46,22 @@ const CLIENT_API = /\b(?:use[A-Z]\w*|createContext)\s*(?:<[^;()]*>)?\(/;
 
 /**
  * With `rsc` on, open a file with `"use client"` when a server component may import it directly and it cannot run
- * there: an item marked `client`, one that calls hooks, and a template's page, which passes handlers to its parts.
+ * there: an item marked `client`, one that calls hooks, or both.
  * Lib functions stay unmarked, for a server component may call `cn` and the formatters; a lib .tsx that calls hooks is
  * a shared part (the pause toggle) and is marked like a component.
  */
 export function withClientDirective(config: ResolvedConfig, item: RegistryItem, fileType: string, content: string, target = ""): string {
   if (!config.rsc || /^["']use client["']/.test(content)) return content;
-  const client = fileType === "registry:page" || (fileType === "registry:ui" && (item.meta.pottery.client || CLIENT_API.test(content))) ||
+  const client = (fileType === "registry:ui" && (item.meta.pottery.client || CLIENT_API.test(content))) ||
     ((fileType === "registry:lib" || fileType === "registry:component") && target.endsWith(".tsx") && CLIENT_API.test(content));
   return client ? `"use client";\n\n${content}` : content;
 }
 
 /** What an installed item is when it is not a component. */
-export type ItemKind = "template" | "effect" | "recipe";
+export type ItemKind = "effect" | "recipe";
 
 export interface InstallResult {
-  /** `kind` is set for a page template, an effect and a recipe. */
+  /** `kind` is set for effects and recipes. */
   installed: { name: string; files: string[]; kind?: ItemKind }[];
   skipped: { name: string; file: string; reason: string }[];
   dependencies: string[];
@@ -109,27 +107,19 @@ export interface InstallOptions {
   expect?: string;
   overwrite?: boolean;
   minimal?: boolean;
-  /** Comma-separated section exports from one template. */
-  part?: string;
   /** Explicitly restore omitted stories, including when their original implementation was edited locally. */
   examples?: boolean;
 }
 
 /**
- * Where an item's file goes in the project. Components go to the components folder and lib files to
- * src/lib; a page template's files go to the first `preview.pages` folder (templates/README.md), where
- * the dashboard renders the page as it is. That is src/screens in a Next.js project (config.ts).
- * Effects and recipes are components whose targets start with `effects/` and `recipes/`, so they land in
- * `<components.dir>/effects/` and `<components.dir>/recipes/`. A page theme is the project's, beside its own theme.
  */
-export function installTarget(config: ResolvedConfig, itemType: string, fileType: string, target: string): string {
+export function installTarget(config: ResolvedConfig, _itemType: string, fileType: string, target: string): string {
   if (fileType === "registry:theme") return toPosix(join("pottery/themes", target));
-  if (itemType === "registry:block") return toPosix(join(pagesDir(config.preview.pages), target));
   return toPosix(join(fileType === "registry:lib" ? config.raw.components?.libDir ?? "src/lib" : config.components.dir, target));
 }
 
 /**
- * Copy components and page templates (and their registry dependencies) into the project. Each file is recorded in
+ * Copy components (and their registry dependencies) into the project. Each file is recorded in
  * pottery.lock with its hash, and the untouched copy goes to .pottery/base/ as the 3-way diff base.
  * A file the team has edited is never overwritten unless `overwrite` is set.
  */
@@ -137,12 +127,6 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
   if (options.minimal && options.examples) throw new Error(coreMessages().install.conflictingModes);
   const index = readRegistryIndex(config.components.registry);
   const impl = config.components.primitives;
-  if (options.part !== undefined) {
-    if (typeof options.part !== "string" || names.length !== 1 || !index.templates?.some(t => t.name === names[0]) || options.examples) {
-      throw new Error(pick({ en: "--part needs one template without --examples", ko: "--part에는 템플릿 하나만 지정하고 --examples는 제외하세요" }));
-    }
-    options = { ...options, minimal: true };
-  }
   const { expected, snapshot } = installSnapshot(config.root);
   const lock: Lockfile = readLock(config.root) ?? { registry: { source: "", version: index.version }, components: {} };
   const originalLock = JSON.stringify(lock);
@@ -151,12 +135,9 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
   const result: InstallResult = { installed: [], skipped: [], dependencies: [] };
   const plan: InstallPlan = { revision: "", version: index.version, mode: options.minimal ? "minimal" : "examples", review: [], items: [], result };
   const dependencies = new Map<string, string[]>();
-  // Several templates can ship the same part. Later decisions see earlier planned
-  // files exactly as they would on disk, without creating intermediate copies.
   const writes = new Map<string, string>();
   const updates = new Map<string, ItemUpdate>();
   const inputs = new Map<string, string>();
-  const shared = templatePartHashes(lock);
   const modules = new Map<string, IncomingModule>();
   const guard = retainedImports(config, modules);
   const queue = [...names];
@@ -167,12 +148,11 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
     seen.add(name);
     const entry =
       index.items.find((i) => i.name === name) ??
-      index.templates?.find((i) => i.name === name) ??
       index.effects?.find((i) => i.name === name) ??
       index.recipes?.find((i) => i.name === name);
     if (!entry) {
       const list = (label: string, items?: { name: string }[]) => (items?.length ? `; ${label}: ${items.map((i) => i.name).join(", ")}` : "");
-      throw new Error(`Unknown component "${name}". Available: ${index.items.map((i) => i.name).join(", ")}${list("templates", index.templates)}${list("effects", index.effects)}${list("recipes", index.recipes)}`);
+      throw new Error(`Unknown component "${name}". Available: ${index.items.map((i) => i.name).join(", ")}${list("effects", index.effects)}${list("recipes", index.recipes)}`);
     }
     const kind: ItemKind | undefined = "kind" in entry ? entry.kind : undefined;
     const previous = lock.components[name];
@@ -186,8 +166,7 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
       continue;
     }
     const load = (key: string) => readRegistryItem(config.components.registry, index.version, impl, key);
-    const partial = options.part !== undefined && name === names[0];
-    const item = partial ? selectSections(load(name), options.part!, load) : load(name);
+    const item = load(name);
     inputs.set(name, sha256(JSON.stringify(item)));
     const roles = dependencyRoles(item);
     planned.dependencies = roles;
@@ -199,7 +178,7 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
     result.dependencies.push(...(options.minimal ? [...roles.packages.implementation, ...roles.packages.shared] : item.dependencies));
 
     const files: Record<string, string> = { ...previous?.files };
-    const update: ItemUpdate = { previous, template: kind === "template", changes: new Set() };
+    const update: ItemUpdate = { previous };
     updates.set(name, update);
     const written: string[] = [];
     const pending: { rel: string; content: string; hash: string; decision: InstallFile }[] = [];
@@ -214,25 +193,20 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
         continue;
       }
       let content = withClientDirective(config, item, f.type, rewriteImports(normalize(f.content), config), f.target);
-      // A template's, effect's or recipe's file says where it came from; pottery.lock keeps the hash of the
+      // An effect's or recipe's file says where it came from; pottery.lock keeps the hash of the
       // body under that line.
       let hash = sha256(content);
       if (kind && canCarryProvenance(rel)) ({ content, hash } = withProvenance(content, { name, version: index.version, implementation: impl }));
       const abs = join(config.root, rel);
       const disk = snapshot(abs);
       const before = writes.get(rel) ?? disk;
-      // Every owner sees the same on-disk baseline, even after another page planned the write.
-      const part = f.type !== "registry:example" && update.template;
       if (disk === undefined || lockHash(disk) !== hash) {
         modules.set(rel, { local: disk, incoming: content });
-        if (part) update.changes.add(rel);
       }
       const decision: InstallFile = { file: rel, action: before === undefined ? "add" : before === content ? "keep" : "change" };
       decisions.push(decision);
       if (before !== undefined) {
         const current = lockHash(before);
-        // Identical shared template parts carry the first installing page's name. A second
-        // page owning the same bytes must not change the header back and forth on every run.
         if (kind && current === hash && before !== content) {
           const origin = readProvenance(before);
           if (origin?.version === index.version && origin.implementation === impl && origin.hash === hash.slice(0, 12)) {
@@ -240,10 +214,7 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
             decision.action = "keep";
           }
         }
-        // A new template can arrive before a previous owner in the same add. Recognize
-        // only its unchanged, tracked part. holdUpdates still checks every absent owner.
-        const sharedOriginal = part && f.type === "registry:component" && shared.get(rel) === current;
-        const lockedHash = previous?.files[rel] ?? (sharedOriginal ? current : undefined);
+        const lockedHash = previous?.files[rel];
         const base = toPosix(join(BASE_DIR, rel));
         if (current !== hash) {
           const original = lockedHash === undefined ? undefined : snapshot(join(config.root, base));
@@ -261,7 +232,6 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
             if (f.type !== "registry:example" && !restoring) {
               guard.keep(rel);
               if (lockedHash !== hash) update.conflict ??= rel;
-              else update.changes.delete(rel);
             }
             decision.action = "review";
             const m = coreMessages().install;
@@ -275,28 +245,6 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
         }
       }
       pending.push({ rel, content, hash, decision });
-    }
-    // A part the new version ships elsewhere (or not at all) is no longer imported by the page. An unedited copy just
-    // stays on disk; a team's edit would silently stop showing.
-    if (update.template && !partial) {
-      const m = coreMessages().install;
-      const folder = pagesDir(config.preview.pages) + "/";
-      const shipped = item.files.map((f) => installTarget(config, item.type, f.type, f.target));
-      for (const [rel, lockedHash] of Object.entries(previous?.files ?? {})) {
-        if (shipped.includes(rel) || !rel.startsWith(folder) || /\.stories\.\w+$/.test(rel)) continue;
-        const disk = snapshot(join(config.root, rel));
-        if (disk === undefined || lockHash(disk) === lockedHash) continue;
-        const to = shipped.find((file) => basename(file) === basename(rel) && !Object.hasOwn(previous!.files, file));
-        const reason = options.overwrite ? m.partLeft(rel, to) : m.partMoved(rel, to);
-        decisions.push({ file: rel, action: options.overwrite ? "keep" : "review", local: "edited", reason });
-        result.skipped.push({ name, file: rel, reason });
-        // Once the page has moved on, the old file is the team's own.
-        if (options.overwrite) delete files[rel];
-        else if (!update.conflict) {
-          update.conflict = rel;
-          update.moved = reason;
-        }
-      }
     }
     // A new story can import props missing from the team's implementation. Keep the component's
     // files, base and lock entry together even when the registry lists its stories first.
@@ -317,17 +265,9 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
     }
     // Nothing written and nothing installed before: the component is not installed.
     if (!previous && Object.keys(files).length === 0) continue;
-    const installedPath = (type: string) => {
-      const file = item.files.find(f => f.type === type);
-      const rel = file && installTarget(config, item.type, type, file.target);
-      return rel && Object.hasOwn(files, rel) ? rel : undefined;
-    };
-    const page = kind === "template" && installedPath("registry:page");
-    const toast = roles.registry.implementation.includes("toast") || roles.registry.shared.includes("toast");
-    const preview = partial ? previous?.preview : page ? { page, story: installedPath("registry:example"), toast } : undefined;
     lock.components[name] = {
       version: index.version, implementation: impl, maturity: item.meta.pottery.maturity,
-      ...(kind ? { kind } : {}), ...(preview ? { preview } : {}), ...(omitted || (partial && previous?.examples) ? { examples: "omitted" } : {}), files,
+      ...(kind ? { kind } : {}), ...(omitted ? { examples: "omitted" } : {}), files,
     };
     if (written.length) result.installed.push({ name, files: written, ...(kind ? { kind } : {}) });
   }
@@ -361,7 +301,7 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
   for (const file of writes.keys()) snapshot(join(config.root, BASE_DIR, file));
   // The receipt must be locale independent. No human messages or raw file contents in the CLI token.
   plan.revision = sha256(JSON.stringify([
-    names, plan.mode, options.part, !!options.overwrite, !!options.examples, lock,
+    names, plan.mode, !!options.overwrite, !!options.examples, lock,
     [...expected].map(([abs, text]) => [toPosix(relative(config.root, abs)), text]),
     [...inputs], [...writes], result.dependencies, plan.review, ...(generated.length ? [generated.map((f) => f.after)] : []),
     plan.items.map(item => [item.name, item.blocker, item.files.map(f => [f.action, f.upgrade?.callers])]),

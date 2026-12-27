@@ -224,7 +224,7 @@ function main(task, draft) {
       `No direction to build yet (${shown}):`,
       ...problems.map((p) => `- ${p}`),
       "",
-      "Follow pottery-direction D1, D7 and D11 (its table says how much to compare), then run this again. Open no template, effect list or look before it passes.",
+      "Follow pottery-direction D1, D7 and D11 (its table says how much to compare), then run this again.",
     ].join("\n"));
     return 1;
   }
@@ -235,7 +235,6 @@ function main(task, draft) {
     `${PASSED}: ${compare === "none" ? "the person settled the design" : `${chosen}, chosen from ${options.join(", ")}${compare === "screens" ? "" : compare === "layouts" ? ", in words, as a work screen that joins a product" : ", in words"}${expectedChosen ? "; it is the expected one" : ""}`}.`,
     "",
     "These may be opened now, for how something is made and not for the idea:",
-    "- templates: pottery find --kind template <purpose>",
     "- effects and scroll recipes: pottery find --kind effect <purpose>, pottery find --kind recipe <purpose>",
     ...(how.length ? [`- layers and their props: ${how.map((path) => posix(relative(process.cwd(), path))).join(", ")}`] : []),
     ...(compare === "none" ? [] : ["", "Draft the whole page next, then have it judged before you polish it (pottery-direction D10) and run this with --draft."]),

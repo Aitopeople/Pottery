@@ -79,7 +79,7 @@ export function copyEffect(config: ResolvedConfig, from: string, name: string, o
   if (!entry) throw new Error(`"${from}" is not a catalog effect. Effects: ${effects.map((e) => e.name).join(", ") || "none"}`);
   if (!NAME.test(name)) throw new Error(`The new effect's name must be kebab-case and say what is drawn, e.g. film-grain: ${name}`);
   if (name === from) throw new Error(`--as needs a new name; to install ${from} itself, run pottery add ${from}`);
-  const taken = [...index.items, ...(index.templates ?? []), ...effects, ...(index.recipes ?? [])].find((i) => i.name === name);
+  const taken = [...index.items, ...effects, ...(index.recipes ?? [])].find((i) => i.name === name);
   if (taken) throw new Error(`"${name}" is already the name of a registry item; pick another, or \`pottery add ${name}\` would mean two things`);
 
   const impl = config.components.primitives;

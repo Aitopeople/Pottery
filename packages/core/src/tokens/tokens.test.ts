@@ -1,5 +1,5 @@
 import { cpSync, readFileSync, writeFileSync } from "node:fs";
-import { removeTemp, temp } from "../../test/template-system.js";
+import { removeTemp, temp } from "../../test/system.js";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildTokens, HandEditedError } from "./build.js";

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Reads a run's Claude Code transcript and says in what order it designed: whether directions were compared
-// and one chosen before any template, effect list or look was opened, and whether the draft was judged by a
+// and one chosen before any effect list or look was opened, and whether the draft was judged by a
 // context that did not make it. No model is used. Prints counts, times and names from the lists below, never the transcript's text.
 //
 //   node skills/evals/process.mjs <transcript.jsonl or folder> [...] [--json] [--lang ko]
@@ -13,7 +13,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 /** Names of the examples in the design system, to recognize `pottery info <name>` and `pottery add <name>`. */
 export function exampleNames(system = resolve(here, "../../design-system")) {
-  return ["templates", "effects", "recipes"].flatMap((kind) => {
+  return ["effects", "recipes"].flatMap((kind) => {
     const dir = join(system, kind);
     return existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && existsSync(join(dir, e.name, "registry-item.json"))).map((e) => e.name) : [];
   });
@@ -55,7 +55,7 @@ const isPage = (path) => PAGE.test(path) && !OTHER.test(path);
 const shellTargets = (command) => [...command.matchAll(/(?:>\s*|\b(?:cp|mv)\b[^\n;|&]*\s)["']?([^\s"';|&<>]+\.[jt]sx)\b/g)].map((m) => m[1]);
 const SHELL_WRITE = />\s*["']?[^\s&|]|writeFile|\btee\b|\bcp\b|copyFile|cpSync|\bmv\b|renameSync|appendFile|Set-Content|Add-Content|Out-File|\.write\(|write_text/;
 
-/** Which example a call opened, or undefined: a template, the effect or recipe list, the looks, the catalog. */
+/** Which example a call opened, or undefined: a the effect or recipe list, the looks, the catalog. */
 function opened({ name, input }, examples) {
   const command = slashes(input.command);
   const where = slashes([input.file_path, input.path, input.pattern, command].filter(Boolean).join(" "));
@@ -63,14 +63,12 @@ function opened({ name, input }, examples) {
   if (reference) return reference[1];
   // The whole folder, or a pattern over it. Listing its file names opens nothing.
   if (name !== "Glob" && where.split(/[\n;|&]+/).some((part) => /pottery-immersive\/references(?:\/?["']?(?:\s|$)|\/["']?[*{])/.test(part) && !/^\s*(?:ls|dir|mkdir)\b/.test(part))) return "looks and catalog";
-  const source = /design-system\/(?:[^\s"']*\/)?(templates|effects|recipes)\b/.exec(where);
+  const source = /design-system\/(?:[^\s"']*\/)?(effects|recipes)\b/.exec(where);
   if (source) return `${source[1]} source`;
   if (name !== "Bash" && name !== "PowerShell") return undefined;
-  const list = /\bpottery\s+find\b[^\n;|&]*--kind[ =](template|effect|recipe)\b/.exec(command);
+  const list = /\bpottery\s+find\b[^\n;|&]*--kind[ =](effect|recipe)\b/.exec(command);
   if (list) return `${list[1]} list`;
-  // It answers an idea with templates to start from.
-  if (/\bpottery\s+build\s+(?!--help)\S/.test(command)) return "template list";
-  // Without a kind, find answers with templates, effects and recipes too.
+  // Without a kind, find answers with effects and recipes too.
   if ([...command.matchAll(/\bpottery\s+find\b([^\n;|&]*)/g)].some(([, rest]) => !/--(?:kind|value|help)\b/.test(rest))) return "mixed list";
   for (const [, words] of command.matchAll(/\bpottery\s+(?:info|add)\s+([^\n;|&]*)/g)) {
     const found = words.split(/\s+/).find((word) => examples.has(word));

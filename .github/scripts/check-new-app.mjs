@@ -67,7 +67,7 @@ function checkVite() {
   pottery("init --package @ptry/design-system --components button --no-skills");
   // The type check covers all of src, so every file `add` can copy meets the template's compiler settings.
   const index = registry(root);
-  pottery(`add ${[...index.items, ...index.templates, ...index.effects, ...index.recipes].map((item) => item.name).join(" ")}`);
+  pottery(`add ${[...index.items, ...index.effects, ...index.recipes].map((item) => item.name).join(" ")}`);
   build();
 }
 
@@ -81,20 +81,11 @@ function checkNext() {
   replace("src/app/layout.tsx", "./globals.css", "../styles/global.css");
   build();
 
-  const { items, templates } = registry(root);
-  pottery(`add ${[...items, ...templates].map((item) => item.name).join(" ")}`);
-  assert.ok(!existsSync(join(root, "src/pages")), "A template file is in src/pages, where Next.js makes it a route");
+  const { items } = registry(root);
+  pottery(`add ${[...items].map((item) => item.name).join(" ")}`);
   replace("src/app/layout.tsx", /^/, 'import { ToastProvider } from "@/components/ui/toast";\n');
   replace("src/app/layout.tsx", /\{children\}(?=\s*<\/body>)/, "<ToastProvider>{children}</ToastProvider>");
-  // Server routes: stateful components used directly, and the template pages whose props are all optional. The type
-  // check covers the other templates.
   write("src/app/server-check/page.tsx", 'import { TimeField } from "@/components/ui/time-field";\nimport { Textarea } from "@/components/ui/textarea";\n\nexport default function Page() {\n  return <><TimeField aria-label="Start" /><Textarea aria-label="Note" /></>;\n}\n');
-  for (const name of ["list-page", "queue-page", "inbox-page", "kanban-board", "calendar-page", "card-grid", "unified-results", "billing-page"]) {
-    const page = /^export function (\w+)\(/m.exec(read(`src/screens/${name}.tsx`))?.[1];
-    assert.ok(page, `${name}: no exported page component`);
-    // Suspense: some pages read the current time, which Next.js does not prerender.
-    write(`src/app/${name}/page.tsx`, `import { Suspense } from "react";\nimport { ${page} } from "@/screens/${name}";\n\nexport default function Page() {\n  return <Suspense><${page} /></Suspense>;\n}\n`);
-  }
   build();
 }
 

@@ -155,7 +155,7 @@ export function resolveModule(config: ResolvedConfig, file: string, spec: string
 }
 
 /** Match paths as imports, including local aliases, relative paths and namespace imports.
- * Look at incoming consumers as well as project files to catch newly added template parts. */
+ * Look at incoming consumers as well as project files to catch newly added dependencies. */
 export function inspectCallers(config: ResolvedConfig, targets: Map<string, Upgrade>, writes: Map<string, string>): ReviewSite[] {
   if (!targets.size) return [];
   const review: ReviewSite[] = [];

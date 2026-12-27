@@ -10,7 +10,7 @@ Skills for coding agents working in a project that uses [Pottery](https://github
 | [`pottery-copy`](pottery-copy/SKILL.md) | knowledge | Writing or reviewing the words in the UI, in Korean and English |
 | [`pottery-immersive`](pottery-immersive/SKILL.md) | knowledge | A page should impress or tell a story: shader effects, scroll scenes and pointer responses, within the page budget |
 | [`pottery-shape`](pottery-shape/SKILL.md) | procedure | Turning a problem or feature request into a brief, before building |
-| [`pottery-direction`](pottery-direction/SKILL.md) | knowledge | Choosing the composition of a new page or reconsidering a layout before selecting templates or effects |
+| [`pottery-direction`](pottery-direction/SKILL.md) | knowledge | Choosing the composition of a new page or reconsidering a layout before selecting effects |
 | [`pottery-variants`](pottery-variants/SKILL.md) | procedure | The user wants to choose: between whole first screens, or between layouts or interactions once the direction is set |
 | [`pottery-build`](pottery-build/SKILL.md) | procedure | Turning an approved brief, Figma frame, image or description into a screen |
 | [`pottery-extend`](pottery-extend/SKILL.md) | procedure | Deciding how to fill a gap in the design system, from a one-off to a shared component |

@@ -50,7 +50,7 @@ for (const id of Object.keys(required)) {
     const index = json("registry/index.json");
     assert.equal(index.version, version);
     assert.deepEqual(index, JSON.parse(readFileSync("design-system/registry/index.json", "utf8")), "Stale registry index");
-    for (const group of ["items", "templates", "effects", "recipes"]) {
+    for (const group of ["items", "effects", "recipes"]) {
       assert.ok(index[group]?.length, group);
       for (const entry of index[group]) {
         for (const impl of Object.keys(entry.implementations)) {

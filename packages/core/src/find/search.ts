@@ -2,19 +2,18 @@ import { toMs, toPx } from "../drift/suggest.js";
 import { getLocale, localized } from "../i18n/index.js";
 import { colorDistance, colorKey } from "../tokens/color.js";
 import type { ResolvedToken } from "../tokens/types.js";
-import type { CatalogChunk, CatalogComponent, CatalogEffect, CatalogRecipe, CatalogTemplate, FindCatalog } from "./catalog.js";
+import type { CatalogChunk, CatalogComponent, CatalogEffect, CatalogRecipe, FindCatalog } from "./catalog.js";
 import { EN_SYNONYMS, KO_GLOSSARY, KO_NAMES, stripParticle } from "./glossary.js";
 import { requestedConcepts, roleConcepts, type RoleConcept } from "./intent.js";
-import { pagePurpose, purposeFactor } from "../templates/purpose.js";
 import { HIDDEN_NAMESPACES, NAMESPACE_USAGE, tokenForms, tokenWrite } from "./usage.js";
 
-export type FindKind = "token" | "component" | "template" | "effect" | "recipe" | "chunk";
+export type FindKind = "token" | "component" | "effect" | "recipe" | "chunk";
 
 export interface FindHit {
   kind: FindKind;
-  /** Token path, the name of a component, template, effect or recipe, or the id of a GLSL chunk. */
+  /** Token path, the name of a component, effect or recipe, or the id of a GLSL chunk. */
   id: string;
-  /** What to write: a utility, a variable form, an import line, for a template the command that installs it, or for a GLSL chunk the `uses` entry of `defineEffect`. */
+  /** What to write: a utility, a variable form, an import line, or for a GLSL chunk the `uses` entry of `defineEffect`. */
   write: string;
   /** Other forms of the same token (`text-primary` next to `bg-primary`); for a component, what else the same file exports; for a GLSL chunk, the prototypes to call. */
   also?: string[];
@@ -37,11 +36,9 @@ export interface FindHit {
   mode?: "light" | "dark";
   deprecated?: boolean;
   replacement?: string;
-  /** Components and templates. */
+  /** Components. */
   installed?: boolean;
   maturity?: string;
-  /** Templates: the question the page answers, in the current language. */
-  question?: string;
   /** Effects: the layer kind, the tier, mood tags and the props that take bindings. */
   effect?: { kind: string; tier: string; mood: string[]; bindable: Record<string, string[]> };
   /** Recipes: the surface it is for, its weight and whether it moves on its own. */
@@ -75,11 +72,9 @@ export interface FindOptions {
 export const AMBIGUITY_RATIO = 0.9;
 
 /**
- * Match weights. A name says what a thing is; a description only mentions words. A template's keywords
- * weigh like a component's exports, its question like a description, and what it is not for like a spec
- * line: found, but never ahead of what it is for.
+ * Match weights. A name says what a thing is; a description only mentions words.
  */
-const WEIGHT = { name: 10, path: 8, title: 8, exports: 8, keywords: 8, usage: 5, description: 4, question: 4, spec: 1.5, notFor: 1.5 } as const;
+const WEIGHT = { name: 10, path: 8, title: 8, exports: 8, keywords: 8, usage: 5, description: 4, spec: 1.5 } as const;
 /** A query word that is a prefix of a field word (or the reverse) counts for this share. */
 const PREFIX_FACTOR = 0.6;
 /** A word translated through the glossary (Korean) or a synonym (English) counts for this share of a direct match. */
@@ -91,7 +86,7 @@ const EXACT_BONUS = 50;
 const DEPRECATED_FACTOR = 0.5;
 /**
  * A GLSL chunk (`sdf.box`, `coord.fit`) shares its words with ordinary UI. Unless it is named exactly it weighs
- * half, and while tokens, components and templates know every word of the query it stays under those that answer all
+ * half, and while tokens, components know every word of the query it stays under those that answer all
  * of it, or under the best of them, by more than `AMBIGUITY_RATIO`. A word none of them has (`simplex`) frees it.
  */
 const CHUNK_FACTOR = 0.5;
@@ -100,8 +95,6 @@ const CHUNK_UNDER = 0.8;
 const STOP_WORDS = new Set(["a", "an", "the", "for", "of", "to", "in", "on", "with", "and", "or", "use", "using", "my", "i", "is", "it", "that", "this"]);
 const HANGUL = /[가-힣]/;
 
-/** Words for "a page". Every `*-page` template has one in its name, so they say nothing about which. */
-const PAGE_WORDS = new Set(["page", "screen", "view", "template", "app", "ui", "페이지", "화면", "템플릿", "앱"]);
 
 /** Lower-case words, split on spaces, punctuation, `-`, `_` and camelCase. */
 export function tokenize(text: string): string[] {
@@ -135,7 +128,6 @@ export interface Doc {
   deprecated: boolean;
   token?: ResolvedToken;
   component?: CatalogComponent;
-  template?: CatalogTemplate;
   effect?: CatalogEffect;
   recipe?: CatalogRecipe;
   chunk?: CatalogChunk;
@@ -241,33 +233,6 @@ function chunkDoc(chunk: CatalogChunk): Doc {
     exact: new Set([chunk.name, ...functions].map((f) => f.toLowerCase())),
     deprecated: false,
     chunk,
-  };
-}
-
-/**
- * A template's searchable fields. `notFor: false` leaves out what the template is not for: `pottery
- * build` weighs those words against the template instead of for it.
- */
-export function templateDoc(template: CatalogTemplate, options: { notFor?: boolean } = {}): Doc {
-  const ko = template.i18n?.ko;
-  const fields: Field[] = [
-    { words: words(template.name), weight: WEIGHT.name },
-    { words: words(template.title, ko?.title), weight: WEIGHT.title, ...koText(ko?.title) },
-    { words: words(...template.keywords), weight: WEIGHT.keywords, ...koText(...template.keywords.filter((k) => HANGUL.test(k))) },
-    // Part names say what the page has (BulkActions, KpiStrip), as a component's exports do.
-    { words: words(...Object.keys(template.parts)), weight: WEIGHT.exports },
-    { words: words(template.question, ko?.question), weight: WEIGHT.question, ...koText(ko?.question) },
-    { words: words(template.description, ko?.description), weight: WEIGHT.description, ...koText(ko?.description) },
-  ];
-  if (options.notFor !== false) fields.push({ words: words(...template.notFor.map((n) => n.when)), weight: WEIGHT.notFor });
-  return {
-    kind: "template",
-    id: template.name,
-    nameWords: tokenize(template.name).map(singular),
-    fields,
-    exact: new Set([template.name, template.title].map((f) => f.toLowerCase())),
-    deprecated: template.maturity === "deprecated",
-    template,
   };
 }
 
@@ -384,21 +349,6 @@ function componentHit(component: CatalogComponent, alias: string, score: number,
     installed: component.installed,
     ...(component.maturity ? { maturity: component.maturity } : {}),
     ...(component.maturity === "deprecated" ? { deprecated: true } : {}),
-  };
-}
-
-function templateHit(template: CatalogTemplate, score: number, locale?: "en" | "ko"): FindHit {
-  const question = locale === "ko" ? (template.i18n?.ko?.question ?? template.question) : template.question;
-  return {
-    kind: "template",
-    id: template.name,
-    write: `pottery info ${template.name}`,
-    description: localized(template.description, template.i18n, "description", locale),
-    question,
-    score,
-    installed: template.installed,
-    ...(template.maturity ? { maturity: template.maturity } : {}),
-    ...(template.maturity === "deprecated" ? { deprecated: true } : {}),
   };
 }
 
@@ -529,7 +479,7 @@ function matchRole(component: CatalogComponent, { key, plain, terms, cues, reque
   return { role: undefined, samePurpose, bonus: shared < 2 ? 0 : Math.min(EXACT_BONUS / 2, shared * WEIGHT.keywords) };
 }
 
-/** Search tokens, components, page templates, effects, recipes and GLSL chunks by words, in English or Korean. */
+/** Search tokens, components, effects, recipes and GLSL chunks by words, in English or Korean. */
 export function find(catalog: FindCatalog, query: string, options: FindOptions = {}): FindResult {
   if (options.value !== undefined) return findByValue(catalog, options.value, { ...options, query });
   const limit = options.limit ?? 8;
@@ -541,14 +491,10 @@ export function find(catalog: FindCatalog, query: string, options: FindOptions =
   const docs = [
     ...(wants("token") ? catalog.tokens.filter((t) => !HIDDEN_NAMESPACES.has(t.namespace)).map(tokenDoc) : []),
     ...(wants("component") ? catalog.components.map(componentDoc) : []),
-    ...(wants("template") ? (catalog.templates ?? []).map((t) => templateDoc(t)) : []),
     ...(wants("effect") ? (catalog.effects ?? []).map(effectDoc) : []),
     ...(wants("recipe") ? (catalog.recipes ?? []).map(recipeDoc) : []),
     ...(wants("chunk") ? (catalog.chunks ?? []).map(chunkDoc) : []),
   ];
-  const telling = parsed.filter((q) => !q.variants.some((v) => v.factor === 1 && PAGE_WORDS.has(v.word)));
-  const forTemplates = telling.length ? telling : parsed;
-  const purpose = pagePurpose(query);
   const literal = docs.some(doc => doc.exact.has(whole));
   const request = !literal && wants("component") ? roleQuery(whole, parsed) : undefined;
   const candidates = docs.map((doc) => {
@@ -561,8 +507,7 @@ export function find(catalog: FindCatalog, query: string, options: FindOptions =
     const role = entry ? { export: entry.export, when: entry.when[options.locale ?? getLocale()] } : undefined;
     const strength = (named || role) && !doc.exact.has(whole) ? EXACT_BONUS : match?.bonus ?? 0;
     const bonus = strength * (doc.deprecated ? DEPRECATED_FACTOR : 1);
-    const text = !doc.template ? scoreDoc(doc, parsed, whole)
-      : Math.round(scoreDoc(doc, forTemplates, whole) * (doc.exact.has(whole) ? 1 : purposeFactor(purpose, doc.template.surface)) * 10) / 10;
+    const text = scoreDoc(doc, parsed, whole);
     const lexical = text + bonus;
     return { id: doc.id, doc, symbol: exact ?? role?.export, role, text, lexical, score: lexical, named, samePurpose: match?.samePurpose };
   });
@@ -580,7 +525,7 @@ export function find(catalog: FindCatalog, query: string, options: FindOptions =
   const chunks = candidates.filter((c) => c.doc.chunk && c.score > 0 && !c.doc.exact.has(whole));
   if (chunks.length) {
     const ui = candidates
-      .filter((c) => c.score > 0 && (c.doc.token || c.doc.component || c.doc.template))
+      .filter((c) => c.score > 0 && (c.doc.token || c.doc.component))
       .map((c) => ({ score: c.score, words: wordScores(c.doc, parsed).scores }));
     const full = ui.filter((c) => c.words.every((s) => s > 0));
     const known = ui.length > 0 && parsed.every((_, i) => ui.some((c) => c.words[i] > 0));
@@ -599,8 +544,6 @@ export function find(catalog: FindCatalog, query: string, options: FindOptions =
     .map(({ doc, score, role, symbol }) =>
       doc.token
         ? tokenHit(doc.token, score, hints, options.locale)
-        : doc.template
-          ? templateHit(doc.template, score, options.locale)
           : doc.effect
             ? catalogItemHit("effect", doc.effect, catalog.alias, score, options.locale)
             : doc.recipe

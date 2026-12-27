@@ -17,17 +17,6 @@ it("limits facts to the requested registry item and distinguishes editable prop 
   expect(() => itemInfo(context, "../button")).toThrow();
 });
 
-it("exposes only real workflow stories for every bundled template", () => {
-  const items = readRegistryIndex(context.registryDir).templates!;
-  expect(items.length).toBeGreaterThan(0);
-  for (const entry of items) {
-    const info = itemInfo(context, entry.name);
-    expect(info.template?.sections.map(s => s.install)).toEqual(Object.keys(entry.template.parts).map(part => `pottery add ${entry.name} --part ${part}`));
-    expect(info.preview).toBeUndefined();
-    expect(info.template?.workflow?.stories.length, entry.name).toBeGreaterThan(0);
-    expect(info.stories, entry.name).toEqual(expect.arrayContaining(info.template!.workflow!.stories));
-  }
-});
 
 it("opts into source declarations and localized guidance without expanding the usual brief", () => {
   const brief = itemInfo(context, "pagination", { brief: true });
@@ -46,7 +35,7 @@ it("opts into source declarations and localized guidance without expanding the u
   const dialog = itemInfo(context, "dialog", { spec: true });
   expect(dialog.composition?.DialogContent.requires).toContain("DialogTitle");
   expect(dialog.dependencies.registry.examples).toContain("button");
-  expect(() => itemInfo(context, "list-page", { spec: true })).toThrow("--spec");
+  expect(() => itemInfo(context, "aurora", { spec: true })).toThrow("--spec");
 });
 
 it("separates decisions from examples and identifies missing or untranslated specs", () => {

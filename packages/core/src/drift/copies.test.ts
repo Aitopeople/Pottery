@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { removeTemp, temp, write } from "../../test/template-system.js";
+import { removeTemp, temp, write } from "../../test/system.js";
 import { resolveConfig } from "../config.js";
 import { installComponents } from "../registry/install.js";
 import { copyLine } from "../registry/provenance.js";

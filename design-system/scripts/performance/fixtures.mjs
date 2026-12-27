@@ -47,24 +47,14 @@ function App(){
     </Sortable>)}</div></DragDrop>;
 }`;
 
-// The shipped board template: menus, checkboxes, dates and search on every card.
-const kanban = `import {KanbanBoard} from "@/pages/kanban-board";
-const stages=["todo","doing","done"].map(id=>({id,label:id}));
-const content={title:"작업",stages,tasks:Array.from({length:count},(_,i)=>({
-  id:"T-"+(i+1),stage:stages[i%3].id,team:i%2?"전시팀":"체험팀",due:new Date(2026,11,1+i%28),
-  title:i%4===0?"실험실에서 쓸 재료를 나누어 담기 "+i:"연습 작품 확인하기 "+i,
-}))};
-function App(){return <KanbanBoard content={content} />}`;
 
 const form = `import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 function App(){return <form><Input aria-label="제목" /><Button type="submit">저장</Button></form>}`;
 const chart = `import {Bars} from "@/components/ui/chart.stories";
 function App(){return Bars.render()}`;
-const dashboard = `import {Default} from "@/pages/dashboard-overview.stories";
-function App(){return Default.render()}`;
 
-export const fixtures = Object.fromEntries(Object.entries({form,table,board,kanban,chart,dashboard}).map(([name, source])=>[
+export const fixtures = Object.fromEntries(Object.entries({form,table,board,chart}).map(([name, source])=>[
   name, `import { createRoot } from "react-dom/client";
 import "./global.css";
 const count=Number(location.search.slice(1))||20;

@@ -149,14 +149,13 @@ export function reviewComponents(config: ResolvedConfig) {
   const { root, components, drift } = config;
   const installed = Object.values(readLock(root)?.components ?? {});
   const managed = new Set(installed.flatMap(c => Object.keys(c.files)));
-  const sections = new Set(installed.filter(c => c.kind === "template").flatMap(c => Object.keys(c.files).filter(f => f !== c.preview?.page)));
   const files = globSync("**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}", {
     cwd: root, exclude: p => ignored.has(basename(p)) || basename(p).startsWith("."),
   }).map(toPosix).filter(f => !f.endsWith(".d.ts")).sort();
   const manifest = join(root, "package.json");
   const pkg = existsSync(manifest) ? JSON.parse(readFileSync(manifest, "utf8")) : {};
   const library = !!(pkg.exports || pkg.main || pkg.module || pkg.bin || pkg.types);
-  const section = (file: string) => sections.has(file) || /(?:^|\/)_?(?:parts|components|sections)\//.test(file);
+  const section = (file: string) => /(?:^|\/)_?(?:parts|components|sections)\//.test(file);
   const page = (file: string) => !section(file) && (matchesAny(file, config.preview.pages) || /^(?:src\/)?(?:pages|routes|app)\//.test(file));
   const runtime = runtimeUsage();
   const roots = new Set<string>();
@@ -204,7 +203,7 @@ export function reviewComponents(config: ResolvedConfig) {
     const pages = [...runtime.pages.get(file) ?? []].sort();
     const examples = direct.filter(example);
     const tracked = managed.has(file) || !!readProvenance(info.source);
-    const unusedInstalled = !pages.length && tracked && !sections.has(file);
+    const unusedInstalled = !pages.length && tracked;
     const orphan = !pages.length && !unusedInstalled;
     const duplicates = groups.get(info.signature)!.filter(f => f !== file);
     const { origin, layout } = info;

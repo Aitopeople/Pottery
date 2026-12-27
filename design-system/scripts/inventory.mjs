@@ -48,10 +48,10 @@ export function inventory(previous, app, report) {
   }
   const system = join(root, "node_modules/@ptry/design-system");
   const registry = join(system, "registry");
-  const { version, items, templates } = readRegistryIndex(registry);
+  const { version, items } = readRegistryIndex(registry);
   const lock = json(join(root, "pottery.lock"));
   if (version !== lock.registry.version) throw Error("Stale lock");
-  const all = [...items, ...templates].map(e => readRegistryItem(registry, version, "base-ui", e.name));
+  const all = [...items].map(e => readRegistryItem(registry, version, "base-ui", e.name));
   const deps = item => {
     const { implementation, shared } = item.meta.pottery.dependencyRoles.registry;
     return [...implementation, ...shared];

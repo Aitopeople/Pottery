@@ -1,10 +1,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { RegistryItem } from "../src/registry/build.js";
-import { system, write } from "./template-system.js";
+import { system, write } from "./system.js";
 
 /**
- * Test helpers for the effect and recipe tests in src/effects: the template fixture system with the effects
+ * Test helpers for the effect and recipe tests in src/effects: the fixture system with the effects
  * runtime (`effects`, a registry:lib installed to src/lib/effects), two effects (`glow`, and `soft-light`, which
  * depends on glow) and a recipe (`scroll-progress`), written to the contracts in design-system/effects and
  * design-system/recipes.
