@@ -781,3 +781,10 @@ details.effect-stats p { margin-block: 4px; max-inline-size: 36ch; }
   .layout-lab button[aria-pressed=true] { outline: 2px solid Highlight; text-decoration: underline; }
   .lab-marks span { outline-color: Highlight; }
 }
+
+.inspect-layout { font-size: 12px; color: var(--fg-muted); margin-block: 6px; }
+.inspect-layout summary { cursor: pointer; overflow-wrap: anywhere; }
+.inspect-layout dl { margin: 8px 0; }
+.inspect-layout dl div { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; padding-block: 3px; }
+.inspect-layout dd { margin: 0; color: var(--fg); overflow-wrap: anywhere; }
+.selection .format-tabs button[aria-pressed="true"] { background: var(--panel); }

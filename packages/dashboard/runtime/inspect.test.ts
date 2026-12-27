@@ -111,14 +111,31 @@ describe("inspect runtime: throughput", () => {
     reset();
   });
 
+  it("reports computed layout on selection and preview resize", () => {
+    const el = buttons[4];
+    el.style.cssText = "display:flex;gap:8px 16px;text-align:end;width:260px";
+    el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true }));
+    expect(posted.at(-1)).toMatchObject({ selection: { layout: { display: "flex", gap: "8px 16px", textAlign: "end", width: "260px" } } });
+    el.style.width = "180px";
+    window.dispatchEvent(new Event("resize"));
+    frame();
+    expect(posted.at(-1)).toMatchObject({ type: "pottery:selection-props", selection: { layout: { width: "180px" } } });
+    runtime.handle({ type: "pottery:inspect", on: true, select: null });
+  });
+
   it("previews slots together and restores each original without touching siblings", () => {
     const fiber = (buttons[0] as unknown as Record<string, { return: Fiber }>)[FIBER_KEY].return;
     const original = { root: "rounded", title: "text-sm" };
     fiber.memoizedProps!.classNames = original;
     const win = window as unknown as { __POTTERY_RENDERERS__?: unknown[] };
     win.__POTTERY_RENDERERS__ = [{ overrideProps: (f: Fiber, _path: string[], props: Fiber["memoizedProps"]) => { f.memoizedProps = props; } }];
-    const edit = (props: Record<string, string>) => runtime.handle({ type: "pottery:override", src: "p.tsx:1:5", props });
+    const edit = (props: Record<string, unknown>) => runtime.handle({ type: "pottery:override", src: "p.tsx:1:5", props });
     try {
+      fiber.memoizedProps!.gap = "sm";
+      edit({ gap: { base: "sm", lg: "xl" } });
+      expect(fiber.memoizedProps!.gap).toEqual({ base: "sm", lg: "xl" });
+      edit({});
+      expect(fiber.memoizedProps!.gap).toBe("sm");
       edit({ "classNames.title": "text-lg", "classNames.footer": "p-0" });
       expect(fiber.memoizedProps!.classNames).toEqual({ root: "rounded", title: "text-lg", footer: "p-0" });
       edit({ "classNames.footer": "gap-0" });

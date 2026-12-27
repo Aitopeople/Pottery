@@ -40,7 +40,7 @@ interface StoredEntry {
   /** Story to preview the change in. */
   storyId?: string;
   /** Props as they were, to show the "before" state live in the preview. */
-  beforeProps?: Record<string, string | number | boolean | null>;
+  beforeProps?: Record<string, string | number | boolean | null | Record<string, string | number>>;
   /** Token changes rebuild dist/tokens.css after a revert. */
   rebuild?: boolean;
   revertedAt?: string;

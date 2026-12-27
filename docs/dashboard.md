@@ -155,6 +155,8 @@ Changes to tokens, Props and Drift replacements are saved with a local undo reco
 
 On the **Components** screen, turn on **Pick element** and click any design-system component in the preview (Pages/Order Table is the useful one). The editor panel then shows that usage:
 
+- Expand **Rendered layout** for the current CSS dimensions, gap, padding, margins and alignment of a single rendered box. Resize the preview to check the result.
+- On JSX usages, **Edit breakpoint** selects which literal to edit. For example, set Stack's base gap to `related` and its lg gap to `block`. Use a query container with `respondTo="container"` for local breakpoints. Switching the editor between base, md and lg leaves the preview width unchanged. Spreads, computed values and commented maps stay in source. Numeric `containerSpan` presets keep their special behavior.
 - Props come from the component's TypeScript types: `keyof typeof sizes` and string unions become choices, and the defaults come from the parameter destructuring.
 - Changes show in the preview right away and leave files alone. **Save to source** rewrites only the attributes you changed on that JSX element, or the story's `args` for a story without `render`. **Undo** undoes the last save.
 - Values computed in code (`disabled={selected.length === 0}`) are shown but not editable. An element drawn from a loop says how many instances one edit changes.

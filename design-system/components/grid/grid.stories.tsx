@@ -31,3 +31,13 @@ export const Container = {
     </Grid>
   ),
 };
+
+export const IndependentAxes = {
+  tags: ["reflow", "narrow"],
+  render: () => (
+    <Grid container columns={{ base: 1, md: 2, lg: 3 }} rowGap="group" columnGap="inline"
+      justifyItems={{ base: "stretch", md: "center", lg: "end" }}>
+      {["01", "02", "03", "04", "05", "06"].map(label => <GridItem key={label} className="min-w-0 w-full max-w-[14rem]"><Cell label={label} /></GridItem>)}
+    </Grid>
+  ),
+};

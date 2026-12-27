@@ -124,13 +124,26 @@ function serialize(value) {
   return { kind: "object" };
 }
 
+// Only report a single host. Fragments and portals have no shared CSS box.
+function measuredLayout(fiber) {
+  let f = fiber.child;
+  while (f && !f.sibling && f.tag !== HOST && f.tag !== 4) f = f.child;
+  if (!f || f.sibling || f.tag !== HOST || !(f.stateNode instanceof Element)) return;
+  const el = f.stateNode;
+  // A local Grid or CardGroup wraps the grid in a query container.
+  const grid = el.firstElementChild;
+  const box = grid?.matches("[data-slot=grid][data-responsive=container], [data-card-align]") ? grid : el;
+  const { width, height, display, gap, padding, margin, alignItems, justifyContent, textAlign } = getComputedStyle(box);
+  return { width, height, display, gap, padding, margin, alignItems, justifyContent, textAlign };
+}
+
 /** `instances`: the count when the caller already listed the usage's fibers, saving a second walk. */
 function describe(fiber, instances) {
   const props = fiber.memoizedProps;
   const src = props[SRC];
   const out = {};
   for (const [k, v] of Object.entries(props)) if (!k.startsWith("data-pottery-")) out[k] = serialize(v);
-  return { src, module: props[MOD], component: displayName(fiber), props: out, instances: instances ?? fibersBySrc(src).length };
+  return { src, layout: measuredLayout(fiber), module: props[MOD], component: displayName(fiber), props: out, instances: instances ?? fibersBySrc(src).length };
 }
 
 // --- Overlay ------------------------------------------------------------------------------------
@@ -479,7 +492,7 @@ export function setupInspect(postMessage) {
   };
   window.addEventListener("keydown", onKey, true);
   window.addEventListener("scroll", onViewport, true);
-  window.addEventListener("resize", onViewport);
+  window.addEventListener("resize", () => later("hover", "selection", "report"));
   const api = {
     handle(msg) {
       if (msg.type === "pottery:inspect") {

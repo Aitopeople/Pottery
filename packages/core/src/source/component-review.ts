@@ -21,6 +21,7 @@ export interface ReviewPart {
   examples: string[];
   duplicates: string[];
   similar: string[];
+  similarity?: Record<string, ("structure" | "origin")[]>;
   usage: "used" | "published" | "uncertain" | "examples" | "unused";
   publicEntries: string[];
   unusedInstalled: boolean;
@@ -295,12 +296,20 @@ export function reviewComponents(config: ResolvedConfig) {
     const { origin, layout } = info;
     const similar = [...new Set([...(layout ? groups.get(layout)! : []), ...(origin ? groups.get("origin:" + origin)! : [])])]
       .filter(f => f !== file && records.get(f)!.signature !== info.signature);
-    const revision = digest(file, info.source, JSON.stringify([direct, pages, duplicates, similar, orphan, tracked, usage, publicEntries]));
+    const similarity: ReviewPart["similarity"] = {};
+    for (const peer of similar) {
+      const match = records.get(peer)!;
+      similarity[peer] = [];
+      if (layout && match.layout === layout) similarity[peer].push("structure");
+      if (origin && match.origin === origin) similarity[peer].push("origin");
+    }
+    const revision = digest(file, info.source, JSON.stringify([direct, pages, duplicates, similar, orphan, tracked, usage, publicEntries, ...similar.map(f => similarity[f])]));
     const requests = runtime.requested.get(file);
     const unusedExports = requests && !requests.has("*") && !info.defaultExport && info.names.length > 1
       ? info.names.filter(name => !requests.has(name)) : [];
     const part: ReviewPart = { file, names: info.names, origin, managed: tracked,
       ...(unusedExports.length ? { unusedExports } : {}),
+      ...(similar.length ? { similarity } : {}),
       consumers, pages, publicEntries, usage, examples, duplicates, similar, unusedInstalled, orphan, revision, merge: [] };
     parts.push(part);
     if (usage === "uncertain" || usage === "published" || usage === "examples") continue;

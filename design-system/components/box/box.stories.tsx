@@ -12,3 +12,14 @@ export const Default = {
     </Box>
   ),
 };
+
+export const ResponsiveInsets = {
+  tags: ["reflow", "narrow"],
+  render: () => (
+    <Box width="full" maxWidth="measure" px={{ base: "sm", md: "inset" }} py="group"
+      textAlign={{ base: "center", md: "start", lg: "end" }} className="mx-auto rounded-lg bg-surface-muted">
+      <strong className="text-section-title">{sample({ en: "Open studio", ko: "오픈 스튜디오" })}</strong>
+      <p className="mt-xs text-body-sm">{sample({ en: "Drop in on Saturday to watch a wheel demonstration.", ko: "토요일에는 공방에서 물레 시연을 볼 수 있어요." })}</p>
+    </Box>
+  ),
+};
