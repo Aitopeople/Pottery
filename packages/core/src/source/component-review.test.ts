@@ -200,3 +200,44 @@ it("keeps uncertain MDX usage out of archive and merge plans", () => {
   expect(scan().report.parts[0]).toMatchObject({ usage: "uncertain", orphan: false });
   expect(scan().edits.size).toBe(0);
 });
+
+it("resolves bounded story globs without hiding unrelated unused files", () => {
+  const { write, scan } = project();
+  write("src/components/Card.stories.tsx", 'import {Card} from "./Card"');
+  write("src/pages/gallery.stories.tsx", 'const demos = import.meta.glob<Story>("../components/*.stories.tsx", { eager: true })');
+  write("src/components/Spare.tsx", "export const Spare = () => <article/>");
+  const { report } = scan();
+  expect(report.uncertain).toEqual([]);
+  expect(report.parts.find(p => p.file === card)?.usage).toBe("examples");
+  expect(report.parts.find(p => p.file.endsWith("Spare.tsx"))?.orphan).toBe(true);
+  write("src/main.tsx", 'const views = import.meta.glob("./components/*.tsx")');
+  expect(scan().report.parts.find(p => p.file === card)?.usage).toBe("used");
+  write("src/main.tsx", 'const views = import.meta.glob("./components/*.tsx", options)');
+  expect(scan().edits.size).toBe(0);
+});
+
+it("recognizes component-named routes and JSX references inside a module", () => {
+  const { write, scan } = project();
+  write(card, 'export const Badge = () => <i/>; export const Card = () => <div><Badge/></div>');
+  const route = "src/app/components/page.tsx";
+  write(route, 'import {Card} from "../../components/Card"; export default function Page(){return <Card/>}');
+  const { report } = scan();
+  expect(report.parts).toHaveLength(1);
+  expect(report.parts[0]).toMatchObject({ file: card, pages: [route], usage: "used" });
+  expect(report.parts[0].unusedExports).toBeUndefined();
+});
+
+it("distinguishes shared classes from structure and expires stale keep decisions", () => {
+  const { write, scan } = project();
+  const a = 'export const Card = () => <section className="text-center">Hello</section>';
+  const b = "src/components/B.tsx";
+  write(card, a);
+  write(b, a.replace("Hello", "Other"));
+  const first = scan().report.parts.find(p => p.file === card)!;
+  expect(first.similarity?.[b]).toEqual(["structure", "styles"]);
+  expect(first.merge).toEqual([]);
+  write(b, a.replace("center", "end"));
+  const second = scan().report.parts.find(p => p.file === card)!;
+  expect(second.similarity?.[b]).toEqual(["structure"]);
+  expect(second.revision).not.toBe(first.revision);
+});

@@ -58,12 +58,14 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
     setError(""); setPreview(undefined);
     setComparison({ file: part.file, other, lines: await api.compareComponents(part.revision, peer.revision) });
   });
+  const examplesOnly = (p: ReviewPart) => p.unusedInstalled && !!p.examples.length && !p.consumers.length;
   const matches = (p: ReviewPart, filter: Tab) => {
     const keep = kept.includes(p.revision);
     if (filter === "kept") return keep;
     if (filter === "all") return true;
     if (keep) return false;
-    if (filter === "uncertain" || filter === "published" || filter === "examples" || filter === "used") return p.usage === filter;
+    if (filter === "examples") return p.usage === "examples" || examplesOnly(p);
+    if (filter === "uncertain" || filter === "published" || filter === "used") return p.usage === filter;
     if (filter === "unusedInstalled") return p.unusedInstalled;
     if (filter === "similar") return !!p.similar.length;
     if (filter === "orphan") return p.orphan;
@@ -108,6 +110,7 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
           <summary><span><strong>{p.names.join(", ")}</strong><small className="mono muted">{p.file}</small></span>
             <span className="cleanup-tags">
               {p.usage !== "unused" && <span className="pill">{t.tabs[p.usage]}</span>}
+              {examplesOnly(p) && <span className="pill">{t.tabs.examples}</span>}
               {p.managed && <span className="pill">{t.managed}</span>}
               {p.unusedInstalled && <span className="pill pill-warn">{t.tabs.unusedInstalled}</span>}
               {!!p.similar.length && <span className="pill">{t.tabs.similar}</span>}

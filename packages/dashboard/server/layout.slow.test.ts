@@ -17,6 +17,20 @@ describe.runIf(existsSync(chromium.executablePath()))("rendered layout contracts
   });
   afterAll(() => browser?.close());
 
+  it("reports compounded section gaps and implicit grid tracks as optional reviews", async () => {
+    const sample = (custom: boolean) => `
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <section data-slot="section">A</section><section data-slot="section" style="margin-top:${custom ? 48 : 0}px">B</section>
+      </div>
+      <div data-slot="grid" data-grid-tracks="1 2 4" style="display:grid;--ptry-grid-at:2;grid-template-columns:repeat(4,1fr)">
+        <div style="grid-column:span ${custom ? 8 : 4}">C</div>
+      </div>`;
+    expect(await check(sample(true))).toMatchObject([
+      { rule: "section-spacing", severity: "warn" }, { rule: "grid-tracks", severity: "warn", message: "4 → 8" },
+    ]);
+    expect(await check(sample(false))).toEqual([]);
+  });
+
   it("detects a missing selected style even with correct ARIA and no overflow", async () => {
     const pills = (style: string) => `<div data-slot="tabs" data-variant="pill"><div data-slot="tabs-list">
       <button role="tab" aria-selected="true" style="${style}">One</button>

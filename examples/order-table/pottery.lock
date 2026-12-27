@@ -351,7 +351,7 @@
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/grid.tsx": "c661f5139801b6b11546b4123610ae25d462a39cf7c4de460a0960083749cda1",
+        "src/components/ui/grid.tsx": "608ed29babcf4d5cba4fd51b3bd84a5f2c3d3c36860ffe0dbb9f2751a26e732f",
         "src/components/ui/grid.stories.tsx": "bc10b7de7d93ac611a5ffb354e45e4c5fb57c18e79ae0798753097548e7c9631"
       }
     },

@@ -21,7 +21,7 @@ export interface ReviewPart {
   examples: string[];
   duplicates: string[];
   similar: string[];
-  similarity?: Record<string, ("structure" | "origin")[]>;
+  similarity?: Record<string, ("structure" | "origin" | "styles")[]>;
   usage: "used" | "published" | "uncertain" | "examples" | "unused";
   publicEntries: string[];
   unusedInstalled: boolean;
@@ -48,11 +48,16 @@ const componentName = (name: string | undefined) => !!name && /^[A-Z]/.test(name
 /** Local exports with JSX. Only a single standalone function can be redirected automatically. */
 function describe(program: Node, source: string, file: string) {
   const tags: string[] = [];
+  const styles: string[] = [];
+  const internal = new Set<string>();
   let jsx = false;
   walk(program, n => {
     if (n.type === "JSXElement" || n.type === "JSXFragment") jsx = true;
     if (n.type === "JSXOpeningElement") {
       const role = n.attributes.find((a: Node) => a.name?.name === "role")?.value?.value;
+      if (n.name.type === "JSXIdentifier") internal.add(n.name.name);
+      const cls = n.attributes.find((a: Node) => a.name?.name === "className")?.value;
+      if (cls?.type === "StringLiteral") styles.push(tags.length + ":" + cls.value);
       tags.push(source.slice(n.name.start, n.name.end) + (role ? "#" + role : ""));
     }
     if (n.type === "JSXClosingElement") tags.push("/");
@@ -86,7 +91,7 @@ function describe(program: Node, source: string, file: string) {
     return simple && value === single ? "$Component" : value;
   });
   const origin = readCopyProvenance(source)?.from ?? readProvenance(source)?.name;
-  return { names: [...names], simple, defaultExport, origin, signature: digest(syntax),
+  return { names: [...names], internal, styles: styles.length ? digest(...styles) : undefined, simple, defaultExport, origin, signature: digest(syntax),
     exact: digest(shape.replace(/\r\n/g, "\n").trim()), layout: tags.length > 1 && !(tags.length === 2 && /^(div|span|p)$/.test(tags[0])) ? digest(...tags) : undefined };
 }
 
@@ -166,7 +171,7 @@ function runtimeUsage() {
     const queue = [{ file: root, symbol: "*" }];
     for (const { file, symbol } of queue) {
       const key = JSON.stringify([file, symbol]);
-      if (seen.has(key) || example(file)) continue;
+      if (seen.has(key) || (file !== root && example(file))) continue;
       seen.add(key);
       if (!pages.has(file)) pages.set(file, new Set());
       pages.get(file)!.add(root);
@@ -207,13 +212,17 @@ export function reviewComponents(config: ResolvedConfig) {
   const published = new Set(files.filter(file => matchesAny(file, targets) ||
     targets.some(target => target === file.replace(/\.[cm]?[jt]sx?$/, ""))));
   const section = (file: string) => /(?:^|\/)_?(?:parts|components|sections)\//.test(file);
-  const page = (file: string) => !section(file) && (matchesAny(file, config.preview.pages) || /^(?:src\/)?(?:pages|routes)\//.test(file) || (/^(?:src\/)?app\//.test(file) && entry(file)));
+  // A route segment can itself be named components, parts or sections.
+  const explicit = (file: string) => matchesAny(file, config.raw.preview?.pages ?? []) ||
+    /^(?:src\/)?app\/(?:.*\/)?(?:page|layout|loading|error|not-found|template|default|route)\.[jt]sx?$/.test(file);
+  const page = (file: string) => explicit(file) || (!section(file) &&
+    (matchesAny(file, config.preview.pages) || /^(?:src\/)?(?:pages|routes)\//.test(file) || (/^(?:src\/)?app\//.test(file) && entry(file))));
   const runtime = runtimeUsage();
   const roots = new Set<string>();
   const project = projectAliases(root, componentAliases(components));
   const records = new Map<string, NonNullable<ReturnType<typeof describe>> & { source: string }>();
   const graph = sourceGraph(root, files, [], project.aliases, (file, source, program) => {
-    if (example(file)) return;
+    if (example(file) && !explicit(file)) return;
     runtime.index(file, program);
     if (file.endsWith(".mdx") || page(file) || /^(?:src\/)?(?:main|index|app|entry(?:[.-](?:client|server))?)\.[cm]?[jt]sx?$/i.test(file)) {
       roots.add(file);
@@ -301,12 +310,13 @@ export function reviewComponents(config: ResolvedConfig) {
       const match = records.get(peer)!;
       similarity[peer] = [];
       if (layout && match.layout === layout) similarity[peer].push("structure");
+      if (layout && match.layout === layout && info.styles && info.styles === match.styles) similarity[peer].push("styles");
       if (origin && match.origin === origin) similarity[peer].push("origin");
     }
-    const revision = digest(file, info.source, JSON.stringify([direct, pages, duplicates, similar, orphan, tracked, usage, publicEntries, ...similar.map(f => similarity[f])]));
+    const revision = digest(file, info.source, JSON.stringify([direct, pages, duplicates, similar, orphan, tracked, usage, publicEntries, ...similar.map(f => [similarity[f], records.get(f)!.signature])]));
     const requests = runtime.requested.get(file);
     const unusedExports = requests && !requests.has("*") && !info.defaultExport && info.names.length > 1
-      ? info.names.filter(name => !requests.has(name)) : [];
+      ? info.names.filter(name => !requests.has(name) && !info.internal.has(name)) : [];
     const part: ReviewPart = { file, names: info.names, origin, managed: tracked,
       ...(unusedExports.length ? { unusedExports } : {}),
       ...(similar.length ? { similarity } : {}),
