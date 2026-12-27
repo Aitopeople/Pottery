@@ -2,10 +2,10 @@ import postcss, { type Declaration, type Root } from "postcss";
 import type { CopyRules } from "../copy/copy.js";
 import { coreMessages } from "../i18n/index.js";
 import { isColor } from "../tokens/color.js";
-import { classifyClass, classifyVar, messageFor, rawColorsIn, referencedVars, swapVar } from "./classes.js";
+import { classifyClass, classifyVar, hasLiteralFallback, messageFor, rawColorsIn, referencedVars, swapVar } from "./classes.js";
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
 import { checkImmersiveCss, type ImmersiveIndex } from "./immersive.js";
-import { embeddedSeverity, isAllowedValue, isProportionalSpace, requiredCategory, severityOf, valueParts, verdictSeverity, type DriftRules } from "./rules.js";
+import { advisorySeverity, embeddedSeverity, isAllowedValue, isProportionalSpace, requiredCategory, severityOf, valueParts, verdictSeverity, type DriftRules } from "./rules.js";
 import { suggestForVar, suggestTokens, type SpecRules } from "./suggest.js";
 import type { ThemeIndex } from "./theme.js";
 import type { Finding, RuleId } from "./types.js";
@@ -203,7 +203,11 @@ export function checkCss(css: string, ctx: CheckContext): CheckOutput {
               format: (t) => `${prop}: ${swapVar(decl.value, name, t.cssVar)}`,
             })
           : [];
-      push(decl, rule, messageFor(rule, name), candidates.length ? { candidates } : {});
+      push(decl, rule, messageFor(rule, name), {
+        ...(candidates.length ? { candidates } : {}),
+        ...(rule === "unknown-token" && hasLiteralFallback(decl.value, prop)
+          ? { severity: advisorySeverity(ctx.rules, rule) } : {}),
+      });
     }
 
     if (transitionsAll(prop, decl.value)) {

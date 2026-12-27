@@ -466,3 +466,14 @@ describe("raw colors inside longer values", () => {
     expect(run(resolveRules({ css: { tokenRequired: { gap: "spacing.*" } } }))).toEqual([]);
   });
 });
+
+it("reports usable widths and literal fallbacks without blocking local designs", () => {
+  const sample = '<div className="w-md h-md bg-[var(--promo,#336699)] bg-[var(--missing)] bg-[var(--bad,#ab)]" />';
+  const levels = (active = rules) => checkTsx(sample, { ...ctxFor(), rules: active }).findings.map(f => f.severity);
+  expect(levels()).toEqual(["warn", "warn", "warn", "error", "error"]);
+  expect(levels(resolveRules({ severity: { "off-theme-class": "error", "unknown-token": "error" } })))
+    .toEqual(Array(5).fill("error"));
+  const css = ".tile { color: var(--promo, #abc); padding: var(--gutter, 12px); width: var(--missing, #abc); color: var(--other, var(--oops)); }";
+  expect(checkCss(css, { ...ctxFor(), file: "src/sample.css" }).findings
+    .filter(f => f.rule === "unknown-token").map(f => f.severity)).toEqual(["warn", "warn", "error", "error", "error"]);
+});
