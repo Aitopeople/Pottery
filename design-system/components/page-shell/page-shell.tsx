@@ -2,7 +2,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useLabels } from "@/components/ui/pottery-provider";
-import { gutterClasses, layoutClass, type Responsive, type Limit, type Space } from "@/lib/layout";
+import { gutterClasses, layoutClass, withBase, type Basis, type Responsive, type Limit, type Space } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 
 const defaultLabels = { menu: "Open navigation", navigation: "Navigation", close: "Close navigation" };
@@ -44,6 +44,7 @@ export interface PageShellProps extends Omit<React.ComponentProps<"div">, "title
    * Wide keeps gutters, full removes content gutters.
    */
   width?: keyof typeof WIDTH;
+  respondTo?: Basis;
   /** Optional responsive cap independent of the shell's gutter preset. */
   maxWidth?: Responsive<Limit>;
   gutter?: "auto" | Responsive<Space>;
@@ -81,8 +82,11 @@ function CloseIcon() {
  * A main landmark with responsive gutters and optional navigation. The caller decides
  * which header parts to include and the order of sections in the body.
  */
-export function PageShell({ title, description, actions, filters, sidebar, maxWidth, gutter = "auto", width = "default", spacing = "page", scrollbarGutter, labels, classNames, className, children, ...props }: PageShellProps) {
-  const insets = gutterClasses(gutter);
+export function PageShell({ title, description, actions, filters, sidebar, respondTo, maxWidth, gutter = "auto", width = "default", spacing = "page", scrollbarGutter, labels, classNames, className, children, ...props }: PageShellProps) {
+  const local = respondTo === "container";
+  const sidebarElement = React.useRef<HTMLDivElement>(null);
+  const hiddenWide = local ? "@min-[56rem]:hidden" : "lg:hidden";
+  const insets = gutterClasses(gutter, respondTo);
   const l = useLabels(allLabels, labels);
   const [navOpen, setNavOpen] = React.useState(false);
   const menu = React.useRef<HTMLButtonElement>(null);
@@ -94,29 +98,39 @@ export function PageShell({ title, description, actions, filters, sidebar, maxWi
   const own = spacing === "none";
   // From lg up the sidebar is in its column, so a panel left open on a narrow window closes when it widens.
   React.useEffect(() => {
-    if (!navOpen || typeof window.matchMedia !== "function") return;
+    if (!navOpen) return;
+    if (local) {
+      const panel = sidebarElement.current;
+      if (!panel || typeof ResizeObserver === "undefined") return;
+      const observer = new ResizeObserver(() => {
+        if (panel.getClientRects().length) setNavOpen(false);
+      });
+      observer.observe(panel);
+      return () => observer.disconnect();
+    }
+    if (typeof window.matchMedia !== "function") return;
     const lg = getComputedStyle(document.documentElement).getPropertyValue("--breakpoint-lg").trim() || "64rem";
     const wide = window.matchMedia(`(min-width: ${lg})`);
     const close = () => wide.matches && setNavOpen(false);
     wide.addEventListener("change", close);
     return () => wide.removeEventListener("change", close);
-  }, [navOpen]);
+  }, [navOpen, local]);
   // In the narrow panel, following a link closes it, so a client-side route change does not leave it open.
   const closeOnLink = (event: React.MouseEvent) => {
     if ((event.target as Element).closest("a[href]")) setNavOpen(false);
   };
   const main = (
-    <main data-slot="page-shell-main" className={cn("mx-auto w-full min-w-0", own ? "flex min-h-0 flex-1 flex-col" : "pt-md md:pt-(--layout-page-top) pb-(--layout-content-bottom)", WIDTH[width], layoutClass("limit", maxWidth), classNames?.main)}>
+    <main data-slot="page-shell-main" className={cn("mx-auto w-full min-w-0", own ? "flex min-h-0 flex-1 flex-col" : (local ? "pt-md @min-[42rem]:pt-(--layout-page-top) pb-(--layout-content-bottom)" : "pt-md md:pt-(--layout-page-top) pb-(--layout-content-bottom)"), WIDTH[width], layoutClass("limit", maxWidth, respondTo), classNames?.main)}>
       {(hasHeader || hasSidebar) && (
-        <header data-slot="page-shell-header" className={cn("flex flex-wrap items-start justify-between gap-md", own && "py-sm", !hasHeader && "lg:hidden", insets, classNames?.header)}>
+        <header data-slot="page-shell-header" className={cn("flex flex-wrap items-start justify-between gap-md", own && "py-sm", !hasHeader && hiddenWide, insets, classNames?.header)}>
           {(hasSidebar || hasHeading) && (
-            <div className={cn("flex min-w-0 flex-wrap items-start gap-xs", hasHeading ? "grow basis-auto md:basis-[16rem]" : "lg:hidden")}>
+            <div className={cn("flex min-w-0 flex-wrap items-start gap-xs", hasHeading ? (local ? "grow basis-auto @min-[42rem]:basis-[16rem]" : "grow basis-auto md:basis-[16rem]") : hiddenWide)}>
               {hasSidebar && (
                 <Sheet open={navOpen} onOpenChange={open => {
                   if (open && menu.current) setDirection(getComputedStyle(menu.current).direction === "rtl" ? "rtl" : "ltr");
                   setNavOpen(open);
                 }}>
-                  <SheetTrigger ref={menu} render={<Button iconOnly variant="ghost" aria-label={l.menu} className="shrink-0 lg:hidden" />}>
+                  <SheetTrigger ref={menu} render={<Button iconOnly variant="ghost" aria-label={l.menu} className={cn("shrink-0", hiddenWide)} />}>
                     <MenuIcon />
                   </SheetTrigger>
                   <SheetContent dir={direction} side={direction === "rtl" ? "right" : "left"} onClick={closeOnLink}>
@@ -144,7 +158,7 @@ export function PageShell({ title, description, actions, filters, sidebar, maxWi
         </header>
       )}
       {hasFilters && (
-        <div data-slot="page-shell-filters" className={cn("flex flex-wrap items-center gap-xs md:gap-sm", own ? "pb-sm" : hasHeader ? "mt-md md:mt-lg" : hasSidebar && "mt-md lg:mt-0", insets, classNames?.filters)}>
+        <div data-slot="page-shell-filters" className={cn((local ? "flex flex-wrap items-center gap-xs @min-[42rem]:gap-sm" : "flex flex-wrap items-center gap-xs md:gap-sm"), own ? "pb-sm" : hasHeader ? (local ? "mt-md @min-[42rem]:mt-lg" : "mt-md md:mt-lg") : hasSidebar && (local ? "mt-md @min-[56rem]:mt-0" : "mt-md lg:mt-0"), insets, classNames?.filters)}>
           {filters}
         </div>
       )}
@@ -152,8 +166,8 @@ export function PageShell({ title, description, actions, filters, sidebar, maxWi
       <div data-slot="page-shell-content" data-space-sections="" className={cn(
         "flex flex-col",
         own ? "min-h-0 flex-1" : "gap-(--layout-section-gap)",
-        !own && (hasFilters || hasHeader ? "mt-md md:mt-(--layout-section-gap)" : hasSidebar && "mt-md lg:mt-0"),
-        (width !== "full" || gutter !== "auto") && insets,
+        !own && (hasFilters || hasHeader ? (local ? "mt-md @min-[42rem]:mt-(--layout-section-gap)" : "mt-md md:mt-(--layout-section-gap)") : hasSidebar && (local ? "mt-md @min-[56rem]:mt-0" : "mt-md lg:mt-0")),
+        width === "full" ? gutterClasses(gutter === "auto" ? "none" : withBase(gutter, "none"), respondTo) : insets,
         classNames?.content,
       )}>
         {children}
@@ -164,14 +178,14 @@ export function PageShell({ title, description, actions, filters, sidebar, maxWi
     <div data-slot="page-shell" className={cn(
       "min-h-full w-full isolate",
       own && "flex flex-col",
-      hasSidebar && "lg:grid lg:grid-cols-[auto_minmax(0,1fr)]",
-      hasSidebar && own && "lg:grid-rows-[minmax(0,1fr)]",
+      hasSidebar && (local ? "@min-[56rem]:grid @min-[56rem]:grid-cols-[auto_minmax(0,1fr)]" : "lg:grid lg:grid-cols-[auto_minmax(0,1fr)]"),
+      hasSidebar && own && (local ? "@min-[56rem]:grid-rows-[minmax(0,1fr)]" : "lg:grid-rows-[minmax(0,1fr)]"),
       scrollbarGutter === "stable" && "[html:has(&)]:[scrollbar-gutter:stable]",
       scrollbarGutter === "both-edges" && "[html:has(&)]:[scrollbar-gutter:stable_both-edges]",
       className,
     )} {...props}>
       {hasSidebar && (
-        <div data-slot="page-shell-sidebar" className={cn("hidden lg:block", classNames?.sidebar)}>
+        <div data-slot="page-shell-sidebar" ref={sidebarElement} className={cn("hidden", local ? "@min-[56rem]:block" : "lg:block", classNames?.sidebar)}>
           {sidebar}
         </div>
       )}

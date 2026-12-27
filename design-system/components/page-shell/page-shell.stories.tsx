@@ -260,3 +260,15 @@ export const ManyActions = {
     </PageShell>
   ),
 };
+
+export const EmbeddedWorkspace = {
+  tags: ["reflow"],
+  render: () => (
+    <div className="@container max-w-[34rem]">
+      <PageShell respondTo="container" labels={shellLabels()} sidebar={<Nav />}
+        title={sample({ en: "Workspace", ko: "작업 공간" })}>
+        <Section>{sample({ en: "No tasks due today.", ko: "오늘 마감인 작업이 없어요." })}</Section>
+      </PageShell>
+    </div>
+  ),
+};

@@ -23,6 +23,9 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
     const { CardGroup, Card, CardTitle, CardDescription, CardHeader, CardContent, CardFooter } = await load("card");
     const { Stat, StatGroup } = await load("stat");
     const { Grid, GridItem } = await load("grid");
+    const { Item, ItemContent, ItemTitle } = await load("item");
+    const { DescriptionList, DescriptionItem } = await load("description-list");
+    const { Empty } = await load("empty");
     const { Box } = await load("box");
     const { Container } = await load("container");
     const { Section } = await load("section");
@@ -61,6 +64,20 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
         h(Card, { key, className: "gap-xs lg:gap-xl" }, h(CardHeader, null, "Title"), h(CardContent, null, "Body")))),
       h(StatGroup, { id: "measure", align: "compare", label: "Metrics" }, h(Stat, { label: "Total", value: 2, className: "gap-xs lg:gap-xl" })),
       h(CardGroup, { id: "single", align: "compare", gridClassName: "grid-cols-1" }, h(Card, { className: "flex-row" }, "Detail")),
+      h("div", { className: "@container max-w-[320px]" },
+        h(PageShell, { id: "embedded", respondTo: "container", sidebar: "Nav" }, "Panel")),
+      h(CardGroup, { id: "inline", align: "compare", columns: 2 },
+        h(Card, { style: { gap: 31 } }, h(CardHeader, null, "Title"), h(CardContent, null, "One")),
+        h(Card, { style: { rowGap: 31 } }, h(CardContent, null, "Two"))),
+      h(CardGroup, { id: "local", align: "compare", columns: 2 },
+        h(Card, { className: "gap-xs @min-[42rem]:gap-xl" }, h(CardHeader, null, "Title"), h(CardContent, null, "Body"))),
+      h(CardGroup, { id: "mixed", align: "compare", columns: 2, gridClassName: "gap-lg" },
+        h(Card, { unstyled: true }, "Unstyled"), h(Card, null, "Styled")),
+      h(StatGroup, { id: "statRows", align: "compare", label: "Rows", gridClassName: "grid-cols-2 gap-xs lg:gap-y-xl" },
+        [1, 2, 3, 4].map(key => h(Stat, { key, label: "Metric", value: key }))),
+      h(Item, { id: "column", direction: "column" }, h(ItemContent, null, h(ItemTitle, null, "Title"))),
+      h(DescriptionList, { id: "terms", gridClassName: "grid-cols-3" }, h(DescriptionItem, { term: "Term" }, "Value")),
+      h(Empty, { align: "start", textAlign: "end", title: "Independent" }),
       examples.map(key => h("div", { id: key, key }, stories[key].render(stories[key].args ?? {}))),
     ));
     const css = (file: string) => readFileSync(file, "utf8");
@@ -107,6 +124,20 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
         return [b.top - a.top, d.top - c.bottom, getComputedStyle(grid).gridTemplateColumns.split(" ").length,
           ...Array.from(grid.children, e => getComputedStyle(e).gridColumnStart)];
       }), String(width)).toEqual([0, 8, width < 672 ? 1 : width < 896 ? 2 : 3, ...Array(2).fill(width < 896 ? "span 1" : "span 2")]);
+      expect(await page.locator('#embedded [data-slot="page-shell-sidebar"]').isVisible()).toBe(false);
+      const composites = await page.evaluate(() => {
+        const boxes = (s: string) => Array.from(document.querySelectorAll(s), el => el.getBoundingClientRect());
+        const [header, first, second] = boxes("#inline [data-slot=card-header], #inline [data-slot=card-content]");
+        const [a, b] = boxes("#local [data-slot=card] > *");
+        const [group, card] = boxes("#mixed, #mixed [data-unstyled]");
+        const [one, , three] = boxes("#statRows [data-slot=stat]");
+        const [body, title] = boxes("#column > div, #column p");
+        const empty = getComputedStyle(document.querySelector("[data-slot=empty]")!);
+        return [first.top - header.bottom, innerWidth >= 544 ? first.top - second.top : 0,
+          b.top - a.bottom, card.top - group.top, three.top - one.bottom, body.height - title.height,
+          getComputedStyle(document.querySelector("#terms")!).gridTemplateColumns.split(" ").length, empty.alignItems, empty.textAlign];
+      });
+      expect(composites, String(width)).toEqual([31, 0, width < 672 ? 8 : 32, 0, width < 1024 ? 8 : 32, 0, 3, "flex-start", "end"]);
       const combined = await page.evaluate(() => {
         const pair = (id: string) => Array.from(document.querySelectorAll(id + " section"), el => el.getBoundingClientRect());
         const [a, b] = pair("#siblings"), [c, d] = pair("#peers"), [e, f] = pair("#no-gap");

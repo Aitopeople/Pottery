@@ -34,6 +34,9 @@ describe("PageShell", () => {
     expect(main.className).not.toMatch(/\bp[tb]-/);
     expect(content()).not.toMatch(/\bgap-|py-0!|\bmt-/);
     expect(content()).toContain("flex-1");
+    rerender(<PageShell width="full" gutter={{ lg: "xl" }}><section>Map</section></PageShell>);
+    expect(content()).not.toContain("--ptry-gutter");
+    expect(content()).toContain("lg:px-xl");
     rerender(<PageShell width="full" className="h-dvh"><section>Map</section></PageShell>);
     expect(main.className).toContain("pb-(--layout-content-bottom)");
     expect(content()).toContain("gap-(--layout-section-gap)");

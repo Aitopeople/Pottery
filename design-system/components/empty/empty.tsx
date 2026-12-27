@@ -10,15 +10,16 @@ export interface EmptyProps {
   action?: React.ReactNode;
   /** Level of the title heading: pick the one that fits the page outline. */
   headingLevel?: 2 | 3 | 4 | 5 | 6;
+  textAlign?: "start" | "center" | "end" | "justify";
   align?: "start" | "center" | "end";
   classNames?: Partial<Record<"icon" | "title" | "description" | "action", string>>;
   className?: string;
 }
 
-export function Empty({ title, description, icon, action, headingLevel = 3, align, classNames, className }: EmptyProps) {
+export function Empty({ title, description, icon, action, headingLevel = 3, align, textAlign = align, classNames, className }: EmptyProps) {
   const Heading = `h${headingLevel}` as const;
   return (
-    <div data-slot="empty" className={cn("flex flex-col items-center gap-sm px-md py-xl text-center", layoutClass("align", align), layoutClass("text", align), className)}>
+    <div data-slot="empty" className={cn("flex flex-col items-center gap-sm px-md py-xl text-center", layoutClass("align", align), layoutClass("text", textAlign), className)}>
       {icon && (
         <div aria-hidden className={cn("flex size-(--spacing-2xl) items-center justify-center rounded-max bg-surface-muted text-fg-subtle", classNames?.icon)}>
           {icon}

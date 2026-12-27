@@ -1,5 +1,7 @@
 # Page shell
 
+@container 부모 안에서 respondTo="container"를 쓰면 탐색, 여백, 배치가 42rem과 56rem의 내부 너비에 따라 전환된다.
+
 classNames로 main, header, filters, content, sidebar를 따로 꾸민다.
 
 고정 헤더가 있는 기존 셸을 AppSurface로 감싼다. body 포털은 밖에 두고 대화 상단 동작과 초점 복귀를 확인한다.

@@ -255,6 +255,8 @@ function trackGap(classes: string | undefined, fallback: string): string {
 // Subgrid shares tracks even when a slot is absent. Route only its vertical
 // spacing through a local variable, leaving breakpoints to the consumer CSS.
 const gapSwitch = {
+  "@min-[42rem]": "@min-[42rem]:[--ptry-row:var(--ptry-row-cmd)]",
+  "@min-[56rem]": "@min-[56rem]:[--ptry-row:var(--ptry-row-clg)]",
   sm: "sm:[--ptry-row:var(--ptry-row-sm)]",
   md: "md:[--ptry-row:var(--ptry-row-md)]",
   lg: "lg:[--ptry-row:var(--ptry-row-lg)]",
@@ -263,7 +265,14 @@ const gapSwitch = {
   "3xl": "3xl:[--ptry-row:var(--ptry-row-3xl)]",
 };
 
-export function trackSpacing(classes: string | undefined, name: string, fallback: string) {
+// Inline rowGap wins over the first component of gap, including functions with spaces.
+export function trackSpacing(classes: string | undefined, name: string, fallback: string,
+  inline?: { gap?: string | number; rowGap?: string | number }) {
+  const direct = inline?.rowGap ?? inline?.gap;
+  if (direct != null && direct !== "") {
+    const row = typeof direct === "number" ? direct + "px" : direct.trim().split(/\s+(?![^(]*\))/)[0];
+    return { style: { [name]: row }, switches: [] as string[] };
+  }
   const base = trackGap(classes, fallback);
   const style: Record<string, string> = {};
   const switches: string[] = [];
@@ -272,7 +281,8 @@ export function trackSpacing(classes: string | undefined, name: string, fallback
     const at = tokens.filter(t => t.startsWith(point + ":")).map(t => t.slice(point.length + 1));
     const gap = trackGap(at.join(" "), "");
     if (!gap) continue;
-    style["--ptry-row-" + point] = gap;
+    const key = point === "@min-[42rem]" ? "cmd" : point === "@min-[56rem]" ? "clg" : point;
+    style["--ptry-row-" + key] = gap;
     switches.push(utility);
   }
   if (switches.length) {

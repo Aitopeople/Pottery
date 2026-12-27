@@ -1,6 +1,6 @@
 # Card
 
-Set textAlign and actions separately. A slot class wins over a card default. CardGroup uses gridClassName for the grid and autoColumns={false} for custom responsive tracks. In compare mode use base or responsive gap utilities or set --card-body-gap and --card-header-gap on their respective slots for custom responsive spacing.
+Set textAlign and actions separately. A slot class wins over a card default. CardGroup uses gridClassName for the grid and autoColumns={false} for custom responsive tracks. In compare mode use base or responsive gap utilities or set --card-body-gap and --card-header-gap on their respective slots for custom responsive spacing. Mixed unstyled groups keep independent tracks. A missing header does not move the shared body line. Set gap, rowGap or the corresponding CSS variable on the slot for a custom rhythm.
 
 In a grid use heightMode content for independent panels or stretch for aligned comparisons. Check both short and long neighbors.
 

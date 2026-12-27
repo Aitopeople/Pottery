@@ -50,3 +50,14 @@ export const ReadingWidth = {
     </Container>
   ),
 };
+
+export const LocalFrame = {
+  render: () => (
+    <div className="@container">
+      <Container respondTo="container" width="fit" position={{ base: "center", md: "end" }}
+        gutter={{ base: "xs", md: "inset" }} className="bg-surface-muted py-sm">
+        {sample({ en: "Last edited today", ko: "오늘 마지막으로 편집함" })}
+      </Container>
+    </div>
+  ),
+};

@@ -135,8 +135,8 @@
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/card.tsx": "cbe2f7c712d07c3e9e4cc0c18d2f1689105cd08cb6385479506d22db473a1adf",
-        "src/components/ui/card.stories.tsx": "ebac6ef4f80d1fb557993ada0bcbd26f7caa6977f096e5cdb96e578a0142c961"
+        "src/components/ui/card.tsx": "83e9c679d0bd26bcaf60de6611c2983d24a303775324ea02b3991400203bf257",
+        "src/components/ui/card.stories.tsx": "05f052f1679f8dfd511e492d55dbbe0956d300adce6e904221a617f24c77d697"
       }
     },
     "carousel": {
@@ -226,7 +226,7 @@
       "maturity": "beta",
       "files": {
         "src/components/ui/container.tsx": "769fe3cff3638150e5c6628102e32dce585d79022815870ebbcc579fb6ba818b",
-        "src/components/ui/container.stories.tsx": "53bdf99462624ebda4f36f6d17abb08756ebf2c241030bcb94ebb71f252f19c2"
+        "src/components/ui/container.stories.tsx": "5c33133c28a699f6c59cea707d6db8578c6e68676b6b0711ad20cc91811d1016"
       }
     },
     "context-menu": {
@@ -293,12 +293,12 @@
       }
     },
     "empty": {
-      "version": "0.1.0",
+      "version": "0.7.3",
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/empty.tsx": "097ed09e13dddf9382bfdca71a11634059c4678af820d5b16dd668e196ebd718",
-        "src/components/ui/empty.stories.tsx": "e1306e46e6f684bb1f5b22e9fa6fc29f853f9c338fb91dddac1678a072bb1159"
+        "src/components/ui/empty.tsx": "fe56f86bb9d0c6392bfdc7ac2ef45e830c4190d90e06244714a1370b7f8f9fd5",
+        "src/components/ui/empty.stories.tsx": "6ffc4c470e933436c5af7755b51a0bff25e00e7b39f90e4e82db8c9b5e4ccc82"
       }
     },
     "field": {
@@ -392,12 +392,12 @@
       }
     },
     "item": {
-      "version": "0.3.0",
+      "version": "0.7.3",
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/item.tsx": "570de33277ea45ab5363088491b1c8e9598a478caad21f2c226e8a483fe05365",
-        "src/components/ui/item.stories.tsx": "4e18bb48443189bacfbac1bc0d3f2fc2f9fc1dfac91165f572b43e07ef45a6d2"
+        "src/components/ui/item.tsx": "29662516d631015999ce560764b26a7dcf1392ea70293568171c74367d4e4bba",
+        "src/components/ui/item.stories.tsx": "17ccde6b755f53716bc03bf654d222aeedcadffaf4272c362c8e752c7c14ef60"
       }
     },
     "kbd": {
@@ -666,8 +666,8 @@
       "implementation": "base-ui",
       "maturity": "experimental",
       "files": {
-        "src/components/ui/stat.tsx": "7df5bb5e57b6af501aaba5760e36d8c8df0377d79123abf0524584c4d2af2d0e",
-        "src/components/ui/stat.stories.tsx": "a95329a2c220a25aff3346721a6413771e13dbd844f06f10f0e3753da71260d0"
+        "src/components/ui/stat.tsx": "b5d7d9f6c5ca38752383d05bd2e64138fa249b62fd450b11fdeea282c9bbc9eb",
+        "src/components/ui/stat.stories.tsx": "1259ce6e4631a1ebdec3dda820a9deacf5a4755796e3d544d079aa3a8bb3ff8e"
       }
     },
     "stepper": {
@@ -795,7 +795,7 @@
         "src/lib/utils.ts": "70a0b21eccb9925b103d20603f69fc8f14691e2f440ed1ccd07e780cbb18b993",
         "src/lib/sample.ts": "b4df93aa0882a456ac35a723488bf6e258f8903486054afa1db9a0519a208a7e",
         "src/lib/format.ts": "ff374f22ff2fc5a0c5055154ac741dc5ec55c2838346f91a56c986f750e38b95",
-        "src/lib/layout.ts": "aa9f068e6e4172b6e9ac1bcd1205435e58189bbe55c7b7424bbf6c7c46af8ff8",
+        "src/lib/layout.ts": "e69cda0196fb768f370b6716f27e9264327ec52d522c1ac5e1a3a8e7a3d20ab2",
         "src/lib/theme-image.ts": "07e772668c187109e9a2049d402cf8b8a4c1bc718ea4d31bae5bbbee67f1c431",
         "src/lib/table-query.ts": "bc0bf3e9b66e89c67baf178367a3857d247117ade965d392f09164f5878cc038",
         "src/lib/region-portal.tsx": "27fec30886c8f48d0d965aac8efcfd8347eeb661bc1c97c75767de6e55e35698"

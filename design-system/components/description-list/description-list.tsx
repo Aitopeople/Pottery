@@ -28,7 +28,7 @@ export function DescriptionList({ columns = "auto", gridClassName, labels, class
   return (
     // The wrapper is the container the columns follow, so a list in a side panel stays one column.
     <div data-slot="description-list" data-columns={columns} className={cn("@container", className)}>
-      <dl className={cn("grid grid-cols-1 gap-x-(--description-list-column-gap) gap-y-(--description-list-row-gap)", columns === "auto" && "@md:grid-cols-2", gridClassName)} {...props}>
+      <dl className={cn("grid grid-cols-1 gap-x-(--description-list-column-gap) gap-y-(--description-list-row-gap)", columns === "auto" && !/(?:^|[\s:])!?grid-cols-/.test(gridClassName ?? "") && "@md:grid-cols-2", gridClassName)} {...props}>
         <LabelsContext.Provider value={l}>{children}</LabelsContext.Provider>
       </dl>
     </div>

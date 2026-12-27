@@ -37,11 +37,13 @@ export interface FilterBarProps {
   classNames?: Partial<Record<"row" | "fields" | "actions" | "summary", string>>;
   /** Let individual fields determine their own width. */
   growFields?: boolean;
+  direction?: "row" | "column";
 }
 
 /** The caller owns data, URL and request lifetime. This is a form, so do not nest it inside another. */
-export function FilterBar({ label, children, applied = [], dirty, pending, disabled, error, onApply, onReset, onRemove, labels, className, classNames, growFields = true }: FilterBarProps) {
+export function FilterBar({ label, children, applied = [], dirty, pending, disabled, error, onApply, onReset, onRemove, labels, className, classNames, direction, growFields = true }: FilterBarProps) {
   const l = useLabels(text, labels);
+  const vertical = direction === "column";
   const locked = !!pending || !!disabled;
   const apply = React.useRef<HTMLButtonElement>(null);
   const status = React.useId();
@@ -60,8 +62,8 @@ export function FilterBar({ label, children, applied = [], dirty, pending, disab
         event.preventDefault();
         if (!locked) onReset();
       }}>
-      <div className={cn("flex min-w-0 flex-wrap items-end gap-sm", classNames?.row)}>
-        <fieldset aria-label={label} disabled={locked} className={cn("flex min-w-0 grow basis-[16rem] flex-wrap items-start gap-sm [&>*]:min-w-0", growFields && "[&>*]:grow [&>*]:basis-[12rem]", classNames?.fields)}>
+      <div className={cn("flex min-w-0 flex-wrap gap-sm", vertical ? "flex-col items-stretch" : "items-end", classNames?.row)}>
+        <fieldset aria-label={label} disabled={locked} className={cn("flex min-w-0 flex-wrap items-start gap-sm [&>*]:min-w-0", !vertical && "grow basis-[16rem]", growFields && "[&>*]:grow [&>*]:basis-[12rem]", classNames?.fields)}>
           {children}
         </fieldset>
         <div className={cn("flex min-w-0 flex-wrap items-center gap-xs", classNames?.actions)}>
