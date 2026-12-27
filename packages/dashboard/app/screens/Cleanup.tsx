@@ -7,7 +7,7 @@ import { useAction } from "../useAction.ts";
 import { editorLink } from "./Drift.tsx";
 import "./cleanup.css";
 
-const tabs = ["review", "orphan", "unusedInstalled", "duplicate", "similar", "kept", "all"] as const;
+const tabs = ["review", "uncertain", "published", "examples", "used", "orphan", "unusedInstalled", "duplicate", "similar", "kept", "all"] as const;
 type Tab = typeof tabs[number];
 type Preview = Awaited<ReturnType<typeof api.previewCleanup>> & { id: string | string[]; file: string; target?: string };
 
@@ -63,15 +63,16 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
     if (filter === "kept") return keep;
     if (filter === "all") return true;
     if (keep) return false;
+    if (filter === "uncertain" || filter === "published" || filter === "examples" || filter === "used") return p.usage === filter;
     if (filter === "unusedInstalled") return p.unusedInstalled;
     if (filter === "similar") return !!p.similar.length;
     if (filter === "orphan") return p.orphan;
     if (filter === "duplicate") return !!p.duplicates.length;
-    return !!p.unusedExports?.length || p.orphan || p.unusedInstalled || !!p.similar.length || !!p.duplicates.length;
+    return p.usage === "uncertain" || !!p.unusedExports?.length || p.orphan || p.unusedInstalled || !!p.similar.length || !!p.duplicates.length;
   };
   const link = (file: string) => <a className="mono" href={editorLink(root, file, 1)}>{file}</a>;
   const list = (label: string, files: string[]) => <div><dt>{label}</dt><dd>{files.length ? files.map(f => <div key={f}>{link(f)}</div>) : t.none}</dd></div>;
-  const filtered = report?.parts.filter(p => [p.file, ...p.names, ...p.pages, ...p.consumers].join(" ").toLowerCase().includes(query.trim().toLowerCase())) ?? [];
+  const filtered = report?.parts.filter(p => [p.file, ...p.names, ...p.pages, ...p.publicEntries, ...p.consumers].join(" ").toLowerCase().includes(query.trim().toLowerCase())) ?? [];
   const parts = filtered.filter(p => matches(p, tab));
   const batch = parts.flatMap(p => p.archive && !kept.includes(p.revision) ? [p.archive] : []).slice(0, 50);
   const confirmation = preview && <section className="cleanup-preview" aria-label={t.preview}>
@@ -106,6 +107,7 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
         {parts.map(p => <details className="cleanup-row" key={p.revision}>
           <summary><span><strong>{p.names.join(", ")}</strong><small className="mono muted">{p.file}</small></span>
             <span className="cleanup-tags">
+              {p.usage !== "unused" && <span className="pill">{t.tabs[p.usage]}</span>}
               {p.managed && <span className="pill">{t.managed}</span>}
               {p.unusedInstalled && <span className="pill pill-warn">{t.tabs.unusedInstalled}</span>}
               {!!p.similar.length && <span className="pill">{t.tabs.similar}</span>}
@@ -119,7 +121,7 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
             {link(p.file)}
             {!!p.unusedExports?.length && <p>{t.unusedExports} <code>{p.unusedExports.join(", ")}</code></p>}
             {p.origin && <p>{t.origin} <code>{p.origin}</code></p>}
-            <dl>{list(t.pages, p.pages)}{list(t.consumers, p.consumers)}{list(t.examples, p.examples)}</dl>
+            <dl>{!!p.publicEntries.length && list(t.tabs.published, p.publicEntries)}{list(t.pages, p.pages)}{list(t.consumers, p.consumers)}{list(t.examples, p.examples)}</dl>
             {!!p.similar.length && <><p className="muted">{t.compare}</p>{p.similar.map(f => <div className="cleanup-actions" key={f}>{link(f)}
               <button className="secondary" disabled={pending} onClick={() => compare(p, f)}>{t.diff}</button></div>)}</>}
             {!!p.duplicates.length && <><strong>{t.duplicates}</strong><p className="muted">{t.copied}</p>
@@ -134,7 +136,7 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
             {!p.archive && !p.merge.length && (p.orphan || p.unusedInstalled || !!p.similar.length || !!p.duplicates.length) && <p className="muted">{t.manual}</p>}
             <div className="cleanup-actions">
               {p.archive && !kept.includes(p.revision) && <button className="secondary" disabled={pending} onClick={() => inspect(p.file, p.archive!)}>{t.archive}</button>}
-              {(!!p.unusedExports?.length || p.orphan || p.unusedInstalled || !!p.similar.length || !!p.duplicates.length || kept.includes(p.revision)) &&
+              {(p.usage === "uncertain" || !!p.unusedExports?.length || p.orphan || p.unusedInstalled || !!p.similar.length || !!p.duplicates.length || kept.includes(p.revision)) &&
                 <button className="secondary" disabled={pending} onClick={() => toggle(p)}>{kept.includes(p.revision) ? t.undoKeep : t.keep}</button>}
             </div>
             {preview?.file === p.file && confirmation}

@@ -89,9 +89,14 @@ export function sourceGraph(
         hold("outside-root");
         continue;
       }
-      if (!extensions.some(ext => file.endsWith(ext))) continue;
+      // Only the component inventory opts MDX into this crawl. Parse standalone ESM
+      // lines, never Markdown as code. Ambiguous imports suspend cleanup writes.
+      const mdx = file.endsWith(".mdx") && inventory.has(file);
+      if (!mdx && !extensions.some(ext => file.endsWith(ext))) continue;
       const source = readFileSync(path, "utf8");
-      const program = parseModule(file, source);
+      const esm = mdx ? source.split(/\r?\n/).filter(line => /^\s*(?:import|export)\b/.test(line)).join("\n") : source;
+      if (mdx && /\b(?:import\s*[.(]|require\s*\()/.test(source)) hold("dynamic");
+      const program = parseModule(file, esm);
       if (!program) {
         hold("syntax");
         continue;

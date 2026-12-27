@@ -30,8 +30,10 @@ function summary(v: LiveValue | undefined, m: Messages["inspect"]["summary"]): s
 }
 
 function rowsOf(selection: Selection, info: InspectResult | undefined): Row[] {
-  const schema = info?.schema ?? [];
   const attrs = info?.element.attributes ?? [];
+  const canEditSlots = info?.ref.kind === "jsx" && !attrs.some(a => a.kind === "spread" || a.name === "classNames");
+  const schema: PropSchema[] = (info?.schema ?? []).flatMap((field): PropSchema[] =>
+    canEditSlots && field.slots ? field.slots.map(slot => ({ name: "classNames." + slot, type: "string" })) : [field]);
   const keys: string[] = [];
   const add = (k: string) => {
     if (!keys.includes(k) && !HIDDEN.has(k) && !k.startsWith("data-pottery-") && k !== "...") keys.push(k);

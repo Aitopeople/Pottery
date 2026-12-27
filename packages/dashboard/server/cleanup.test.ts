@@ -109,6 +109,22 @@ it("previews without writes, rejects stale cleanup, and restores archives and re
     expect(read(story)).toBe(originals[story]);
     expect(read(".pottery/base/" + source)).toBe(originals[source]);
 
+    const slotSource = '<Chip classNames={{ root: "p-0", title: "text-sm" }} />';
+    write("src/Panel.tsx", slotSource);
+    const saveSlots = () => fetch(server.url + "/api/source/props", {
+      headers: { "x-pottery-token": token, "Content-Type": "application/json" }, method: "POST",
+      body: JSON.stringify({ src: "src/Panel.tsx:1:1", name: "Chip", props: { "classNames.title": "text-[13px]" } }),
+    });
+    expect((await saveSlots()).status).toBe(200);
+    expect(read("src/Panel.tsx")).toContain('"root":"p-0","title":"text-[13px]"');
+    const slots = await (await api("drift")).json() as CheckReport;
+    expect(slots.findings.some(f => f.designReview && f.text === "text-[13px]")).toBe(true);
+    expect(await undo()).toBe(200);
+    expect(read("src/Panel.tsx")).toBe(slotSource);
+    write("src/Panel.tsx", '<Chip classNames={theme} />');
+    expect((await saveSlots()).status).toBe(409);
+    expect(read("src/Panel.tsx")).toBe('<Chip classNames={theme} />');
+
     const styles = 'export const Space = () => <div className="gap-[16px]" />;';
     write("src/a.tsx", styles);
     write("src/b.tsx", styles);

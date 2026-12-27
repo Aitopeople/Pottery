@@ -305,6 +305,21 @@ function rewrite(fiber, changes) {
   const next = { ...fiber.memoizedProps };
   let dirty = false;
   for (const [k, v] of Object.entries(changes)) {
+    if (k.startsWith("classNames.")) {
+      const slot = k.slice("classNames.".length);
+      const current = next.classNames ?? {};
+      if (v === REMOVE || v === undefined) {
+        if (!Object.hasOwn(current, slot)) continue;
+        next.classNames = { ...current };
+        delete next.classNames[slot];
+        if (!Object.keys(next.classNames).length) delete next.classNames;
+      } else {
+        if (current[slot] === v) continue;
+        next.classNames = { ...current, [slot]: v };
+      }
+      dirty = true;
+      continue;
+    }
     if (v === REMOVE) {
       if (k in next) {
         delete next[k];
@@ -346,7 +361,13 @@ function originalsOf(fiber) {
 
 function rememberOriginals(f, props) {
   const rec = originalsOf(f);
-  for (const k of Object.keys(props)) if (!(k in rec)) rec[k] = k in f.memoizedProps ? f.memoizedProps[k] : REMOVE;
+  for (const k of Object.keys(props)) {
+    if (k in rec) continue;
+    const slot = k.startsWith("classNames.");
+    const source = slot ? f.memoizedProps.classNames ?? {} : f.memoizedProps;
+    const key = slot ? k.slice("classNames.".length) : k;
+    rec[k] = Object.hasOwn(source, key) ? source[key] : REMOVE;
+  }
   return rec;
 }
 

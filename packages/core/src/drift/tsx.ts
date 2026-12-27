@@ -836,6 +836,13 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
           const rendered = renderedElement(open);
           const target = rendered === undefined ? systemElement(name) : rendered && systemElement(rendered);
           if (target) checkComponentClasses(strings, rendered || name, target, unstyled);
+        } else if (attrName === "classNames" && attr.value?.expression?.type === "ObjectExpression") {
+          // Slot names are keys, not utility classes. Inspect only the literal values.
+          const strings: StaticString[] = [];
+          for (const slot of attr.value.expression.properties as Node[]) {
+            if (slot.type === "ObjectProperty") collectClasses(slot.value, strings);
+          }
+          checkClasses(strings, name, scope, true);
         } else if (attrName === "style" && attr.value?.expression) {
           // Custom properties need a cast in TypeScript, so a page color sits under `as CSSProperties`.
           let object = attr.value.expression as Node;

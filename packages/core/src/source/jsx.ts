@@ -173,6 +173,27 @@ function childrenText(element: Node, code: string): (JsxAttribute & { span: [num
   return { name: "children", kind: "expression", source, span };
 }
 
+const slotKey = (name: string) => /^[A-Za-z][A-Za-z0-9_-]*$/.test(name) && !Object.hasOwn(Object.prototype, name);
+
+// Accept only plain maps of literal strings. Leave spreads, computed keys, duplicate keys,
+// inline comments and expressions intact for manual editing.
+function readSlots(opening: Node, code: string): Map<string, string> | undefined {
+  const attrs = opening.attributes as Node[];
+  if (attrs.some(a => a.type === "JSXSpreadAttribute")) return;
+  const named = attrs.filter(a => a.name?.name === "classNames");
+  const slots = new Map<string, string>();
+  if (!named.length) return slots;
+  const value = named[0].value;
+  if (named.length !== 1 || value?.expression?.type !== "ObjectExpression" ||
+      /\/\*|\/\//.test(code.slice(value.start, value.end))) return;
+  for (const item of value.expression.properties as Node[]) {
+    const key = propKey(item);
+    if (!key || !slotKey(key) || slots.has(key) || item.value.type !== "StringLiteral") return;
+    slots.set(key, item.value.value);
+  }
+  return slots;
+}
+
 export function readJsxElement(code: string, line: number, column: number): JsxElementInfo | undefined {
   const ast = parseTsx(code);
   const hit = findOpening(ast, line, column);
@@ -186,6 +207,13 @@ export function readJsxElement(code: string, line: number, column: number): JsxE
     }
     const name = a.name.type === "JSXNamespacedName" ? `${a.name.namespace.name}:${a.name.name.name}` : a.name.name;
     if (name.startsWith("data-pottery-")) continue;
+    if (name === "classNames") {
+      const slots = readSlots(opening, code);
+      if (slots) {
+        for (const [key, value] of slots) attributes.push({ name: "classNames." + key, kind: "literal", value, source: JSON.stringify(value) });
+        continue;
+      }
+    }
     const lit = literalOf(a.value);
     const source = a.value ? code.slice(a.value.start!, a.value.end!) : "true";
     attributes.push(lit.ok ? { name, kind: "literal", value: lit.value, source } : { name, kind: "expression", source });
@@ -262,7 +290,26 @@ export function setJsxProps(code: string, line: number, column: number, expected
   const insertAt = (lastAttr ?? opening.typeArguments ?? opening.typeParameters ?? opening.name).end as number;
   const additions: string[] = [];
 
+  const slotEdits = Object.entries(props).filter(([key]) => key.startsWith("classNames."));
+  if (slotEdits.length) {
+    const existing = attrs.find(a => a.name.name === "classNames");
+    const slots = readSlots(opening, code);
+    if (!slots || Object.hasOwn(props, "classNames")) throw new SourceEditError(coreMessages().source.computedProp("classNames", expectedName));
+    for (const [field, value] of slotEdits) {
+      const key = field.slice("classNames.".length);
+      if (!slotKey(key) || (value !== null && typeof value !== "string")) {
+        throw new SourceEditError(coreMessages().source.computedProp(field, expectedName));
+      }
+      if (value === null) slots.delete(key);
+      else slots.set(key, value);
+    }
+    const text = slots.size ? "classNames={" + JSON.stringify(Object.fromEntries(slots)) + "}" : "";
+    if (existing) edits.push({ start: existing.start!, end: existing.end!, text });
+    else if (text) additions.push(text);
+  }
+
   for (const [key, value] of Object.entries(props)) {
+    if (key.startsWith("classNames.")) continue;
     if (key === "children" && !opening.selfClosing) {
       const kids = childrenText(element, code);
       if (kids?.kind === "expression") throw new SourceEditError(coreMessages().source.computedChildren);
@@ -389,6 +436,7 @@ export function setStoryArgs(code: string, story: string, props: Record<string, 
 // --- Prop schema --------------------------------------------------------------------------------
 
 export interface PropSchema {
+  slots?: string[];
   name: string;
   type: "boolean" | "number" | "string" | "select" | "node" | "other";
   options?: string[];
@@ -514,12 +562,17 @@ export function extractPropsSchema(code: string, component: string, options: { d
   const out: PropSchema[] = [];
   for (const [name, m] of members) {
     const t = m.typeAnnotation?.typeAnnotation as Node | undefined;
+    const args = (node?: Node) => (node?.typeArguments ?? node?.typeParameters)?.params ?? [];
+    const record = t?.typeName?.name === "Partial" ? args(t)[0] : t;
+    const slots = name === "classNames" && record?.typeName?.name === "Record" && args(record)[1]?.type === "TSStringKeyword"
+      ? literalStrings(args(record)[0]).filter(slotKey) : [];
     const schema = m.type === "TSMethodSignature" ? undefined : describeType(propType(t, aliases), consts);
     if (!schema && !options.declarations) continue;
     const comment = (m.leadingComments as Node[] | undefined)?.map((c) => c.value).join("\n");
     out.push({
       name,
       ...schema ?? { type: "other" },
+      ...(slots.length && !options.declarations ? { slots } : {}),
       ...(options.declarations && m.start != null && m.end != null ? {
         required: !m.optional,
         declaration: declaration(m),
