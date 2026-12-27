@@ -101,6 +101,7 @@ const en = {
   },
   check: {
     description: "Check for Drift. Exits with code 1 when there are errors",
+    design: "Include visual suggestions collected in the dashboard",
     baseline: "Record the current Drift as the baseline",
     shrinkBaseline: "Only lower baseline counts (for CI)",
     badFormat: (value: string) => `--format must be one of text, json, sarif, github: ${value}`,
@@ -438,6 +439,7 @@ const ko: CliMessages = {
   },
   check: {
     description: "Drift를 검사한다. error가 있으면 종료 코드 1",
+    design: "대시보드에 수집된 디자인 제안도 표시한다",
     baseline: "현재 Drift를 기준선으로 기록한다",
     shrinkBaseline: "기준선 개수를 줄이기만 한다 (CI용)",
     badFormat: (value) => `--format은 text, json, sarif, github 중 하나다: ${value}`,

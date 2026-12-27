@@ -68,6 +68,8 @@ export interface Candidate {
 }
 
 export interface Finding {
+  /** A default visual suggestion collected for later review, never an error or project override. */
+  designReview?: true;
   rule: RuleId;
   severity: Severity;
   file: string;

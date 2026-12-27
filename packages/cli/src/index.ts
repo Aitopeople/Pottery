@@ -21,6 +21,7 @@ import {
   findConfigFile,
   formatMaturityReport,
   formatReport,
+  actionableReport,
   getLocale,
   installRecovery,
   restoreInstall,
@@ -135,9 +136,10 @@ cli
 cli
   .command("check", m.check.description)
   .option("--format <format>", "text | json | sarif | github", { default: "text" })
+  .option("--design", m.check.design)
   .option("--baseline", m.check.baseline)
   .option("--shrink-baseline", m.check.shrinkBaseline)
-  .action(async (opts: { format: ReportFormat; baseline?: boolean; shrinkBaseline?: boolean }) => {
+  .action(async (opts: { format: ReportFormat; design?: boolean; baseline?: boolean; shrinkBaseline?: boolean }) => {
     if (!["text", "json", "sarif", "github"].includes(opts.format)) throw new Error(m.check.badFormat(opts.format));
     const env = await loadCheckEnvironment(process.cwd());
     const report = runCheckWith(env);
@@ -146,7 +148,7 @@ cli
       console.log(m.check.baselineWritten(file));
       return;
     }
-    console.log(formatReport(report, opts.format));
+    console.log(formatReport(opts.design ? report : actionableReport(report), opts.format));
     process.exitCode = report.summary.errors > 0 ? 1 : 0;
   });
 

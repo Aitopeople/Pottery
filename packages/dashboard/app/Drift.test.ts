@@ -68,3 +68,10 @@ it("filters active findings without changing verdicts, counting baselines or mix
   expect(filterDrift(report, "exceptions", "hardcoded", "").exceptions).toEqual([report.findings[3]]);
   expect(JSON.stringify(report)).toBe(before);
 });
+
+it("filters visual suggestions independently from actionable warnings", () => {
+  const report = { findings: [{ file: "a", severity: "warn", rule: "hardcoded", designReview: true },
+    { file: "b", severity: "warn", rule: "grid-span" }], review: [] } as unknown as CheckReport;
+  expect(filterDrift(report, "design", "", "").active).toEqual([report.findings[0]]);
+  expect(filterDrift(report, "warn", "", "").active).toEqual([report.findings[1]]);
+});

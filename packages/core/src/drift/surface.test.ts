@@ -277,3 +277,16 @@ describe("which files are marketing pages", () => {
     expect(load(["src/**"])).toThrow(/must be an object/);
   });
 });
+
+it("keeps design suggestions in the dashboard while honoring project policy and real defects", async () => {
+  const { actionableReport } = await import("./engine.js");
+  const root = project({ [ORDERS]: page('<Button className="rounded-full px-[19px]">Save</Button><button><svg /></button>') });
+  const full = await check(root);
+  expect(full.findings.some(f => f.designReview)).toBe(true);
+  const report = actionableReport(full);
+  expect(report.findings.map(f => f.rule)).toEqual(["icon-button-label"]);
+  expect(report.files.flatMap(f => f.findings)).toEqual(report.findings);
+  expect(report.summary).toMatchObject({ errors: 1, warnings: 0 });
+  const strict = await check(root, { drift: { rules: { "raw-html": { severity: "warn", reason: "audit controls" } } } });
+  expect(actionableReport(strict).findings.some(f => f.rule === "raw-html")).toBe(true);
+});
