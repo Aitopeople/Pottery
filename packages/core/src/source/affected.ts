@@ -29,6 +29,7 @@ export function affectedSources(
 export function sourceGraph(
   root: string, unique: readonly string[], changed: readonly string[], aliases: Record<string, string>,
   visit?: (file: string, source: string, program: import("../registry/analysis.js").Node) => void,
+  edge?: (from: string, to: string, node: import("../registry/analysis.js").Node) => void,
 ) {
   const real = realpathSync(root);
   const dirty = new Set(changed.map(toPosix));
@@ -104,6 +105,7 @@ export function sourceGraph(
         const dep = resolveLocal(file, ref.source);
         if (dep === null) return;
         if (!dep) { hold("unresolved"); return; }
+        edge?.(file, dep, node);
         if (!parents.has(dep)) parents.set(dep, new Set());
         parents.get(dep)!.add(file);
         if (!seen.has(dep)) pending.push(dep);

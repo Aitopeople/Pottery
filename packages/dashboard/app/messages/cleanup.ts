@@ -1,7 +1,8 @@
 export const en = {
   title: "Component cleanup", refresh: "Rescan", search: "Search names or paths",
   intro: (parts: number, files: number) => `${parts} component files across ${files} modules. Stories and tests are listed separately from product usage.`,
-  tabs: { review: "To review", orphan: "Possibly unused", duplicate: "Matching code", kept: "Kept", all: "All" },
+  tabs: { review: "To review", orphan: "Possibly unused", unusedInstalled: "Unused installs", similar: "Similar", duplicate: "Matching code", kept: "Kept", all: "All" },
+  compare: "Similar JSX structure or common source. Compare behavior before sharing. Manual review only.",
   consumers: "Imported by", pages: "Reachable from", examples: "Stories and tests", duplicates: "Matching implementation",
   managed: "Registry", origin: "Source", none: "None found", empty: "Nothing to review here.", busy: "Scanning project…",
   uncertain: "Some imports could not be resolved. Review these files. Changes that could affect unresolved imports are paused.",
@@ -10,14 +11,15 @@ export const en = {
   confirmArchive: "Move to archive", confirmMerge: "Use shared implementation", cancel: "Cancel",
   archiveNote: "The source file leaves the project tree. Check external usage before moving it. Backup location",
   mergeNote: "Keep the current import path and re-export the selected component. Future changes will affect both.",
-  done: "Saved. You can undo this in Changes.", changes: "View changes", copied: "Implementation matches except for the component name or surrounding whitespace.",
+  done: "Saved. You can undo this in Changes.", changes: "View changes", copied: "Matching syntax after normalization. Only exact standalone copies can be redirected.",
   storage: "This browser could not save your selection.", error: "Could not scan the project.",
 };
 export const ko: typeof en = {
   title: "컴포넌트 정리", refresh: "다시 검사", search: "이름이나 경로 검색",
   intro: (parts, files) => `모듈 ${files}개에서 컴포넌트 파일 ${parts}개를 찾았어요. 스토리와 테스트는 제품 사용처와 따로 표시해요.`,
-  tabs: { review: "검토할 항목", orphan: "미사용 후보", duplicate: "중복 구현", kept: "유지", all: "전체" },
-  consumers: "직접 사용처", pages: "연결된 화면", examples: "스토리와 테스트", duplicates: "구현이 같은 파일",
+  tabs: { review: "검토할 항목", orphan: "미사용 후보", unusedInstalled: "미사용 설치 후보", similar: "유사 구현", duplicate: "중복 구현", kept: "유지", all: "전체" },
+  compare: "JSX 구조나 원본이 같아요. 동작을 직접 비교한 뒤 통합 여부를 결정하세요.",
+  consumers: "직접 참조", pages: "연결된 화면", examples: "스토리와 테스트", duplicates: "구현이 같은 파일",
   managed: "레지스트리", origin: "출처", none: "찾지 못했어요", empty: "이 목록에 검토할 항목이 없어요.", busy: "프로젝트 검사 중…",
   uncertain: "경로를 확인할 수 없는 모듈이 있어요. 이 경로와 관련될 수 있는 파일은 자동 변경을 보류해요.",
   keep: "이 기기에서 유지", undoKeep: "다시 검토", kept: "유지 중", manual: "직접 검토해 주세요. 여기서는 독립된 로컬 컴포넌트만 변경할 수 있어요.",
@@ -25,6 +27,6 @@ export const ko: typeof en = {
   confirmArchive: "보관함으로 이동", confirmMerge: "하나의 구현으로 통합", cancel: "취소",
   archiveNote: "원래 위치에서 파일이 사라져요. 프로젝트 밖에서도 쓰이는지 확인하세요. 백업 경로",
   mergeNote: "기존 가져오기 경로를 유지하고 선택한 컴포넌트를 다시 내보내요. 이후 수정은 두 곳에 함께 반영돼요.",
-  done: "저장했어요. 변경사항에서 되돌릴 수 있어요.", changes: "변경사항 보기", copied: "컴포넌트 이름이나 앞뒤 공백을 제외한 구현이 같아요.",
+  done: "저장했어요. 변경사항에서 되돌릴 수 있어요.", changes: "변경사항 보기", copied: "정규화한 구문이 같아요. 원문도 일치하는 독립 부품만 통합을 제안해요.",
   storage: "이 브라우저에 선택을 저장할 수 없어요.", error: "프로젝트를 검사할 수 없어요.",
 };

@@ -17,6 +17,8 @@ export interface ReviewPart {
   pages: string[];
   examples: string[];
   duplicates: string[];
+  similar: string[];
+  unusedInstalled: boolean;
   orphan: boolean;
   managed: boolean;
   revision: string;
@@ -38,8 +40,13 @@ const componentName = (name: string | undefined) => !!name && /^[A-Z]/.test(name
 
 /** Local exports with JSX. Only a single standalone function can be redirected automatically. */
 function describe(program: Node, source: string, file: string) {
+  const tags: string[] = [];
   let jsx = false;
-  walk(program, n => { if (n.type === "JSXElement" || n.type === "JSXFragment") jsx = true; });
+  walk(program, n => {
+    if (n.type === "JSXElement" || n.type === "JSXFragment") jsx = true;
+    if (n.type === "JSXOpeningElement") tags.push(source.slice(n.name.start, n.name.end));
+    if (n.type === "JSXClosingElement") tags.push("/");
+  });
   if (!jsx) return;
   const body = (program.body as Node[]).filter(n => n.type !== "ImportDeclaration");
   const names = new Set<string>();
@@ -63,7 +70,14 @@ function describe(program: Node, source: string, file: string) {
   const normalized = simple ? source.slice(0, single.start) + "$Component" + source.slice(single.end) : source;
   const bodyText = stripProvenance(normalized);
   const shape = readCopyProvenance(bodyText) ? bodyText.slice(bodyText.indexOf("\n") + 1) : bodyText;
-  return { names: [...names], simple, defaultExport, signature: digest(shape.replace(/\r\n/g, "\n").trim()) };
+  // Ignore source positions, never string contents. AST matches are for review only.
+  const syntax = JSON.stringify(program, (key, value) => {
+    if (["loc", "start", "end", "extra", "comments", "tokens"].includes(key)) return undefined;
+    return simple && value === single ? "$Component" : value;
+  });
+  const origin = readCopyProvenance(source)?.from ?? readProvenance(source)?.name;
+  return { names: [...names], simple, defaultExport, origin, signature: digest(syntax),
+    exact: digest(shape.replace(/\r\n/g, "\n").trim()), layout: tags.length > 1 ? digest(...tags) : undefined };
 }
 
 export interface ComponentEdit {
@@ -73,6 +87,61 @@ export interface ComponentEdit {
   /** Undefined moves an orphan to the archive. A string preserves a duplicate's import path. */
   after?: string;
   target?: string;
+}
+
+/** Track runtime requests separately from the conservative graph used to guard writes. */
+function runtimeUsage() {
+  type Edge = { to: string; imported: string; exported?: string };
+  const dependencies = new Map<string, Edge[]>();
+  const exportsByFile = new Map<string, Set<string>>();
+  const index = (file: string, program: Node) => {
+    const names = new Set<string>();
+    for (const n of program.body) {
+      if (n.exportKind === "type") continue;
+      if (n.type === "ExportDefaultDeclaration") names.add("default");
+      if (n.type === "ExportAllDeclaration") names.add("*");
+      if (n.type !== "ExportNamedDeclaration") continue;
+      if (n.declaration?.id?.name) names.add(n.declaration.id.name);
+      for (const d of n.declaration?.declarations ?? []) names.add(d.id.name ?? "*");
+      for (const s of n.specifiers) if (s.exportKind !== "type") names.add(s.exported.name ?? s.exported.value);
+    }
+    exportsByFile.set(file, names);
+  };
+  const edge = (from: string, to: string, node: Node) => {
+    if (node.importKind === "type" || node.exportKind === "type" || node.type === "TSImportType") return;
+    const edges = dependencies.get(from) ?? [];
+    dependencies.set(from, edges);
+    if (node.type === "ExportAllDeclaration") edges.push({ to, imported: "*", exported: "*" });
+    else if (!node.specifiers?.length) edges.push({ to, imported: "*" });
+    else for (const spec of node.specifiers) {
+      if (spec.importKind === "type" || spec.exportKind === "type") continue;
+      const imported = spec.type === "ImportDefaultSpecifier" ? "default" :
+        spec.imported?.name ?? spec.imported?.value ?? spec.local?.name ?? "*";
+      edges.push({ to, imported: spec.type === "ImportNamespaceSpecifier" ? "*" : imported,
+        exported: spec.exported?.name ?? spec.exported?.value });
+    }
+  };
+  const pages = new Map<string, Set<string>>();
+  const trace = (root: string) => {
+    const seen = new Set<string>();
+    const queue = [{ file: root, symbol: "*" }];
+    for (const { file, symbol } of queue) {
+      const key = JSON.stringify([file, symbol]);
+      if (seen.has(key) || example(file)) continue;
+      seen.add(key);
+      if (!pages.has(file)) pages.set(file, new Set());
+      pages.get(file)!.add(root);
+      for (const { to, imported, exported } of dependencies.get(file) ?? []) {
+        if (exported === "*" && symbol !== "*") {
+          const names = exportsByFile.get(to);
+          if (symbol === "default" || (names && !names.has("*") && !names.has(symbol))) continue;
+        }
+        if (exported && exported !== "*" && symbol !== "*" && exported !== symbol) continue;
+        queue.push({ file: to, symbol: exported === "*" ? symbol : imported });
+      }
+    }
+  };
+  return { index, edge, trace, pages };
 }
 
 /** A fresh scan also plans writes. Only report is public, never post file content back as authority. */
@@ -89,22 +158,31 @@ export function reviewComponents(config: ResolvedConfig) {
   const library = !!(pkg.exports || pkg.main || pkg.module || pkg.bin || pkg.types);
   const section = (file: string) => sections.has(file) || /(?:^|\/)_?(?:parts|components|sections)\//.test(file);
   const page = (file: string) => !section(file) && (matchesAny(file, config.preview.pages) || /^(?:src\/)?(?:pages|routes|app)\//.test(file));
-  const barrels = new Set<string>();
+  const runtime = runtimeUsage();
+  const roots = new Set<string>();
   const project = projectAliases(root, componentAliases(components));
-  const records = new Map<string, { source: string; names: string[]; signature: string; simple: boolean; defaultExport: boolean }>();
+  const records = new Map<string, NonNullable<ReturnType<typeof describe>> & { source: string }>();
   const graph = sourceGraph(root, files, [], project.aliases, (file, source, program) => {
-    if (program.body.length && program.body.every((n: Node) => n.type === "ExportAllDeclaration" ||
-      (n.type === "ExportNamedDeclaration" && n.source))) barrels.add(file);
-    if (!/\.[jt]sx?$/.test(file) || example(file) || page(file) || entry(file)) return;
+    if (example(file)) return;
+    runtime.index(file, program);
+    if (page(file) || /^(?:src\/)?(?:main|index|app)\.[cm]?[jt]sx?$/i.test(file)) {
+      roots.add(file);
+      return;
+    }
+    if (!/\.[jt]sx?$/.test(file) || (entry(file) && !section(file))) return;
     if (!matchesAny(file, drift.include) || matchesAny(file, drift.exclude)) return;
     const info = describe(program, source, file);
     if (info) records.set(file, { source, ...info });
-  });
+  }, runtime.edge);
+  for (const root of roots) runtime.trace(root);
   const uncertain = [...new Set([...project.uncertain, ...graph.review.map(r => r.file)])].sort();
   const groups = new Map<string, string[]>();
   for (const [file, info] of records) {
-    if (!groups.has(info.signature)) groups.set(info.signature, []);
-    groups.get(info.signature)!.push(file);
+    for (const key of [info.signature, info.layout, info.origin && "origin:" + info.origin]) {
+      if (!key) continue;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key)!.push(file);
+    }
   }
   const edits = new Map<string, ComponentEdit>();
   const parts: ReviewPart[] = [];
@@ -123,19 +201,20 @@ export function reviewComponents(config: ResolvedConfig) {
     const consumers = direct.filter(f => !example(f));
     const upstream = new Set(consumers);
     for (const parent of upstream) for (const next of graph.parents.get(parent) ?? []) if (!example(next)) upstream.add(next);
-    const pages = [...upstream].filter(page).sort();
+    const pages = [...runtime.pages.get(file) ?? []].sort();
     const examples = direct.filter(example);
-    // A chain of re-exports alone is not a product consumer. It still prevents archival.
     const tracked = managed.has(file) || !!readProvenance(info.source);
-    const orphan = (!tracked || sections.has(file) || /\/parts\//.test(file)) &&
-      ![...upstream].some(parent => parent !== file && (page(parent) || !barrels.has(parent)));
+    const unusedInstalled = !pages.length && tracked && !sections.has(file);
+    const orphan = !pages.length && !unusedInstalled;
     const duplicates = groups.get(info.signature)!.filter(f => f !== file);
-    const origin = readCopyProvenance(info.source)?.from ?? readProvenance(info.source)?.name;
-    const revision = digest(file, info.source, JSON.stringify([direct, pages, duplicates, orphan, tracked]));
+    const { origin, layout } = info;
+    const similar = [...new Set([...(layout ? groups.get(layout)! : []), ...(origin ? groups.get("origin:" + origin)! : [])])]
+      .filter(f => f !== file && records.get(f)!.signature !== info.signature);
+    const revision = digest(file, info.source, JSON.stringify([direct, pages, duplicates, similar, orphan, tracked]));
     const part: ReviewPart = { file, names: info.names, origin, managed: tracked,
-      consumers, pages, examples, duplicates, orphan, revision, merge: [] };
+      consumers, pages, examples, duplicates, similar, unusedInstalled, orphan, revision, merge: [] };
     parts.push(part);
-    if (!owned(file) || library || !info.simple || info.source.includes("\uFFFD")) continue;
+    if (entry(file) || !owned(file) || library || !info.simple || info.source.includes("\uFFFD")) continue;
     if (orphan && !direct.length) {
       const id = digest("archive", revision);
       edits.set(id, { id, file, before: info.source });
@@ -143,7 +222,7 @@ export function reviewComponents(config: ResolvedConfig) {
     }
     for (const target of duplicates) {
       const other = records.get(target)!;
-      if (!other.simple || upstream.has(target) || !owned(target)) continue;
+      if (other.exact !== info.exact || entry(target) || !other.simple || upstream.has(target) || !owned(target)) continue;
       if (dirname(file) !== dirname(target) && /\b(?:from|import|require)\b/.test(info.source)) continue;
       const path = toPosix(relative(dirname(file), target)).replace(/\.[jt]sx?$/, "");
       if (!/^[\w./-]+$/.test(path) || files.some(f => f !== target && f.replace(/\.[cm]?[jt]sx?$/, "") === target.replace(/\.[jt]sx?$/, ""))) continue;

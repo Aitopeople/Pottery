@@ -127,3 +127,32 @@ it("counts a route re-export as a consumer and honors explicit paths over inferr
   expect(report.parts.find(p => p.file === card)?.orphan).toBe(true);
   expect(report.parts.find(p => p.file.includes("custom"))).toMatchObject({ orphan: false, pages: ["src/app/shop/page.tsx"] });
 });
+
+it("traces values through named and star exports, excluding types, stories and disconnected cycles", () => {
+  const { write, scan } = project();
+  write("src/components/Tile.tsx", code.replaceAll("Card", "Tile") + "; export type Props = {}");
+  write("src/components/index.ts", 'export * from "./Tile"; export { Card as Action } from "./Card"');
+  write("src/main.tsx", 'import { Action, type Props } from "./components"; const view = <Action/>');
+  write("src/components/A.tsx", 'import {B} from "./B"; export const A = () => <B/>');
+  write("src/components/B.tsx", 'import {A} from "./A"; export const B = () => <A/>');
+  write("src/components/A.stories.tsx", 'import "./A"');
+  const parts = scan().report.parts;
+  expect(parts.filter(p => !p.orphan).map(p => p.file)).toEqual([card]);
+  expect(parts.every(p => !p.archive)).toBe(true);
+  write("src/main.tsx", 'import type { Props } from "./components/Tile";');
+  expect(scan().report.parts.every(p => p.orphan)).toBe(true);
+});
+
+it("distinguishes installed, formatted and similar components without widening edits", () => {
+  const { write, scan } = project();
+  write("pottery.lock", JSON.stringify({ components: { card: { files: { [card]: "a" } } } }));
+  write("src/components/Tile/index.tsx", code.replace("Card()", "Tile () "));
+  write("src/components/Tag.tsx", code.replace("Card", "Tag").replace("Value", "Other"));
+  const {report} = scan();
+  const part = report.parts.find(p => p.file === card)!;
+  expect(part.unusedInstalled).toBe(true);
+  expect(part.duplicates).toEqual(["src/components/Tile/index.tsx"]);
+  expect(part.similar).toEqual(["src/components/Tag.tsx"]);
+  expect(report.parts.flatMap(p => p.merge)).toEqual([]);
+  expect(report.parts.find(p => p.file.endsWith("index.tsx"))?.archive).toBeUndefined();
+});
