@@ -133,6 +133,15 @@ export function renderTokensCss(set: TokenSet, includeDefaults = true): string {
     const taken = new Set([...set.semantic.map(t => t.cssVar), ...Object.keys(MAX_WIDTHS).map(name => `--max-width-${name}`)]);
     lines.push(...tailwindDefaults(taken), "");
   }
+  // Let the same utility select both the template and its track count. Arbitrary
+  // templates produce a non-numeric value, so the fraction falls back to auto.
+  lines.push(
+    "@utility grid-cols-* { &:where([data-grid-cascade]) { --ptry-tracks: --value(integer, [*]); } }",
+    "@layer base {",
+    "  :where([data-slot=grid]) { --ptry-tracks: initial; }",
+    "  :where([data-grid-fraction]) { grid-column: span round(up, calc(var(--ptry-tracks) * var(--ptry-fraction) / 12), 1); }",
+    "}",
+  );
   // Let Tailwind apply its actual cascade (including custom container queries)
   // to the spacing used by subgrid slots. Never reserve a gap for an empty track.
   const owners = ':where([data-card-align], [data-slot="card"], [data-slot="card-header"], [data-slot="stat"], [data-slot="stat-grid"])';

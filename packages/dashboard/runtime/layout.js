@@ -112,8 +112,10 @@ export function measureLayout(doc = document, onIssue, onGuide) {
     const style = win.getComputedStyle(grid);
     const tracks = style.gridTemplateColumns.match(/[\d.]+px/g) || [];
     const point = style.getPropertyValue("--ptry-grid-at").trim();
-    const planned = Number(grid.dataset.gridTracks?.split(" ")[Number(point)]);
-    if (point && planned > 0 && tracks.length > planned)
+    const planned = grid.hasAttribute("data-grid-cascade")
+      ? Number(style.getPropertyValue("--ptry-tracks"))
+      : point && Number(grid.dataset.gridTracks?.split(" ")[Number(point)]);
+    if (planned > 0 && tracks.length > planned)
       report("grid-tracks", planned + " → " + tracks.length, [grid], "warn");
     if (tracks.length > 1 && (tracks.length - 1) * parseFloat(style.columnGap) >= grid.clientWidth)
       report("grid-gaps", "grid gaps consume the available width", [grid]);
