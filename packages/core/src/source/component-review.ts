@@ -1,3 +1,4 @@
+import traverse from "@babel/traverse";
 import { createHash } from "node:crypto";
 import { existsSync, globSync, lstatSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
@@ -105,7 +106,7 @@ function describe(program: Node, source: string, file: string) {
   });
   const origin = readCopyProvenance(source)?.from ?? readProvenance(source)?.name;
   return { names: [...names], internal, styles: styles.length ? digest(...styles) : undefined, simple, defaultExport, defaultName, origin, signature: digest(syntax),
-    exact: digest(shape.replace(/\r\n/g, "\n").trim()), layout: tags.length > 1 && !(tags.length === 2 && /^(div|span|p)$/.test(tags[0])) ? digest(...tags) : undefined };
+    exact: digest(shape.replace(/\r\n/g, "\n").trim()), layout: tags.length > 1 && (tags.length > 2 || tags[1] !== "/" || styles.length > 0 || !/^[a-z][\w-]*$/.test(tags[0])) ? digest(...tags) : undefined };
 }
 
 export interface ComponentEdit {
@@ -120,6 +121,26 @@ export interface ComponentEdit {
 }
 
 /** Track runtime requests separately from the conservative graph used to guard writes. */
+// A spelling can be a property, a type query or a parameter that shadows the import.
+// Babel resolves value bindings without running the project's modules.
+function importedValues(program: Node) {
+  const values = new Set<string>();
+  traverse({ type: "File", program } as Parameters<typeof traverse>[0], {
+    Program(path) {
+      for (const [name, binding] of Object.entries(path.scope.bindings)) {
+        if (binding.kind !== "module") continue;
+        if (binding.referencePaths.some(ref => {
+          const parent = ref.parentPath;
+          if (parent?.isExportSpecifier() || parent?.isExportDefaultDeclaration()) return false;
+          return !ref.findParent(p => p.isTSType() || p.isTSTypeAnnotation() || p.isTSInterfaceDeclaration());
+        })) values.add(name);
+      }
+      path.stop();
+    },
+  });
+  return values;
+}
+
 function runtimeUsage() {
   type Edge = { to: string; imported: string; exported?: string; idle?: boolean };
   const dependencies = new Map<string, Edge[]>();
@@ -132,7 +153,7 @@ function runtimeUsage() {
     // A local barrel can import first, then export under a different name.
     // Preserve an unconditional edge for any additional runtime reference.
     const aliases = new Map<string, string[]>();
-    const used = new Set<string>();
+    const used = importedValues(program);
     for (const n of program.body) {
       if (n.type === "ImportDeclaration" || n.source || n.exportKind === "type") continue;
       if (n.type === "ExportNamedDeclaration" && !n.declaration) {
@@ -144,10 +165,6 @@ function runtimeUsage() {
       } else if (n.type === "ExportDefaultDeclaration" && n.declaration.type === "Identifier") {
         const name = n.declaration.name;
         aliases.set(name, [...aliases.get(name) ?? [], "default"]);
-      } else {
-        walk(n, child => {
-          if (child.type === "Identifier" || child.type === "JSXIdentifier") used.add(child.name);
-        });
       }
     }
     for (const name of used) aliases.delete(name);

@@ -45,6 +45,7 @@
   },
   "dependencies": {
     "@babel/parser": "^8.1.5",
+    "@babel/traverse": "^8.1.5",
     "culori": "^4.0.2",
     "postcss": "^8.5.34"
   },

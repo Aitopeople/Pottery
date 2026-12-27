@@ -148,9 +148,9 @@ it("traces values through named and star exports, separating story cycles and ty
 it("distinguishes installed, formatted and similar components without widening edits", () => {
   const { write, scan } = project();
   write("pottery.lock", JSON.stringify({ components: { card: { files: { [card]: "a" } } } }));
-  write(card, code.replaceAll("span", "strong"));
-  write("src/components/Tile/index.tsx", code.replaceAll("span", "strong").replace("Card()", "Tile () "));
-  write("src/components/Tag.tsx", code.replaceAll("span", "strong").replace("Card", "Tag").replace("Value", "Other"));
+  write(card, code.replaceAll("span", "strong").replace("Value", "<i>Value</i>"));
+  write("src/components/Tile/index.tsx", code.replaceAll("span", "strong").replace("Value", "<i>Value</i>").replace("Card()", "Tile () "));
+  write("src/components/Tag.tsx", code.replaceAll("span", "strong").replace("Value", "<i>Value</i>").replace("Card", "Tag").replace("Value", "Other"));
   const {report} = scan();
   const part = report.parts.find(p => p.file === card)!;
   expect(part.unusedInstalled).toBe(true);
@@ -354,4 +354,32 @@ it("keeps matching source with different local dependencies in manual review", (
   expect(updated.duplicates).toEqual(["src/components/one/B.tsx"]);
   expect(updated.merge.map(m => m.target)).toEqual(updated.duplicates);
   expect(updated.revision).not.toEqual(part.revision);
+});
+
+it("counts runtime references to the actual binding, preserving idle imports for review", () => {
+  const { write, scan } = project();
+  const imp = 'import {Card as Tile} from "./components/Card";';
+  for (const body of [
+    "const metadata = { Tile: true }; metadata.Tile;",
+    "export function paint(Tile: string) {return Tile}",
+    "type Props = typeof Tile;",
+    "export function paint({Tile}: Props) {return <Tile/>}",
+    "const view = <Thing Tile='label'/>;",
+  ]) {
+    write("src/main.tsx", imp + body);
+    const result = scan();
+    expect(result.report.parts[0], body).toMatchObject({ usage: "imported", orphan: false, pages: [] });
+    expect(result.edits.size).toBe(0);
+  }
+  for (const value of ["<Tile/>", "{Tile}", "Tile as unknown", "<Tile.Title/>", "{ [Tile.name]: 1 }"]) {
+    write("src/main.tsx", imp + "export const view = " + value);
+    expect(scan().report.parts[0].usage, value).toBe("used");
+  }
+});
+
+it("requires more than a shared bare HTML tag to suggest similarity", () => {
+  const { write, scan } = project();
+  write(card, "export const Card = () => <aside>News</aside>");
+  write("src/components/Bio.tsx", "export const Bio = () => <aside>About</aside>");
+  expect(scan().report.parts.flatMap(p => p.similar)).toEqual([]);
 });
