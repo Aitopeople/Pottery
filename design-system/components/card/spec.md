@@ -1,6 +1,6 @@
 # Card
 
-Set textAlign and actions separately. A slot class wins over a card default. CardGroup uses gridClassName for the grid and autoColumns={false} for custom responsive tracks. In compare mode use base gap utilities or set --card-body-gap and --card-header-gap on their respective slots for custom responsive spacing.
+Set textAlign and actions separately. A slot class wins over a card default. CardGroup uses gridClassName for the grid and autoColumns={false} for custom responsive tracks. In compare mode use base or responsive gap utilities or set --card-body-gap and --card-header-gap on their respective slots for custom responsive spacing.
 
 In a grid use heightMode content for independent panels or stretch for aligned comparisons. Check both short and long neighbors.
 
@@ -16,7 +16,7 @@ Use `unstyled` to clear frame and slot defaults. `classNames` styles the root an
 
 - Start with a heading and Stack. Choose Card when the content can move or be compared as a unit, such as an independent task or plan.
 - Put the title and description in `CardHeader`, the body in `CardContent`, and actions in `CardFooter` (end by default).
-- Don't nest cards inside cards: separate groups inside a card with Separator or headings.
+- Headings or Separator can group related details. Nest a card when the inner content is independent.
 - Don't use a card for each row of a list: use Item, or Table for records with columns. For "nothing here yet", use Empty.
 
 Try Centered, Horizontal, Media, Split, Profile or Asymmetric to see different arrangements. Mix the parts that fit the content.

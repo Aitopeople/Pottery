@@ -9,8 +9,10 @@ export default {
 };
 
 export const Column = {
-  render: () => (
-    <Stack gap="sm">
+  args: { direction: "column", gap: "sm", align: "stretch", wrap: false },
+  argTypes: { gap: { options: ["none", "2xs", "xs", "sm", "md", "lg", "xl"] }, direction: { options: ["row", "column"] }, align: { options: ["stretch", "start", "center", "end"] } },
+  render: (args: import("react").ComponentProps<typeof Stack>) => (
+    <Stack {...args}>
       <Box label={sample({ en: "First", ko: "첫째" })} />
       <Box label={sample({ en: "Second", ko: "둘째" })} />
       <Box label={sample({ en: "Third", ko: "셋째" })} />
@@ -19,11 +21,25 @@ export const Column = {
 };
 
 export const Row = {
+  tags: ["reflow"],
   render: () => (
-    <HStack gap={{ base: "xs", lg: "md" }}>
+    <HStack wrap gap={{ base: "xs", lg: "md" }}>
       <Box label={sample({ en: "Filter", ko: "필터" })} />
       <Box label={sample({ en: "Sort", ko: "정렬" })} />
       <Box label={sample({ en: "Export", ko: "내보내기" })} />
     </HStack>
+  ),
+};
+
+export const LocalAlignment = {
+  tags: ["reflow", "narrow"],
+  render: () => (
+    <div className="@container">
+      <Stack respondTo="container" direction={{ base: "column", md: "row" }}
+        align={{ base: "center", md: "baseline" }} justify="between" gap="related" columnGap="block">
+        <span className="text-section-title font-semibold">{sample({ en: "Independent studios", ko: "독립 공방" })}</span>
+        <span className="text-body-sm text-fg-subtle">{sample({ en: "12 open this weekend", ko: "이번 주말 12곳 운영" })}</span>
+      </Stack>
+    </div>
   ),
 };

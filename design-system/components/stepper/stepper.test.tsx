@@ -78,3 +78,9 @@ describe("Stepper keyboard", () => {
     expect(onStepSelect).toHaveBeenCalledTimes(2);
   });
 });
+
+it("keeps vertical steps and local label styling at every width", () => {
+  render(<Stepper steps={["Choose", "Finish"]} current={0} direction="vertical" classNames={{ label: "text-center" }} />);
+  expect(screen.getByRole("list").className).not.toContain("flex-row");
+  expect(screen.getByText("Choose").classList.contains("text-center")).toBe(true);
+});

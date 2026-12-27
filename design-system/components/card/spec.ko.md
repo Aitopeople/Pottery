@@ -1,6 +1,6 @@
 # Card
 
-textAlign과 actions는 각각 글자와 동작 정렬을 정한다. 슬롯 클래스가 기본값보다 우선한다. CardGroup은 gridClassName으로 꾸미고 autoColumns={false}로 직접 열을 정한다. compare에서는 기본 gap 클래스나 카드와 헤더에 각각 --card-body-gap, --card-header-gap을 지정해 간격을 조정한다.
+textAlign과 actions는 각각 글자와 동작 정렬을 정한다. 슬롯 클래스가 기본값보다 우선한다. CardGroup은 gridClassName으로 꾸미고 autoColumns={false}로 직접 열을 정한다. compare에서는 기본 또는 반응형 gap 클래스나 카드와 헤더에 각각 --card-body-gap, --card-header-gap을 지정해 간격을 조정한다.
 
 그리드에서 독립 패널은 heightMode content, 나란히 비교할 때는 stretch를 쓴다. 짧은 패널과 긴 패널을 붙여 확인한다.
 
@@ -16,7 +16,7 @@ textAlign과 actions는 각각 글자와 동작 정렬을 정한다. 슬롯 클�
 
 - 먼저 제목과 Stack으로 묶는다. 별도 요약이나 독립된 작업처럼 한 단위로 옮기거나 비교하는 내용에 Card를 쓴다.
 - 제목과 설명은 `CardHeader`, 본문은 `CardContent`, 작업 버튼은 `CardFooter`(기본값은 끝 정렬)에 둔다.
-- 카드 안에 카드를 넣지 않는다. 카드 안의 묶음은 Separator나 제목으로 나눈다.
+- 관련 내용은 제목이나 Separator로 나눌 수 있다. 독립적인 내용이라면 카드를 중첩할 수 있다.
 - 목록의 행마다 카드를 쓰지 않는다. Item을 쓰고, 열이 있는 레코드는 Table을 쓴다. "아직 아무것도 없음"에는 Empty를 쓴다.
 
 Centered는 가운데 정렬, Horizontal은 줄바꿈되는 가로 배치, Media는 작품 중심, Split은 서로 다른 정렬, Profile은 인물 중심, Asymmetric은 직접 만든 구성을 보여 준다. 필요한 부분만 선택한다.

@@ -17,7 +17,7 @@ const labels = () => ({
   clear: (value: string) => sample({ en: "Remove " + value, ko: value + " 삭제" }),
 });
 
-function Example({ pending, failOnce, label }: { pending?: boolean; failOnce?: boolean; label: string }) {
+function Example({ pending, failOnce, label, compact }: { compact?: boolean; pending?: boolean; failOnce?: boolean; label: string }) {
   const [applied, setApplied] = React.useState(first);
   const [draft, setDraft] = React.useState(first);
   const [failed, setFailed] = React.useState(false);
@@ -28,7 +28,9 @@ function Example({ pending, failOnce, label }: { pending?: boolean; failOnce?: b
     setFailed(false);
   }
   return (
-    <FilterBar label={label} applied={applied ? [{ id: "keyword", label: applied }] : []}
+    <FilterBar label={label} growFields={!compact}
+      classNames={compact ? { row: "flex-col items-center", fields: "basis-auto", actions: "justify-center" } : undefined}
+      applied={applied ? [{ id: "keyword", label: applied }] : []}
       dirty={draft !== applied} pending={pending} labels={labels()}
       error={failed ? sample({ en: "Couldn’t load results. Apply again to retry.", ko: "결과를 불러오지 못했어요. 다시 적용해 주세요." }) : undefined}
       onApply={() => {
@@ -68,4 +70,9 @@ export const Retry = {
 
 export const Pending = {
   render: () => <Example label={label()} pending />,
+};
+
+export const CenteredSearch = {
+  tags: ["narrow", "reflow"],
+  render: () => <Example compact label={label()} />,
 };

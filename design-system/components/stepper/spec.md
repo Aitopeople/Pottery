@@ -2,6 +2,8 @@
 
 Shows where the user is in a task split into steps. Added with MUI and Ant Design as references.
 
+Choose direction (auto, vertical or horizontal) independently of the list, step, label and connector classes.
+
 ## Caller decisions
 
 Choose step names, order, completion criteria and whether earlier steps can be revisited. Use Tabs for independent views.

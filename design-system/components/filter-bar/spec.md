@@ -2,6 +2,8 @@
 
 A draft filter form with an applied summary and separate reset and removal actions.
 
+Use growFields={false} for intrinsic field widths. classNames controls the row, fields, actions and summary independently.
+
 ## Caller decisions
 
 Supply controls, stable applied IDs, clear policy, error copy and request cancellation. Decide whether Reset returns to defaults or removes all constraints.

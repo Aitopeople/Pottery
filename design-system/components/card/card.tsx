@@ -1,5 +1,5 @@
 import * as React from "react";
-import { layoutClass, trackGap } from "@/lib/layout";
+import { layoutClass, trackSpacing } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 
 const surfaces = {
@@ -22,7 +22,6 @@ export interface CardGroupProps extends React.ComponentProps<"div"> {
 // Anchor gaps to the start of a present track. WebKit can discard trailing margins beside an
 // empty subgrid track on first paint, then add them back after the first interaction.
 const compare = [
-  "@min-[34rem]/cards:[&>[data-slot=card][data-unstyled]]:row-span-4 @min-[34rem]/cards:[&>[data-slot=card][data-unstyled]]:mt-(--cards-row-gap)",
   "@min-[34rem]/cards:gap-y-0 @min-[34rem]/cards:-mt-(--cards-row-gap)",
   "@min-[34rem]/cards:[&>[data-slot=card]:not([data-unstyled])]:mt-(--cards-row-gap)",
   "@min-[34rem]/cards:[&>[data-slot=card]:not([data-unstyled])]:grid @min-[34rem]/cards:[&>[data-slot=card]:not([data-unstyled])]:grid-cols-1",
@@ -43,10 +42,11 @@ const compare = [
 
 export function CardGroup({ align = "independent", columns = 3, autoColumns = true, gridClassName, children, className, ...props }: CardGroupProps) {
   const automatic = autoColumns && !/(?:^|\s)grid-cols-/.test(gridClassName ?? "");
-  const rowGap = trackGap(gridClassName, "var(--spacing-md)");
+  const rowGap = trackSpacing(gridClassName, "--cards-row-gap", "var(--spacing-md)");
+  const single = gridClassName?.split(/\s+/).includes("grid-cols-1") && !/:grid-cols-/.test(gridClassName);
   return (
     <div data-slot="card-group" className={cn("@container/cards min-w-0 flow-root", className)} {...props}>
-      <div data-card-align={align} style={{ "--cards-row-gap": rowGap } as React.CSSProperties} className={cn(
+      <div data-card-align={align} style={rowGap.style as React.CSSProperties} className={cn(
         "grid gap-md",
         automatic && "grid-cols-1",
         automatic && columns >= 2 && "@min-[34rem]/cards:grid-cols-2",
@@ -54,7 +54,8 @@ export function CardGroup({ align = "independent", columns = 3, autoColumns = tr
         automatic && columns === 4 && "@min-[70rem]/cards:grid-cols-4",
         align === "independent" && "items-start",
         align === "footer" && "[&>[data-slot=card]:not([data-unstyled])>[data-slot=card-footer]]:mt-auto",
-        align === "compare" && columns !== 1 && compare,
+        align === "compare" && columns !== 1 && !single && compare,
+        rowGap.switches,
         gridClassName,
       )}>
         {children}
@@ -86,9 +87,10 @@ export function Card({ variant, heightMode, textAlign, actions, style, unstyled,
   const surface = variant === undefined ? "rounded-lg border border-line bg-surface-raised [--surface-here:var(--color-surface-raised)] p-lg shadow-sm" : surfaces[variant];
   const root = cn(!unstyled && "flex min-w-0 flex-col gap-md text-fg", !unstyled && surface,
     heightMode === "content" && "self-start", heightMode === "stretch" && "self-stretch", layoutClass("text", textAlign), classNames?.root, className);
+  const spacing = trackSpacing(root, "--card-body-gap", "var(--spacing-md)");
   return <CardStyles.Provider value={{ classNames, unstyled, actions }}>
     <div data-slot="card" data-variant={variant} data-unstyled={unstyled || undefined}
-      style={unstyled ? style : { "--card-body-gap": trackGap(root, "var(--spacing-md)"), ...style } as React.CSSProperties} className={root} {...props}>{children}</div>
+      style={unstyled ? style : { ...spacing.style, ...style } as React.CSSProperties} className={cn(root, !unstyled && spacing.switches)} {...props}>{children}</div>
   </CardStyles.Provider>;
 }
 
@@ -96,8 +98,9 @@ type SlotProps<T extends "div" | "p"> = React.ComponentProps<T> & { unstyled?: b
 
 export function CardHeader({ unstyled, className, style, ...props }: SlotProps<"div">) {
   const classes = useSlot("header", "flex flex-col gap-2xs", unstyled, className);
-  return <div data-slot="card-header" className={classes}
-    style={{ "--card-header-gap": trackGap(classes, "0px"), ...style } as React.CSSProperties} {...props} />;
+  const spacing = trackSpacing(classes, "--card-header-gap", "0px");
+  return <div data-slot="card-header" className={cn(classes, spacing.switches)}
+    style={{ ...spacing.style, ...style } as React.CSSProperties} {...props} />;
 }
 
 export interface CardTitleProps extends React.ComponentProps<"h3"> {

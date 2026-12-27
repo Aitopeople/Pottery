@@ -17,18 +17,21 @@ export interface StepperProps {
   /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
   className?: string;
+  direction?: "auto" | "vertical" | "horizontal";
+  classNames?: Partial<Record<"list" | "step" | "label" | "connector", string>>;
 }
 
 /**
  * Each step gets its own row in a narrow container. Wider lists put the steps side by side,
  * keeping long names and error messages visible at either width.
  */
-export function Stepper({ steps, current, onStepSelect, labels, className }: StepperProps) {
+export function Stepper({ steps, current, onStepSelect, labels, className, direction = "auto", classNames }: StepperProps) {
   const l = useLabels(allLabels, labels);
   const last = steps.length - 1;
   return (
     <div data-slot="stepper" className={cn("@container", className)}>
-      <ol className="flex flex-col @sm:flex-row @sm:items-center @sm:gap-xs">
+      <ol className={cn("flex flex-col", direction === "auto" && "@sm:flex-row @sm:items-center @sm:gap-xs",
+        direction === "horizontal" && "flex-row items-center gap-xs", classNames?.list)}>
         {steps.map((step, i) => {
           const label = typeof step === "string" ? step : step.label;
           const state = i < current ? "complete" : i === current ? "current" : "upcoming";
@@ -61,7 +64,7 @@ export function Stepper({ steps, current, onStepSelect, labels, className }: Ste
           const labelClass = cn(
             "min-w-0 text-start text-body-sm wrap-anywhere",
             state === "upcoming" ? "text-fg-subtle" : "font-medium text-fg",
-            selectable && "group-hover/step:underline",
+            selectable && "group-hover/step:underline", classNames?.label,
           );
           const body = (
             <>
@@ -81,7 +84,9 @@ export function Stepper({ steps, current, onStepSelect, labels, className }: Ste
             <li
               key={label}
               aria-current={state === "current" ? "step" : undefined}
-              className="flex min-w-0 flex-col items-start @sm:flex-1 @sm:flex-row @sm:items-center @sm:gap-xs"
+              className={cn("flex min-w-0 flex-col items-start",
+                direction === "auto" && "@sm:flex-1 @sm:flex-row @sm:items-center @sm:gap-xs",
+                direction === "horizontal" && "flex-1 flex-row items-center gap-xs", classNames?.step)}
             >
               {selectable ? (
                 <button
@@ -98,8 +103,11 @@ export function Stepper({ steps, current, onStepSelect, labels, className }: Ste
                 <span
                   aria-hidden
                   className={cn(
-                    "ms-[calc(var(--spacing-xl)/2)] h-(--spacing-sm) w-px shrink-0 @sm:ms-0 @sm:h-px @sm:min-w-(--spacing-xs) @sm:flex-1",
-                    i < current ? "bg-primary" : "bg-line-strong",
+                    "shrink-0",
+                    direction !== "horizontal" && "ms-[calc(var(--spacing-xl)/2)] h-(--spacing-sm) w-px",
+                    direction === "auto" && "@sm:ms-0 @sm:h-px @sm:min-w-(--spacing-xs) @sm:flex-1",
+                    direction === "horizontal" && "h-px min-w-(--spacing-xs) flex-1",
+                    i < current ? "bg-primary" : "bg-line-strong", classNames?.connector,
                   )}
                 />
               )}

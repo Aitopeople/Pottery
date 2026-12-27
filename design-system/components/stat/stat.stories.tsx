@@ -113,7 +113,7 @@ export const LargeNumber = {
 export const DifferentLabels = {
   tags: ["reflow", "narrow", "density-aware"],
   render: () => (
-    <StatGroup label={thisMonth()} className="max-w-[44rem]">
+    <StatGroup align="compare" label={thisMonth()} className="max-w-[44rem]">
       <Stat label={sample({ en: "Visitors", ko: "방문자" })} value={274} previous={216} labels={labels()} />
       <Stat label={sample({ en: "Visitors to our store and workshop in the last month", ko: "지난 한 달 동안 온라인 스토어와 오프라인 공방을 방문한 고객" })}
         value={124} previous={92} hint={thisMonth()} labels={labels()} />
