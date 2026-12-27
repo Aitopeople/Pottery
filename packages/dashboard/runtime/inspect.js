@@ -124,22 +124,56 @@ function serialize(value) {
   return { kind: "object" };
 }
 
+// Measure empty bands between direct flow children. A shared grid can have
+// zero CSS gap and still reserve space via margins or unused tracks.
+function childSpacing(box) {
+  const rects = [];
+  for (const child of box.children) {
+    const css = getComputedStyle(child);
+    if (css.position === "absolute" || css.position === "fixed" || css.visibility !== "visible") continue;
+    const rect = child.getBoundingClientRect();
+    if (rect.width && rect.height) rects.push(rect);
+  }
+  const bands = (start, end) => {
+    rects.sort((a, b) => a[start] - b[start]);
+    let edge = -Infinity, min = Infinity, max = -Infinity;
+    for (const r of rects) {
+      if (Number.isFinite(edge) && r[start] >= edge) {
+        const space = Math.round((r[start] - edge) * 10) / 10;
+        min = Math.min(min, space);
+        max = Math.max(max, space);
+      }
+      edge = Math.max(edge, r[end]);
+    }
+    if (Number.isFinite(min)) return min === max ? min + "px" : min + "–" + max + "px";
+  };
+  const verticalSpace = bands("top", "bottom");
+  const horizontalSpace = bands("left", "right");
+  return { ...(verticalSpace && { verticalSpace }), ...(horizontalSpace && { horizontalSpace }) };
+}
+
 // Only report a single host. Fragments and portals have no shared CSS box.
-function measuredLayout(fiber) {
+export function measuredLayout(fiber) {
   let f = fiber.child;
   while (f && !f.sibling && f.tag !== HOST && f.tag !== 4) f = f.child;
   if (!f || f.sibling || f.tag !== HOST || !(f.stateNode instanceof Element)) return;
   const el = f.stateNode;
   // A local Grid, StatGroup or CardGroup wraps the grid in a query container.
   const grid = el.firstElementChild;
-  const box = grid?.matches("[data-slot=grid][data-responsive=container], [data-card-align], [data-slot=stat-grid]") ? grid : el;
+  const wrapped = grid && (
+    (el.classList.contains("@container/ptry-grid") && grid.matches("[data-slot=grid][data-responsive=container]")) ||
+    (el.dataset.slot === "card-group" && grid.hasAttribute("data-card-align")) ||
+    (el.dataset.slot === "stat-group" && grid.dataset.slot === "stat-grid") ||
+    (el.dataset.slot === "description-list" && grid.matches("dl"))
+  );
+  const box = wrapped ? grid : el;
   const css = getComputedStyle(box);
   const { width, minWidth, maxWidth, height, display, gap, rowGap, columnGap, padding, margin, alignItems, justifyContent, textAlign } = css;
-  const gridInfo = display === "grid" ? {
+  const gridInfo = display.endsWith("grid") ? {
     columns: String((css.gridTemplateColumns.match(/[\d.]+px/g) || []).length),
     justifyItems: css.justifyItems, ...(box.dataset.responsive ? { basis: box.dataset.responsive } : {}),
   } : {};
-  return { width, minWidth, maxWidth, height, display, gap, rowGap, columnGap, padding, margin, alignItems, justifyContent, textAlign, ...gridInfo };
+  return { width, minWidth, maxWidth, height, display, gap, rowGap, columnGap, padding, margin, alignItems, justifyContent, textAlign, ...gridInfo, ...(/(grid|flex)$/.test(display) && childSpacing(box)) };
 }
 
 /** `instances`: the count when the caller already listed the usage's fibers, saving a second walk. */

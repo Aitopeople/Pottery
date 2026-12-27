@@ -116,10 +116,19 @@ it("previews without writes, rejects stale cleanup, and restores archives and re
     write("src/lib/layout.ts", readFileSync(resolve(import.meta.dirname, "../../../design-system/components/utils/layout.ts"), "utf8"));
     write(ui + "/stack.tsx", readFileSync(resolve(import.meta.dirname, "../../../design-system/components/stack/stack.tsx"), "utf8"));
     let revision: string | undefined;
-    const sourcePost = (action: string, props?: object, file = "Panel") => fetch(server.url + "/api/source/" + action, {
+    const sourcePost = (action: string, props?: object, file = "Panel", name = "Stack") => fetch(server.url + "/api/source/" + action, {
       headers: { "x-pottery-token": token, "Content-Type": "application/json" }, method: "POST",
-      body: JSON.stringify({ revision, src: "src/" + file + ".tsx:1:1", module: "stack", name: "Stack", props }),
+      body: JSON.stringify({ revision, src: "src/" + file + ".tsx:1:1", module: "stack", name, props }),
     });
+    const alias = '<Rail gap="xs" />;\nimport { Stack as Rail } from "@/components/ui/stack";';
+    write("src/Alias.tsx", alias);
+    const rail = await (await sourcePost("inspect", undefined, "Alias", "Rail")).json() as { revision: string; schema: { name: string; responsive?: boolean }[] };
+    expect(rail.schema.find(f => f.name === "gap")?.responsive).toBe(true);
+    revision = rail.revision;
+    const saved = await (await sourcePost("props", { "gap.lg": "xl" }, "Alias", "Rail")).json() as { changeId: string };
+    expect(read("src/Alias.tsx")).toBe(alias.replace('"xs"', '{{"base":"xs","lg":"xl"}}'));
+    expect((await api("source/undo", saved.changeId)).status).toBe(200);
+    expect(read("src/Alias.tsx")).toBe(alias);
     const inspect = await (await sourcePost("inspect")).json() as { revision: string; schema: { name: string; options?: string[] }[] };
     revision = inspect.revision;
     expect(inspect.schema.find(f => f.name === "gap")?.options).toContain("related");
