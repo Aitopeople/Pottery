@@ -96,7 +96,16 @@ function SingleCombobox({ options, placeholder, emptyText, labels, className, va
       items={options}
       value={value}
       defaultValue={defaultValue}
-      onInputValueChange={(text) => onInputValueChange?.(text)}
+      onInputValueChange={(text, details) => {
+        // Base UI fills the label before the owner accepts a pick. On a fast reopen
+        // that pending label can filter out the real selection and trigger a search.
+        // Controlled inputs sync from the accepted value on the next render.
+        if (value !== undefined && details.reason === "item-press") {
+          details.cancel();
+          return;
+        }
+        onInputValueChange?.(text);
+      }}
       filter={filter ? undefined : null}
       disabled={disabled}
       name={props.name}

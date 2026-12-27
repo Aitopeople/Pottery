@@ -200,6 +200,26 @@ describe("Combobox server search", () => {
     expect(screen.getAllByRole("option")).toHaveLength(3);
   });
 
+  it("only forwards a controlled pick to search once the owner accepts it", async () => {
+    const user = userEvent.setup();
+    const onInputValueChange = vi.fn();
+    const onValueChange = vi.fn();
+    const view = (value: (typeof carriers)[number]) => (
+      <Combobox options={carriers} aria-label="Carrier" value={value} onValueChange={onValueChange}
+        onInputValueChange={onInputValueChange} />
+    );
+    const { rerender } = render(view(carriers[0]));
+    const input = screen.getByRole("combobox") as HTMLInputElement;
+    await user.click(input);
+    await user.click(await screen.findByRole("option", { name: "Lotte" }));
+    expect(onValueChange).toHaveBeenLastCalledWith(carriers[2]);
+    expect(onInputValueChange).not.toHaveBeenCalledWith("Lotte");
+    expect(input.value).toBe("CJ");
+    rerender(view(carriers[2]));
+    expect(input.value).toBe("Lotte");
+    expect(onInputValueChange).toHaveBeenLastCalledWith("Lotte");
+  });
+
   it("follows a controlled single value, including null, and stays put when the owner ignores a pick", async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn();
