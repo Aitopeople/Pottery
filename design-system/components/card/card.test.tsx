@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Card, CardTitle, CardHeader, CardContent } from "@/components/ui/card";
+import { Card, CardTitle, CardHeader, CardFooter, CardContent } from "@/components/ui/card";
 
 describe("Card semantics", () => {
   it("renders the title as h3 by default and at the level asked for", () => {
@@ -28,4 +28,15 @@ it("lets callers style the frame and direct slots independently", () => {
   expect(screen.getByText("Header").classList.contains("px-0")).toBe(true);
   expect(screen.getByText("Copy").className).not.toMatch(/text-lg|text-body-sm/);
   expect(screen.getByText("Copy").classList.contains("text-xl")).toBe(true);
+});
+
+it("styles header descendants and preserves a nested card's own defaults", () => {
+  const { container } = render(<Card unstyled classNames={{ title: "font-bold", footer: "flex-wrap justify-end" }}>
+    <CardHeader><CardTitle className="font-[650]">Local</CardTitle></CardHeader>
+    <CardFooter className="flex-nowrap justify-center" />
+    <Card><CardTitle>Inner</CardTitle></Card>
+  </Card>);
+  expect(screen.getByText("Local").className).toBe("font-[650]");
+  expect(screen.getByText("Inner").className).toContain("font-semibold");
+  expect(container.querySelector('[data-slot="card-footer"]')?.className).toBe("flex-nowrap justify-center");
 });

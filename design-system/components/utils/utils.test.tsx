@@ -95,3 +95,9 @@ describe("isComposing", () => {
     expect(isComposing({ nativeEvent: new KeyboardEvent("keydown", { key: "Enter" }) })).toBe(false);
   });
 });
+
+it("replaces layout utilities within their variant without collapsing unrelated properties", () => {
+  expect(cn("flex flex-col flex-wrap justify-end items-start", "grid flex-row flex-nowrap justify-center items-end")).toBe("grid flex-row flex-nowrap justify-center items-end");
+  expect(cn("grid-cols-3 md:grid-cols-4 font-bold font-serif", "grid-cols-[1fr_auto] font-[650]")).toBe("md:grid-cols-4 font-serif grid-cols-[1fr_auto] font-[650]");
+  expect(cn("justify-end justify-items-center !grid", "flex justify-start")).toBe("justify-items-center !grid flex justify-start");
+});

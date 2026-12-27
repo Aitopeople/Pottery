@@ -4,6 +4,9 @@ export type ClassValue = string | number | null | undefined | false | ClassValue
 // importance and unrelated utilities (such as a background image and its color) independent.
 const COVERS: Record<string, string[]> = {
   size: ["w", "h"],
+  "flex-shorthand": ["grow", "shrink", "basis"],
+  "place-items": ["items", "justify-items"],
+  "place-self": ["self", "justify-self"],
   m: ["mx", "my", "mt", "mr", "mb", "ml", "ms", "me"],
   mx: ["mr", "ml"], my: ["mt", "mb"],
   p: ["px", "py", "pt", "pr", "pb", "pl", "ps", "pe"],
@@ -13,6 +16,13 @@ const COVERS: Record<string, string[]> = {
 };
 
 function propertyOf(u: string) {
+  if (/^(block|inline|inline-block|flex|inline-flex|grid|inline-grid|flow-root|contents|hidden|table|inline-table|list-item)$/.test(u)) return "display";
+  if (/^flex-(row|col)(-reverse)?$/.test(u)) return "direction";
+  if (/^flex-(wrap|wrap-reverse|nowrap)$/.test(u)) return "wrap";
+  if (/^flex-(auto|initial|none|\d+)$/.test(u)) return "flex-shorthand";
+  if (/^font-\[(?:number:)?\d+\]$/.test(u)) return "weight";
+  const layout = /^(items|justify-items|justify-self|justify|place-items|place-self|grid-cols|grid-rows|auto-cols|auto-rows)-/.exec(u);
+  if (layout) return layout[1];
   const simple = /^(min-w|max-w|min-h|max-h|size|basis|grow|shrink|self|order|w|h|[mp][xytrblse]?|gap-[xy]|gap|opacity|tracking|leading)(?:-|$)/.exec(u);
   if (simple) return simple[1];
   if (/^rounded(?:-|$)/.test(u)) return /^(rounded-(?:tl|tr|br|bl|ss|se|es|ee|[trblse]))(?:-|$)/.exec(u)?.[1] ?? "rounded";

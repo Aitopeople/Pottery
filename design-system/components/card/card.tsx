@@ -58,7 +58,7 @@ export interface CardProps extends React.ComponentProps<"div"> {
   /** Omit to retain the original framed card with a small shadow. */
   variant?: keyof typeof surfaces;
   unstyled?: boolean;
-  /** Styles for the root and immediate slots. Individual slot props take precedence. */
+  /** Styles for the root and slots including titles and descriptions within the header. Individual slot props take precedence. */
   classNames?: Partial<Record<"root" | "header" | "content" | "footer" | "title" | "description", string>>;
   heightMode?: "content" | "stretch";
 }
@@ -67,38 +67,50 @@ export function Card({ variant, heightMode, unstyled, classNames, className, chi
   const surface = variant === undefined ? "rounded-lg border border-line bg-surface-raised [--surface-here:var(--color-surface-raised)] p-lg shadow-sm" : surfaces[variant];
   const root = cn(!unstyled && "flex min-w-0 flex-col gap-md text-fg", !unstyled && surface,
     heightMode === "content" && "self-start", heightMode === "stretch" && "self-stretch", classNames?.root, className);
-  const content = !classNames ? children : React.Children.map(children, child => {
-    if (!React.isValidElement<{ className?: string }>(child)) return child;
-    const style = child.type === CardHeader ? classNames.header : child.type === CardContent ? classNames.content :
-      child.type === CardFooter ? classNames.footer : child.type === CardTitle ? classNames.title :
-      child.type === CardDescription ? classNames.description : undefined;
-    return style ? React.cloneElement(child, { className: cn(style, child.props.className) }) : child;
-  });
+  function styleSlots(nodes: React.ReactNode): React.ReactNode {
+    return React.Children.map(nodes, child => {
+      if (!React.isValidElement<{ className?: string; children?: React.ReactNode; unstyled?: boolean }>(child)) return child;
+      const slot = child.type === CardHeader ? "header" : child.type === CardContent ? "content" :
+        child.type === CardFooter ? "footer" : child.type === CardTitle ? "title" :
+        child.type === CardDescription ? "description" : undefined;
+      if (!slot && child.type !== React.Fragment) return child;
+      if (!slot) return React.cloneElement(child, { children: styleSlots(child.props.children) });
+      return React.cloneElement(child, {
+        unstyled: child.props.unstyled ?? unstyled,
+        className: cn(classNames?.[slot], child.props.className),
+        ...(slot === "header" && { children: styleSlots(child.props.children) }),
+      });
+    });
+  }
+  const content = classNames || unstyled ? styleSlots(children) : children;
   return <div data-slot="card" data-variant={variant} className={root} {...props}>{content}</div>;
 }
 
-export function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-header" className={cn("flex flex-col gap-2xs", className)} {...props} />;
+type SlotProps<T extends "div" | "p"> = React.ComponentProps<T> & { unstyled?: boolean };
+
+export function CardHeader({ unstyled, className, ...props }: SlotProps<"div">) {
+  return <div data-slot="card-header" className={cn(!unstyled && "flex flex-col gap-2xs", className)} {...props} />;
 }
 
 export interface CardTitleProps extends React.ComponentProps<"h3"> {
   /** Level of the title heading: pick the one that fits the page outline. */
+  unstyled?: boolean;
   headingLevel?: 2 | 3 | 4 | 5 | 6;
 }
 
-export function CardTitle({ headingLevel = 3, className, ...props }: CardTitleProps) {
+export function CardTitle({ headingLevel = 3, unstyled, className, ...props }: CardTitleProps) {
   const Heading = `h${headingLevel}` as const;
-  return <Heading data-slot="card-title" className={cn("text-section-title font-semibold break-keep wrap-anywhere", className)} {...props} />;
+  return <Heading data-slot="card-title" className={cn(!unstyled && "text-section-title font-semibold break-keep wrap-anywhere", className)} {...props} />;
 }
 
-export function CardDescription({ className, ...props }: React.ComponentProps<"p">) {
-  return <p data-slot="card-description" className={cn("text-body-sm wrap-anywhere text-fg-subtle", className)} {...props} />;
+export function CardDescription({ unstyled, className, ...props }: SlotProps<"p">) {
+  return <p data-slot="card-description" className={cn(!unstyled && "text-body-sm wrap-anywhere text-fg-subtle", className)} {...props} />;
 }
 
-export function CardContent({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-content" className={cn("min-w-0 text-body-sm wrap-anywhere", className)} {...props} />;
+export function CardContent({ unstyled, className, ...props }: SlotProps<"div">) {
+  return <div data-slot="card-content" className={cn(!unstyled && "min-w-0 text-body-sm wrap-anywhere", className)} {...props} />;
 }
 
-export function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-footer" className={cn("flex flex-wrap items-center justify-end gap-sm", className)} {...props} />;
+export function CardFooter({ unstyled, className, ...props }: SlotProps<"div">) {
+  return <div data-slot="card-footer" className={cn(!unstyled && "flex flex-wrap items-center justify-end gap-sm", className)} {...props} />;
 }

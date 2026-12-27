@@ -274,3 +274,10 @@ describe("Combobox in a form", () => {
     }
   });
 });
+
+it("exposes portal slots without requiring descendant selectors", async () => {
+  render(<Combobox options={carriers} aria-label="Choice" unstyled defaultOpen classNames={{ popup: "surface", item: "choice" }} />);
+  const [option] = await screen.findAllByRole("option");
+  expect(option.className).toBe("choice");
+  expect(option.closest(".surface")).toBeTruthy();
+});

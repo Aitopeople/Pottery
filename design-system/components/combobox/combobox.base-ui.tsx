@@ -52,6 +52,8 @@ interface ComboboxBaseProps {
   autoFocus?: boolean;
   /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<ComboboxLabels>;
+  unstyled?: boolean;
+  classNames?: Partial<Record<"group" | "input" | "chips" | "chip" | "chipLabel" | "chipRemove" | "trigger" | "positioner" | "popup" | "empty" | "list" | "item" | "indicator", string>>;
   className?: string;
   "aria-label"?: string;
 }
@@ -89,7 +91,7 @@ export function Combobox(props: ComboboxProps) {
   return props.multiple ? <MultipleCombobox {...props} /> : <SingleCombobox {...props} />;
 }
 
-function SingleCombobox({ options, placeholder, emptyText, labels, className, value, onValueChange, onInputValueChange, filter = true, defaultValue, disabled, defaultOpen, autoFocus, ...props }: ComboboxSingleProps) {
+function SingleCombobox({ options, placeholder, emptyText, labels, unstyled, classNames, className, value, onValueChange, onInputValueChange, filter = true, defaultValue, disabled, defaultOpen, autoFocus, ...props }: ComboboxSingleProps) {
   const l = useLabels(allLabels, labels);
   return (
     <BaseCombobox.Root
@@ -115,16 +117,16 @@ function SingleCombobox({ options, placeholder, emptyText, labels, className, va
       itemToStringLabel={toLabel}
       isItemEqualToValue={sameOption}
     >
-      <BaseCombobox.InputGroup data-slot="combobox" className={cn("cn-group", className)}>
-        <BaseCombobox.Input placeholder={placeholder} aria-label={props["aria-label"]} autoFocus={autoFocus} className="cn-input" onKeyDown={onInputKeyDown} />
-        <ComboboxTrigger label={l.open} />
+      <BaseCombobox.InputGroup data-slot="combobox" className={cn(!unstyled && "cn-group", classNames?.group, className)}>
+        <BaseCombobox.Input placeholder={placeholder} aria-label={props["aria-label"]} autoFocus={autoFocus} className={cn(!unstyled && "cn-input", classNames?.input)} onKeyDown={onInputKeyDown} />
+        <ComboboxTrigger unstyled={unstyled} classNames={classNames} label={l.open} />
       </BaseCombobox.InputGroup>
-      <ComboboxPopup emptyText={emptyText ?? l.empty} />
+      <ComboboxPopup unstyled={unstyled} classNames={classNames} emptyText={emptyText ?? l.empty} />
     </BaseCombobox.Root>
   );
 }
 
-function MultipleCombobox({ options, placeholder, emptyText, labels, className, value, defaultValue, onValueChange, onInputValueChange, filter = true, disabled, defaultOpen, autoFocus, ...props }: ComboboxMultipleProps) {
+function MultipleCombobox({ options, placeholder, emptyText, labels, unstyled, classNames, className, value, defaultValue, onValueChange, onInputValueChange, filter = true, disabled, defaultOpen, autoFocus, ...props }: ComboboxMultipleProps) {
   const l = useLabels(allLabels, labels);
   const [inner, setInner] = React.useState<string[]>(defaultValue ?? []);
   const values = value ?? inner;
@@ -156,13 +158,13 @@ function MultipleCombobox({ options, placeholder, emptyText, labels, className, 
       itemToStringLabel={toLabel}
       isItemEqualToValue={sameOption}
     >
-      <BaseCombobox.InputGroup data-slot="combobox" data-multiple="" className={cn("cn-chips-group", className)}>
-        <BaseCombobox.Chips className="cn-chips" aria-label={chosen.length > 0 ? l.selected : undefined}>
+      <BaseCombobox.InputGroup data-slot="combobox" data-multiple="" className={cn(!unstyled && "cn-chips-group", classNames?.group, className)}>
+        <BaseCombobox.Chips className={cn(!unstyled && "cn-chips", classNames?.chips)} aria-label={chosen.length > 0 ? l.selected : undefined}>
           {chosen.map((option) => (
-            <BaseCombobox.Chip key={option.value} className="cn-chip" aria-description={l.chipHint}>
-              <span className="cn-chip-label">{option.label}</span>
-              <BaseCombobox.ChipRemove className="cn-chip-remove" aria-label={l.remove(option.label)}>
-                <svg className="size-icon-sm shrink-0" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
+            <BaseCombobox.Chip key={option.value} className={cn(!unstyled && "cn-chip", classNames?.chip)} aria-description={l.chipHint}>
+              <span className={cn(!unstyled && "cn-chip-label", classNames?.chipLabel)}>{option.label}</span>
+              <BaseCombobox.ChipRemove className={cn(!unstyled && "cn-chip-remove", classNames?.chipRemove)} aria-label={l.remove(option.label)}>
+                <svg className={unstyled ? undefined : "size-icon-sm shrink-0"} viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
                   <path d="m3 3 6 6M9 3 3 9" strokeLinecap="round" />
                 </svg>
               </BaseCombobox.ChipRemove>
@@ -173,40 +175,40 @@ function MultipleCombobox({ options, placeholder, emptyText, labels, className, 
             aria-label={props["aria-label"]}
             aria-description={chosen.length > 0 ? l.selectedCount(chosen.length) : undefined}
             autoFocus={autoFocus}
-            className="cn-chips-input"
+            className={cn(!unstyled && "cn-chips-input", classNames?.input)}
             onKeyDown={onInputKeyDown}
           />
         </BaseCombobox.Chips>
-        <ComboboxTrigger label={l.open} />
+        <ComboboxTrigger unstyled={unstyled} classNames={classNames} label={l.open} />
       </BaseCombobox.InputGroup>
-      <ComboboxPopup emptyText={emptyText ?? l.empty} />
+      <ComboboxPopup unstyled={unstyled} classNames={classNames} emptyText={emptyText ?? l.empty} />
     </BaseCombobox.Root>
   );
 }
 
-function ComboboxTrigger({ label }: { label: string }) {
+function ComboboxTrigger({ label, unstyled, classNames }: { label: string } & Pick<ComboboxBaseProps, "unstyled" | "classNames">) {
   return (
-    <BaseCombobox.Trigger className="cn-trigger" aria-label={label}>
-      <svg className="size-icon-md shrink-0" viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
+    <BaseCombobox.Trigger className={cn(!unstyled && "cn-trigger", classNames?.trigger)} aria-label={label}>
+      <svg className={unstyled ? undefined : "size-icon-md shrink-0"} viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
         <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </BaseCombobox.Trigger>
   );
 }
 
-function ComboboxPopup({ emptyText }: { emptyText: string }) {
+function ComboboxPopup({ emptyText, unstyled, classNames }: { emptyText: string } & Pick<ComboboxBaseProps, "unstyled" | "classNames">) {
   return (
     <RegionPortal of={BaseCombobox.Portal}>
-      <BaseCombobox.Positioner className="cn-positioner" sideOffset={4}>
-        <BaseCombobox.Popup className="cn-popup">
-          <BaseCombobox.Empty className="cn-empty">{emptyText}</BaseCombobox.Empty>
-          <BaseCombobox.List className="cn-list">
+      <BaseCombobox.Positioner className={cn(!unstyled && "cn-positioner", classNames?.positioner)} sideOffset={4}>
+        <BaseCombobox.Popup className={cn(!unstyled && "cn-popup", classNames?.popup)}>
+          <BaseCombobox.Empty className={cn(!unstyled && "cn-empty", classNames?.empty)}>{emptyText}</BaseCombobox.Empty>
+          <BaseCombobox.List className={cn(!unstyled && "cn-list", classNames?.list)}>
             {(option: ComboboxOption) => (
-              <BaseCombobox.Item key={option.value} value={option} className="cn-item">
-                <BaseCombobox.ItemIndicator className="cn-indicator">
-                  <svg className="size-icon-sm shrink-0" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.75"><path d="M2.5 6.25 5 8.5l4.5-5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              <BaseCombobox.Item key={option.value} value={option} className={cn(!unstyled && "cn-item", classNames?.item)}>
+                <BaseCombobox.ItemIndicator className={cn(!unstyled && "cn-indicator", classNames?.indicator)}>
+                  <svg className={unstyled ? undefined : "size-icon-sm shrink-0"} viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.75"><path d="M2.5 6.25 5 8.5l4.5-5" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </BaseCombobox.ItemIndicator>
-                <span className="col-start-2">{option.label}</span>
+                <span className={unstyled ? undefined : "col-start-2"}>{option.label}</span>
               </BaseCombobox.Item>
             )}
           </BaseCombobox.List>

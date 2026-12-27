@@ -103,3 +103,12 @@ describe("Tabs keyboard", () => {
     expect(document.activeElement).toBe(tab("Details"));
   });
 });
+
+it("allows independent styling of the list and indicator", () => {
+  const { container } = render(<Tabs defaultValue="one"><TabsList unstyled className="nav" indicatorClassName="bar">
+    <TabsTab unstyled value="one">One</TabsTab>
+  </TabsList></Tabs>);
+  expect(screen.getByRole("tablist").className).toBe("nav");
+  expect(container.querySelector('[data-slot="tabs-indicator"]')?.className).toBe("bar");
+  expect(tab("One").getAttribute("aria-selected")).toBe("true");
+});

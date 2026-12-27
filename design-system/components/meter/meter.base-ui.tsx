@@ -22,10 +22,12 @@ export interface MeterProps {
   labels?: Partial<typeof defaultLabels>;
   /** Names the bar when there is no visible `label`. */
   "aria-label"?: string;
+  unstyled?: boolean;
+  classNames?: Partial<Record<"value" | "root" | "label" | "meta" | "track" | "head" | "status" | "indicator", string>>;
   className?: string;
 }
 
-export function Meter({ value, min = 0, max = 100, label, valueLabel, warnAt, labels, className, ...props }: MeterProps) {
+export function Meter({ value, min = 0, max = 100, label, valueLabel, warnAt, labels, unstyled, classNames, className, ...props }: MeterProps) {
   const l = useLabels(allLabels, labels);
   const status = warnAt === undefined ? undefined : value > max ? "over" : max > min && (value - min) / (max - min) >= warnAt ? "near" : undefined;
   const statusText = status && l[status];
@@ -33,7 +35,7 @@ export function Meter({ value, min = 0, max = 100, label, valueLabel, warnAt, la
   // Assistive tech reads a meter's value, not the text inside it, so the status words go into the value text.
   const ariaValueText =
     valueText !== undefined || statusText ? (formatted: string) => [valueText ?? formatted, statusText].filter(Boolean).join(", ") : undefined;
-  const shown = <Base.Value className="cn-value">{valueText === undefined ? undefined : () => valueText}</Base.Value>;
+  const shown = <Base.Value className={cn(!unstyled && "cn-value", classNames?.value)}>{valueText === undefined ? undefined : () => valueText}</Base.Value>;
   return (
     <Base.Root
       data-slot="meter"
@@ -42,17 +44,17 @@ export function Meter({ value, min = 0, max = 100, label, valueLabel, warnAt, la
       min={min}
       max={max}
       getAriaValueText={ariaValueText}
-      className={cn("cn-root", className)}
+      className={cn(!unstyled && "cn-root", classNames?.root, className)}
       aria-label={label ? undefined : props["aria-label"]}
     >
       {(label || statusText) && (
-        <div className={statusText ? "cn-head-status" : "cn-head"}>
-          {label && <Base.Label className="cn-label">{label}</Base.Label>}
+        <div className={cn(!unstyled && (statusText ? "cn-head-status" : "cn-head"), classNames?.head)}>
+          {label && <Base.Label className={cn(!unstyled && "cn-label", classNames?.label)}>{label}</Base.Label>}
           {statusText ? (
             // The words are always beside the value, so the fill's colour is never the only sign.
-            <span className="cn-meta">
+            <span className={cn(!unstyled && "cn-meta", classNames?.meta)}>
               {shown}
-              <span aria-hidden className={status === "over" ? "cn-status-over" : "cn-status-near"}>
+              <span aria-hidden className={cn(!unstyled && (status === "over" ? "cn-status-over" : "cn-status-near"), classNames?.status)}>
                 {statusText}
               </span>
             </span>
@@ -61,9 +63,9 @@ export function Meter({ value, min = 0, max = 100, label, valueLabel, warnAt, la
           )}
         </div>
       )}
-      <Base.Track className="cn-track">
+      <Base.Track className={cn(!unstyled && "cn-track", classNames?.track)}>
         {/* Past `max` the bar stays full: Base UI clamps the fill and `aria-valuenow` to the range. */}
-        <Base.Indicator className={status === "over" ? "cn-indicator-over" : status === "near" ? "cn-indicator-near" : "cn-indicator"} />
+        <Base.Indicator className={cn(!unstyled && (status === "over" ? "cn-indicator-over" : status === "near" ? "cn-indicator-near" : "cn-indicator"), classNames?.indicator)} />
       </Base.Track>
     </Base.Root>
   );
