@@ -115,7 +115,7 @@ export const DifferentLabels = {
   render: () => (
     <StatGroup align="compare" label={thisMonth()} className="max-w-[44rem]">
       <Stat label={sample({ en: "Visitors", ko: "방문자" })} value={274} previous={216} labels={labels()} />
-      <Stat label={sample({ en: "Visitors to our store and workshop in the last month", ko: "지난 한 달 동안 온라인 스토어와 오프라인 공방을 방문한 고객" })}
+      <Stat label={sample({ en: "Visitors to our archive and studio in the last month", ko: "지난 한 달 동안 온라인 아카이브와 오프라인 작업실을 방문한 사람" })}
         value={124} previous={92} hint={thisMonth()} labels={labels()} />
       <Stat label={sample({ en: "Returns", ko: "반품" })} value={3} hint={thisMonth()} labels={labels()} />
     </StatGroup>
@@ -126,7 +126,7 @@ export const NegativeAndMissing = {
   tags: ["reflow", "density-aware"],
   render: () => (
     <StatGroup label={thisMonth()}>
-      <Stat label={sample({ en: "Refund adjustment", ko: "당월반품정산금액조정내역" })} value={-1_234_567_890}
+      <Stat label={sample({ en: "Budget adjustment", ko: "이번달프로젝트예산조정내역" })} value={-1_234_567_890}
         format="currency" hint="ADJ-202612-SEOUL-ONLINE-2612" labels={labels()} />
       <Stat label={sample({ en: "Fees", ko: "수수료" })} value={0} format="currency" labels={labels()} />
       <Stat label={sample({ en: "Next settlement", ko: "다음 정산 예정액" })} value={null} labels={labels()} />

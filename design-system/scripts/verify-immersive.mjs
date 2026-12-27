@@ -750,7 +750,7 @@ async function reflow(page) {
 }
 
 async function bounds(page) {
-  for (const [name, variant] of [["stat", "LargeNumber"], ["card", "Stress"], ["trace", "LongStep"], ["badge", "LongLabel"], ["chart", "SalesAndRefunds"]]) {
+  for (const [name, variant] of [["stat", "LargeNumber"], ["card", "Stress"], ["trace", "LongStep"], ["badge", "LongLabel"], ["chart", "ViewsAndDownloads"]]) {
     await page.setViewportSize({ width: 360, height: 640 });
     await open(page, "", name, variant);
     await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });

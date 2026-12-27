@@ -3,16 +3,16 @@ import { sample } from "@/lib/sample";
 
 export default { title: "Foundation/PotteryProvider", component: PotteryProvider };
 
-const paidAt = Date.UTC(2026, 11, 22, 16, 30);
+const updatedAt = Date.UTC(2026, 11, 22, 16, 30);
 
 function Order() {
   const f = useFormat();
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-md gap-y-2xs text-body-sm text-fg">
-      <dt className="text-fg-subtle">{sample({ en: "Order total", ko: "주문 금액" })}</dt>
+      <dt className="text-fg-subtle">{sample({ en: "Budget", ko: "예산" })}</dt>
       <dd>{f.money(48200000)}</dd>
-      <dt className="text-fg-subtle">{sample({ en: "Paid", ko: "결제 시각" })}</dt>
-      <dd>{f.dateTime(paidAt)}</dd>
+      <dt className="text-fg-subtle">{sample({ en: "Updated", ko: "수정 시각" })}</dt>
+      <dd>{f.dateTime(updatedAt)}</dd>
     </dl>
   );
 }

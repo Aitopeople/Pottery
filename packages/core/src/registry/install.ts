@@ -8,7 +8,7 @@ import type { FileChange } from "../file-changes.js";
 import { sha256 } from "../tokens/source.js";
 import { readJson, toPosix } from "../util.js";
 import type { RegistryIndex, RegistryItem } from "./build.js";
-import { dependencyRoles, type DependencyRoles } from "./dependencies.js";
+import { dependencyRoles, usedHelpers, type DependencyRoles } from "./dependencies.js";
 import { BASE_DIR, readLock, type Lockfile } from "./lock.js";
 import { commitInstall, installSnapshot } from "./commit.js";
 import { canCarryProvenance, lockHash, readProvenance, withProvenance } from "./provenance.js";
@@ -141,10 +141,17 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
   const modules = new Map<string, IncomingModule>();
   const guard = retainedImports(config, modules);
   const queue = [...names];
+  const implementations: RegistryItem[] = [];
+  const trim = options.minimal && !names.includes("utils");
   const seen = new Set<string>();
   while (queue.length) {
     const name = queue.shift()!;
     if (seen.has(name)) continue;
+    // Resolve the leaf library last, including helpers used by later roots.
+    if (trim && name === "utils" && queue.some(other => other !== name && !seen.has(other))) {
+      queue.push(name);
+      continue;
+    }
     seen.add(name);
     const entry =
       index.items.find((i) => i.name === name) ??
@@ -168,6 +175,9 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
     const load = (key: string) => readRegistryItem(config.components.registry, index.version, impl, key);
     const item = load(name);
     inputs.set(name, sha256(JSON.stringify(item)));
+    const helpers = trim && name === "utils" && !item.registryDependencies.length
+      ? usedHelpers(implementations, item) : undefined;
+    if (trim) implementations.push(item);
     const roles = dependencyRoles(item);
     planned.dependencies = roles;
     // Keep declaration order by default. For minimal installs include implementation imports
@@ -186,6 +196,10 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
     let omitted = false;
     for (const f of item.files) {
       const rel = installTarget(config, item.type, f.type, f.target);
+      if (helpers && f.type === "registry:lib" && !helpers.has(f.target) && !Object.hasOwn(files, rel)) {
+        decisions.push({ file: rel, action: "omit" });
+        continue;
+      }
       if (options.minimal && f.type === "registry:example") {
         const tracked = Object.hasOwn(files, rel);
         decisions.push({ file: rel, action: tracked ? "keep" : "omit" });

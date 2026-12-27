@@ -67,13 +67,13 @@ export const Roles = {
   tags: ["density-aware"],
   render: () => (
     <div className="flex flex-col gap-sm wrap-anywhere">
-      <h1 className="text-page-title font-semibold">{sample({ en: "December sales", ko: "12월 매출" })}</h1>
-      <h2 className="text-section-title font-semibold">{sample({ en: "Online store", ko: "온라인 스토어" })}</h2>
+      <h1 className="text-page-title font-semibold">{sample({ en: "December activity", ko: "12월 활동" })}</h1>
+      <h2 className="text-section-title font-semibold">{sample({ en: "Public archive", ko: "공개 자료실" })}</h2>
       <dl>
-        <dt className="text-field-label">{sample({ en: "Net sales", ko: "순 매출액" })}</dt>
-        <dd className="text-numeric tabular-nums">{sample({ en: "KRW 12,840,000", ko: "12,840,000원" })}</dd>
+        <dt className="text-field-label">{sample({ en: "Unique views", ko: "순 조회 수" })}</dt>
+        <dd className="text-numeric tabular-nums">{sample({ en: "12,840,000", ko: "12,840,000회" })}</dd>
       </dl>
-      <p className="text-caption text-fg-subtle">{sample({ en: "Through December 9, excluding refunds.", ko: "12월 9일까지 환불 건을 제외한 금액입니다." })}</p>
+      <p className="text-caption text-fg-subtle">{sample({ en: "Through December 9, excluding repeat visits.", ko: "12월 9일까지 중복 방문을 제외한 수치입니다." })}</p>
     </div>
   ),
 };

@@ -24,29 +24,29 @@ export const Invalid = {
 };
 export const FocusVisible = { args: { autoFocus: true } };
 
-const numberLabel = () => sample({ en: "Order number", ko: "주문번호" });
+const numberLabel = () => sample({ en: "Reference number", ko: "참조번호" });
 export const FieldSizes = {
   tags: ["density-aware", "reflow"],
   render: () => (
     <div className="flex max-w-(--container-sm) flex-col gap-sm">
       <Field>
         <FieldLabel>{numberLabel()}</FieldLabel>
-        <Input controlSize="sm" defaultValue="ORD-20261214-SEOUL-RETAIL-0045" />
+        <Input controlSize="sm" defaultValue="REF-20261214-SEOUL-STUDIO-0045" />
         <FieldDescription>{sample({ en: "Include the letters and hyphens.", ko: "영문과 하이픈을 포함해 입력해 주세요." })}</FieldDescription>
       </Field>
       <Field>
-        <FieldLabel>{sample({ en: "Recipient", ko: "받는 분" })}</FieldLabel>
+        <FieldLabel>{sample({ en: "Author", ko: "작성자" })}</FieldLabel>
         <Input autoComplete="name" />
       </Field>
       <Field>
-        <FieldLabel>{sample({ en: "Delivery instructions", ko: "배송 요청사항" })}</FieldLabel>
+        <FieldLabel>{sample({ en: "Additional notes", ko: "추가 메모" })}</FieldLabel>
         <Input controlSize="lg" />
       </Field>
     </div>
   ),
   keyboardFlow: () => [
     { press: "Tab" }, { expectFocus: { role: "textbox", name: numberLabel() } },
-    { press: "Tab" }, { expectFocus: { role: "textbox", name: sample({ en: "Recipient", ko: "받는 분" }) } },
+    { press: "Tab" }, { expectFocus: { role: "textbox", name: sample({ en: "Author", ko: "작성자" }) } },
     { press: "Shift+Tab" }, { expectFocus: { role: "textbox", name: numberLabel() } },
   ],
 };

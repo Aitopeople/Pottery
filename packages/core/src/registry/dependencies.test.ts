@@ -76,3 +76,26 @@ it("adds omitted examples without replacing local edits or losing files on a lat
   expect(readFileSync(path(story), "utf8")).toBe("// custom example");
   expect(lock()).toEqual(restored);
 });
+
+it("follows implementation helper imports transitively and accumulates minimal installs", () => {
+  const source = system({ components: ["utils", "table", "stat"] });
+  const dir = join(source, "components/utils");
+  const manifest = join(dir, "registry-item.json");
+  const item = JSON.parse(readFileSync(manifest, "utf8"));
+  for (const name of ["layout", "sample", "format"]) {
+    item.files.push({ type: "registry:lib", path: name + ".ts", target: name + ".ts" });
+    write(join(dir, name + ".ts"), name === "layout" ? 'import "./utils.js";' : "export {};");
+  }
+  write(manifest, JSON.stringify(item));
+  write(join(source, "components/table/table.tsx"), 'import "@/lib/layout";');
+  write(join(source, "components/stat/stat.tsx"), 'import "@/lib/format";');
+  buildRegistry(source);
+  const config = resolveConfig(temp("pottery-helpers-"), { system: { source } });
+  const files = () => Object.keys(readLock(config.root)!.components.utils.files).map(x => x.split("/").pop()).sort();
+  installComponents(config, ["table"], { minimal: true });
+  expect(files()).toEqual(["layout.ts", "utils.ts"]);
+  installComponents(config, ["stat"], { minimal: true });
+  expect(files()).toEqual(["format.ts", "layout.ts", "utils.ts"]);
+  installComponents(config, ["utils"], { minimal: true });
+  expect(files()).toContain("sample.ts");
+});

@@ -24,7 +24,7 @@ At the smallest plot width, reduce tick frequency or show the same values as tex
 ## States
 
 - `default` — a chart with data, axes and grid in token colors → `Bars`
-- `SalesAndRefunds` shares one set of monthly figures and labels across a solid line, a dashed line, the legend, the tooltip and the table. Zero remains a value. A missing refund leaves a gap and reads “No data”. Use the arrow keys to inspect a month.
+- `ViewsAndDownloads` shares one set of monthly figures and labels across a solid line, a dashed line, the legend, the tooltip and the table. Zero remains a value. A missing download count leaves a gap and reads “No data”. Use the arrow keys to inspect a month.
 
 ## Accessibility
 
