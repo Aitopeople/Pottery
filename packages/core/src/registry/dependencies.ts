@@ -80,3 +80,31 @@ export function classifyDependencies(items: RegistryItem[]) {
     item.meta.pottery.dependencyRoles = { registry: group(registry, "registry:"), packages: group(item.dependencies, "package:") };
   }
 }
+
+/** Only trim the bundled helper library when every implementation import can be resolved. */
+export function usedHelpers(callers: RegistryItem[], utils: RegistryItem) {
+  const helpers = new Map(utils.files.map(f => [stem(pathOf(utils, f)), f]));
+  const pending = callers.flatMap(item => item.files.filter(f => f.type !== "registry:example").map(file => ({ item, file })));
+  const used = new Set<string>();
+  let uncertain = false;
+  for (const { item, file } of pending) {
+    const ast = parseModule(file.target, file.content);
+    if (!ast) return;
+    walk(ast, node => {
+      const ref = moduleReference(node);
+      if (!ref) return;
+      const spec = ref.source;
+      if (!spec || typeof spec !== "string") { uncertain = true; return; }
+      const id = stem(spec.startsWith(".") ? posix.join(posix.dirname(pathOf(item, file)), spec) : spec);
+      if (!id.startsWith("@/lib/") && id !== "@/lib") return;
+      const helper = helpers.get(id);
+      if (!helper) { uncertain = true; return; }
+      if (used.has(helper.target)) return;
+      used.add(helper.target);
+      pending.push({ item: utils, file: helper });
+    });
+    if (uncertain) return;
+  }
+  // A declared edge with no visible imports may depend on registration side effects.
+  return used.size ? used : undefined;
+}

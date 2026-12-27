@@ -66,7 +66,7 @@ export const Default = {
     <DataTable {...args}
       empty={sample({ en: "No tasks", ko: "작업이 없어요" })}
       rows={args.rows.slice(0, Number(rowCount)).map((row, i) => longText && i === 0
-        ? { ...row, assignee: sample({ en: "Alexandra Park and the international research group", ko: "박하늘 · 글로벌 제품 접근성 연구와 고객 경험 개선 담당" }) }
+        ? { ...row, assignee: sample({ en: "Alexandra Park and the international research group", ko: "박하늘 · 글로벌 제품 접근성 연구와 사용 경험 개선 담당" }) }
         : row)}
     />
   ),

@@ -33,7 +33,7 @@ export const Default = {};
 export const Single = { args: { multiple: false } };
 
 const attached = [
-  new File([sample({ en: "task,status", ko: "작업,상태" })], sample({ en: "weekly-orders-and-delivery-status-december", ko: "12월_주문별_배송현황_및_미처리_작업목록" }) + ".csv", { type: "text/csv" }),
+  new File([sample({ en: "task,status", ko: "작업,상태" })], sample({ en: "weekly-project-progress-report-december", ko: "12월_프로젝트_진행현황_및_미처리_작업목록" }) + ".csv", { type: "text/csv" }),
   new File([new Uint8Array(2 * 1024 * 1024)], sample({ en: "schedule", ko: "일정표" }) + ".xlsx"),
 ];
 

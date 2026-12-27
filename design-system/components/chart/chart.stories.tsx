@@ -1,7 +1,7 @@
 import { Bar, BarChart, CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartContainer, chartColors } from "@/components/ui/chart";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatCompact, formatMoney } from "@/lib/format";
+import { formatCompact, formatNumber } from "@/lib/format";
 import { sample } from "@/lib/sample";
 
 const data = [
@@ -43,23 +43,23 @@ export const Bars = {
   ),
 };
 
-const comparison = () => sample({ en: "Sales and refunds by month (KRW)", ko: "월별 매출과 환불 금액(원)" });
-const amount = (value: number | null) => value === null ? sample({ en: "No data", ko: "자료 없음" }) : formatMoney(value);
+const comparison = () => sample({ en: "Views and downloads by month", ko: "월별 조회 및 다운로드 횟수" });
+const amount = (value: number | null) => value === null ? sample({ en: "No data", ko: "자료 없음" }) : formatNumber(value);
 
 // One series definition drives the marks, legend, tooltip and column headings.
-function SalesComparison() {
+function ViewsComparison() {
   const months = sample({ en: ["Jul", "Aug", "Sep", "Oct", "Nov"], ko: ["7월", "8월", "9월", "10월", "11월"] });
   const rows = [
-    { sales: 420_000, refunds: 90_000 }, { sales: 560_000, refunds: 0 },
-    { sales: 485_000, refunds: null }, { sales: 705_000, refunds: 130_000 },
-    { sales: 655_000, refunds: 65_000 },
+    { views: 420_000, downloads: 90_000 }, { views: 560_000, downloads: 0 },
+    { views: 485_000, downloads: null }, { views: 705_000, downloads: 130_000 },
+    { views: 655_000, downloads: 65_000 },
   ].map((row, i) => ({ ...row, month: months[i] }));
   const series = [
-    { key: "sales", label: sample({ en: "Sales", ko: "매출" }), color: chartColors[0], dash: undefined },
-    { key: "refunds", label: sample({ en: "Refunds", ko: "환불" }), color: chartColors[1], dash: "6 4" },
+    { key: "views", label: sample({ en: "Views", ko: "조회" }), color: chartColors[0], dash: undefined },
+    { key: "downloads", label: sample({ en: "Downloads", ko: "다운로드" }), color: chartColors[1], dash: "6 4" },
   ] as const;
   return (
-    <div className="@container/sales flex min-w-0 max-w-(--container-md) flex-col gap-sm text-body-sm">
+    <div className="@container/views flex min-w-0 max-w-(--container-md) flex-col gap-sm text-body-sm">
       <h2 className="text-heading-sm font-semibold wrap-anywhere">{comparison()}</h2>
       <ul className="flex flex-wrap gap-md">
         {series.map(line => (
@@ -71,7 +71,7 @@ function SalesComparison() {
           </li>
         ))}
       </ul>
-      <ChartContainer aria-label={comparison()} className="px-xs @max-[16rem]/sales:[&_.recharts-xAxis-tick-labels>g:nth-child(even)]:hidden">
+      <ChartContainer aria-label={comparison()} className="px-xs @max-[16rem]/views:[&_.recharts-xAxis-tick-labels>g:nth-child(even)]:hidden">
         <LineChart data={rows} accessibilityLayer aria-label={comparison()} margin={{ right: 30, top: 8, bottom: 8 }}>
           <CartesianGrid vertical={false} />
           <XAxis dataKey="month" tickLine={false} axisLine={false} interval={0} tickMargin={20} height={56} />
@@ -109,9 +109,9 @@ function SalesComparison() {
   );
 }
 
-export const SalesAndRefunds = {
+export const ViewsAndDownloads = {
   tags: ["reflow", "density-aware"],
-  render: () => <SalesComparison />,
+  render: () => <ViewsComparison />,
   keyboardFlow: () => [
     { press: "Tab" }, { expectFocus: { role: "figure", name: comparison(), within: true } },
     { press: "ArrowRight" }, { press: "ArrowRight" }, { press: "ArrowLeft" },

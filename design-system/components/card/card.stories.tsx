@@ -41,7 +41,7 @@ export const Elevated = {
 
 const metricTitles = () => [
   sample({ en: "Visitors today", ko: "오늘 방문자 수" }),
-  sample({ en: "Customers who visited our online store and studio this month", ko: "한 달 동안 온라인 스토어와 오프라인 공방을 방문한 고객 수" }),
+  sample({ en: "People who visited the digital archive and studio this month", ko: "한 달 동안 온라인 아카이브와 오프라인 작업실을 방문한 사람 수" }),
 ];
 const actionLabel = (title: string) => sample({ en: "View analytics for " + title, ko: title + " 통계 보기" });
 
@@ -83,7 +83,7 @@ export const Stress = {
   render: () => {
     const titles = sample({
       en: ["Visits", "Visits across online and local spaces this month", "New", "Returning"],
-      ko: ["방문", "온라인스토어와오프라인공방에서측정한이번달전체방문횟수", "신규", "재방문"],
+      ko: ["방문", "온라인아카이브와오프라인작업실에서측정한이번달전체방문횟수", "신규", "재방문"],
     });
     const actions = sample({ en: ["View", "View activity and history"], ko: ["보기", "전체 활동과 과거 기록 보기"] });
     const values = ["1,234,567,890", "2,345,678,901", "0", "28"];
@@ -183,13 +183,13 @@ export const Split = {
   render: () => (
     <Card variant="outlined" className="max-w-[32rem]">
       <CardHeader className="flex-row flex-wrap items-baseline justify-between gap-xs">
-        <CardTitle>{sample({ en: "Kiln firing", ko: "가마 소성비" })}</CardTitle>
+        <CardTitle>{sample({ en: "Monthly views", ko: "월간 조회 수" })}</CardTitle>
         <CardDescription className="ms-auto text-end text-display-md tabular-nums text-fg">
-          {sample({ en: "₩48,000", ko: "48,000원" })}
+          {sample({ en: "48,000", ko: "48,000회" })}
         </CardDescription>
       </CardHeader>
       <CardFooter className="border-t border-line pt-md">
-        <Button className="w-full">{sample({ en: "View invoice", ko: "청구서 확인" })}</Button>
+        <Button className="w-full">{sample({ en: "View details", ko: "자세히 보기" })}</Button>
       </CardFooter>
     </Card>
   ),
