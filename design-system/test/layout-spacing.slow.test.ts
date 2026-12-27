@@ -25,6 +25,8 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
     const { Section } = await load("section");
     const { Stack } = await load("stack");
     const { PageShell } = await load("page-shell");
+    const stories = await server.ssrLoadModule("/components/card/card.stories.tsx");
+    const examples = ["Centered", "Horizontal", "Media", "Split", "Profile", "Asymmetric"];
     const pair = (wrap: boolean) => ["A", "B"].map(key => wrap ? h("div", { key }, h(Section, null, key)) : h(Section, { key }, key));
     const html = renderToStaticMarkup(h("div", null,
       h(CardGroup, { align: "compare", columns: 2, gridClassName: "gap-0" }, [1, 2, 3, 4].map(key =>
@@ -35,6 +37,7 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
       h("div", { className: "@container w-[320px]" }, h(Stack, { respondTo: "container", gap: { base: "xs", lg: "xl" } })),
       h("div", { id: "standalone" }, pair(false)),
       h(PageShell, { id: "direct" }, pair(false)), h(PageShell, { id: "wrapped" }, pair(true)),
+      examples.map(key => h("div", { id: key, key }, stories[key].render(stories[key].args ?? {}))),
     ));
     const css = (file: string) => readFileSync(file, "utf8");
     const sheet = await fixture("tailwindcss").compile(css(fixture.resolve("tailwindcss/index.css")) + "\n" + css(resolve(root, "dist/tokens.css")));
@@ -59,6 +62,12 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
             return gap(a, b);
           })];
       });
+      expect(await page.evaluate(ids => ids.filter(id => {
+        const el = document.getElementById(id)!;
+        return el.scrollWidth > el.clientWidth + 1;
+      }), examples), "Card examples at " + width).toEqual([]);
+      expect(await page.locator("#Centered h3").evaluate(el => getComputedStyle(el).textAlign)).toBe("center");
+      expect(await page.locator("#Media h3").evaluate(el => getComputedStyle(el).textAlign)).toBe("end");
       expect(result, String(width)).toEqual([0, 24, 8, 24, "8px", "center", 0, 48, 48, 48]);
     }
   } finally {

@@ -395,7 +395,7 @@ describe.runIf(existsSync(chromium.executablePath()))("UI installed by the relea
     }
     const cell = page.locator("[data-slot=card-content]").first();
     await cell.evaluate(el => { el.style.transform = "translateY(28px)"; });
-    expect(await issues()).toContainEqual(expect.objectContaining({ severity: "error", message: expect.stringContaining("28.0px") }));
+    expect(await issues()).toContainEqual(expect.objectContaining({ rule: "card-alignment", severity: "warn", message: expect.stringContaining("28.0px") }));
     await open("card::Stress", 820);
     const before = await lines("card-content");
     expect(before[0]).toBe(before[1]);

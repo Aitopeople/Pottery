@@ -64,7 +64,8 @@ it("keeps a caller role brief and points to a real export in built and unbuilt s
   const built = loadCatalog(context);
   const sources = loadCatalog({ ...context, registryDir: resolve(systemDir, "registry-not-built") });
   const questions = [
-    ["카드 내부 정렬", "card alignment", "card", "CardGroup"],
+    ["카드 내부 정렬", "card alignment", "card", "Card"],
+    ["카드 비교", "compare cards", "card", "CardGroup"],
     ["인라인 편집", "inline editing", "editable", "Editable"],
     ["태그 입력", "free tags", "tags-input", "TagsInput"],
     ["적용한 필터", "applied filters", "filter-bar", "FilterBar"],

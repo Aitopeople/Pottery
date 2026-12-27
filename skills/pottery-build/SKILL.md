@@ -23,7 +23,7 @@ Request or approved brief, target page or component and relevant project constra
 - **B5** `pottery` P13 · Compose local sections freely. Use `pottery find --kind component <purpose>` when a shared behavior helps. Story layouts are examples.
 - **B6** Reuse settled decisions. Ask once and wait for unresolved money, access, deletion, privacy, real integration, stored data, irreversible actions or shared component/theme changes. Proceed with local visuals and marked assumptions, keep demos simulated and never request credentials.
 - **B7** Check installed exports and props against the spec. For differences see `pottery` P12.
-- **B8** Align comparable values and actions. Allow independent items to differ in height.
+- **B8** Choose width, text alignment and action placement separately. Check parent gaps against insets. Align peers when comparison helps.
 - **B9** Prefer one scroll owner. Independent panes may scroll when focus, touch and keyboard navigation remain usable.
 - **B10** Keep headings and actions in the DOM while media loads, outside moving layers.
 - **B11** Choose [data forms](references/data-forms.md) for the first question people must answer.

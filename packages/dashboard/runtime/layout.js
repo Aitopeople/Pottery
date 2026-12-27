@@ -147,10 +147,18 @@ export function measureLayout(doc = document, onIssue, onGuide) {
     const scale = box.width / (owner.offsetWidth || box.width);
     const start = box.left + (owner.clientLeft + parseFloat(style.paddingLeft)) * scale;
     const end = box.left + (owner.clientLeft + owner.clientWidth - parseFloat(style.paddingRight)) * scale;
-    let worst = 1, offender;
+    let worst = 1, offender, outside = false;
+    const innerLeft = box.left + owner.clientLeft * scale;
+    const innerRight = innerLeft + owner.clientWidth * scale;
     const check = (el, bounds) => {
       const delta = Math.max(start - bounds.left, bounds.right - end);
-      if (bounds.width > 0 && delta > worst) { worst = delta; offender = el; }
+      if (bounds.width <= 0 || delta <= 1) return;
+      const escapes = bounds.left < innerLeft - 1 || bounds.right > innerRight + 1;
+      if ((escapes && !outside) || (escapes === outside && delta > worst)) {
+        outside = escapes;
+        worst = delta;
+        offender = el;
+      }
     };
     const visit = el => {
       for (const child of el.childNodes) {
@@ -170,7 +178,11 @@ export function measureLayout(doc = document, onIssue, onGuide) {
       }
     };
     visit(owner);
-    if (offender) report("content-bounds", "content outside container by " + Math.ceil(worst) + "px", [owner, offender]);
+    if (offender) {
+      const strict = outside || owner.hasAttribute("data-pottery-contain");
+      report("content-bounds", (outside ? "outside content area by " : "inside padding by ") +
+        Math.ceil(worst) + "px", [owner, offender], strict ? "error" : "warn");
+    }
   }
 
   const clipped = [], collapsed = [], expanded = [];
@@ -246,9 +258,10 @@ export function measureLayout(doc = document, onIssue, onGuide) {
   // Opt into alignment only for peers the component puts on shared tracks.
   for (const group of doc.querySelectorAll('[data-card-align="compare"],[data-card-align="footer"],[data-slot="stat-grid"]')) {
     const stat = group.dataset.slot === "stat-grid";
+    if (stat && group.dataset.align === "independent") continue;
     const rows = [];
     for (const card of group.querySelectorAll(stat ? ':scope > [data-slot="stat"]' : ':scope > [data-slot="card"]')) {
-      if (!shown(card)) continue;
+      if (!shown(card) || card.hasAttribute("data-unstyled")) continue;
       const top = rect(card).top;
       let row = rows.find(r => Math.abs(r.top - top) <= 1);
       if (!row) rows.push(row = { top, cards: [] });
@@ -267,7 +280,7 @@ export function measureLayout(doc = document, onIssue, onGuide) {
         if (parts.length < 2) continue;
         const points = parts.map(el => slot === "footer" ? rect(el).bottom : rect(el).top);
         const delta = Math.max(...points) - Math.min(...points);
-        if (delta > 1) report(stat ? "stat-alignment" : "card-alignment", slot + " Δ" + delta.toFixed(1) + "px", [parts[points.indexOf(Math.min(...points))], parts[points.indexOf(Math.max(...points))]]);
+        if (delta > 1) report(stat ? "stat-alignment" : "card-alignment", slot + " Δ" + delta.toFixed(1) + "px", [parts[points.indexOf(Math.min(...points))], parts[points.indexOf(Math.max(...points))]], "warn");
       }
     }
   }
