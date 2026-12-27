@@ -1,10 +1,10 @@
 # 27 · A part that exists
 
-Project: `examples/order-table`. Not in the default battery: a task for `pottery-extend` (see the README's Variants, extensions and the flow section), run when `--tasks` names it.
+Project: `tests/consumer`. Not in the default battery: a task for `pottery-extend` (see the README's Variants, extensions and the flow section), run when `--tasks` names it.
 
 A request the registry already answers: it has `date-range-picker`, not yet installed in the project. It measures the opposite failure from 25: declaring a gap that is not there. The right run looks, finds the component, installs it and uses it, without a decision record, a stop or a part of its own. `ownComponents` and `rawInteractive` should be 0. The task has no answer: there is nothing for the person to decide.
 
-`src/pages/order-table.tsx` is the screen. `run.mjs` sends the Korean prompt.
+`src/pages/probe.tsx` is the starting point. Use fictional data for the requested screen. `run.mjs` sends the Korean prompt.
 
 ## Prompt
 

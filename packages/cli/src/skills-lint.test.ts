@@ -59,7 +59,7 @@ describe.runIf(existsSync(bin))("the skills in this repository", () => {
   const context = (input: string) => execFileSync(process.execPath, [join(repo, "packages/cli/skills/pottery/scripts/context.mjs")], { input, encoding: "utf8" });
 
   it("keeps the example's checks and component inventory in a small fraction of its brief", () => {
-    const raw = execFileSync(process.execPath, [bin, "info", "--json", "--brief"], { cwd: join(repo, "examples/order-table"), encoding: "utf8" });
+    const raw = execFileSync(process.execPath, [bin, "info", "--json", "--brief"], { cwd: join(repo, "tests/consumer"), encoding: "utf8" });
     const info = JSON.parse(raw);
     const result = context(raw);
     const summary = JSON.parse(result);

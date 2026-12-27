@@ -108,7 +108,7 @@ const log = (...m) => console.log(`[${new Date().toLocaleTimeString()}]`, ...m);
  * Without it every run's verify fails, and a battery of runs measures nothing about the rendered screens.
  */
 async function checkBrowser() {
-  for (const from of [join(repo, "examples", "order-table", "package.json"), join(repo, "packages", "dashboard", "package.json")]) {
+  for (const from of [join(repo, "tests", "consumer", "package.json"), join(repo, "packages", "dashboard", "package.json")]) {
     let entry;
     try {
       entry = createRequire(from).resolve("playwright");
@@ -216,9 +216,9 @@ function removeEffects(wt, config) {
   for (const file of readdirSync(registry, { recursive: true })) {
     if (file.endsWith(".json") && names.includes(basename(file, ".json"))) rmSync(join(registry, file), { force: true });
   }
-  const lock = JSON.parse(readFileSync(join(wt, "examples", "order-table", "pottery.lock"), "utf8"));
+  const lock = JSON.parse(readFileSync(join(wt, "tests", "consumer", "pottery.lock"), "utf8"));
   const installed = Object.keys(lock.components ?? {}).filter((n) => names.includes(n));
-  if (installed.length) throw new Error(`full-no-effects: examples/order-table has ${installed.join(", ")} installed; take it out of the example first`);
+  if (installed.length) throw new Error(`full-no-effects: tests/consumer has ${installed.join(", ")} installed; take it out of the example first`);
   return names;
 }
 
@@ -243,7 +243,7 @@ async function prepare(job, wt) {
   await exec("pnpm", ["install", "--frozen-lockfile", "--prefer-offline"], wt);
   // Build the same registry in every worktree before applying configuration exclusions.
   await exec("pnpm", ["build"], wt);
-  const project = join(wt, "examples", "order-table");
+  const project = join(wt, "tests", "consumer");
   const skills = join(project, codex ? ".agents" : ".claude", "skills");
   if (config === "thin") cpSync(join(here, "configs", "thin"), skills, { recursive: true });
   if (config === "full" || config.startsWith("full-no-")) cpSync(join(wt, "packages", "cli", "skills"), skills, { recursive: true, filter: (src) => !src.endsWith("README.md") });
@@ -566,7 +566,7 @@ if (finishKey) {
         const wt = join(scratch, job.label);
         const dest = join(out, job.label);
         try {
-          await scoreRun(job, wt, { project: join(wt, "examples", "order-table"), before: join(scratch, `${job.label}-before.json`) }, readFileSync(join(dest, "final.md"), "utf8"), dest);
+          await scoreRun(job, wt, { project: join(wt, "tests", "consumer"), before: join(scratch, `${job.label}-before.json`) }, readFileSync(join(dest, "final.md"), "utf8"), dest);
           if (!flag("keep")) await cleanUp(job.label, wt);
         } catch (error) {
           process.exitCode = 1;

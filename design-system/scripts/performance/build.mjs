@@ -64,7 +64,7 @@ async function main([project, tokenFile, tag, ...only]) {
   const require = createRequire(join(app, "package.json"));
   const { build } = await import(pathToFileURL(require.resolve("vite")));
   const tokens = read(resolve(tokenFile));
-  const config = read(new URL("../../../examples/order-table/vite.config.ts", import.meta.url));
+  const config = read(new URL("../../../tests/consumer/vite.config.ts", import.meta.url));
   const report = { node: process.version, vite: require("vite/package.json").version, lock: hash(read(join(app, "pnpm-lock.yaml"))), tokens: hash(tokens), fixtures: {} };
   const saved = process.cwd();
   try {

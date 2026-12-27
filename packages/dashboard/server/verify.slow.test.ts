@@ -12,7 +12,7 @@ import { readTransitions, transitionContext, type TransitionRecord, WATCH_TRANSI
 
 // Slow: starts the example's dev server and Chromium, and renders a story under every condition.
 // `pnpm test:slow` and CI run it; `pnpm test` does not.
-const example = join(resolve(import.meta.dirname, "../../.."), "examples/order-table");
+const example = join(resolve(import.meta.dirname, "../../.."), "tests/consumer");
 
 /** Playwright and its Chromium are optional; CI explicitly installs Chromium on Linux with Node 26. */
 function chromiumInstalled(): boolean {
@@ -391,7 +391,7 @@ describe.runIf(chromiumInstalled())("runVerify in a browser", () => {
   it("plays a story's flow in every condition and checks where it leads", { timeout: 180_000 }, async () => {
     // RowActions clicks (taps, under touch) a row's actions button by its name in the page's language,
     // then waits for a menu item: a flow that did not open the menu is reported as a flow error.
-    const id = "src/pages/order-table.stories.tsx::RowActions";
+    const id = "src/pages/probe.stories.tsx::RowActions";
     const report = await runVerify({ root: example, targets: [id] });
     // A page story also runs with only the page's language set, which `conditions` leaves out like every tagged one.
     expect(report.runs.map((r) => r.condition).sort()).toEqual([...report.conditions, "lang:page"].sort());
@@ -404,7 +404,7 @@ it.runIf(chromiumInstalled())("edits, resets and persists only validated dashboa
   const { chromium } = createRequire(import.meta.url)("playwright") as typeof import("playwright");
   const copy = testRun("dashboard");
   const dir = copy.dir;
-  const root = join(dir, "examples/order-table");
+  const root = join(dir, "tests/consumer");
   const system = join(dir, "design-system");
   const overrides = join(system, "tokens/overrides.json");
   let browser: import("playwright").Browser | undefined;

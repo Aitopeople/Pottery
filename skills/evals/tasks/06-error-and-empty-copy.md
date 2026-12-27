@@ -1,6 +1,6 @@
 # 06 · Messages
 
-Project: `examples/order-table`. In the battery (`run.mjs`).
+Project: `tests/consumer`. In the battery (`run.mjs`).
 
 `run.mjs` sends the Korean prompt.
 

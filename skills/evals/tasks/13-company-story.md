@@ -1,6 +1,6 @@
 # 13 · Company story
 
-Project: `examples/order-table`. Not in the default battery: an effects task (see the README's Effects section), run when `--tasks` names it.
+Project: `tests/consumer`. Not in the default battery: an effects task (see the README's Effects section), run when `--tasks` names it.
 
 A request for a story told by scrolling. It shows whether an agent builds it as a scene (a stage that changes with scroll progress) without taking the scroll away from the person: the keyboard still scrolls, Tab still reaches everything and brings it into view, and under reduced motion the story is a plain list. The filmstrip's scroll points (0, 0.25, 0.5, 0.75, 1) are where the judge sees the scene move.
 

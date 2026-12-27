@@ -303,7 +303,7 @@ importers:
         specifier: ^3.11.3
         version: 3.11.3(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)(redux@5.0.1)
 
-  examples/order-table:
+  tests/consumer:
     dependencies:
       '@base-ui/react':
         specifier: ^1.9.0

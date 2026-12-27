@@ -26,7 +26,7 @@ Output is in English or Korean: `--lang en|ko`, else `POTTERY_LANG`, else the sy
 
 Both are read-only, offline and deterministic. Run them in a product project (with `pottery.config.ts`) or inside a design-system repository (`config` is then `null` and no component is installed). The JSON keeps one record per line. `schema` changes only when a field is removed or changes meaning; new fields may appear.
 
-`pottery info --json` (abbreviated; about 35 KB for `examples/order-table`):
+`pottery info --json` (abbreviated; about 35 KB for `tests/consumer`):
 
 ```jsonc
 {

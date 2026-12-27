@@ -19,11 +19,11 @@ async function main([output, ...only]) {
   if (!output || existsSync(output)) throw Error("Pass a fresh output folder");
   const dir = resolve(output);
   const load = (from, name) => import(pathToFileURL(createRequire(join(repo, from, "package.json")).resolve(name)));
-  const { build } = await load("examples/order-table", "vite");
-  const { default: tailwind } = await load("examples/order-table", "@tailwindcss/vite");
+  const { build } = await load("tests/consumer", "vite");
+  const { default: tailwind } = await load("tests/consumer", "@tailwindcss/vite");
   const { designSystemModules } = await import(pathToFileURL(join(system, "test/modules.ts")));
   const report = {
-    node: process.version, vite: createRequire(join(repo, "examples/order-table/package.json"))("vite/package.json").version,
+    node: process.version, vite: createRequire(join(repo, "tests/consumer/package.json"))("vite/package.json").version,
     lock: hash(readFileSync(join(repo, "pnpm-lock.yaml"))), fixtures: {},
   };
   for (const name of only.length ? only : ["table", "board"]) {
@@ -32,7 +32,7 @@ async function main([output, ...only]) {
     mkdirSync(root, { recursive: true });
     writeFileSync(join(root, "index.html"), '<!doctype html><html lang="ko"><meta charset="utf-8"><title>Pottery</title><body><div id="root"></div><script type="module" src="./main.tsx"></script>');
     writeFileSync(join(root, "main.tsx"), fixtures[name]);
-    writeFileSync(join(root, "global.css"), `@import "${slash(join(repo, "examples/order-table/node_modules/tailwindcss/index.css"))}" source(none);
+    writeFileSync(join(root, "global.css"), `@import "${slash(join(repo, "tests/consumer/node_modules/tailwindcss/index.css"))}" source(none);
 @import "${slash(join(system, "dist/tokens.css"))}";
 @source "${slash(join(system, "components"))}";
 @source "./main.tsx";

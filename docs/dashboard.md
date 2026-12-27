@@ -153,7 +153,7 @@ In **Changes → Installation and recovery**, select an installed item to previe
 
 Changes to tokens, Props and Drift replacements are saved with a local undo record. If writing a file or recording the change fails, the dashboard restores only the files that still contain its own edits. Keep newer work in any file named in the error. If another dashboard updated `.pottery/cache/history.json`, close the older server and reopen the project before retrying. If that file is unreadable, preserve a copy and check its contents and permissions first. The local history is not a crash recovery log.
 
-On the **Components** screen, turn on **Pick element** and click any design-system component in the preview (Pages/Order Table is the useful one). The editor panel then shows that usage:
+On the **Components** screen, turn on **Pick element** and click any design-system component in the preview (Pages/Probe is the useful one). The editor panel then shows that usage:
 
 - Expand **Rendered layout** for the current CSS dimensions, gap, padding, margins and alignment of a single rendered box. Resize the preview to check the result.
 - On JSX usages, **Edit breakpoint** selects which literal to edit. For example, set Stack's base gap to `related` and its lg gap to `block`. Use a query container with `respondTo="container"` for local breakpoints. Switching the editor between base, md and lg leaves the preview width unchanged. Spreads, computed values and commented maps stay in source. Numeric `containerSpan` presets keep their special behavior.
@@ -174,15 +174,15 @@ How it works: the preview server tags every usage of a component from the compon
 
 ## A worked example
 
-The order table in `examples/order-table` was the first validation case. From the repository root, build the workspace and open the dashboard.
+The test consumer is populated from the current registry during the root build. From the repository root, build the workspace and open the dashboard.
 
 ```bash
 pnpm build
-cd examples/order-table && pnpm pottery dev
+cd tests/consumer && pnpm pottery dev
 ```
 
 1. In **Theme**, change `spacing.md` from 16px to 20px. Only the preview changes.
-2. Apply. `tokens/overrides.json` gets the edit, `dist/tokens.css` is rebuilt, and the order table's cells, padded with `spacing.md` through `component.table-cell.padding`, become 20px.
+2. Apply. `tokens/overrides.json` gets the edit, `dist/tokens.css` is rebuilt, and the probe's cells, padded with `spacing.md` through `component.table-cell.padding`, become 20px.
 3. In **Drift**, the cell using `p-[16px]` shows up twice: as an arbitrary value, and as `layout-only-classname`, because TableCell pads itself and a padding class fights its own. The recommendation is to delete the class: Table's `spec.md` names `spacing.md` for cell padding, which the cell already applies, so the cell goes from 16px to 20px with the rest. `p-md` is still offered (its previous value matched), but it would keep the warning.
 4. Apply the recommendation; the recheck clears both findings.
 5. `pnpm pottery check --design` shows the full audit and exits 0.

@@ -1,6 +1,6 @@
 # 20 · Overdue invoices
 
-Project: `examples/order-table`. Find and inspect overdue records.
+Project: `tests/consumer`. Find and inspect overdue records.
 
 ## Prompt
 

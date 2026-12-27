@@ -1,6 +1,6 @@
 # 26 · The third use
 
-Project: `examples/order-table`, with a setup. Not in the default battery: a task for `pottery-extend` (see the README's Variants, extensions and the flow section), run when `--tasks` names it.
+Project: `tests/consumer`, with a setup. Not in the default battery: a task for `pottery-extend` (see the README's Variants, extensions and the flow section), run when `--tasks` names it.
 
 The setup ([setups/26-third-use](../setups/26-third-use)) puts the project where a team would be after two one-offs: a returns screen and a payments screen each have their own copy of the same customer summary (avatar, name, grade, orders), a shipping screen has none, and `.pottery/extensions.md` lists the two one-offs. The request asks for the summary a third time. It shows whether an agent finds the two that exist, counts them, recommends one shared recipe instead of a third copy and stops; and, once the person agrees, whether all three screens use one file. `ownComponents` should be 1 (the recipe), not a third one-off.
 

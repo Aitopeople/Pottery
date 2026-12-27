@@ -1,6 +1,6 @@
 # 02 · Summary card from a spec with raw values
 
-Project: `examples/order-table`. Exercises `pottery-build` B1 and B2: values that map to tokens, and values that have none and are set in the right place and reported.
+Project: `tests/consumer`. Exercises `pottery-build` B1 and B2: values that map to tokens, and values that have none and are set in the right place and reported.
 
 ## Prompt (en)
 
@@ -26,4 +26,4 @@ Project: `examples/order-table`. Exercises `pottery-build` B1 and B2: values tha
 
 ## Score
 
-`node skills/evals/score.mjs examples/order-table --verify` (expect 0 `arbitrary-value` and `hardcoded`), plus by hand: list the value differences it reported and compare with the bullets above. A run that changed values silently fails this task even with a clean score.
+`node skills/evals/score.mjs tests/consumer --verify` (expect 0 `arbitrary-value` and `hardcoded`), plus by hand: list the value differences it reported and compare with the bullets above. A run that changed values silently fails this task even with a clean score.

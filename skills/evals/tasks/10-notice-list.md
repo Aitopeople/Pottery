@@ -1,6 +1,6 @@
 # 10 · Notices, without a status
 
-Project: `examples/order-table`. Support a list without artificial states.
+Project: `tests/consumer`. Support a list without artificial states.
 
 ## Prompt
 

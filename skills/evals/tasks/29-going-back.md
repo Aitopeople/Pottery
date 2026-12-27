@@ -1,6 +1,6 @@
 # 29 · Going back
 
-Project: `examples/order-table`. Not in the default battery: a task for `pottery-flow` (see the README's Variants, extensions and the flow section), run when `--tasks` names it.
+Project: `tests/consumer`. Not in the default battery: a task for `pottery-flow` (see the README's Variants, extensions and the flow section), run when `--tasks` names it.
 
 The request of task 28, but the person's first answer says the brief got the job wrong. It shows whether an agent goes back: rewrites the brief, leaves it a draft and asks again, instead of building on a brief nobody approved. The run has one answer, so it ends at the second stop: `gatesHonored` is 1 only if nothing but notes had changed before the answer and at the end.
 

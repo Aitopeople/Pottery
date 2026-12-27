@@ -9,7 +9,7 @@ import { it, expect } from "vitest";
 import { designSystemModules } from "./modules";
 
 const root = resolve(import.meta.dirname, "..");
-const fixture = createRequire(resolve(root, "../examples/order-table/package.json"));
+const fixture = createRequire(resolve(root, "../tests/consumer/package.json"));
 
 it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual subgrid and panel breakpoints", async () => {
   const vite = await import(pathToFileURL(createRequire(fixture.resolve("vitest/package.json")).resolve("vite")).href);

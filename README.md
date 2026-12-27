@@ -327,7 +327,7 @@ The dashboard and CLI speak English and Korean: the dashboard follows the browse
 | `packages/dashboard` | The local dashboard and `pottery verify`'s renderer |
 | `design-system` | The default design system with token sources, 106 components (Base UI), Drift rules and device matrix |
 | `skills` | The agent skills the CLI ships, with Korean copies, and `evals` for measuring them |
-| `examples/order-table` | An order operations table in Vite + React + Tailwind v4, the first validation case |
+| `tests/consumer` | Private test consumer populated by the root build |
 
 With Node 22.18+ and pnpm 12:
 

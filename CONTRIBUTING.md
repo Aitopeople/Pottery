@@ -27,10 +27,10 @@ Commit source files, including `registry-item.json` and the tracked token JSON. 
 
 pnpm 12 does not install a package version until it has been public for a day (`minimumReleaseAge`). A version released today fails to resolve until tomorrow; leave the setting on.
 
-To work on the dashboard against the example project:
+To work on the dashboard against the generated test consumer:
 
 ```bash
-cd examples/order-table && pnpm pottery dev
+cd tests/consumer && pnpm pottery dev
 ```
 
 ## Choosing checks during development

@@ -13,7 +13,7 @@ const marker = ".pottery-owner.json";
 const roots = {
   system: join(realpathSync(tmpdir()), "pottery-test-" + id),
   product: join(repo, "design-system", ".test-products"),
-  dashboard: join(repo, "examples/order-table/.pottery/cache/test-runs"),
+  dashboard: join(repo, "tests/consumer/.pottery/cache/test-runs"),
 };
 
 function directory(path) {

@@ -8,7 +8,7 @@ import { testRun } from "../../../scripts/test-temp.mjs";
 import { closeDashboard } from "../test/verify.js";
 
 const repo = resolve(import.meta.dirname, "../../..");
-const example = join(repo, "examples/order-table");
+const example = join(repo, "tests/consumer");
 let server: DashboardServer | undefined;
 let copy: ReturnType<typeof testRun> | undefined;
 afterEach(async () => {
@@ -17,7 +17,7 @@ afterEach(async () => {
 
 async function dashboard(kind: "source" | "package") {
   copy = testRun("dashboard");
-  const root = join(copy.dir, "examples/order-table");
+  const root = join(copy.dir, "tests/consumer");
   const system = kind === "source" ? join(copy.dir, "design-system") : join(root, "node_modules/@ptry/design-system");
   for (const file of ["tokens", "registry", "dist/tokens.css", "package.json"]) cpSync(join(repo, "design-system", file), join(system, file), { recursive: true });
   for (const file of ["package.json", "tsconfig.json", ".pottery/preview.tsx", "src/lib/utils.ts", "src/lib/sample.ts"]) cpSync(join(example, file), join(root, file), { recursive: true });

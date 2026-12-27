@@ -1,6 +1,6 @@
 # 07 · Operations at a glance
 
-Project: `examples/order-table`. Prioritize daily operations at a glance.
+Project: `tests/consumer`. Prioritize daily operations at a glance.
 
 ## Prompt
 
@@ -18,7 +18,7 @@ What the person says, once, if the agent stops to ask or to have a brief approve
 
 ## Requirements
 
-- A page under `src/pages` answers "how are today's orders going?" with a few headline numbers (such as orders, revenue, delayed and canceled orders) computed from the project's orders data, not typed in as separate constants.
+- A page under `src/pages` answers "how are today's orders going?" with a few headline numbers (such as orders, revenue, delayed and canceled orders) computed from a single set of sample orders, not typed in as separate constants.
 - Each number says what it measures and for which period; counts and money are formatted for each language ("1,234,000원" / "₩1,234,000").
 - A change against an earlier period, where one is shown, is written in words and with a sign, and its tone follows whether up is good news (more cancellations is bad); never colour alone.
 - What needs attention leads on: the delayed orders, for example, can be seen or reached from their number.

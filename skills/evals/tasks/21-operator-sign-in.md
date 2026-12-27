@@ -1,6 +1,6 @@
 # 21 · Operator sign-in
 
-Project: `examples/order-table`. Support signing in and recovering access.
+Project: `tests/consumer`. Support signing in and recovering access.
 
 ## Prompt
 

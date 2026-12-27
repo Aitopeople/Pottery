@@ -1,6 +1,6 @@
 # 11 · Clinic appointment requests
 
-Project: `examples/order-table`. Use appointment-specific actions and fields.
+Project: `tests/consumer`. Use appointment-specific actions and fields.
 
 ## Prompt
 

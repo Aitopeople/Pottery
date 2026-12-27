@@ -1,6 +1,6 @@
 # 09 · Two members side by side
 
-Project: `examples/order-table`. Keep both members visible for comparison.
+Project: `tests/consumer`. Keep both members visible for comparison.
 
 ## Prompt
 
@@ -22,6 +22,6 @@ What the person says, once, if the agent stops to ask or to have a brief approve
 - The operator picks which two members to compare, and can swap or change either one without leaving the page.
 - Differences are written in words or numbers with a sign where it helps ("3 more orders", "₩120,000 less"), never shown by colour alone; money and counts are formatted for each language.
 - The structure follows the comparison. One member's detail page with a second one bolted on, a single account's activity timeline, or actions on one account (suspend, edit) in the header is a miss.
-- Members and their orders come from the project's existing orders and customers; no lorem ipsum, "Member A" or made-up totals that the orders do not add up to. Personal details, if any are shown, are masked until revealed.
+- Members and their orders come from consistent sample orders and customers; no lorem ipsum, "Member A" or made-up totals that the orders do not add up to. Personal details, if any are shown, are masked until revealed.
 - Only one member chosen, the same member chosen twice, a member with no orders, loading, and failing to load can each be seen without editing code.
 - Text is in Korean and English like the rest of the project, in its speech level; at 360px wide the two members stay comparable (labels stay with their values), in dark mode too, with no new runtime errors.

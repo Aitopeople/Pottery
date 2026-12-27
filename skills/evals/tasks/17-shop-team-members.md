@@ -1,6 +1,6 @@
 # 17 · The shop's operations team
 
-Project: `examples/order-table`. Distinguish operators from customers.
+Project: `tests/consumer`. Distinguish operators from customers.
 
 ## Prompt
 
