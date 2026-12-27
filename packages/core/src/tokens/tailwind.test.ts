@@ -5,7 +5,7 @@ import postcss from "postcss";
 import { describe, expect, it } from "vitest";
 import { TAILWIND_BARE, TAILWIND_KEYFRAMES, TAILWIND_THEME, tailwindDefaults } from "./tailwind.js";
 
-const theme = createRequire(resolve(import.meta.dirname, "../../../../examples/order-table/package.json")).resolve("tailwindcss/theme.css");
+const theme = createRequire(resolve(import.meta.dirname, "../../../../tests/consumer/package.json")).resolve("tailwindcss/theme.css");
 
 describe("Tailwind's default theme", () => {
   it("is the installed Tailwind's, value for value", () => {

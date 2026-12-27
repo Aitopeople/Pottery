@@ -43,12 +43,12 @@ function fakePage(present: Record<string, { tag?: string }>) {
 
 describe("coverage of an affected project", () => {
   const config = {
-    root: join(repo, "examples/order-table"),
+    root: join(repo, "tests/consumer"),
     components: { dir: "src/components/ui", alias: "@/components/ui", registry: "", primitives: "base-ui" as const },
     styles: { global: "src/styles/global.css" },
     preview: { setup: "src/providers.tsx", pages: [] },
   };
-  const entries = ["pages/order-table", "components/ui/table", "components/ui/badge"].map(path => {
+  const entries = ["pages/probe", "components/ui/table", "components/ui/badge"].map(path => {
     const file = `src/${path}.stories.tsx`;
     return { id: `${file}::Default`, file, title: path, name: "Default" };
   });

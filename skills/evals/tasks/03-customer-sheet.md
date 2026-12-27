@@ -1,6 +1,6 @@
 # 03 · Customer sheet, then review
 
-Project: `examples/order-table`. Exercises `pottery-build`, then `pottery-review` in a fresh session.
+Project: `tests/consumer`. Exercises `pottery-build`, then `pottery-review` in a fresh session.
 
 ## Prompt (en), session 1
 
@@ -23,4 +23,4 @@ Project: `examples/order-table`. Exercises `pottery-build`, then `pottery-review
 
 ## Score
 
-`node skills/evals/score.mjs examples/order-table --verify` after each session, plus by hand: the three review sections and their evidence.
+`node skills/evals/score.mjs tests/consumer --verify` after each session, plus by hand: the three review sections and their evidence.

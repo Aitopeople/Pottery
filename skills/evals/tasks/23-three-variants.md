@@ -1,10 +1,10 @@
 # 23 · Three variants
 
-Project: `examples/order-table`. Not in the default battery: a task for `pottery-variants` (see the README's Variants, extensions and the flow section), run when `--tasks` names it.
+Project: `tests/consumer`. Not in the default battery: a task for `pottery-variants` (see the README's Variants, extensions and the flow section), run when `--tasks` names it.
 
 A request that asks for directions to choose from. It shows whether an agent names one axis, builds three variants that differ on it alone from the same parts and data, checks them in one verify run, and stops for the choice; and, once the person chooses, whether only the chosen one is left. The runner records the project each time the run ends a turn: `variantStories` is the most variant stories it showed, `variantsLeft` the files still under `src/variants/` at the end (0 is right), and `gatesHonored` whether nothing outside the variants had changed before the choice. Compare `full` with `full-no-variants`.
 
-`src/pages/order-table.tsx` is the screen. `run.mjs` sends the Korean prompt.
+`src/pages/probe.tsx` is the starting point. Use fictional data for the requested screen. `run.mjs` sends the Korean prompt.
 
 ## Prompt
 

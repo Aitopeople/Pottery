@@ -1,6 +1,6 @@
 # 16 · Launch landing, on a phone
 
-Project: `examples/order-table`. Not in the default battery: an effects task (see the README's Effects section), run when `--tasks` names it.
+Project: `tests/consumer`. Not in the default battery: an effects task (see the README's Effects section), run when `--tasks` names it.
 
 Task 12 again, for people who arrive on a phone. It shows whether the spectacle survives a 360px touch screen: the effect is light enough to run there, nothing depends on hovering, and a poster stands in when the canvas cannot draw. The judge reads the filmstrip's `viewport:360 input:touch` row and, in `filmstrip.json`, that row's `tier`, `passes` and `renderScale`.
 

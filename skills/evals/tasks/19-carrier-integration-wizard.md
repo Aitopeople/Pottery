@@ -1,6 +1,6 @@
 # 19 · Setting up a courier integration
 
-Project: `examples/order-table`. Guide a multi-step integration.
+Project: `tests/consumer`. Guide a multi-step integration.
 
 ## Prompt
 

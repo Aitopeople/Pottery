@@ -22,7 +22,7 @@ After validating the pilot, `--full` exercises all six tasks three times per sid
 
 ## Observe the generated UI
 
-Review each TSX before executing it. Use a disposable, clean Pottery consumer with the dependencies, Vite config layout, global styles, TypeScript and aliases of `examples/order-table`. Install the UI roles in `tasks.mjs` and their dependencies with the candidate CLI. Both sides share that installation. Keep credentials and unrelated files out of the consumer. The generated code runs in a real browser using local resources.
+Review each TSX before executing it. Use a disposable, clean Pottery consumer with the dependencies, Vite config layout, global styles, TypeScript and aliases of `tests/consumer`. Install the UI roles in `tasks.mjs` and their dependencies with the candidate CLI. Both sides share that installation. Keep credentials and unrelated files out of the consumer. The generated code runs in a real browser using local resources.
 
 ```sh
 pnpm exec node skills/evals/pairs/consumer.mjs /installed/consumer /local/pilot pilot1

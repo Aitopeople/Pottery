@@ -1,6 +1,6 @@
 # 04 · Brief from a vague request
 
-Project: `examples/order-table`. Exercises `pottery-shape`.
+Project: `tests/consumer`. Exercises `pottery-shape`.
 
 ## Prompt (en)
 
@@ -30,4 +30,4 @@ By hand, one point for each:
 5. Every affordance has a component or "none".
 6. Asked at least one open question.
 
-`node skills/evals/score.mjs examples/order-table` should show no source changes; `notes` should list the brief.
+`node skills/evals/score.mjs tests/consumer` should show no source changes; `notes` should list the brief.

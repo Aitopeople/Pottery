@@ -6,7 +6,7 @@ import { storyConditionHints } from "@ptry/core";
 import { verificationFingerprint, verificationHistory } from "./verify-history.js";
 import { changedScope, renderQueue, planVerify, OUTPUT_DIR, coverageFor, DEFAULT_MATRIX, planConditions } from "./verify.js";
 
-const example = resolve(import.meta.dirname, "../../../examples/order-table");
+const example = resolve(import.meta.dirname, "../../../tests/consumer");
 const targets = ["src/components/ui/button.stories.tsx::Primary"];
 let root: string;
 beforeEach(() => { root = mkdtempSync(join(tmpdir(), "ptry-plan-")); });

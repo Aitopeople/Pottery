@@ -61,7 +61,7 @@ async function main([app, results, tag]) {
       jsx: "react-jsx", strict: true, skipLibCheck: true, noEmit: true, types: ["vite/client"], paths: { "@/*": ["./src/*"] } },
     include: ["src"],
   }));
-  cpSync(resolve(import.meta.dirname, "../../../examples/order-table/vite.config.ts"), join(dest, "vite.config.ts"));
+  cpSync(resolve(import.meta.dirname, "../../../tests/consumer/vite.config.ts"), join(dest, "vite.config.ts"));
   put(join(dest, "index.html"), '<!doctype html><html lang="ko"><meta charset="utf-8"><title>Pottery</title><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>');
   put(join(src, "index.css"), '@import "./styles/global.css";\n@source "./";\n');
   put(join(src, "main.tsx"), `import type { ComponentType } from "react";

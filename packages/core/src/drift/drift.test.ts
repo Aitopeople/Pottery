@@ -272,7 +272,7 @@ describe("hard-coded motion in CSS", () => {
 });
 
 describe("checkTsx", () => {
-  it("finds the order-table drift: delete the class TableCell already pads with, or swap in the spec token", () => {
+  it("finds the table cell drift: delete the class TableCell already pads with, or swap in the spec token", () => {
     const code = `import { TableCell } from "@/components/ui/table";
 export function Row({ dense }: { dense: boolean }) {
   return <TableCell className={cn("p-[16px]", dense && "gap-xs", className)}>x</TableCell>;

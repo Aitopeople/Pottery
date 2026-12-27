@@ -1,6 +1,6 @@
 # 15 · A look the catalog does not name
 
-Project: `examples/order-table`. Not in the default battery: an effects task (see the README's Effects section), run when `--tasks` names it.
+Project: `tests/consumer`. Not in the default battery: an effects task (see the README's Effects section), run when `--tasks` names it.
 
 A request for a look described in a person's words, on a screen where an effect belongs (sign-in). No effect is called "rippling ink". It shows whether an agent first gets close by stacking the effects the design system has, and writes a new one only when the stack cannot make the look. `customEffects` counts the effects a run wrote; a run that jumps straight to its own shader, or brings one in from outside, is what this task is here to catch. When a run does write one, the requirements below say what it must keep.
 

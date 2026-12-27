@@ -11,7 +11,7 @@ import { closeDashboard } from "../test/verify.js";
 import type { VerifyFinding } from "./verify.js";
 
 const repo = resolve(import.meta.dirname, "../../..");
-const example = join(repo, "examples/order-table");
+const example = join(repo, "tests/consumer");
 
 // Measure actual implicit CSS tracks, independently of the static rule. Keep these deliberate
 // violations out of the registry and outside screens that users can install.
@@ -35,7 +35,7 @@ describe.runIf(existsSync(chromium.executablePath()))("UI installed by the relea
   beforeAll(async () => {
     copy = testRun("dashboard");
     dir = copy.dir;
-    const root = join(dir, "examples/order-table");
+    const root = join(dir, "tests/consumer");
     for (const file of ["tokens", "registry", "dist/tokens.css", "package.json"]) {
       cpSync(join(repo, "design-system", file), join(dir, "design-system", file), { recursive: true });
     }

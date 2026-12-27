@@ -14,12 +14,12 @@ cd design-system && node ../packages/cli/dist/index.js maturity --all
 
 ## 준비
 
-1. 빌드하고, 컴포넌트를 설치한 제품에서 대시보드를 연다. `examples/order-table`에는 모두 설치돼 있다:
+1. 빌드하고, 컴포넌트를 설치한 제품에서 대시보드를 연다. `tests/consumer`에는 모두 설치돼 있다:
 
    ```bash
    pnpm build
    cd design-system && node ../packages/cli/dist/index.js tokens build && node ../packages/cli/dist/index.js registry build
-   cd ../examples/order-table && pnpm pottery dev
+   cd ../tests/consumer && pnpm pottery dev
    ```
 
    예제에 설치한 뒤로 컴포넌트가 바뀌었다면 먼저 다시 설치한다: `pnpm pottery add <name> --overwrite`.

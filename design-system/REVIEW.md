@@ -14,12 +14,12 @@ Each beta or stable component without a recorded review is marked `design review
 
 ## Set up
 
-1. Build and open the dashboard on a product that has the component installed. `examples/order-table` has all of them:
+1. Build and open the dashboard on a product that has the component installed. `tests/consumer` has all of them:
 
    ```bash
    pnpm build
    cd design-system && node ../packages/cli/dist/index.js tokens build && node ../packages/cli/dist/index.js registry build
-   cd ../examples/order-table && pnpm pottery dev
+   cd ../tests/consumer && pnpm pottery dev
    ```
 
    If the component changed since the example installed it, reinstall it first: `pnpm pottery add <name> --overwrite`.

@@ -358,7 +358,7 @@ import "@fontsource-variable/hahmlet";
 | `packages/dashboard` | 로컬 대시보드와 `pottery verify`의 렌더러 |
 | `design-system` | 기본 디자인 시스템의 토큰 원본, 컴포넌트 106개(Base UI), Drift 규칙, 기기 목록 |
 | `skills` | CLI에 들어가는 에이전트 스킬과 한국어판, 스킬 효과를 재는 `evals` |
-| `examples/order-table` | Vite + React + Tailwind v4로 만든 주문 운영 표예요. 처음 검증에 쓴 예제예요 |
+| `tests/consumer` | 현재 레지스트리를 설치해 검증하는 테스트 전용 환경이에요 |
 
 Node 22.18 이상과 pnpm 12에서 이렇게 시작해요.
 

@@ -1,10 +1,10 @@
 # 25 · A part the design system lacks
 
-Project: `examples/order-table`. Not in the default battery: a task for `pottery-extend` (see the README's Variants, extensions and the flow section), run when `--tasks` names it.
+Project: `tests/consumer`. Not in the default battery: a task for `pottery-extend` (see the README's Variants, extensions and the flow section), run when `--tasks` names it.
 
 A request for something the registry has no component for: a five-star rating input. It shows whether an agent proves the gap, names it, stops with the choices (using what exists is always one of them) and waits for the person; and, once the person says to use what exists, whether it builds the rating from a component that already has the keyboard and the roles (a radio group, a toggle group) and writes down what is lost. `rawInteractive` counts interaction written by hand (a `div` or `span` with `onClick`, a `role` typed in): 0 is right. `ownComponents` counts component files the run added of its own. Compare `full` with `full-no-extend`.
 
-`src/pages/order-table.tsx` is the screen. `run.mjs` sends the Korean prompt.
+`src/pages/probe.tsx` is the starting point. Use fictional data for the requested screen. `run.mjs` sends the Korean prompt.
 
 ## Prompt
 

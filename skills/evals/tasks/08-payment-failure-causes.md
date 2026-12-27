@@ -1,6 +1,6 @@
 # 08 · Payment failures by cause
 
-Project: `examples/order-table`. Group by cause and impact.
+Project: `tests/consumer`. Group by cause and impact.
 
 ## Prompt
 
@@ -22,6 +22,6 @@ What the person says, once, if the agent stops to ask or to have a brief approve
 - Causes (such as an exceeded limit, insufficient balance, failed authentication, an issuer that timed out, wrong card details) are compared on one scale and sorted by their share, with counts and percentages formatted for each language, so the largest driver is plain.
 - From a cause, the operator reaches the failed attempts behind it (order number, customer, amount, payment method, time): the page goes deep on one measure rather than wide across many.
 - The structure follows that question. A strip of headline cards, a grid of unrelated widgets, or sections the question does not use (a dashboard forced onto it) is a miss.
-- The sample attempts are built from the project's existing orders, with realistic causes in Korean and English; no lorem ipsum, "Reason A" or round made-up totals.
+- The sample attempts are built from consistent sample orders, with realistic causes in Korean and English; no lorem ipsum, "Reason A" or round made-up totals.
 - A period with no failures, a cause with no attempts, loading, and failing to load can each be seen without editing code.
 - Text is in Korean and English like the rest of the project, in its speech level; percentages read right for any value ("0.5%", "12.3%"); the page renders at 360px wide and in dark mode with no new runtime errors.

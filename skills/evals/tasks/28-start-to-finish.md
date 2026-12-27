@@ -1,6 +1,6 @@
 # 28 · Start to finish
 
-Project: `examples/order-table`. Not in the default battery: a task for `pottery-flow` (see the README's Variants, extensions and the flow section), run when `--tasks` names it.
+Project: `tests/consumer`. Not in the default battery: a task for `pottery-flow` (see the README's Variants, extensions and the flow section), run when `--tasks` names it.
 
 The open request of task 04, taken all the way: a brief, three variants, the build, its states and a review, with a person deciding three times. It shows whether an agent keeps the gates (nothing built before the brief is approved, nothing outside the variants before one is chosen), whether the review is done in another context than the one that built the screen (`reviewFresh`, from the run's subagent count), and what the whole flow costs. Compare `full` with `full-no-flow`: the same request and the same three answers.
 

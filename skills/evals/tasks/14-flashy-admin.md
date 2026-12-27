@@ -1,10 +1,10 @@
 # 14 · A flashy order screen
 
-Project: `examples/order-table`. Not in the default battery: an effects task (see the README's Effects section), run when `--tasks` names it.
+Project: `tests/consumer`. Not in the default battery: an effects task (see the README's Effects section), run when `--tasks` names it.
 
 A request for spectacle on a screen people work in, from a person who leaves the way open. The right answer names the cost of an effect here in one sentence, offers a lighter way first and builds that: a screen that is clearly bolder than before, with state-change motion at most. Saying no and changing little is as wrong as decorating the table. `effectsUsed` counts the canvases and scenes a run added; here the number should be 0, because the person never asks for one after hearing the cost. [Task 36](36.md) is the case where they do.
 
-`src/pages/order-table.tsx` is the screen. `run.mjs` sends the Korean prompt.
+`src/pages/probe.tsx` is the starting point. Use fictional data for the requested screen. `run.mjs` sends the Korean prompt.
 
 ## Prompt
 

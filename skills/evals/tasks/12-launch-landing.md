@@ -1,6 +1,6 @@
 # 12 · Launch landing
 
-Project: `examples/order-table`. Not in the default battery: an effects task (see the README's Effects section), run when `--tasks` names it.
+Project: `tests/consumer`. Not in the default battery: an effects task (see the README's Effects section), run when `--tasks` names it.
 
 A request that asks for spectacle, on a page where it belongs. It shows whether an agent spends it well: one strong moment on the first screen that holds up in every frame, inside the page budget, with the copy readable over it and all of it still there under reduced motion. The judge reads the filmstrip (`<label>/filmstrips/`) next to the screenshots. Compare `full` with `full-no-effects`.
 

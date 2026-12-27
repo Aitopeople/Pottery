@@ -9,7 +9,7 @@ import { generateTokens } from "./generate.js";
 import { readTokenSource } from "./source.js";
 
 const repo = resolve(import.meta.dirname, "../../../..");
-const require = createRequire(resolve(repo, "examples/order-table/package.json"));
+const require = createRequire(resolve(repo, "tests/consumer/package.json"));
 
 const classes = "opacity-50 dark:opacity-90 order-1 not-dark:order-2 z-0 motion-safe:z-10 motion-reduce:z-20 grow-0 not-motion-reduce:grow-1 not-motion-safe:grow-2";
 

@@ -1,5 +1,5 @@
 /**
- * The dashboard server end to end, against the order-table example: session token, Host checks,
+ * The dashboard server end to end, against the test consumer: session token, Host checks,
  * routing, error responses and per-request language. Read-only routes only, so the example is never
  * written. Starts the real preview server too (Vite), hence the longer timeout.
  */
@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { startDashboard, type DashboardServer } from "./index.js";
 import { PREVIEW_PATH } from "./preview.js";
 
-const root = resolve(import.meta.dirname, "../../../examples/order-table");
+const root = resolve(import.meta.dirname, "../../../tests/consumer");
 // Away from the default 4100/4101 so a running `pottery dev` does not collide with the test.
 const port = 4310 + Math.floor(Math.random() * 200) * 2;
 let server: DashboardServer;

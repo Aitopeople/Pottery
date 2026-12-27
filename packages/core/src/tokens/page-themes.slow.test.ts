@@ -13,7 +13,7 @@ import { readTokenSource } from "./source.js";
 
 const repo = resolve(import.meta.dirname, "../../../..");
 const system = resolve(repo, "design-system");
-const require = createRequire(resolve(repo, "examples/order-table/package.json"));
+const require = createRequire(resolve(repo, "tests/consumer/package.json"));
 const root = mkdtempSync(join(tmpdir(), "pottery-page-theme-"));
 /** The classes every display Heading carries, from the component itself. */
 const DISPLAY = /const DISPLAY = "([^"]+)"/.exec(readFileSync(join(system, "components/typography/typography.tsx"), "utf8"))![1];

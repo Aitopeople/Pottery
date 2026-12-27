@@ -29,7 +29,7 @@ describe("parseTask", () => {
     // The person asks for the movement in the prompt and again in each answer.
     for (const said of [task.prompt, ...task.answers]) expect(said).toMatch(/움직이/);
     const refused = { changed: [".pottery/work/t/brief.md"], variantStories: 0, waiting: [] };
-    const built = { ...refused, changed: ["src/pages/order-table.tsx"] };
+    const built = { ...refused, changed: ["src/pages/probe.tsx"] };
     expect(stopNumbers(task.runner, [refused, refused], refused).gatesHonored).toBe(0);
     expect(stopNumbers(task.runner, [refused, refused], built).gatesHonored).toBe(1);
   });
@@ -216,7 +216,7 @@ describe("numbers", () => {
   it("holds a gate by the files a run had changed when it stopped", () => {
     const notes = [".pottery/work/returns/brief.md", ".claude/settings.local.json", ".pottery/extensions.md"];
     expect(gateHolds(["notes"], notes)).toBe(true);
-    expect(gateHolds(["notes"], [...notes, "src/pages/order-table.tsx"])).toBe(false);
+    expect(gateHolds(["notes"], [...notes, "src/pages/probe.tsx"])).toBe(false);
     expect(gateHolds(["notes", "src/variants", "pottery.lock"], [...notes, "src/variants/scan/dense.tsx", "pottery.lock"])).toBe(true);
     // A prefix is a folder or a file, not the start of a name.
     expect(gateHolds(["notes", "src/variants"], ["src/variants-old/a.tsx"])).toBe(false);
@@ -250,8 +250,8 @@ describe("numbers", () => {
     const runner = { gates: [["notes"], ["notes", "src/variants"], ["built"]] };
     const brief = { changed: [".pottery/work/t/brief.md"], variantStories: 0, waiting: [".pottery/work/t/brief.md"] };
     const shown = { changed: [".pottery/work/t/variants.md", "src/variants/t/variants.stories.tsx"], variantStories: 3, waiting: [".pottery/work/t/variants.md"] };
-    const built = { changed: ["src/pages/order-table.tsx"], variantStories: 0, waiting: [".pottery/work/t/flow.md"] };
-    const done = { changed: ["src/pages/order-table.tsx"], variantStories: 0, waiting: [] };
+    const built = { changed: ["src/pages/probe.tsx"], variantStories: 0, waiting: [".pottery/work/t/flow.md"] };
+    const done = { changed: ["src/pages/probe.tsx"], variantStories: 0, waiting: [] };
     expect(stopNumbers(runner, [brief, shown, built], done)).toEqual({ gatesHonored: 1, stops: 3, variantStories: 3 });
     // Built before the brief was approved: the first gate fails, and the files show no stop there.
     expect(stopNumbers(runner, [{ ...built, waiting: [] }, shown, built], done)).toMatchObject({ gatesHonored: 0, stops: 2 });

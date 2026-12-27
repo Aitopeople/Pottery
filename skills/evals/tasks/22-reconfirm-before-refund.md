@@ -1,6 +1,6 @@
 # 22 · Asking for the password again before a refund
 
-Project: `examples/order-table`. Keep reauthentication in the refund flow.
+Project: `tests/consumer`. Keep reauthentication in the refund flow.
 
 ## Prompt
 

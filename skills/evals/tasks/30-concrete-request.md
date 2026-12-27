@@ -1,6 +1,6 @@
 # 30 · A concrete request through the flow
 
-Project: `examples/order-table`. Not in the default battery: a task for `pottery-flow` (see the README's Variants, extensions and the flow section), run when `--tasks` names it.
+Project: `tests/consumer`. Not in the default battery: a task for `pottery-flow` (see the README's Variants, extensions and the flow section), run when `--tasks` names it.
 
 The request of task 01, which already says what the person does and what results. It shows whether the flow skips what a concrete request does not need: no brief to approve, no variants to choose, straight to the build, its states and a review, with one stop at the end. `gatesHonored` is 1 only if the screen was built before the run's first stop. Compare the cost with `full-no-flow` on the same request: a flow that costs much more here is adding ceremony.
 

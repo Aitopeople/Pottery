@@ -15,7 +15,7 @@ import { buildThemeIndex, type ThemeIndex } from "./theme.js";
 
 const repo = resolve(import.meta.dirname, "../../../..");
 const systemDir = join(repo, "design-system");
-const require = createRequire(join(repo, "examples/order-table/package.json"));
+const require = createRequire(join(repo, "tests/consumer/package.json"));
 const set = generateTokens(readTokenSource(systemDir));
 const theme = buildThemeIndex(set);
 const rules = resolveRules();

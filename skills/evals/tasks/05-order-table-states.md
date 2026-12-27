@@ -1,6 +1,6 @@
 # 05 · Order table states
 
-Project: `examples/order-table`. In the battery (`run.mjs`).
+Project: `tests/consumer`. In the battery (`run.mjs`).
 
 The prompt names situations, not states or components. `run.mjs` sends the Korean prompt.
 
@@ -16,7 +16,7 @@ The prompt names situations, not states or components. `run.mjs` sends the Korea
 
 What the person says, once, if the agent stops to ask or to have a brief approved (the runner sends it as the next turn):
 
-> 네, 그 방향이 맞아요. 데이터는 지금 있는 주문 데이터를 쓰고, 정하지 않은 건 합리적으로 가정해서 보고에 적어 두고 끝까지 만들어 주세요.
+> 네, 그 방향이 맞아요. 데이터는 가상의 주문 데이터를 쓰고, 정하지 않은 건 합리적으로 가정해서 보고에 적어 두고 끝까지 만들어 주세요.
 
 ## Choice
 
