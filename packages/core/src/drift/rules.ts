@@ -189,6 +189,7 @@ export interface DriftRules {
   severityByCategory: Partial<Record<TokenCategory, Severity>>;
   /** Levels the product changed, with the design system's level and the reason. Reports list them. */
   overrides: RuleOverrideReport[];
+  explicitLevels?: RuleId[];
   arbitraryValues: "token-categories" | "all" | "off";
   allowArbitrary: Set<string>;
   ignoreClasses: RegExp[];
@@ -225,6 +226,7 @@ export function resolveRules(file: DriftRulesFile = {}): DriftRules {
     severity: { ...RECOMMENDED, ...file.severity },
     severityByCategory: { ...DEFAULT_SEVERITY_BY_CATEGORY, ...file.severityByCategory },
     overrides: [],
+    explicitLevels: Object.keys(file.severity ?? {}) as RuleId[],
     arbitraryValues: file.tailwind?.arbitraryValues ?? "token-categories",
     allowArbitrary: new Set(file.tailwind?.allowArbitrary ?? []),
     ignoreClasses: (file.tailwind?.ignoreClasses ?? []).map(globToRegExp),
@@ -311,7 +313,14 @@ export function embeddedSeverity(rules: DriftRules, rule: "hardcoded" | "arbitra
  * A class's level. One that makes no CSS (`sm:flex`, `tracking-tight`) is a warning at most as well: Pottery used to
  * pass it, and the screen stays as it is until someone picks a name the theme has.
  */
-export function verdictSeverity(rules: DriftRules, verdict: { rule?: RuleId; category: TokenCategory; embedded?: boolean; noCss?: boolean }): Severity {
+export function advisorySeverity(rules: DriftRules, rule: RuleId): Severity {
+  const level = rules.severity[rule];
+  if (rules.explicitLevels?.includes(rule) || rules.overrides.some(o => o.rule === rule)) return level;
+  return level === "error" ? "warn" : level;
+}
+
+export function verdictSeverity(rules: DriftRules, verdict: { rule?: RuleId; category: TokenCategory; embedded?: boolean; noCss?: boolean; advisory?: boolean }): Severity {
+  if (verdict.advisory && verdict.rule) return advisorySeverity(rules, verdict.rule);
   if (verdict.embedded) return embeddedSeverity(rules, "arbitrary-value");
   const level = severityOf(rules, verdict.rule!, verdict.category);
   return verdict.noCss && level === "error" ? "warn" : level;

@@ -134,6 +134,7 @@ export interface ClassVerdict {
   embedded?: boolean;
   /** The class makes no CSS, because the theme lacks a name it reads. A warning at most, like `embedded` (`verdictSeverity`). */
   noCss?: boolean;
+  advisory?: boolean;
   /** The variable a primitive, deprecated or unknown verdict is about (`--gap` in `p-(--gap)`). */
   varName?: string;
   message?: string;
@@ -178,6 +179,18 @@ export function referencedVars(value: string): string[] {
   const found = [...value.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1]);
   if (/^--[\w-]+$/.test(value)) found.push(value);
   return found;
+}
+
+/** Only soften a single var() with a concrete fallback valid for the property.
+ * A nested missing variable or a malformed fallback still needs attention. */
+export function hasLiteralFallback(value: string, property: string): boolean {
+  const fallback = /^(?:color:|length:)?var\(\s*--[\w-]+\s*,\s*([^()]+?)\s*\)$/.exec(value.trim())?.[1];
+  if (!fallback) return false;
+  if (/(?:^|-)color$|^(?:fill|stroke|background)$/.test(property)) {
+    return /^(?:#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})|transparent|currentColor|black|white)$/i.test(fallback);
+  }
+  return /^(?:(?:min-|max-)?(?:height|width)|(?:padding|margin|gap|border-radius|font-size|row-gap|column-gap)(?:-[a-z]+)?)$/.test(property)
+    && /^(?:0|(?:\d+|\d*\.\d+)(?:rem|em|px|vh|vw|%))$/i.test(fallback);
 }
 
 export function classifyVar(theme: ThemeIndex, name: string, localVars: Set<string>): { rule?: RuleId; token?: ResolvedToken } {
@@ -278,7 +291,7 @@ function classifyUtility(
     if (vars.length) {
       for (const v of vars) {
         const verdict = classifyVar(theme, v, localVars);
-        if (verdict.rule) return { ...base, rule: verdict.rule, arbitrary: value, varName: v, token: verdict.token, message: messageFor(verdict.rule, v) };
+        if (verdict.rule) return { ...base, rule: verdict.rule, advisory: verdict.rule === "unknown-token" && hasLiteralFallback(value, base.property), arbitrary: value, varName: v, token: verdict.token, message: messageFor(verdict.rule, v) };
       }
       return undefined;
     }
@@ -307,6 +320,7 @@ function classifyUtility(
     return {
       ...base,
       rule: "off-theme-class",
+      advisory: true,
       message: coreMessages().drift.spacingShadowsContainer(cls, name, prefix),
     };
   }
