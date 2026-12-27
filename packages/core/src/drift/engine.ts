@@ -26,7 +26,7 @@ import type { CheckReport, FileReport, Finding, ReviewCandidate } from "./types.
 import { loadUsageIndex, type UsageIndex } from "./usage.js";
 
 const designRules = new Set<Finding["rule"]>([
-  "hardcoded", "arbitrary-value", "layout-only-classname", "no-theme-overrides", "raw-html", "primitive-usage",
+  "hardcoded", "arbitrary-value", "layout-only-classname", "no-theme-overrides", "raw-html", "primitive-usage", "raw-webgl", "effect-page-budget",
 ]);
 
 /** CLI view. Keep the full report intact for the dashboard, baselines and explicit audits. */
@@ -321,7 +321,7 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
     const inSystem = installed.has(file) || inComponents;
     const declared = declaredSurface(file, config);
     const appScreen = declared === "app";
-    const ctx: CheckContext = { file, theme: inSystem ? known : product, rules, spec, localVars, componentOf, usage, inSystem, copy, immersive, appScreen };
+    const ctx: CheckContext = { file, theme: inSystem ? known : product, rules, spec, localVars, componentOf, usage, inSystem, copy, immersive, appScreen, effectBudget: config.raw.effectBudget };
     const compute = () => {
       const inputs: ClassInputs = new Map();
       const code = readFileSync(abs, "utf8");

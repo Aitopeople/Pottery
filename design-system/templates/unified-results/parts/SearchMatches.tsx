@@ -2,7 +2,7 @@ import { ArrowUpRight, FileText, Folder, SquareCheck } from "lucide-react";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useFormat } from "@/components/ui/pottery-provider";
-import type { SearchKind, SearchRecord } from "../content";
+import type { SearchKind, SearchRecord } from "../types";
 
 const icons = { folder: Folder, document: FileText, task: SquareCheck };
 const tones = { folder: "bg-primary-subtle text-primary-fg", document: "bg-info-subtle text-info-fg", task: "bg-success-subtle text-success-fg" };

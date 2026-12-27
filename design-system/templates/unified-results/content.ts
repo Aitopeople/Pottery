@@ -1,17 +1,7 @@
+import type { SearchKind, SearchRecord } from "./types";
+export type { SearchKind, SearchRecord } from "./types";
 import type { Format } from "@/lib/format";
 
-export interface SearchKind {
-  id: string;
-  label: string;
-  icon: "folder" | "document" | "task";
-}
-export interface SearchRecord {
-  id: string;
-  kind: string;
-  title: string;
-  path: string;
-  summary: string;
-}
 export interface SearchContent {
   title: string;
   placeholder: string;

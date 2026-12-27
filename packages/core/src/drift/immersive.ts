@@ -500,6 +500,8 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
     }
   };
 
+  const canvasLimit = ctx.effectBudget?.canvasCost ?? CANVAS_BUDGET;
+  const tiers = ctx.effectBudget?.tierLimits !== false;
   let t3 = 0;
   const checkBudget = (canvas: LayerNode[]) => {
     let t2 = 0;
@@ -511,11 +513,11 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
         if (L.tier) {
           cost += TIER_COST[L.tier];
           const open = L.el.openingElement;
-          if (L.tier === "T2" && ++t2 === 2) push("effect-page-budget", open, m.effectBudgetT2(L.name), `<${L.name}>`);
-          if (L.tier === "T3" && ++t3 === 2) push("effect-page-budget", open, m.effectBudgetT3(L.name), `<${L.name}>`);
-          if (cost > CANVAS_BUDGET && !overBudget) {
+          if (tiers && L.tier === "T2" && ++t2 === 2) push("effect-page-budget", open, m.effectBudgetT2(L.name), `<${L.name}>`);
+          if (tiers && L.tier === "T3" && ++t3 === 2) push("effect-page-budget", open, m.effectBudgetT3(L.name), `<${L.name}>`);
+          if (cost > canvasLimit && !overBudget) {
             overBudget = true;
-            push("effect-page-budget", open, m.effectBudgetCost(cost, CANVAS_BUDGET), `<${L.name}>`);
+            push("effect-page-budget", open, m.effectBudgetCost(cost, canvasLimit), `<${L.name}>`);
           }
         }
         count(L.children);
@@ -619,7 +621,7 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
       if (name === "canvas" && !hasSpread(open)) {
         const role = stringOf(valueOf(attrOf(open, "role")));
         const labelled = attrSet(open, "aria-label") || attrSet(open, "aria-labelledby");
-        if (!isAriaHidden(open) && role !== "presentation" && role !== "none" && !(role === "img" && labelled)) push("canvas-unlabeled", open, m.canvasUnlabeled(), "<canvas>");
+        if (!isAriaHidden(open) && role !== "presentation" && role !== "none" && !((role === "img" || role === "application") && labelled)) push("canvas-unlabeled", open, m.canvasUnlabeled(), "<canvas>");
       }
       checkSplit(n, ancestors);
       checkClasses(open, name);
@@ -667,7 +669,9 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
         if (event && SCROLL_EVENTS.has(event)) {
           const passiveFalse = opts?.type === "ObjectExpression" && opts.properties.some((p: Node) => p.type === "ObjectProperty" && (p.key.name ?? p.key.value) === "passive" && p.value.type === "BooleanLiteral" && !p.value.value);
           const fn = resolveFn(handler);
-          if (passiveFalse) push("non-passive-scroll-listener", n, m.nonPassiveScrollListener(event, "passive"), slice(n.arguments[0]));
+          const modifiedOnly = fn && contains(fn.body, node => isCall(node) && calleeName(node) === "preventDefault")
+            && !callsPreventDefault(fn);
+          if (passiveFalse && !modifiedOnly) push("non-passive-scroll-listener", n, m.nonPassiveScrollListener(event, "passive"), slice(n.arguments[0]));
           else if (fn && callsPreventDefault(fn)) push("non-passive-scroll-listener", n, m.nonPassiveScrollListener(event, "prevent"), slice(n.arguments[0]));
         }
         if (event && POINTER_EVENTS.has(event) && !POINTER_GATE.test(code)) {
@@ -678,7 +682,9 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
       // document.body.style.setProperty(…), Object.assign(document.body.style, …)
       if (callee === "setProperty" && memberPath(n.callee.object) === "document.body.style") {
         const prop = stringOf(n.arguments[0]);
-        if (prop === "cursor") push("cursor-hidden", n, m.cursorHidden("document.body.style.cursor"), slice(n));
+        if (prop === "cursor") {
+          if (stringOf(n.arguments[1])?.trim() === "none") push("cursor-hidden", n, m.cursorHidden("document.body.style.cursor"), slice(n));
+        }
         else push("global-side-effect", n, m.globalSideEffect("document.body.style", "style"), slice(n));
       }
       if (callee === "assign" && memberPath(n.callee) === "Object.assign" && memberPath(n.arguments[0] ?? {}) === "document.body.style") {
@@ -694,7 +700,7 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
       const restores = stringOf(rhs) === "" || (rhs.type === "Identifier" && /prev|orig|saved|initial|old|before/i.test(rhs.name));
       if (/^(window|document|globalThis|self)\.on[a-z]+$/.test(path)) push("global-side-effect", n, m.globalSideEffect(path, "handler"), path);
       else if (/^document\.(body|documentElement)\.style\.cursor$/.test(path)) {
-        if (!restores) push("cursor-hidden", n, m.cursorHidden(path), slice(n));
+        if (stringOf(rhs)?.trim() === "none") push("cursor-hidden", n, m.cursorHidden(path), slice(n));
       } else if (/^document\.body\.style(\.|$)/.test(path) && !restores) push("global-side-effect", n, m.globalSideEffect(path, "style"), path);
     }
 
@@ -752,7 +758,17 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
 
   // --- Handler bodies ---
   function callsPreventDefault(fn: Node): boolean {
-    return contains(fn.body, (n) => isCall(n) && calleeName(n) === "preventDefault");
+    // A canvas may own modified zoom while leaving ordinary scrolling available.
+    const cancel = (n: Node) => isCall(n) && calleeName(n) === "preventDefault";
+    const param = fn.params?.[0]?.name;
+    if (param && fn.body.type === "BlockStatement") {
+      return fn.body.body.some((stmt: Node) => {
+        if (stmt.type === "IfStatement" && !stmt.alternate &&
+          [param + ".ctrlKey", param + ".metaKey"].includes(memberPath(stmt.test) ?? "")) return false;
+        return contains(stmt, cancel);
+      });
+    }
+    return contains(fn.body, cancel);
   }
   /** Writes a transform, a position or a CSS variable, or sets a motion value. */
   function movesWithPointer(fn: Node): boolean {

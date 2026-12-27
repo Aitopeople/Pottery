@@ -8,6 +8,7 @@
   "files": [
     { "path": "page.tsx", "target": "card-grid.tsx", "type": "registry:page" },
     { "path": "content.ts", "target": "card-grid/content.ts", "type": "registry:component" },
+    { "path": "types.ts", "target": "card-grid/types.ts", "type": "registry:component" },
     { "path": "parts/GalleryCard.tsx", "target": "card-grid/parts/GalleryCard.tsx", "type": "registry:component" },
     { "path": "parts/GalleryCover.tsx", "target": "card-grid/parts/GalleryCover.tsx", "type": "registry:component" },
     { "path": "parts/Cover.tsx", "target": "card-grid/parts/Cover.tsx", "type": "registry:component" },

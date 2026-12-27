@@ -9,7 +9,20 @@ import { readJson } from "./util.js";
 
 export type Primitives = "base-ui";
 
+/** Resource targets for static suggestions and the browser probe. */
+export interface EffectBudget {
+  contexts?: number;
+  passes?: number;
+  pixelsFine?: number;
+  pixelsCoarse?: number;
+  pixelsDetail?: number;
+  cost?: number;
+  canvasCost?: number;
+  tierLimits?: boolean;
+}
+
 export interface PotteryConfig {
+  effectBudget?: EffectBudget;
   /** Where the team design system lives. `source` is a local path; `package` an installed package. */
   system: { source?: string; package?: string };
   components?: {
@@ -121,6 +134,16 @@ function defaultPageGlobs(root: string): string[] {
 }
 
 export function resolveConfig(root: string, raw: PotteryConfig, configFile?: string): ResolvedConfig {
+  if (raw.effectBudget !== undefined) {
+    const budget = raw.effectBudget;
+    const limits = ["contexts", "passes", "pixelsFine", "pixelsCoarse", "pixelsDetail", "cost", "canvasCost"];
+    if (!budget || typeof budget !== "object" || Array.isArray(budget)) throw new Error("Invalid effectBudget");
+    for (const [key, value] of Object.entries(budget)) {
+      if (key === "tierLimits" ? typeof value !== "boolean" : !limits.includes(key) || !Number.isSafeInteger(value) || value < 0) {
+        throw new Error("Invalid effectBudget." + key);
+      }
+    }
+  }
   const abs = (p: string) => (isAbsolute(p) ? p : resolve(root, p));
   let systemDir: string;
   if (raw.system.source) systemDir = abs(raw.system.source);

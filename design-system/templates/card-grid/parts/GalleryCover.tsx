@@ -3,7 +3,7 @@ import { ImageOff } from "lucide-react";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { useFormat } from "@/components/ui/pottery-provider";
 import { VStack } from "@/components/ui/stack";
-import type { GalleryItem } from "../content";
+import type { GalleryItem } from "../types";
 import { Cover } from "./Cover";
 
 function ImageCover({ image }: { image?: GalleryItem["image"] }) {

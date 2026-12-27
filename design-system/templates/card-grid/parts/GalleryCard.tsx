@@ -5,7 +5,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { useFormat } from "@/components/ui/pottery-provider";
 import { Toggle } from "@/components/ui/toggle";
 import type { Format } from "@/lib/format";
-import type { GalleryItem } from "../content";
+import type { GalleryItem } from "../types";
 import { GalleryCover } from "./GalleryCover";
 
 export const openLabel = (f: Format, title: string) => f.text({ en: `View details for ${title}`, ko: `${title} 상세 보기` });

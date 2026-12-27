@@ -8,6 +8,7 @@
   "files": [
     { "path": "page.tsx", "target": "unified-results.tsx", "type": "registry:page" },
     { "path": "content.ts", "target": "unified-results/content.ts", "type": "registry:component" },
+    { "path": "types.ts", "target": "unified-results/types.ts", "type": "registry:component" },
     { "path": "parts/SearchMatches.tsx", "target": "unified-results/parts/SearchMatches.tsx", "type": "registry:component" },
     { "path": "page.stories.tsx", "target": "unified-results.stories.tsx", "type": "registry:example" }
   ],

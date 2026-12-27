@@ -1,24 +1,10 @@
+import type { Stage, Task } from "./types";
+export type { Stage, Task } from "./types";
 import type { Format } from "@/lib/format";
 
 export const searchLabel = (f: Format) => f.text({ en: "Search tasks", ko: "작업 검색" });
 export const listLabel = (f: Format) => f.text({ en: "List", ko: "목록" });
 export const selectedLabel = (f: Format) => f.text({ en: "Selected only", ko: "선택한 작업만" });
-
-export interface Stage {
-  id: string;
-  label: string;
-  tone?: "neutral" | "info" | "success" | "warning" | "primary";
-}
-
-export interface Task {
-  id: string;
-  stage: string;
-  title: string;
-  team?: string;
-  /** A calendar date (local midnight), not a moment. */
-  due?: Date;
-  readOnly?: boolean;
-}
 
 export interface BoardContent {
   title: string;

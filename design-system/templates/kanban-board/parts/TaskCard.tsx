@@ -8,7 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useFormat } from "@/components/ui/pottery-provider";
 import { HStack, Stack } from "@/components/ui/stack";
 import type { Format } from "@/lib/format";
-import type { Stage, Task } from "../content";
+import type { Stage, Task } from "../types";
 
 const move = (f: Format) => f.text({ en: "Move", ko: "이동" });
 export const moveLabel = (f: Format, id: string) => `${move(f)} ${id}`;

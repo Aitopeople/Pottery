@@ -988,7 +988,7 @@ export function pageTargets(config: Pick<ResolvedConfig, "root" | "components" |
   return new Set(targets.filter((e) => e.id.startsWith(PAGE_PREFIX) || (files.has(e.file) && !e.file.startsWith(components))).map((e) => e.id));
 }
 
-async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, condition: Condition, axePath: string, screenshot: string, root: string, compactCss: () => string): Promise<RunResult> {
+async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, condition: Condition, axePath: string, screenshot: string, root: string, compactCss: () => string, config: ResolvedConfig): Promise<RunResult> {
   const context = await contextFor(browser, condition);
   const findings: VerifyFinding[] = [];
   const requests: string[] = [];
@@ -1066,7 +1066,7 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
     if (probe?.canvases.length) canvases = canvasReadings(probe.canvases);
     const plain = condition.gpu === "auto" && condition.cpu === "normal";
     if (probe) {
-      findings.push(...compileFindings(probe), ...budgetFindings(probe, { coarse: condition.input === "touch", viewportHeight: condition.height ?? viewportHeight(condition.viewport), deviceScale: condition.deviceScale }), ...softEdgeFindings(probe, condition.deviceScale));
+      findings.push(...compileFindings(probe), ...budgetFindings(probe, { coarse: condition.input === "touch", viewportHeight: condition.height ?? viewportHeight(condition.viewport), deviceScale: condition.deviceScale }, config.raw.effectBudget, config.drift.rules?.["effect-page-budget"]?.severity), ...softEdgeFindings(probe, condition.deviceScale));
       if (condition.label === "baseline") findings.push(...compileWarningFindings(probe));
       if (condition.label === "baseline") findings.push(...compileTimeFindings(probe, await page.evaluate<{ id: string | null; state: string }[]>("window.__POTTERY_FX_STATES__ || []")));
       if (condition.motion !== "full") findings.push(...(await reducedIdleFindings(page, probe)));
@@ -1327,7 +1327,7 @@ export async function verifyInto(options: VerifyOptions, evidenceRoot?: string):
 
   const evidence = evidenceRoot ?? config.root;
   const fingerprint = () => verificationFingerprint(config, {
-    set, quick, stress: options.stress, targets: targets.map(t => t.id), requested, installed,
+    set, quick, effectBudget: config.raw.effectBudget, budgetRule: config.drift.rules?.["effect-page-budget"], stress: options.stress, targets: targets.map(t => t.id), requested, installed,
     port: options.port,
   }, installed.map(e => playwright[e].executablePath()));
   const stamp = options.resume ? fingerprint() : undefined;
@@ -1402,7 +1402,7 @@ export async function verifyInto(options: VerifyOptions, evidenceRoot?: string):
       const cached = history.lookup(target.id, condition.label, suffix);
       if (!cached) await start();
       const result: RunResult = cached ?? await schedule(target, condition.label, async () =>
-        runOne(await browserFor(condition), baseUrl, target, condition, AXE_PATH, out + "/" + suffix, evidence, compactCss));
+        runOne(await browserFor(condition), baseUrl, target, condition, AXE_PATH, out + "/" + suffix, evidence, compactCss, config));
       if (!cached) history.record(result.run, result.tags);
       if (first) {
         const tags = [...result.tags, ...own(target)];
