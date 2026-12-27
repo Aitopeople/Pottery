@@ -3,7 +3,8 @@ import { existsSync, globSync, lstatSync, readFileSync, realpathSync } from "nod
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { DEFAULT_DRIFT_INCLUDE, type ResolvedConfig } from "../config.js";
 import { walk, type Node } from "../registry/analysis.js";
-import { readLock } from "../registry/lock.js";
+import { sha256 } from "../tokens/source.js";
+import { BASE_DIR, LOCK_FILE, readLock } from "../registry/lock.js";
 import { projectAliases } from "./project-aliases.js";
 import { readCopyProvenance, readProvenance, stripProvenance } from "../registry/provenance.js";
 import { matchesAny, toPosix } from "../util.js";
@@ -30,6 +31,7 @@ export interface ReviewPart {
 
 export interface ComponentReport {
   parts: ReviewPart[];
+  kept?: string[];
   uncertain: string[];
   scanned: number;
 }
@@ -92,6 +94,8 @@ export interface ComponentEdit {
   /** Undefined moves an orphan to the archive. A string preserves a duplicate's import path. */
   after?: string;
   target?: string;
+  /** Pristine installation, including its original files for undo. */
+  installation?: { name: string; files: { file: string; before: string }[]; lock: string };
 }
 
 /** Track runtime requests separately from the conservative graph used to guard writes. */
@@ -181,7 +185,8 @@ function runtimeUsage() {
 /** A fresh scan also plans writes. Only report is public, never post file content back as authority. */
 export function reviewComponents(config: ResolvedConfig) {
   const { root, components, drift } = config;
-  const installed = Object.values(readLock(root)?.components ?? {});
+  const lock = readLock(root);
+  const installed = Object.values(lock?.components ?? {});
   const managed = new Set(installed.flatMap(c => Object.keys(c.files)));
   const files = globSync("**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}", {
     cwd: root, exclude: p => ignored.has(basename(p)) || basename(p).startsWith("."),
@@ -230,6 +235,34 @@ export function reviewComponents(config: ResolvedConfig) {
       && realpathSync(abs) === resolve(real, file) && lstatSync(abs).isFile()
       && (isAbsolute(systemPath) || systemPath.startsWith("../"));
   };
+  // Limit automatic uninstall to a single component and its own optional example.
+  // Multi-module installs, libraries, modified copies and ambiguous callers need review.
+  const installation = (file: string): ComponentEdit["installation"] => {
+    if (!lock || library || graph.unbounded || project.uncertain.size) return;
+    const name = basename(file, ".tsx");
+    const item = Object.hasOwn(lock.components, name) && lock.components[name];
+    if (!item || item.kind || !/^[a-z0-9-]+$/.test(name) || file !== components.dir + "/" + name + ".tsx") return;
+    const paths = Object.keys(item.files);
+    if (!paths.includes(file) || paths.some(path => path !== file && path !== file.replace(/\.tsx$/, ".stories.tsx"))) return;
+    const pristine: { file: string; before: string }[] = [];
+    for (const path of paths) {
+      if (installed.some(entry => entry !== item && Object.hasOwn(entry.files, path)) ||
+          graph.possible.has(path.toLowerCase()) || [...graph.parents.get(path) ?? []].some(parent => !paths.includes(parent))) return;
+      for (const target of [path, BASE_DIR + "/" + path]) {
+        const abs = resolve(root, target);
+        const rel = toPosix(relative(config.systemDir, abs));
+        if (!target.startsWith("src/") && !target.startsWith(BASE_DIR + "/src/")) return;
+        if (!rel.startsWith("../") && !isAbsolute(rel)) return;
+        if (!lstatSync(abs, { throwIfNoEntry: false })?.isFile() || realpathSync(abs) !== resolve(real, target)) return;
+        const before = readFileSync(abs, "utf8");
+        if (!before || before.includes("\uFFFD") || sha256(before) !== item.files[path]) return;
+        pristine.push({ file: target, before });
+      }
+    }
+    const current = readFileSync(join(root, LOCK_FILE), "utf8");
+    if (JSON.stringify(JSON.parse(current.replace(/^\uFEFF/, ""))) !== JSON.stringify(lock)) return;
+    return { name, files: pristine, lock: current };
+  };
   for (const [file, info] of records) {
     const direct = [...(graph.parents.get(file) ?? [])].sort();
     const consumers = direct.filter(f => !example(f));
@@ -252,6 +285,14 @@ export function reviewComponents(config: ResolvedConfig) {
       ...(unusedExports.length ? { unusedExports } : {}),
       consumers, pages, examples, duplicates, similar, unusedInstalled, orphan, revision, merge: [] };
     parts.push(part);
+    if (unusedInstalled && !entry(file)) {
+      const plan = installation(file);
+      if (plan) {
+        const id = digest("uninstall", revision, plan.lock);
+        edits.set(id, { id, file, before: info.source, installation: plan });
+        part.archive = id;
+      }
+    }
     if (entry(file) || !owned(file) || library || !info.simple || info.source.includes("\uFFFD")) continue;
     if (orphan && !direct.length) {
       const id = digest("archive", revision);
@@ -273,5 +314,11 @@ export function reviewComponents(config: ResolvedConfig) {
     }
   }
   const report: ComponentReport = { parts, uncertain, scanned: files.length };
-  return { report, edits };
+  const compare = (revision: string, other: string) => {
+    const part = parts.find(p => p.revision === revision);
+    const target = parts.find(p => p.revision === other);
+    if (!part || !target || ![...part.duplicates, ...part.similar].includes(target.file)) return;
+    return { before: records.get(part.file)!.source, after: records.get(target.file)!.source };
+  };
+  return { report, edits, compare };
 }

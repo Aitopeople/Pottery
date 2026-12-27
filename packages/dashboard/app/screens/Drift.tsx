@@ -50,11 +50,18 @@ export function filterDrift(report: CheckReport, kind: string, rule: string, que
   return { active, exceptions, review, total, count: active.length + review.length + exceptions.length, rules };
 }
 
+export function styleGroup(f: Pick<Finding, "text" | "property" | "category" | "candidates">) {
+  const literal = f.candidates?.[0]?.from ?? /-\[([^\]]+)\]$/.exec(f.text)?.[1] ??
+    f.text.replace(/^[\w-]+:\s*/, "").replace(/^["']|["'];?$/g, "");
+  return [f.property ?? f.category, literal].filter(Boolean).join(" · ");
+}
+
 export function DriftScreen({ root, onChanged }: { root: string; onChanged: () => void }) {
   const t = useT().drift;
   const [kind, setKind] = useState("");
   const [rule, setRule] = useState("");
   const [query, setQuery] = useState("");
+  const [reuse, setReuse] = useState<Awaited<ReturnType<typeof api.reuseToken>> & { token: string; locations: string[] }>();
   const [group, setGroup] = useState("file");
   const search = useRef<HTMLInputElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
@@ -74,6 +81,7 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
   const loadSeq = useRef(0);
 
   const load = () => {
+    setReuse(undefined);
     setPending(undefined);
     setApplied(undefined);
     const seq = ++loadSeq.current;
@@ -87,8 +95,14 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
     load();
   }, []);
 
+  const reviewReuse = (token: string, findings: Finding[]) => run(async () => {
+    setPending(undefined); setError(undefined); setReuse(undefined);
+    const locations = findings.map(f => JSON.stringify([f.file, f.line, f.column, f.text]));
+    setReuse({ token, locations, ...await api.reuseToken(token, locations) });
+  });
   const confirm = () => {
     if (!pending) return;
+    setReuse(undefined);
     const { finding, candidate } = pending;
     run(async () => {
       // An older scan must not restore findings after the replacement completed.
@@ -125,14 +139,20 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
   if (rule) rules.add(rule); // Keep an applied filter available after its last match is fixed.
   const filtering = !!(query || rule || kind);
   const designCount = report.findings.filter(f => f.designReview).length;
-  const repeated = new Map<string, Set<string>>();
+  const repeated = new Map<string, Finding[]>();
   for (const f of active) {
     if (!f.designReview || !["hardcoded", "arbitrary-value"].includes(f.rule)) continue;
-    const key = [f.property ?? f.category, f.text].filter(Boolean).join(" · ");
-    if (!repeated.has(key)) repeated.set(key, new Set());
-    repeated.get(key)!.add(f.file);
+    const key = styleGroup(f);
+    if (!repeated.has(key)) repeated.set(key, []);
+    repeated.get(key)!.push(f);
   }
-  const shared = [...repeated].filter(([, files]) => files.size > 1).sort((a, b) => b[1].size - a[1].size);
+  const shared = [...repeated].map(([value, items]) => {
+    const files = new Set(items.map(f => f.file));
+    const uniqueRows = new Set(items.map(f => JSON.stringify([f.file, f.line]))).size === items.length;
+    const token = uniqueRows && items.length <= 100 && items[0].candidates?.find(c => c.from === c.to && c.replacement &&
+      items.every(f => f.candidates?.some(other => other.token === c.token && other.from === c.from && other.to === c.to && other.replacement)));
+    return { value, items, files, token };
+  }).filter(g => g.files.size > 1).sort((a, b) => b.files.size - a.files.size);
   const groups = new Map<string, Finding[]>();
   for (const f of active) {
     const key = group === "rule" ? ruleLabel(f.rule) : group === "component" ? f.element || t.other : f.file;
@@ -239,9 +259,20 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
       )}
       {!!shared.length && <details className="file-block">
         <summary>{t.repeat} ({shared.length})</summary>
-        <ul className="plain">{shared.map(([value, files]) =>
-          <li key={value}><code>{value}</code> × {files.size} · {[...files].join(", ")}</li>)}</ul>
+        <ul className="plain">{shared.map(({ value, files, items, token }) =>
+          <li key={value}><code>{value}</code> × {files.size} · {[...files].join(", ")}
+            {token && <button className="secondary small" disabled={busy} onClick={() => reviewReuse(token.token, items)}>{t.reviewSwap} · {token.token}</button>}
+          </li>)}</ul>
       </details>}
+      {reuse && <section className="file-block">
+        <strong>{reuse.token}</strong>
+        {reuse.diffs.map(d => <Diff key={d.file} file={d.file} lines={d.lines} />)}
+        <button className="secondary" disabled={busy} onClick={() => setReuse(undefined)}>{t.cancel}</button>
+        <button className="primary" disabled={busy} onClick={() => run(async () => {
+          await api.reuseToken(reuse.token, reuse.locations, reuse.revision);
+          load(); onChanged();
+        })}>{t.apply}</button>
+      </section>}
       {!count && <p className="notice">{filtering ? t.empty : t.noDrift}</p>}
       {[...groups].map(([file, findings]) => (
         <section key={file} className="file-block">

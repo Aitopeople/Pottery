@@ -1,8 +1,9 @@
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { expect, it } from "vitest";
-import type { ComponentReport } from "@ptry/core";
+import type { ComponentReport, CheckReport } from "@ptry/core";
 import { startDashboard } from "./index.js";
 
 it("previews without writes, rejects stale cleanup, and restores archives and redirects", { timeout: 45_000 }, async () => {
@@ -28,7 +29,16 @@ it("previews without writes, rejects stale cleanup, and restores archives and re
       const changes = await (await api("changes")).json() as { entries: { id: string }[] };
       return (await api("changes/revert", changes.entries[0].id)).status;
     };
-    const id = (await scan()).archive!;
+    const post = (action: string, body: unknown) => fetch(server.url + "/api/components/" + action, {
+      headers: { "x-pottery-token": token, "Content-Type": "application/json" },
+      method: "POST", body: JSON.stringify(body),
+    });
+    const first = await scan();
+    const id = first.archive!;
+    expect((await post("keep", { id: first.revision, keep: true })).status).toBe(200);
+    expect(JSON.parse(read(".pottery/component-review.json"))).toEqual([first.revision]);
+    expect((await api("components/apply", id)).status).toBe(409);
+    expect((await post("keep", { id: first.revision, keep: false })).status).toBe(200);
     expect(id).toBeTruthy();
     const preview = await (await api("components/preview", id)).json() as { archive: string };
     expect(read(card)).toBe(code);
@@ -50,11 +60,77 @@ it("previews without writes, rejects stale cleanup, and restores archives and re
     expect(existsSync(join(root, preview.archive))).toBe(false);
     expect(read(card)).toBe(code);
     write("src/components/Tile.tsx", code.replace("Card", "Tile"));
+    const parts = (await (await api("components/review")).json() as ComponentReport).parts;
+    const pair = { id: parts[0].revision, other: parts[1].revision };
+    expect((await post("compare", pair)).status).toBe(200);
+    expect((await post("compare", { ...pair, other: "../package.json" })).status).toBe(409);
+    const batch = { id: parts.map(p => p.archive) };
+    expect((await post("preview", batch)).status).toBe(200);
+    const tile = "src/components/Tile.tsx";
+    write(tile, code + " ");
+    expect((await post("apply", batch)).status).toBe(409);
+    expect(read(card)).toBe(code);
+    write(tile, code.replace("Card", "Tile"));
+    expect((await post("apply", batch)).status).toBe(200);
+    expect(parts.every(p => !existsSync(join(root, p.file)))).toBe(true);
+    expect(await undo()).toBe(200);
     const merge = (await scan()).merge[0];
     expect((await api("components/apply", merge.id)).status).toBe(200);
     expect(read(card)).toBe('export { Tile as Card } from "./Tile";\n');
     expect(await undo()).toBe(200);
     expect(read(card)).toBe(code);
+
+    const ui = "src/components/ui";
+    const source = ui + "/chip.tsx";
+    const story = ui + "/chip.stories.tsx";
+    const originals = { [source]: "export const Chip = () => <span/>", [story]: 'import { Chip } from "./chip"; export const Demo = () => <Chip/>' };
+    for (const prefix of ["", ".pottery/base/"]) {
+      mkdirSync(join(root, prefix, ui), { recursive: true });
+      for (const [file, text] of Object.entries(originals)) write(prefix + file, text);
+    }
+    const files = Object.fromEntries(Object.entries(originals).map(([file, text]) => [file, createHash("sha256").update(text).digest("hex")]));
+    const lock = JSON.stringify({ registry: { source: "ds", version: "1" }, components: { chip: { version: "1", implementation: "base-ui", files } } });
+    write("pottery.lock", lock);
+    const chip = async () => (await (await api("components/review")).json() as ComponentReport).parts.find(p => p.file === source)!;
+    const remove = (await chip()).archive!;
+    expect(remove).toBeTruthy();
+    write(story, "// edited");
+    expect((await chip()).archive).toBeUndefined();
+    expect((await api("components/apply", remove)).status).toBe(409);
+    write(story, originals[story]);
+    write("src/main.ts", 'import "./components/ui/chip"');
+    expect((await chip()).archive).toBeUndefined();
+    write("src/main.ts", "");
+    expect((await api("components/apply", remove)).status).toBe(200);
+    expect(JSON.parse(read("pottery.lock")).components).toEqual({});
+    expect(existsSync(join(root, source))).toBe(false);
+    expect(await undo()).toBe(200);
+    expect(read("pottery.lock")).toBe(lock);
+    expect(read(story)).toBe(originals[story]);
+    expect(read(".pottery/base/" + source)).toBe(originals[source]);
+
+    const styles = 'export const Space = () => <div className="gap-[16px]" />;';
+    write("src/a.tsx", styles);
+    write("src/b.tsx", styles);
+    const report = await (await api("drift")).json() as CheckReport;
+    const hits = report.findings.filter(f => f.designReview && f.text === "gap-[16px]");
+    expect(hits).toHaveLength(2);
+    const reuse = (revision?: string) => fetch(server.url + "/api/drift/reuse", {
+      headers: { "x-pottery-token": token, "Content-Type": "application/json" }, method: "POST",
+      body: JSON.stringify({ revision, token: hits[0].candidates![0].token, locations: hits.map(f => JSON.stringify([f.file, f.line, f.column, f.text])) }),
+    });
+    const plan = await (await reuse()).json() as { revision: string };
+    expect(plan.revision).toBeTruthy();
+    expect(read("src/a.tsx")).toBe(styles);
+    write("src/b.tsx", styles + " // newer");
+    expect((await reuse(plan.revision)).status).toBe(409);
+    expect(read("src/a.tsx")).toBe(styles);
+    write("src/b.tsx", styles);
+    expect((await reuse(plan.revision)).status).toBe(200);
+    expect(read("src/a.tsx")).toContain("gap-md");
+    expect(read("src/b.tsx")).toContain("gap-md");
+    expect(await undo()).toBe(200);
+    expect(read("src/b.tsx")).toBe(styles);
   } finally {
     await server.close();
     rmSync(root, { recursive: true, force: true });
