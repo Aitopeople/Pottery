@@ -2,6 +2,16 @@ import { describe, expect, it, vi } from "vitest";
 import { cn, isComposing, revealPanelFocus } from "@/lib/utils";
 
 describe("cn", () => {
+  it("merges visual utilities without losing images, type, border width or focus", () => {
+    expect(cn("rounded-lg p-lg bg-surface-raised shadow-sm", "p-0 rounded-none bg-amber-400 shadow-none"))
+      .toBe("p-0 rounded-none bg-amber-400 shadow-none");
+    expect(cn("text-body-sm text-left text-fg bg-[url(/a.jpg)] border border-line focus-visible:outline-2",
+      "text-white bg-black border-danger-fg")).toBe("text-body-sm text-left bg-[url(/a.jpg)] border focus-visible:outline-2 text-white bg-black border-danger-fg");
+    expect(cn("px-md py-xs md:px-lg hover:bg-white bg-black!", "p-0 bg-primary"))
+      .toBe("md:px-lg hover:bg-white bg-black! p-0 bg-primary");
+    expect(cn("p-md rounded-xl text-fg", "px-0 rounded-t-none text-[2rem]")).toBe("p-md rounded-xl text-fg px-0 rounded-t-none text-[2rem]");
+  });
+
   it("lets a later layout class replace an earlier one under the same variants", () => {
     expect(cn("h-control-md w-full min-w-0 px-sm", "w-[10rem]")).toBe("h-control-md min-w-0 px-sm w-[10rem]");
     expect(cn("w-full h-control-md", "size-touch")).toBe("size-touch");
@@ -12,10 +22,10 @@ describe("cn", () => {
     expect(cn("shrink-0 grow", ["grow-0", { shrink: true }])).toBe("grow-0 shrink");
   });
 
-  it("keeps other variants, important classes and every look", () => {
+  it("keeps unrelated variants and important classes", () => {
     expect(cn("w-full md:w-auto", "w-[10rem]")).toBe("md:w-auto w-[10rem]");
     expect(cn("w-full!", "w-auto")).toBe("w-full! w-auto");
-    expect(cn("p-md text-fg max-w-full", "p-sm text-fg-subtle w-full")).toBe("p-md text-fg max-w-full p-sm text-fg-subtle w-full");
+    expect(cn("p-md text-fg max-w-full", "p-sm text-fg-subtle w-full")).toBe("max-w-full p-sm text-fg-subtle w-full");
     expect(cn("order-first", undefined, false, "flex-1 block")).toBe("order-first flex-1 block");
     expect(cn("w-full  w-auto")).toBe("w-full  w-auto");
   });

@@ -1,36 +1,59 @@
 export type ClassValue = string | number | null | undefined | false | ClassValue[] | Record<string, unknown>;
 
-// The layout a caller may set on a component: size, margin and place in a flex or grid row. Each key names
-// what it replaces besides itself, so a later `m-0` also drops an earlier `mt-md`.
-const LAYOUT: Record<string, string[]> = {
+// Only merge known property families. Keep arbitrary selectors, responsive scopes,
+// importance and unrelated utilities (such as a background image and its color) independent.
+const COVERS: Record<string, string[]> = {
   size: ["w", "h"],
   m: ["mx", "my", "mt", "mr", "mb", "ml", "ms", "me"],
-  mx: ["mr", "ml", "ms", "me"],
-  my: ["mt", "mb"],
+  mx: ["mr", "ml"], my: ["mt", "mb"],
+  p: ["px", "py", "pt", "pr", "pb", "pl", "ps", "pe"],
+  px: ["pr", "pl"], py: ["pt", "pb"],
+  gap: ["gap-x", "gap-y"],
+  rounded: ["t", "r", "b", "l", "s", "e", "tl", "tr", "br", "bl", "ss", "se", "es", "ee"].map(s => "rounded-" + s),
 };
-const LAYOUT_CLASS = /^((?:(?:[^\s[\]():]|\[[^\]]*\]|\([^)]*\))+:)*)(!?)-?(min-w|max-w|min-h|max-h|size|basis|grow|shrink|self|order|w|h|m[xytrblse]?)(?:-|!?$)/;
 
-/** Keep the last class of each layout property under the same variants: Tailwind orders its stylesheet, not the class list. */
-function lastLayoutWins(classes: string[]): string[] {
-  const set = new Set<string>();
+function propertyOf(u: string) {
+  const simple = /^(min-w|max-w|min-h|max-h|size|basis|grow|shrink|self|order|w|h|[mp][xytrblse]?|gap-[xy]|gap|opacity|tracking|leading)(?:-|$)/.exec(u);
+  if (simple) return simple[1];
+  if (/^rounded(?:-|$)/.test(u)) return /^(rounded-(?:tl|tr|br|bl|ss|se|es|ee|[trblse]))(?:-|$)/.exec(u)?.[1] ?? "rounded";
+  if (/^shadow(?:-(?:none|2?xs|sm|md|lg|\d*xl|drag|\[[-\d].*\]))?$/.test(u)) return "shadow-size";
+  if (/^font-(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black)$/.test(u)) return "weight";
+  if (/^text-/.test(u)) {
+    const value = u.slice(5);
+    if (/^(?:left|center|right|justify|start|end)$/.test(value)) return "align";
+    if (/^(?:wrap|nowrap|balance|pretty|ellipsis|clip|shadow(?:-|$)|decoration-)/.test(value)) return;
+    if (/^(?:(?:label|body|heading|display)-(?:sm|md|lg|xl)|page-title|section-title|field-label|caption|numeric|table-header|entry|xs|sm|base|lg|\d*xl)(?:\/|$)|^(?:\[(?:length:|[\d.]+(?:px|em|rem|vw|vh|%)|clamp\()|\(length:)/.test(value)) return "font-size";
+  }
+  if (/^border(?:$|-(?:0|2|4|8|\[[\d.]+(?:px|rem|em)\]))$/.test(u)) return "border-width";
+  const color = /^(bg|text|border)-(.+)$/.exec(u);
+  if (!color) return;
+  const [, prefix, value] = color;
+  if (/^(?:transparent|current|inherit|white|black|[a-z]+-\d{2,3}|(?:fg|surface|on|primary|secondary|accent|muted|danger|warning|success|info|line|focus|inverse|brand|neutral)(?:-[\w-]+)?)(?:\/.*)?$/.test(value)
+    || /^(?:\[|\()(?:color:|#|rgb|hsl|oklch|oklab|color\(|(?:var\()?--color-)/.test(value)) return prefix + "-color";
+}
+
+function lastUtilityWins(classes: string[]): string[] {
+  const seen = new Set<string>();
   return classes.filter(Boolean).reduceRight<string[]>((kept, cls) => {
-    const match = LAYOUT_CLASS.exec(cls);
-    if (match) {
-      const scope = match[1]! + (match[2] || cls.endsWith("!") ? "!" : "");
-      const property = match[3]!;
-      if (set.has(scope + property)) return kept;
-      for (const name of [property, ...(LAYOUT[property] ?? [])]) set.add(scope + name);
+    let depth = 0, start = 0;
+    for (let i = 0; i < cls.length; i++) {
+      if (cls[i] === "[" || cls[i] === "(") depth++;
+      else if (cls[i] === "]" || cls[i] === ")") depth--;
+      else if (cls[i] === ":" && depth === 0) start = i + 1;
+    }
+    const utility = cls.slice(start);
+    const scope = cls.slice(0, start) + (utility.startsWith("!") || utility.endsWith("!") ? "!" : "");
+    const property = propertyOf(utility.replace(/^!/, "").replace(/!$/, "").replace(/^-/, ""));
+    if (property) {
+      if (seen.has(scope + property)) return kept;
+      for (const name of [property, ...(COVERS[property] ?? [])]) seen.add(scope + name);
     }
     kept.unshift(cls);
     return kept;
   }, []);
 }
 
-/**
- * Join class values. For layout (width, height, margin, flex and grid placement) a later class replaces an
- * earlier one, so `className="w-[10rem]"` beats a component's own `w-full`. Color, type, padding and other
- * looks are joined as they are: components offer props for those.
- */
+/** Later inputs replace recognized utilities in the same variant and importance scope. */
 export function cn(...inputs: ClassValue[]): string {
   const out: string[] = [];
   const walk = (value: ClassValue) => {
@@ -41,7 +64,7 @@ export function cn(...inputs: ClassValue[]): string {
   };
   inputs.forEach(walk);
   const joined = out.join(" ");
-  return out.length > 1 ? lastLayoutWins(joined.split(/\s+/)).join(" ") : joined;
+  return out.length > 1 ? lastUtilityWins(joined.split(/\s+/)).join(" ") : joined;
 }
 
 /**

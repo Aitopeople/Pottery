@@ -4,6 +4,8 @@ Starts an action on the current screen: save, submit, open a dialog.
 
 ## Usage
 
+Use `unstyled` for caller-owned visuals. Supply visible focus and state cues for interactive controls.
+
 - Use for an action the user takes now. Keep one `primary` button for each decision: one in a dialog or a work screen, and one in each region of a longer page that asks for its own (a plan, a product, a repeated call to action).
 - Use `danger` only for irreversible actions, and confirm them (AlertDialog).
 - Don't use a button to navigate to another page: use a link. Pass `render={<a href="…" />}` only when a link must look like a button.

@@ -8,6 +8,8 @@
 
 ## 사용
 
+DialogContent의 `classNames`로 backdrop, viewport, popup, scroll을 꾸밀 수 있다. 초점 이동과 스크롤을 확인한다.
+
 - 지금 하던 작업을 잠시 멈추는 짧은 작업에 쓴다. 입력 몇 개, 선택 하나, 확인 같은 것이다.
 - 긴 편집은 Sheet(모바일은 Drawer)나 별도 화면을 쓴다. 되돌릴 수 없는 작업은 AlertDialog를 쓴다.
 - 닫기 버튼과 `Escape`로 항상 닫을 수 있어야 한다. DialogContent 안에 DialogClose를 둔다.
