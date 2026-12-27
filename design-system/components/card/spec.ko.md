@@ -10,7 +10,7 @@
 
 ## 사용
 
-`unstyled`로 바깥 스타일을 뺀다. `classNames`로 root와 직계 자식 header, title, description, content, footer를 꾸민다. 각 자식의 className을 우선한다.
+`unstyled`로 바깥 스타일을 뺀다. `classNames`로 root와 하위 요소 header, title, description, content, footer를 꾸민다. 각 자식의 className을 우선한다. 영역별 스타일은 래퍼 안의 하위 요소에도 전달된다. 중첩된 카드는 독립된 스타일을 사용한다.
 
 - 먼저 제목과 Stack으로 묶는다. 별도 요약이나 독립된 작업처럼 한 단위로 옮기거나 비교하는 내용에 Card를 쓴다.
 - 제목과 설명은 `CardHeader`, 본문은 `CardContent`, 작업 버튼은 `CardFooter`(오른쪽 정렬)에 둔다.

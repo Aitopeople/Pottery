@@ -101,3 +101,9 @@ it("replaces layout utilities within their variant without collapsing unrelated 
   expect(cn("grid-cols-3 md:grid-cols-4 font-bold font-serif", "grid-cols-[1fr_auto] font-[650]")).toBe("md:grid-cols-4 font-serif grid-cols-[1fr_auto] font-[650]");
   expect(cn("justify-end justify-items-center !grid", "flex justify-start")).toBe("justify-items-center !grid flex justify-start");
 });
+
+it("keeps a gradient and background color in either order", () => {
+  expect(cn("bg-primary", "bg-linear-45 bg-black")).toBe("bg-linear-45 bg-black");
+  expect(cn("bg-surface", "bg-linear-90")).toBe("bg-surface bg-linear-90");
+  expect(cn("hover:bg-conic-180", "hover:bg-red-500")).toBe("hover:bg-conic-180 hover:bg-red-500");
+});

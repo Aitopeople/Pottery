@@ -10,7 +10,7 @@ Choose the related content, heading and actions. Use a surface only when groupin
 
 ## Usage
 
-Use `unstyled` to remove root styles. `classNames` styles the root and direct header, title, description, content and footer children. A slot’s own className takes precedence.
+Use `unstyled` to remove root styles. `classNames` styles the root and its header, title, description, content and footer children. A slot’s own className takes precedence. Slot styles also reach wrapped descendants. Nested cards start their own scope.
 
 - Start with a heading and Stack. Choose Card when the content can move or be compared as a unit, such as an independent task or plan.
 - Put the title and description in `CardHeader`, the body in `CardContent`, and actions in `CardFooter` (right-aligned).
