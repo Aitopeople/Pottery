@@ -40,3 +40,20 @@ it("styles header descendants and preserves a nested card's own defaults", () =>
   expect(screen.getByText("Inner").className).toContain("font-semibold");
   expect(container.querySelector('[data-slot="card-footer"]')?.className).toBe("flex-nowrap justify-center");
 });
+
+it("preserves focus and uncontrolled state when switching visual modes through a wrapper", () => {
+  function Heading() { return <CardTitle>Draft</CardTitle>; }
+  const children = <><CardHeader><Heading /></CardHeader><CardContent><input /></CardContent></>;
+  const { rerender } = render(<Card>{children}</Card>);
+  const field = screen.getByRole("textbox") as HTMLInputElement;
+  field.value = "keep";
+  field.focus();
+  for (const props of [{ classNames: { title: "text-xl" } }, { unstyled: true }, {}]) {
+    rerender(<Card {...props}>{children}</Card>);
+    expect(screen.getByRole("textbox")).toBe(field);
+    expect(document.activeElement).toBe(field);
+    expect(field.value).toBe("keep");
+    if ("classNames" in props) expect(screen.getByRole("heading").className).toContain("text-xl");
+    if (props.unstyled) expect(screen.getByRole("heading").className).toBe("");
+  }
+});

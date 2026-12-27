@@ -63,33 +63,27 @@ export interface CardProps extends React.ComponentProps<"div"> {
   heightMode?: "content" | "stretch";
 }
 
+// Keep the same subtree and keys as styling changes, even across custom wrappers.
+const CardStyles = React.createContext<Pick<CardProps, "classNames" | "unstyled">>({});
+
+function useSlot(slot: keyof NonNullable<CardProps["classNames"]>, defaults: string, unstyled?: boolean, className?: string) {
+  const parent = React.useContext(CardStyles);
+  return cn(!(unstyled ?? parent.unstyled) && defaults, parent.classNames?.[slot], className);
+}
+
 export function Card({ variant, heightMode, unstyled, classNames, className, children, ...props }: CardProps) {
   const surface = variant === undefined ? "rounded-lg border border-line bg-surface-raised [--surface-here:var(--color-surface-raised)] p-lg shadow-sm" : surfaces[variant];
   const root = cn(!unstyled && "flex min-w-0 flex-col gap-md text-fg", !unstyled && surface,
     heightMode === "content" && "self-start", heightMode === "stretch" && "self-stretch", classNames?.root, className);
-  function styleSlots(nodes: React.ReactNode): React.ReactNode {
-    return React.Children.map(nodes, child => {
-      if (!React.isValidElement<{ className?: string; children?: React.ReactNode; unstyled?: boolean }>(child)) return child;
-      const slot = child.type === CardHeader ? "header" : child.type === CardContent ? "content" :
-        child.type === CardFooter ? "footer" : child.type === CardTitle ? "title" :
-        child.type === CardDescription ? "description" : undefined;
-      if (!slot && child.type !== React.Fragment) return child;
-      if (!slot) return React.cloneElement(child, { children: styleSlots(child.props.children) });
-      return React.cloneElement(child, {
-        unstyled: child.props.unstyled ?? unstyled,
-        className: cn(classNames?.[slot], child.props.className),
-        ...(slot === "header" && { children: styleSlots(child.props.children) }),
-      });
-    });
-  }
-  const content = classNames || unstyled ? styleSlots(children) : children;
-  return <div data-slot="card" data-variant={variant} className={root} {...props}>{content}</div>;
+  return <CardStyles.Provider value={{ classNames, unstyled }}>
+    <div data-slot="card" data-variant={variant} className={root} {...props}>{children}</div>
+  </CardStyles.Provider>;
 }
 
 type SlotProps<T extends "div" | "p"> = React.ComponentProps<T> & { unstyled?: boolean };
 
 export function CardHeader({ unstyled, className, ...props }: SlotProps<"div">) {
-  return <div data-slot="card-header" className={cn(!unstyled && "flex flex-col gap-2xs", className)} {...props} />;
+  return <div data-slot="card-header" className={useSlot("header", "flex flex-col gap-2xs", unstyled, className)} {...props} />;
 }
 
 export interface CardTitleProps extends React.ComponentProps<"h3"> {
@@ -100,17 +94,17 @@ export interface CardTitleProps extends React.ComponentProps<"h3"> {
 
 export function CardTitle({ headingLevel = 3, unstyled, className, ...props }: CardTitleProps) {
   const Heading = `h${headingLevel}` as const;
-  return <Heading data-slot="card-title" className={cn(!unstyled && "text-section-title font-semibold break-keep wrap-anywhere", className)} {...props} />;
+  return <Heading data-slot="card-title" className={useSlot("title", "text-section-title font-semibold break-keep wrap-anywhere", unstyled, className)} {...props} />;
 }
 
 export function CardDescription({ unstyled, className, ...props }: SlotProps<"p">) {
-  return <p data-slot="card-description" className={cn(!unstyled && "text-body-sm wrap-anywhere text-fg-subtle", className)} {...props} />;
+  return <p data-slot="card-description" className={useSlot("description", "text-body-sm wrap-anywhere text-fg-subtle", unstyled, className)} {...props} />;
 }
 
 export function CardContent({ unstyled, className, ...props }: SlotProps<"div">) {
-  return <div data-slot="card-content" className={cn(!unstyled && "min-w-0 text-body-sm wrap-anywhere", className)} {...props} />;
+  return <div data-slot="card-content" className={useSlot("content", "min-w-0 text-body-sm wrap-anywhere", unstyled, className)} {...props} />;
 }
 
 export function CardFooter({ unstyled, className, ...props }: SlotProps<"div">) {
-  return <div data-slot="card-footer" className={cn(!unstyled && "flex flex-wrap items-center justify-end gap-sm", className)} {...props} />;
+  return <div data-slot="card-footer" className={useSlot("footer", "flex flex-wrap items-center justify-end gap-sm", unstyled, className)} {...props} />;
 }

@@ -35,6 +35,8 @@ function propertyOf(u: string) {
     if (/^(?:(?:label|body|heading|display)-(?:sm|md|lg|xl)|page-title|section-title|field-label|caption|numeric|table-header|entry|xs|sm|base|lg|\d*xl)(?:\/|$)|^(?:\[(?:length:|[\d.]+(?:px|em|rem|vw|vh|%)|clamp\()|\(length:)/.test(value)) return "font-size";
   }
   if (/^border(?:$|-(?:0|2|4|8|\[[\d.]+(?:px|rem|em)\]))$/.test(u)) return "border-width";
+  // Numeric gradient angles describe an image, not a palette step.
+  if (/^bg-(?:linear|conic)-/.test(u)) return;
   const color = /^(bg|text|border)-(.+)$/.exec(u);
   if (!color) return;
   const [, prefix, value] = color;
