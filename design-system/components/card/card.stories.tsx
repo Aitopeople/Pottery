@@ -124,3 +124,106 @@ export const PanelHeight = {
     </div>
   ),
 };
+
+// Each example uses the same slots. No product layout is selected by a variant.
+export const Centered = {
+  tags: ["reflow", "narrow"],
+  args: { textAlign: "center", actions: "center" },
+  argTypes: { textAlign: { options: ["start", "center", "end"] }, actions: { options: ["start", "center", "end", "between"] } },
+  render: (args: CardProps) => (
+    <Card variant="filled" className="mx-auto max-w-[24rem] py-xl" {...args}>
+      <CardHeader>
+        <CardTitle>{sample({ en: "Your pieces are ready", ko: "작품이 완성됐어요" })}</CardTitle>
+        <CardDescription>{sample({ en: "Pick up at the studio by Saturday.", ko: "토요일까지 공방에서 찾아가세요." })}</CardDescription>
+      </CardHeader>
+      <CardFooter><Button>{sample({ en: "Choose a time", ko: "방문 시간 선택" })}</Button></CardFooter>
+    </Card>
+  ),
+};
+
+function Vessel() {
+  return (
+    <svg viewBox="0 0 240 160" aria-hidden="true" className="block w-full rounded-md bg-primary-subtle text-primary-fg">
+      <ellipse cx="122" cy="138" rx="73" ry="7" fill="currentColor" opacity=".14" />
+      <path d="M96 27h48l-3 23c38 16 53 48 13 85H86C46 98 61 66 99 50Z" fill="currentColor" />
+      <ellipse cx="120" cy="27" rx="24" ry="4" className="fill-surface" />
+      <path d="M65 84q55 20 110 0M65 90q55 20 110 0M65 96q55 20 110 0" fill="none" className="stroke-surface" strokeWidth="2" />
+    </svg>
+  );
+}
+
+export const Horizontal = {
+  tags: ["reflow", "narrow"],
+  render: () => (
+    <Card variant="outlined" className="flex-row flex-wrap items-center gap-lg">
+      <div className="min-w-0 basis-[9rem] grow"><Vessel /></div>
+      <CardHeader className="min-w-0 grow-[3] basis-[15rem]">
+        <CardDescription>{sample({ en: "Weekend workshop", ko: "주말 워크숍" })}</CardDescription>
+        <CardTitle>{sample({ en: "Throw a porcelain vase", ko: "물레로 만드는 백자 화병" })}</CardTitle>
+        <CardContent>{sample({ en: "90 minutes · Materials included", ko: "90분 · 재료비 포함" })}</CardContent>
+      </CardHeader>
+      <CardFooter><Button variant="secondary">{sample({ en: "Reserve", ko: "예약" })}</Button></CardFooter>
+    </Card>
+  ),
+};
+
+export const Media = {
+  tags: ["reflow"],
+  render: () => (
+    <Card variant="flat" className="max-w-[26rem] gap-xs" textAlign="end">
+      <Vessel />
+      <CardTitle>{sample({ en: "Three lines in cobalt", ko: "코발트 세 줄" })}</CardTitle>
+      <CardDescription>{sample({ en: "Porcelain · 24 cm", ko: "백자 · 24cm" })}</CardDescription>
+    </Card>
+  ),
+};
+
+export const Split = {
+  tags: ["reflow", "narrow"],
+  render: () => (
+    <Card variant="outlined" className="max-w-[32rem]">
+      <CardHeader className="flex-row flex-wrap items-baseline justify-between gap-xs">
+        <CardTitle>{sample({ en: "Kiln firing", ko: "가마 소성비" })}</CardTitle>
+        <CardDescription className="ms-auto text-end text-display-md tabular-nums text-fg">
+          {sample({ en: "₩48,000", ko: "48,000원" })}
+        </CardDescription>
+      </CardHeader>
+      <CardFooter className="border-t border-line pt-md">
+        <Button className="w-full">{sample({ en: "View invoice", ko: "청구서 확인" })}</Button>
+      </CardFooter>
+    </Card>
+  ),
+};
+
+export const Profile = {
+  render: () => (
+    <Card variant="flat" classNames={{ header: "items-center text-center", footer: "justify-between" }}>
+      <CardHeader>
+        <div aria-hidden className="mb-xs grid size-(--spacing-3xl) place-items-center rounded-full bg-surface-inverse text-surface">
+          {sample({ en: "SY", ko: "서윤" })}
+        </div>
+        <CardTitle>{sample({ en: "Seoyun Han", ko: "한서윤" })}</CardTitle>
+        <CardDescription>{sample({ en: "Ceramic artist", ko: "도예가" })}</CardDescription>
+      </CardHeader>
+      <CardFooter>
+        <Button variant="ghost">{sample({ en: "Portfolio", ko: "작품 보기" })}</Button>
+        <Button variant="secondary">{sample({ en: "Follow", ko: "팔로우" })}</Button>
+      </CardFooter>
+    </Card>
+  ),
+};
+
+export const Asymmetric = {
+  tags: ["reflow", "narrow"],
+  render: () => (
+    <Card unstyled className="grid min-w-0 gap-lg border-s-4 border-primary ps-lg text-fg wrap-anywhere">
+      <CardDescription className="text-caption text-fg-subtle">{sample({ en: "Studio notes · 04", ko: "공방 기록 · 04" })}</CardDescription>
+      <CardTitle className="max-w-[14ch] text-display-md font-semibold break-keep">
+        {sample({ en: "A glaze shaped by the tide", ko: "밀물과 썰물이 빚은 유약" })}
+      </CardTitle>
+      <CardContent className="max-w-[32ch] justify-self-end text-end text-body-sm">
+        {sample({ en: "We tested ash from driftwood on six clay bodies.", ko: "바다가 밀어 올린 나무의 재를 여섯 가지 흙에 발라 보았습니다." })}
+      </CardContent>
+    </Card>
+  ),
+};

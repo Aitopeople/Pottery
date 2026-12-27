@@ -88,11 +88,15 @@ describe.runIf(existsSync(chromium.executablePath()))("rendered layout contracts
     const value = '<span data-slot="number-roll" style="display:inline-block;width:165px">secret</span>';
     for (const dir of ["ltr", "rtl"]) {
       const issues = await check(frame(value, `dir="${dir}"`));
-      expect(issues).toMatchObject([{ rule: "content-bounds", severity: "error", nodes: ["card", "number-roll"] }]);
+      expect(issues).toMatchObject([{ rule: "content-bounds", severity: "warn", nodes: ["card", "number-roll"] }]);
       expect(JSON.stringify(issues)).not.toContain("secret");
     }
     const custom = frame(`<dl><dd style="margin:0">${value}</dd></dl>`).replace('data-slot="card"', 'data-pottery-contain');
-    expect(await check(custom)).toMatchObject([{ rule: "content-bounds" }]);
+    expect(await check(custom)).toMatchObject([{ rule: "content-bounds", severity: "error" }]);
+    expect(await check(frame('<button style="margin-inline:-8px;width:166px">Buy</button>')))
+      .toMatchObject([{ rule: "content-bounds", severity: "warn" }]);
+    expect(await check(frame('<button style="width:180px">Buy</button>')))
+      .toMatchObject([{ rule: "content-bounds", severity: "error" }]);
     expect(await check(frame('<button style="width:100px;overflow:visible;white-space:nowrap">longunbrokencontentthatcannotwrap</button>'))).toMatchObject([{ rule: "content-bounds" }]);
     expect(await check(frame('<div style="overflow:auto">' + value + '</div>'))).toEqual([]);
     expect(await check(frame('<div style="overflow:auto;width:180px">' + value + '</div>'))).toMatchObject([{ rule: "content-bounds" }]);
@@ -274,7 +278,7 @@ describe.runIf(existsSync(chromium.executablePath()))("rendered layout contracts
   it("checks aligned measures separately from optional comparison text", async () => {
     const value = (height: number) => `<div data-slot="stat"><div data-slot="stat-label" style="height:${height}px">Label</div><div data-slot="stat-value">0</div></div>`;
     const pair = (h: number) => `<section data-slot="stat-grid" style="display:flex">${value(16)}${value(h)}</section>`;
-    expect(await check(pair(32))).toMatchObject([{ rule: "stat-alignment", message: "value Δ16.0px" }]);
+    expect(await check(pair(32))).toMatchObject([{ rule: "stat-alignment", severity: "warn", message: "value Δ16.0px" }]);
     expect(await check(pair(16))).toEqual([]);
   });
 
@@ -292,7 +296,7 @@ describe.runIf(existsSync(chromium.executablePath()))("rendered layout contracts
     const withBadge = (offset: number) => `<article data-slot="card"><div data-slot="card-header"><div style="padding-top:${offset}px"><h3 style="margin:0" data-slot="card-title">A</h3><span>Current</span></div></div></article>`;
     const plans = (offset: number) => `<div data-card-align="compare" style="display:flex">${withBadge(0)}${withBadge(offset)}</div>`;
     expect(await check(plans(0))).toEqual([]);
-    expect(await check(plans(8))).toMatchObject([{ rule: "card-alignment", message: "title Δ8.0px" }]);
+    expect(await check(plans(8))).toMatchObject([{ rule: "card-alignment", severity: "warn", message: "title Δ8.0px" }]);
     expect(await check(pair("compare", 2, 29))).toEqual([]);
     expect(await check(pair("compare", 1, 56))).toEqual([]);
     expect(await check(pair("independent", 2, 56))).toEqual([]);
