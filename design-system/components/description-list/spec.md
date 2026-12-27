@@ -1,5 +1,7 @@
 # Description list
 
+Use gridClassName on the inner grid and className on the surrounding container.
+
 Terms and their values: the fields of one record, read rather than edited, such as a member's email, plan and joined date. One column, or two once the list itself is wide enough.
 
 ## Caller decisions

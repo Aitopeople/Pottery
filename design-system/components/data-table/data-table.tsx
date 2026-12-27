@@ -37,7 +37,7 @@ export interface DataTableColumn<T> {
   key: string;
   header: React.ReactNode;
   cell: (row: T) => React.ReactNode;
-  align?: "left" | "center" | "right";
+  align?: "start" | "end" | "left" | "center" | "right";
   /** For a dedicated control track. Budget the full target width, including zoom. */
   control?: boolean;
   /** CSS pixels. An explicit width takes precedence over flex. */
@@ -380,13 +380,13 @@ export function DataTable<T>({
                 style={pins[i]}
                 aria-sort={col.sortable && direction ? (direction === "asc" ? "ascending" : "descending") : undefined}
                 data-resizable={fixed && col.resizable || undefined}
-                className={cn(col.align === "right" && "cn-numeric", props.classNames?.head, col.className)}
+                className={cn((col.align === "right" || col.align === "end") && "cn-numeric", props.classNames?.head, col.className)}
               >
                 {col.sortable ? (
                   <button
                     type="button"
                     data-slot="data-table-sort"
-                    className={cn("cn-sort-button", col.align === "right" && "cn-sort-button-right", props.classNames?.sort)}
+                    className={cn("cn-sort-button", (col.align === "right" || col.align === "end") && "cn-sort-button-right", props.classNames?.sort)}
                     onClick={() => setSort(nextSort(sort, col.key, col.sortFirst))}
                   >
                     {col.header}
@@ -418,7 +418,7 @@ export function DataTable<T>({
                 <TableCell key={col.key} data-control={col.control || undefined} style={pins[c]} align={col.align} className={col.className}>
                   {i === 0 && c === 0 && <span className="sr-only">{l.loading}</span>}
                   <div className="cn-skeleton-line">
-                    <Skeleton className={cn("cn-skeleton", col.align === "right" && "cn-skeleton-right")} />
+                    <Skeleton className={cn("cn-skeleton", col.align === "right" && "cn-skeleton-right", col.align === "end" && "ms-auto")} />
                   </div>
                 </TableCell>
               ))}
@@ -457,7 +457,7 @@ export function DataTable<T>({
                     </TableCell>
                   )}
                   {columns.map((col, i) => (
-                    <ValueCell key={col.key} data-control={col.control || undefined} style={pins[i]} overflowMode={col.overflowMode} align={col.align} className={cn(col.align === "right" && "cn-numeric", props.classNames?.cell, col.className)}>
+                    <ValueCell key={col.key} data-control={col.control || undefined} style={pins[i]} overflowMode={col.overflowMode} align={col.align} className={cn((col.align === "right" || col.align === "end") && "cn-numeric", props.classNames?.cell, col.className)}>
                       {col.cell(row)}
                     </ValueCell>
                   ))}

@@ -1,5 +1,7 @@
 # Empty
 
+align으로 내용을 정렬한다. classNames로 icon, title, description, action을 따로 꾸밀 수 있다.
+
 왜 보여 줄 것이 없는지와 다음에 무엇을 하면 되는지를 알려 준다.
 
 ## 사용자가 정하는 내용

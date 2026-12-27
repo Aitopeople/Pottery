@@ -141,10 +141,10 @@ export function TableRow({ selected, highlightOnHover, className, ...props }: Ta
   return <tr data-slot="table-row" data-highlight={highlightOnHover || undefined} data-selected={selected ? "" : undefined} className={cn("cn-row", className)} {...props} />;
 }
 
-const aligns = { left: "cn-align-left", center: "cn-align-center", right: "cn-align-right" } as const;
+const aligns = { start: "text-start", end: "text-end tabular-nums", left: "cn-align-left", center: "cn-align-center", right: "cn-align-right" } as const;
 
-/** `align` sets the text alignment; right-align amounts and counts. Headers are left-aligned by default. */
-export function TableHead({ className, align = "left", ...props }: React.ComponentProps<"th"> & { align?: keyof typeof aligns }) {
+/** `align` sets the text alignment; right-align amounts and counts. Headers follow the writing direction by default. */
+export function TableHead({ className, align = "start", ...props }: Omit<React.ComponentProps<"th">, "align"> & { align?: keyof typeof aligns }) {
   return <th data-slot="table-head" className={cn("cn-head", props.scope === "row" ? "cn-row-head" : "cn-col-head", props.style?.position === "sticky" && "cn-head-pin", aligns[align], className)} {...props} />;
 }
 
@@ -214,7 +214,7 @@ function CellText({ text, fade }: { text: string; fade: boolean }) {
   ) : label;
 }
 
-export function TableCell({ className, align, children, overflowMode, ...props }: React.ComponentProps<"td"> & { align?: keyof typeof aligns; overflowMode?: OverflowMode }) {
+export function TableCell({ className, align, children, overflowMode, ...props }: Omit<React.ComponentProps<"td">, "align"> & { align?: keyof typeof aligns; overflowMode?: OverflowMode }) {
   const inherited = React.useContext(Overflow);
   const mode = overflowMode ?? inherited;
   return (

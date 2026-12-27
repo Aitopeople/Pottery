@@ -1,5 +1,7 @@
 # Data Table
 
+Set align to start or end for direction-aware values. Physical left and right remain available.
+
 Style head, sort, row, cell, expand and detail with classNames. Column classes take precedence.
 
 Renders a table from column definitions (`columns`) and rows (`rows`), with row selection, sorting, a loading state and an empty state. Cell spacing follows Table.

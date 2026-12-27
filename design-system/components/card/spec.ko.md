@@ -1,6 +1,6 @@
 # Card
 
-CardGroup의 안쪽 그리드는 gridClassName으로 꾸민다.
+textAlign과 actions는 각각 글자와 동작 정렬을 정한다. 슬롯 클래스가 기본값보다 우선한다. CardGroup은 gridClassName으로 꾸미고 autoColumns={false}로 직접 열을 정한다. compare에서는 기본 gap 클래스나 카드와 헤더에 각각 --card-body-gap, --card-header-gap을 지정해 간격을 조정한다.
 
 그리드에서 독립 패널은 heightMode content, 나란히 비교할 때는 stretch를 쓴다. 짧은 패널과 긴 패널을 붙여 확인한다.
 

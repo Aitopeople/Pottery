@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Card, CardTitle, CardHeader, CardFooter, CardContent } from "@/components/ui/card";
+import { CardGroup, Card, CardTitle, CardHeader, CardFooter, CardContent } from "@/components/ui/card";
 
 describe("Card semantics", () => {
   it("renders the title as h3 by default and at the level asked for", () => {
@@ -56,4 +56,22 @@ it("preserves focus and uncontrolled state when switching visual modes through a
     if ("classNames" in props) expect(screen.getByRole("heading").className).toContain("text-xl");
     if (props.unstyled) expect(screen.getByRole("heading").className).toBe("");
   }
+});
+
+it("respects local text, action, grid and subgrid spacing choices", () => {
+  const { container } = render(<CardGroup align="compare" gridClassName="gap-0 grid-cols-1">
+    <Card textAlign="end" actions="center" classNames={{ root: "gap-xs", header: "gap-lg" }}>
+      <CardHeader>Details</CardHeader><CardFooter>Next</CardFooter>
+    </Card>
+    <Card unstyled><CardFooter>Plain</CardFooter></Card>
+  </CardGroup>);
+  const group = container.querySelector<HTMLElement>("[data-card-align]")!;
+  expect(group.style.getPropertyValue("--cards-row-gap")).toBe("0px");
+  expect(group.className).not.toContain("cards:grid-cols-2");
+  expect(group.children[0].classList.contains("text-end")).toBe(true);
+  expect(group.children[0].getAttribute("style")).toContain("--spacing-xs");
+  expect(screen.getByText("Details").style.getPropertyValue("--card-header-gap")).toContain("--spacing-lg");
+  expect(screen.getByText("Next").className).toContain("justify-center");
+  expect(screen.getByText("Plain").className).toBe("");
+  expect(group.children[1].hasAttribute("data-unstyled")).toBe(true);
 });

@@ -1,6 +1,7 @@
 import * as React from "react";
 import { useLabels, useLocale } from "@/components/ui/pottery-provider";
 import { formatCompact, formatLocale, formatMoney, formatNumber, numberGroups, type FormatLocale } from "@/lib/format";
+import { layoutClass, trackGap } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 
 const text = {
@@ -65,6 +66,8 @@ export function statChange(value: number | null | undefined, previous: number | 
 }
 
 export interface StatProps extends Omit<React.ComponentProps<"div">, "children"> {
+  textAlign?: "start" | "center" | "end";
+  classNames?: Partial<Record<"label" | "value" | "change" | "hint", string>>;
   label: React.ReactNode;
   /** A raw number, or null when it is missing (shown as a dash). Never a formatted string. */
   value: number | null;
@@ -93,16 +96,18 @@ function valueLines(text: string) {
 }
 
 /** One headline number: label, value, the change from the period before and a hint. */
-export function Stat({ label, value, format = "number", currency, previous, goodWhen = "up", hint, locale: localeProp, labels, className, ...props }: StatProps) {
+export function Stat({ label, value, format = "number", currency, previous, goodWhen = "up", hint, locale: localeProp, labels, textAlign, classNames, style, className, ...props }: StatProps) {
   const locale = useLocale(localeProp);
   const l = useLabels(text, labels, locale);
+  const customGap = trackGap(className, "");
   const change = statChange(value, previous, { format, currency, goodWhen, locale });
   return (
-    <div data-slot="stat" data-direction={change?.direction} data-tone={change?.tone} className={cn("flex min-w-0 flex-col gap-(--stat-gap)", className)} {...props}>
-      <span data-slot="stat-label" className="text-label-sm font-medium wrap-anywhere text-fg-subtle">
+    <div data-slot="stat" data-direction={change?.direction} data-tone={change?.tone} className={cn("flex min-w-0 flex-col gap-(--stat-gap)", layoutClass("text", textAlign), className)}
+      style={customGap ? { "--stat-gap": customGap, ...style } as React.CSSProperties : style} {...props}>
+      <span data-slot="stat-label" className={cn("text-label-sm font-medium wrap-anywhere text-fg-subtle", classNames?.label)}>
         {label}
       </span>
-      <span data-slot="stat-value" className="text-numeric font-semibold wrap-anywhere break-keep text-fg tabular-nums">
+      <span data-slot="stat-value" className={cn("text-numeric font-semibold wrap-anywhere break-keep text-fg tabular-nums", classNames?.value)}>
         {value == null || !Number.isFinite(value) ? (
           <>
             <span aria-hidden>—</span>
@@ -113,7 +118,7 @@ export function Stat({ label, value, format = "number", currency, previous, good
         )}
       </span>
       {change != null && (
-        <span data-slot="stat-change" className="text-label-sm wrap-anywhere text-fg-subtle tabular-nums">
+        <span data-slot="stat-change" className={cn("text-label-sm wrap-anywhere text-fg-subtle tabular-nums", classNames?.change)}>
           {change.direction === "flat" ? (
             l.noChange
           ) : (
@@ -125,7 +130,7 @@ export function Stat({ label, value, format = "number", currency, previous, good
         </span>
       )}
       {hint != null && (
-        <span data-slot="stat-hint" className="text-label-sm wrap-anywhere text-fg-subtle">
+        <span data-slot="stat-hint" className={cn("text-label-sm wrap-anywhere text-fg-subtle", classNames?.hint)}>
           {hint}
         </span>
       )}
@@ -135,24 +140,31 @@ export function Stat({ label, value, format = "number", currency, previous, good
 
 export interface StatGroupProps extends React.ComponentProps<"section"> {
   /** Names the strip for screen readers. */
+  gridClassName?: string;
+  align?: "compare" | "independent";
   label: string;
 }
 
 /** Named group of related measures. The grid fits the available space in caller order. */
-export function StatGroup({ label, className, children, ...props }: StatGroupProps) {
+export function StatGroup({ label, align = "compare", gridClassName, className, children, ...props }: StatGroupProps) {
   return (
     <section data-slot="stat-group" aria-label={label} className={cn("min-w-0 flow-root", className)} {...props}>
       {/* An outer row gap would also reserve space for absent change and hint tracks in a subgrid.
           Put the gap before each strip and cancel the first one inside this section.
           Avoid end margins beside missing tracks on the first WebKit layout. */}
-      <div data-slot="stat-grid" className={cn(
+      <div data-slot="stat-grid" data-align={align} style={{ "--stats-row-gap": trackGap(gridClassName, "var(--spacing-lg)") } as React.CSSProperties} className={cn(
         "grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-x-lg",
-        "has-[>[data-slot=stat]]:-mt-lg [&>[data-slot=stat]]:mt-lg",
-        "[&>[data-slot=stat]]:row-span-4 [&>[data-slot=stat]]:grid [&>[data-slot=stat]]:grid-cols-1",
-        "[&>[data-slot=stat]]:grid-rows-subgrid [&>[data-slot=stat]]:gap-y-0",
-        "[&>[data-slot=stat]>:not(:first-child)]:mt-(--stat-gap)",
-        "[&>[data-slot=stat]>[data-slot=stat-change]]:row-start-3",
-        "[&>[data-slot=stat]>[data-slot=stat-hint]]:row-start-4",
+        align === "independent" && "gap-y-lg items-start",
+        gridClassName,
+        align === "compare" && [
+          "gap-y-0",
+          "has-[>[data-slot=stat]]:-mt-(--stats-row-gap) [&>[data-slot=stat]]:mt-(--stats-row-gap)",
+          "[&>[data-slot=stat]]:row-span-4 [&>[data-slot=stat]]:grid [&>[data-slot=stat]]:grid-cols-1",
+          "[&>[data-slot=stat]]:grid-rows-subgrid [&>[data-slot=stat]]:gap-y-0",
+          "[&>[data-slot=stat]>:not(:first-child)]:mt-(--stat-gap)",
+          "[&>[data-slot=stat]>[data-slot=stat-change]]:row-start-3",
+          "[&>[data-slot=stat]>[data-slot=stat-hint]]:row-start-4",
+        ],
       )}>
         {children}
       </div>

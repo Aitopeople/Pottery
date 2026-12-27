@@ -1,0 +1,68 @@
+import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { createElement as h } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { chromium } from "playwright";
+import { it, expect } from "vitest";
+import { designSystemModules } from "./modules";
+
+const root = resolve(import.meta.dirname, "..");
+const fixture = createRequire(resolve(root, "../examples/order-table/package.json"));
+
+it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual subgrid and panel breakpoints", async () => {
+  const vite = await import(pathToFileURL(createRequire(fixture.resolve("vitest/package.json")).resolve("vite")).href);
+  const server = await vite.createServer({
+    root, configFile: false, server: { middlewareMode: true, hmr: false, watch: null },
+    optimizeDeps: { noDiscovery: true }, plugins: [designSystemModules(root)], oxc: { jsx: { runtime: "automatic" } },
+  });
+  const browser = await chromium.launch();
+  try {
+    const load = (name: string) => server.ssrLoadModule("/components/" + name + "/" + name + ".tsx");
+    const { CardGroup, Card, CardTitle, CardDescription, CardHeader, CardContent, CardFooter } = await load("card");
+    const { Stat, StatGroup } = await load("stat");
+    const { Section } = await load("section");
+    const { Stack } = await load("stack");
+    const { PageShell } = await load("page-shell");
+    const pair = (wrap: boolean) => ["A", "B"].map(key => wrap ? h("div", { key }, h(Section, null, key)) : h(Section, { key }, key));
+    const html = renderToStaticMarkup(h("div", null,
+      h(CardGroup, { align: "compare", columns: 2, gridClassName: "gap-0" }, [1, 2, 3, 4].map(key =>
+        h(Card, { key, textAlign: "center", actions: "start", className: "gap-xs" },
+          h(CardHeader, { className: "gap-lg" }, h(CardTitle, null, "A"), h(CardDescription, null, "B")),
+          h(CardContent, null, "C"), h(CardFooter, null, "D")))),
+      h(StatGroup, { label: "Metrics" }, h(Stat, { label: "Total", value: 42, className: "gap-lg" })),
+      h("div", { className: "@container w-[320px]" }, h(Stack, { respondTo: "container", gap: { base: "xs", lg: "xl" } })),
+      h("div", { id: "standalone" }, pair(false)),
+      h(PageShell, { id: "direct" }, pair(false)), h(PageShell, { id: "wrapped" }, pair(true)),
+    ));
+    const css = (file: string) => readFileSync(file, "utf8");
+    const sheet = await fixture("tailwindcss").compile(css(fixture.resolve("tailwindcss/index.css")) + "\n" + css(resolve(root, "dist/tokens.css")));
+    const page = await browser.newPage();
+    await page.setContent("<!doctype html>" + html);
+    const classes = await page.evaluate(() => Array.from(document.querySelectorAll("[class]")).flatMap(el => [...el.classList]));
+    await page.addStyleTag({ content: sheet.build(classes) });
+    for (const width of [360, 543, 544, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const result = await page.evaluate(() => {
+        const pick = (s: string) => document.querySelector(s)!;
+        const gap = (a: Element, b: Element) => Math.round(b.getBoundingClientRect().top - a.getBoundingClientRect().bottom);
+        const cards = document.querySelectorAll("[data-slot=card]");
+        const header = pick("[data-slot=card-header]");
+        const stat = pick("[data-slot=stat]");
+        return [gap(cards[0], cards[innerWidth >= 544 ? 2 : 1]), gap(header.firstElementChild!, header.lastElementChild!),
+          gap(header, pick("[data-slot=card-content]")), gap(stat.firstElementChild!, stat.lastElementChild!),
+          getComputedStyle(pick("[data-slot=stack]")).gap, getComputedStyle(pick("h3")).textAlign,
+          getComputedStyle(pick("[data-slot=card-footer]")).justifyContent,
+          ...["standalone", "direct", "wrapped"].map(id => {
+            const [a, b] = document.querySelectorAll("#" + id + " section");
+            return gap(a, b);
+          })];
+      });
+      expect(result, String(width)).toEqual([0, 24, 8, 24, "8px", "center", "flex-start", 48, 48, 48]);
+    }
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+}, 60_000);

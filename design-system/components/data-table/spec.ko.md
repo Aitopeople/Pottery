@@ -1,5 +1,7 @@
 # Data Table
 
+열의 align에 start, end를 주면 읽기 방향을 따른다. left, right도 쓸 수 있다.
+
 classNames로 head, sort, row, cell, expand, detail을 꾸민다. 각 열의 클래스가 우선한다.
 
 열 정의(`columns`)와 행(`rows`)으로 표를 그리고, 행 선택, 정렬, 로딩 상태, 빈 상태를 지원한다. 셀 간격은 Table을 따른다.

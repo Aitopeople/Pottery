@@ -192,3 +192,20 @@ export function layoutClass<K extends keyof Scale>(
   const offset = basis === "container" ? 2 : 0;
   return [at(value.base, 0), at(value.md, offset + 1), at(value.lg, offset + 2)].filter(Boolean).join(" ");
 }
+
+// A subgrid reserves gaps even for empty tracks. Carry the base row space
+// onto present slots only. Use the component CSS variable for custom scales.
+export function trackGap(classes: string | undefined, fallback: string): string {
+  let gap = fallback;
+  for (const name of classes?.split(/\s+/) ?? []) {
+    const token = /^gap-(?:y-)?(?!x-)(.+?)!?$/.exec(name)?.[1];
+    if (!token) continue;
+    if (token === "0") gap = "0px";
+    else if (token === "px") gap = "1px";
+    else if (/^\d+(?:\.\d+)?$/.test(token)) gap = "calc(var(--spacing, 0.25rem) * " + token + ")";
+    else if (/^\(--[\w-]+\)$/.test(token)) gap = "var" + token;
+    else if (/^\[.+\]$/.test(token)) gap = token.slice(1, -1).replaceAll("_", " ");
+    else if (/^[\w-]+$/.test(token)) gap = "var(--spacing-" + token + ", " + (fallback || "0px") + ")";
+  }
+  return gap;
+}
