@@ -24,30 +24,28 @@ export interface CardGroupProps extends React.ComponentProps<"div"> {
 // Mixed unstyled groups keep native grid flow. On a subgrid the slot margins
 // own vertical rhythm, so the grid gap must not add it again (even for inline gap).
 const compare = [
-  "@min-[34rem]/cards:not-has-[>[data-unstyled]]:[row-gap:0]! @min-[34rem]/cards:not-has-[>[data-unstyled]]:-mt-(--cards-row-gap)",
-  "@min-[34rem]/cards:not-has-[>[data-unstyled]]:[&>[data-slot=card]]:mt-(--cards-row-gap)",
-  "@min-[34rem]/cards:not-has-[>[data-unstyled]]:[&>[data-slot=card]]:grid @min-[34rem]/cards:not-has-[>[data-unstyled]]:[&>[data-slot=card]]:grid-cols-1",
-  "@min-[34rem]/cards:not-has-[>[data-unstyled]]:[&>[data-slot=card]]:row-span-4 @min-[34rem]/cards:not-has-[>[data-unstyled]]:[&>[data-slot=card]]:grid-rows-subgrid",
-  "@min-[34rem]/cards:not-has-[>[data-unstyled]]:[&>[data-slot=card]]:[row-gap:0]!",
-  "@min-[34rem]/cards:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-header]]:row-[1/3]",
-  "@min-[34rem]/cards:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-header]]:grid",
-  "@min-[34rem]/cards:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-header]]:grid-rows-subgrid",
-  "@min-[34rem]/cards:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-header]]:[row-gap:0]!",
-  "@min-[34rem]/cards:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-header]>[data-slot=card-description]]:row-start-2 @min-[34rem]/cards:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-header]>[data-slot=card-description]]:self-start",
-  "@min-[34rem]/cards:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-header]>[data-slot=card-description]:not(:first-child)]:mt-(--card-header-gap)",
-  "@min-[34rem]/cards:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-content]]:row-start-3",
-  "@min-[34rem]/cards:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-footer]]:row-start-4",
-  "@min-[34rem]/cards:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-header]:has(+[data-slot=card-content])]:mb-(--card-body-gap)",
-  "@min-[34rem]/cards:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-footer]]:self-end",
-  "@min-[34rem]/cards:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-footer]:not(:first-child)]:mt-(--card-body-gap)",
+  "ptry-peer:not-has-[>[data-unstyled]]:[row-gap:0]! ptry-peer:not-has-[>[data-unstyled]]:-mt-(--cards-row-gap)",
+  "ptry-peer:not-has-[>[data-unstyled]]:[&>[data-slot=card]]:mt-(--cards-row-gap)",
+  "ptry-peer:not-has-[>[data-unstyled]]:[&>[data-slot=card]]:grid ptry-peer:not-has-[>[data-unstyled]]:[&>[data-slot=card]]:grid-cols-1",
+  "ptry-peer:not-has-[>[data-unstyled]]:[&>[data-slot=card]]:row-span-4 ptry-peer:not-has-[>[data-unstyled]]:[&>[data-slot=card]]:grid-rows-subgrid",
+  "ptry-peer:not-has-[>[data-unstyled]]:[&>[data-slot=card]]:[row-gap:0]!",
+  "ptry-peer:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-header]]:row-[1/3]",
+  "ptry-peer:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-header]]:grid",
+  "ptry-peer:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-header]]:grid-rows-subgrid",
+  "ptry-peer:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-header]]:[row-gap:0]!",
+  "ptry-peer:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-header]>[data-slot=card-description]]:row-start-2 ptry-peer:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-header]>[data-slot=card-description]]:self-start",
+  "ptry-peer:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-header]>[data-slot=card-description]:not(:first-child)]:mt-(--card-header-gap)",
+  "ptry-peer:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-content]]:row-start-3",
+  "ptry-peer:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-footer]]:row-start-4",
+  "ptry-peer:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-header]:has(+[data-slot=card-content])]:mb-(--card-body-gap)",
+  "ptry-peer:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-footer]]:self-end",
+  "ptry-peer:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-footer]:not(:first-child)]:mt-(--card-body-gap)",
 ];
 
-// A shared track is meaningful only for ordered peers. Preserve natural flow
-// for mixed media, wrappers, repeated regions and deliberately unstyled slots.
-function comparable(node: React.ReactNode): boolean {
-  if (!React.isValidElement<CardProps>(node) || node.type !== Card || node.props.unstyled) return false;
-  const { className, classNames, children } = node.props;
-  if (hasPairedGap(className) || hasPairedGap(classNames?.root) || hasPairedGap(classNames?.header)) return false;
+// The same slot contract applies to a Card returned from a project component.
+// Unknown React wrappers are checked against their rendered roots, never invoked.
+function ordered({ className, classNames, children, unstyled }: CardProps): boolean {
+  if (unstyled || hasPairedGap(className) || hasPairedGap(classNames?.root) || hasPairedGap(classNames?.header)) return false;
   let previous = -1;
   return React.Children.toArray(children).every(slot => {
     if (!React.isValidElement<SlotProps<"div">>(slot) || slot.props.unstyled || hasPairedGap(slot.props.className)) return false;
@@ -58,6 +56,21 @@ function comparable(node: React.ReactNode): boolean {
   });
 }
 
+function useRenderedPeers(grid: React.RefObject<HTMLDivElement | null>, inspect: boolean) {
+  const [compatible, setCompatible] = React.useState(false);
+  React.useLayoutEffect(() => {
+    const el = grid.current;
+    if (!inspect || !el) return;
+    const read = () => setCompatible(el.childElementCount > 0 && Array.from(el.childNodes).every(child =>
+      child.nodeType === 8 || (child instanceof Element && child.matches('[data-slot="card"][data-card-peer]'))));
+    const observer = new MutationObserver(read);
+    observer.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-card-peer", "data-slot"] });
+    read();
+    return () => observer.disconnect();
+  }, [grid, inspect]);
+  return compatible;
+}
+
 function useSingleColumn(custom: boolean, classes?: string) {
   const grid = React.useRef<HTMLDivElement>(null);
   const [single, setSingle] = React.useState<boolean>();
@@ -66,7 +79,7 @@ function useSingleColumn(custom: boolean, classes?: string) {
     if (!custom || !el || typeof ResizeObserver === "undefined") return;
     const measure = () => {
       const tracks = getComputedStyle(el).gridTemplateColumns.match(/[\d.]+px/g);
-      setSingle(!tracks || tracks.filter(track => parseFloat(track) > 0).length < 2);
+      if (tracks) setSingle(tracks.filter(track => parseFloat(track) > 0).length < 2);
     };
     const resize = new ResizeObserver(measure);
     resize.observe(el);
@@ -81,12 +94,15 @@ export function CardGroup({ align = "independent", columns = 3, autoColumns = tr
   const automatic = autoColumns && !/(?:^|\s)grid-cols-/.test(gridClassName ?? "");
   const custom = !automatic || /:grid-cols-/.test(gridClassName ?? "");
   const { grid, single } = useSingleColumn(align === "compare" && custom, gridClassName);
+  const nodes = React.Children.toArray(children);
+  const wrapped = align === "compare" && nodes.some(node => !React.isValidElement(node) || node.type !== Card);
+  const peers = useRenderedPeers(grid, wrapped);
   const shared = align === "compare" && (custom || columns !== 1) && !single &&
-    !hasPairedGap(gridClassName) && React.Children.toArray(children).every(comparable);
+    !hasPairedGap(gridClassName) && (wrapped ? peers : nodes.every(node => React.isValidElement<CardProps>(node) && ordered(node.props)));
   const mode = align === "compare" && !shared ? "independent" : align;
   return (
     <div data-slot="card-group" className={cn("@container/cards min-w-0 flow-root", className)} {...props}>
-      <div ref={grid} data-card-align={mode} className={cn(
+      <div ref={grid} data-card-align={mode} data-card-custom={custom || undefined} className={cn(
         "grid gap-md",
         automatic && "grid-cols-1",
         automatic && columns >= 2 && "@min-[34rem]/cards:grid-cols-2",
@@ -128,7 +144,7 @@ export function Card({ variant, heightMode, textAlign, actions, style, unstyled,
     heightMode === "content" && "self-start", heightMode === "stretch" && "self-stretch", layoutClass("text", textAlign), classNames?.root, className);
   const spacing = trackSpacing("--card-body-gap", style);
   return <CardStyles.Provider value={{ classNames, unstyled, actions }}>
-    <div data-slot="card" data-variant={variant} data-unstyled={unstyled || undefined}
+    <div data-slot="card" data-card-peer={ordered({ className, classNames, unstyled, children }) || undefined} data-variant={variant} data-unstyled={unstyled || undefined}
       style={unstyled ? style : { ...spacing, ...style } as React.CSSProperties} className={root} {...props}>{children}</div>
   </CardStyles.Provider>;
 }

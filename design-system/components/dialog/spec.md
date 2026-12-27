@@ -1,5 +1,7 @@
 # Dialog
 
+Footer children can shrink to available space. Allow long custom labels to wrap and verify the last action at doubled text.
+
 Collects short input or a confirmation on top of the current screen.
 
 ## Caller decisions

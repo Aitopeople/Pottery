@@ -1,5 +1,7 @@
 # Card
 
+사용자 지정 다열 배치에서는 34rem 아래에서도 비교 정렬을 쓸 수 있다. 조합 컴포넌트가 순서에 맞는 슬롯을 가진 Card를 바로 반환하면 마운트 후 정렬에 참여한다. 중간 DOM 래퍼가 있으면 자연 배치를 유지한다.
+
 비교할 때는 헤더, 본문, 푸터를 순서대로 직접 배치한다. 자유 구획, unstyled, 두 값을 함께 쓴 gap 클래스는 자연 배치를 유지한다. 비교 정렬을 유지하려면 gap-y와 gap-x를 따로 쓴다.
 
 textAlign과 actions는 각각 글자와 동작 정렬을 정한다. 슬롯 클래스가 기본값보다 우선한다. CardGroup은 gridClassName으로 꾸미고 autoColumns={false}로 직접 열을 정한다. compare에서는 기본 또는 반응형 gap 클래스나 카드와 헤더에 각각 --card-body-gap, --card-header-gap을 지정해 간격을 조정한다. unstyled 카드가 섞인 그룹은 독립 배치를 유지한다. 비교 모드에서 헤더가 없는 카드도 본문 시작선을 공유한다. 슬롯의 gap, rowGap 또는 CSS 변수로 간격을 정한다.

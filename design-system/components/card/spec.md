@@ -1,5 +1,7 @@
 # Card
 
+Custom multi-column tracks can compare below 34rem. Project components returning a direct Card root with ordered slots participate after mounting. Extra DOM wrappers preserve natural flow.
+
 Comparison uses direct, ordered header, content and footer slots. Custom regions, unstyled peers and paired gap utilities keep native flow. Use gap-y and gap-x separately to retain shared tracks.
 
 Set textAlign and actions separately. A slot class wins over a card default. CardGroup uses gridClassName for the grid and autoColumns={false} for custom responsive tracks. In compare mode use base or responsive gap utilities or set --card-body-gap and --card-header-gap on their respective slots for custom responsive spacing. Mixed unstyled groups keep independent tracks. A missing header does not move the shared body line. Set gap, rowGap or the corresponding CSS variable on the slot for a custom rhythm.
