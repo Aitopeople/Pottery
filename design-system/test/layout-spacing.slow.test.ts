@@ -32,7 +32,7 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
       h(CardGroup, { align: "compare", columns: 2, gridClassName: "gap-0" }, [1, 2, 3, 4].map(key =>
         h(Card, { key, textAlign: "center", actions: "start", className: "gap-xs" },
           h(CardHeader, { className: "gap-lg" }, h(CardTitle, null, "A"), h(CardDescription, null, "B")),
-          h(CardContent, null, "C"), h(CardFooter, null, "D")))),
+          h(CardContent, null, "C"), h(CardFooter, null, h("span", null, "D"))))),
       h(StatGroup, { label: "Metrics" }, h(Stat, { label: "Total", value: 42, className: "gap-lg" })),
       h("div", { className: "@container w-[320px]" }, h(Stack, { respondTo: "container", gap: { base: "xs", lg: "xl" } })),
       h("div", { id: "standalone" }, pair(false)),
@@ -56,7 +56,7 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
         return [gap(cards[0], cards[innerWidth >= 544 ? 2 : 1]), gap(header.firstElementChild!, header.lastElementChild!),
           gap(header, pick("[data-slot=card-content]")), gap(stat.firstElementChild!, stat.lastElementChild!),
           getComputedStyle(pick("[data-slot=stack]")).gap, getComputedStyle(pick("h3")).textAlign,
-          getComputedStyle(pick("[data-slot=card-footer]")).justifyContent,
+          Math.round(pick("[data-slot=card-footer] span").getBoundingClientRect().left - pick("[data-slot=card-footer]").getBoundingClientRect().left),
           ...["standalone", "direct", "wrapped"].map(id => {
             const [a, b] = document.querySelectorAll("#" + id + " section");
             return gap(a, b);
@@ -68,7 +68,7 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
       }), examples), "Card examples at " + width).toEqual([]);
       expect(await page.locator("#Centered h3").evaluate(el => getComputedStyle(el).textAlign)).toBe("center");
       expect(await page.locator("#Media h3").evaluate(el => getComputedStyle(el).textAlign)).toBe("end");
-      expect(result, String(width)).toEqual([0, 24, 8, 24, "8px", "center", "flex-start", 48, 48, 48]);
+      expect(result, String(width)).toEqual([0, 24, 8, 24, "8px", "center", 0, 48, 48, 48]);
     }
   } finally {
     await browser.close();
