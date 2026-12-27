@@ -25,6 +25,20 @@ import { checkTsx } from "./tsx.js";
 import type { CheckReport, FileReport, Finding, ReviewCandidate } from "./types.js";
 import { loadUsageIndex, type UsageIndex } from "./usage.js";
 
+const designRules = new Set<Finding["rule"]>([
+  "hardcoded", "arbitrary-value", "layout-only-classname", "no-theme-overrides", "raw-html", "primitive-usage",
+]);
+
+/** CLI view. Keep the full report intact for the dashboard, baselines and explicit audits. */
+export function actionableReport(report: CheckReport): CheckReport {
+  const findings = report.findings.filter(f => !f.designReview);
+  return {
+    ...report, findings,
+    files: report.files.map(file => ({ ...file, findings: file.findings.filter(f => !f.designReview) })),
+    summary: { ...report.summary, warnings: report.summary.warnings - (report.findings.length - findings.length) },
+  };
+}
+
 const headSets = new Map<string, { head: string; set: TokenSet | undefined }>();
 
 /** Token set as it is at git HEAD, so a token whose value was just changed can still be matched. */
@@ -365,6 +379,11 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
 
   const marketingFiles = reports.filter((r) => r.surface === "marketing").map((r) => r.file);
   const active = findings.filter((f) => !isSuppressed(f) && !f.baseline && !f.grouped);
+  for (const f of active) {
+    if (f.severity === "warn" && !f.exception && designRules.has(f.rule) && !rules.overrides.some(o => o.rule === f.rule)) {
+      f.designReview = true;
+    }
+  }
   return {
     root,
     files: reports,

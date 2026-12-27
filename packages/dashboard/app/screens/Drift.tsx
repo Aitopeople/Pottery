@@ -44,7 +44,7 @@ export function filterDrift(report: CheckReport, kind: string, rule: string, que
     if (!matches(f.file) || (rule && f.rule !== rule)) continue;
     if (f.exception?.valid) {
       if (!kind || kind === "exceptions") exceptions.push(f);
-    } else if (!kind || kind === f.severity) active.push(f);
+    } else if (!kind || kind === (f.designReview ? "design" : f.severity)) active.push(f);
   }
   const review = !rule && (!kind || kind === "review") ? report.review.filter(r => matches(r.file)) : [];
   return { active, exceptions, review, total, count: active.length + review.length + exceptions.length, rules };
@@ -124,6 +124,15 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
   const { active, exceptions, review, count, total, rules } = filterDrift(report, kind, rule, query);
   if (rule) rules.add(rule); // Keep an applied filter available after its last match is fixed.
   const filtering = !!(query || rule || kind);
+  const designCount = report.findings.filter(f => f.designReview).length;
+  const repeated = new Map<string, Set<string>>();
+  for (const f of active) {
+    if (!f.designReview || !["hardcoded", "arbitrary-value"].includes(f.rule)) continue;
+    const key = [f.property ?? f.category, f.text].filter(Boolean).join(" · ");
+    if (!repeated.has(key)) repeated.set(key, new Set());
+    repeated.get(key)!.add(f.file);
+  }
+  const shared = [...repeated].filter(([, files]) => files.size > 1).sort((a, b) => b[1].size - a[1].size);
   const groups = new Map<string, Finding[]>();
   for (const f of active) {
     const key = group === "rule" ? ruleLabel(f.rule) : group === "component" ? f.element || t.other : f.file;
@@ -137,7 +146,7 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
         <h2>Drift</h2>
         <div className="summary">
           <span className="pill pill-error">{t.errors} {report.summary.errors}</span>
-          <span className="pill pill-warn">{t.warnings} {report.summary.warnings}</span>
+          <span className="pill pill-warn">{t.warnings} {report.summary.warnings - designCount}</span>
           <span className="pill">{t.baselineCount(report.summary.baseline)}</span>
           <span className="pill">{t.exceptionCount(report.summary.exceptions)}</span>
           <span className="pill">{t.reviewCount(report.summary.review)}</span>
@@ -149,7 +158,7 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
 
       <fieldset disabled={busy || !!pending} className="drift-filters" aria-label={t.filters}>
         <div className="drift-kinds">
-          {[["", t.all], ["error", t.errors], ["warn", t.warnings], ["review", t.review], ["exceptions", t.exceptions]].map(([id, label]) =>
+          {[["", t.all], ["error", t.errors], ["warn", t.warnings], ["design", t.design + " " + designCount], ["review", t.review], ["exceptions", t.exceptions]].map(([id, label]) =>
             <button key={id} type="button" aria-pressed={kind === id} onClick={() => {
               setKind(id);
               if (id === "review") setRule("");
@@ -159,7 +168,7 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
           value={query} onChange={e => setQuery(e.target.value)} />
         {kind !== "review" && <Select label={t.rulesAll} value={rule || "*"} onChange={v => setRule(v === "*" ? "" : v)}
           options={[{ value: "*", label: t.rulesAll }, ...[...rules].sort().map(value => ({ value, label: ruleLabel(value) }))]} />}
-        {(!kind || kind === "error" || kind === "warn") && <Select label={t.group} value={group} onChange={setGroup}
+        {(!kind || kind === "error" || kind === "warn" || kind === "design") && <Select label={t.group} value={group} onChange={setGroup}
           options={[{ value: "file", label: t.file }, { value: "rule", label: t.rule }, { value: "component", label: t.component }]} />}
         {filtering && <button className="link" type="button" onClick={() => {
           setKind(""); setRule(""); setQuery(""); search.current?.focus();
@@ -228,6 +237,11 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
           </ul>
         </details>
       )}
+      {!!shared.length && <details className="file-block">
+        <summary>{t.repeat} ({shared.length})</summary>
+        <ul className="plain">{shared.map(([value, files]) =>
+          <li key={value}><code>{value}</code> × {files.size} · {[...files].join(", ")}</li>)}</ul>
+      </details>}
       {!count && <p className="notice">{filtering ? t.empty : t.noDrift}</p>}
       {[...groups].map(([file, findings]) => (
         <section key={file} className="file-block">
@@ -236,7 +250,8 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
             {findings.map((f, i) => (
               <li key={i} className={`finding sev-${f.severity}`}>
                 <div className="finding-head">
-                  <span className={`pill pill-${f.severity === "error" ? "error" : "warn"}`}>{f.severity === "error" ? t.errors : t.warnings}</span>
+                  {f.designReview ? <span className="pill">{t.design}</span> :
+                    <span className={f.severity === "error" ? "pill pill-error" : "pill pill-warn"}>{f.severity === "error" ? t.errors : t.warnings}</span>}
                   <strong>{ruleLabel(f.rule)}</strong>
                   <a className="mono" href={editorLink(root, f.file, f.line)}>
                     {group !== "file" && f.file + ":"}{f.line}:{f.column}
