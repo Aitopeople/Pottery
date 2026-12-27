@@ -793,3 +793,22 @@ describe("drift: immersive rules in a product", () => {
     expect(report.summary.errors).toBe(0);
   });
 });
+
+it("keeps decorative reveals and labelled pointer surfaces in review while protecting ordinary content", () => {
+  const reveal = 'initial={{ opacity: 0 }} whileInView={{ opacity: 1 }}';
+  const code = '<><motion.div aria-hidden="true" ' + reveal + '/><motion.div ' + reveal + '>Content</motion.div></>';
+  expect(found(code, "scroll-hidden-base")).toMatchObject([{ severity: "warn", designReview: true }, { severity: "error" }]);
+  const pointer = '<div role="application" aria-label="Sketch" onPointerMove={move} className="cursor-none"/>';
+  expect(found(pointer, "cursor-hidden")).toMatchObject([{ severity: "warn", designReview: true }]);
+  expect(found(pointer.replace("onPointerMove", "data-test"), "cursor-hidden")[0].severity).toBe("error");
+});
+
+it("only accepts exact approved effect origins", () => {
+  const effectOrigins = ["https://cdn.example.com"];
+  const code = EFFECTS + '<EffectCanvas poster="https://cdn.example.com/image.png" />';
+  expect(texts(code, "effect-remote-asset", { effectOrigins })).toEqual([]);
+  expect(texts(code.replace(".com/", ".com.evil/"), "effect-remote-asset", { effectOrigins })).toHaveLength(1);
+  for (const value of ["*", "https://cdn.example.com/path", "file:///"]) {
+    expect(() => resolveConfig(".", { system: { source: "." }, effectOrigins: [value] })).toThrow("effectOrigins");
+  }
+});

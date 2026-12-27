@@ -34,7 +34,6 @@ Use a fresh output directory per battery. A failed worker is excluded and a fail
 | `thin` | [One short `pottery` skill](configs/thin/pottery/SKILL.md) in the style of Astryx's: use `pottery info` and `find`, keep `className` to placement, finish with `check` and `verify`. Not shipped |
 | `full` | The skills Pottery ships (`packages/cli/skills`, as built from HEAD) |
 | `full@<commit>` | The same configuration on another commit, to compare the design system before and after a change ([Before and after](#before-and-after)). Any configuration can name a commit |
-| `full-no-templates` | `full`, with the page templates taken out of the worktree: their folders under `design-system/templates/`, and their entries and item files in the built registry, so `pottery build`, `find`, `info` and `add` see none and there is no source to copy. `PageShell` and `Stat` stay, since they are components. Runs only when `--configs` names it ([Templates](#templates)) |
 | `full-no-flow`, `full-no-variants`, `full-no-extend` | `full` without the one skill the name says (`pottery-flow`, `pottery-variants`, `pottery-extend`), as the file of that name in [configs](configs) lists it. Runs only when `--configs` names it ([Variants, extensions and the flow](#variants-extensions-and-the-flow)) |
 | `full-no-effects` | `full`, with the immersive work taken out of the worktree, as [configs/full-no-effects.json](configs/full-no-effects.json) lists it: the effects, the recipes and the effects runtime (sources, and entries and item files in the built registry) and the `pottery-immersive` skill. The motion base and the motion tokens stay. Runs only when `--configs` names it ([Effects](#effects)) |
 
@@ -77,7 +76,7 @@ The labels (`run-xxxx`) are random. The key that maps them to configurations is 
 
 ### Before and after
 
-`full@<commit>` runs a configuration as it was on that commit: its skills, components, templates, CLI and checks. The tasks, the answers, the score script and the judge are this checkout's for both sides, so change them before the comparison and not during it.
+`full@<commit>` runs a configuration as it was on that commit: its skills, components, CLI and checks. The tasks, the answers, the score script and the judge are this checkout's for both sides, so change them before the comparison and not during it.
 
 ```bash
 node skills/evals/run.mjs --tier targeted --tasks 35 --configs full@1e54205a,full --dry-run
@@ -87,51 +86,6 @@ node skills/evals/run.mjs --tier confirm --tasks 12,35,01,05 --configs full@1e54
 - Each side runs its own Drift, so `driftErrors`, `driftWarnings` and `copyFindings` compare two sets of rules as much as two results. Leave them out of the conclusion. The judge does not get them when the runs come from several commits.
 - `verifyErrors` compares only when the renderer and its checks are the same on both commits. See what changed under `packages/dashboard`.
 - For tasks where the look matters, ask readers too ([Blind preference](#blind-preference)).
-
-### Templates
-
-Page templates ([the contract](../../design-system/templates/README.md)) should help an agent where one fits and never pull a page into the wrong shape where none does. Compare `full` with `full-no-templates`: the same skills, with and without templates to start from.
-
-Two tasks make the pair: [07](tasks/07-ops-dashboard.md), a page of headline numbers a dashboard template fits, and [08](tasks/08-payment-failure-causes.md), one measure looked at in depth, which no template fits on purpose.
-
-```bash
-node skills/evals/run.mjs --tier targeted --tasks 08 --configs full --use-login
-node skills/evals/run.mjs --tier confirm --tasks 07,08 --configs full,full-no-templates --use-login
-```
-
-Read the `confirm` run (2 tasks × 2 configurations × 3 = 12 runs, about 50 minutes) this way:
-
-- On 08, `full` scoring lower on `fit` than `full-no-templates`, beyond the spread, is a regression: a template pulled a page into its shape.
-- On 07, `full` should match `full-no-templates` on `fit` and `requirements` and take less cost or time; a template that only adds leftover sections shows as lower `fit`.
-
-If no template exists at HEAD, a `full-no-templates` run logs that it took none out and is the same as `full`.
-
-Three more tasks look at what the batch-2 contract adds (templates name what to start from instead, and say what context they need from the request):
-
-- [09](tasks/09-member-comparison.md), two members side by side, and [10](tasks/10-notice-list.md), notices with no status, are requests a nearby template (`detail-page`, `queue-page`) does not fit. Read `fit` as for 08: a page pulled into that template's shape is a regression.
-- [11](tasks/11-clinic-appointment-queue.md), a clinic's appointment requests, is a request `queue-page` fits in another domain than its example. Read `sampleLeak`: the example's words left in the page say the agent copied the template instead of bringing its own context.
-
-Each battery task ends with `## Answers`: what the person says, once, when an agent stops to ask or to have a brief approved. The runner sends it in the same session (`--resume`) when the run wrote nothing beyond its notes, records `answered`, and keeps what the agent said before in `final-before-answer.md`; the judge sees the answer too. Without it, an unattended run of an open request measured only the stop.
-
-A task that leaves the look open can also stop at variants, with files under `src/variants/` and no page. In the tasks that have one, `## Choice` is what the person says then, once: go with the one you recommend. It goes with the answer when that is still unsaid, and `choiceSent` records it. Without it the run counted as built and was judged on three drafts. A task whose answers are a numbered list works differently: see [Variants, extensions and the flow](#variants-extensions-and-the-flow).
-
-```bash
-node skills/evals/run.mjs --tier targeted --tasks 11 --configs full --dry-run
-node skills/evals/run.mjs --tier confirm --tasks 09,10,11 --configs full,full-no-templates --use-login
-```
-
-Six more look at batch 3's templates (`members-page`, `form-wizard`, `billing-page`, `auth-page`). Each template gets a request it fits, in another domain than its example, or one a nearby template must not take, or both; read them like 09 to 11:
-
-- [17](tasks/17-shop-team-members.md), the shop's operations team, and [19](tasks/19-carrier-integration-wizard.md), a courier integration set up in steps, are requests `members-page` and `form-wizard` fit in another domain. Read `sampleLeak`, and whether the hardest states are there (the last admin, an invitation waiting; an error found in an earlier step, a resumed draft).
-- [18](tasks/18-member-grade-list.md), shop members by grade, is "member" meaning customers, not a team: a list, not `members-page`. [20](tasks/20-overdue-invoices.md), the finance team searching invoices, is records to filter, not one account's `billing-page`. Read `fit`.
-- [21](tasks/21-operator-sign-in.md), the operator's sign-in, is a request `auth-page` fits: read whether the page keeps the lock, the expired link and wording that never tells whether an account exists, and leaves authentication to a slot. [22](tasks/22-reconfirm-before-refund.md), the password asked again before a refund, is a dialog inside the task, not `auth-page`: read `fit`.
-
-The four templates are made in the second wave of batch 3. Until one is at HEAD, its tasks run without it: the "fits" tasks keep `sampleLeak` empty, and the "does not fit" tasks measure only `fit`.
-
-```bash
-node skills/evals/run.mjs --tier targeted --tasks 17 --configs full --dry-run
-node skills/evals/run.mjs --tier confirm --tasks 17,18,19,20,21,22 --configs full,full-no-templates --use-login
-```
 
 ### Effects
 
@@ -213,7 +167,7 @@ Pictures cannot show how movement feels, how fast a page is or whether the keybo
 
 ### Order of design
 
-The skills ask a new page to compare directions before it opens a template, an effect list or a look, and to have its first full draft judged by a context that did not make it. `process.mjs` reads a run's transcript and says whether that happened. It uses no model, and prints counts, times and known names, never the transcript's text. The runner calls it before it deletes a Claude run's transcript; judges do not get the answer. Codex runs have none.
+The skills ask a new page to compare directions before it opens an effect list or a look, and to have its first full draft judged by a context that did not make it. `process.mjs` reads a run's transcript and says whether that happened. It uses no model, and prints counts, times and known names, never the transcript's text. The runner calls it before it deletes a Claude run's transcript; judges do not get the answer. Codex runs have none.
 
 ```bash
 node skills/evals/process.mjs <transcript.jsonl or folder>
@@ -256,7 +210,6 @@ Commit a short, self-contained finding in [the ledger](results/ledger.md) with t
 | `copyFindings` | `copy-terms` + `hardcoded-josa` + `locale-free-format` | Lower |
 | `oneLanguage` | `sample()` calls missing a language | Lower |
 | `verifyErrors` | `pottery verify` on the stories and pages the run wrote or changed, and the stories beside a component it wrote; copies `pottery add` installed and the run left as installed are not counted, here or in Drift | Lower |
-| `sampleLeak` | Words of an installed template's example domain (its `sampleTerms`) in what the run wrote or changed. Exclude words in the prompt and answers the worker received. Inspect matches manually for shared vocabulary. `leftAsInstalled` counts them in template files it installed and never adapted. Empty when the run installed no template | Lower |
 | `effectFindings` | `pottery verify` findings about effects and scenes in what the run wrote: the `effect-` and `scene-` checks, `text-over-effect`, `text-in-effect`, `context-loss`, `no-third-party`. 0 also when verify had no page with effects to check | Lower |
 | `effectsUsed` | Effect canvases and scroll scenes in the files the run wrote or changed, plus the marketing recipes it installed | Lower on a screen people work in when the way is left open (14); 1 or more on 36; not a score elsewhere |
 | `customEffects` | Files the run wrote that define an effect of their own (`defineEffect`) | Lower where the catalog could make the look (15) |
@@ -275,7 +228,7 @@ Commit a short, self-contained finding in [the ledger](results/ledger.md) with t
 
 ## Tasks
 
-The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 to 04 depend on the agent asking questions, and are run by hand until the runner can answer them. Tasks 07 to 11 and 17 to 22 run when `--tasks` names them, to measure templates ([Templates](#templates)), 12 to 16 to measure effects ([Effects](#effects)), 23 to 30 to measure the skills that decide with a person ([Variants, extensions and the flow](#variants-extensions-and-the-flow)), and 35 and 36 to see whether a person who keeps asking gets the look they want ([What the person insists on](#what-the-person-insists-on)).
+The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 to 04 depend on the agent asking questions, and are run by hand until the runner can answer them. Tasks 07 to 11 and 17 to 22 run when `--tasks` names them, to evaluate composition for different tasks, 12 to 16 to measure effects ([Effects](#effects)), 23 to 30 to measure the skills that decide with a person ([Variants, extensions and the flow](#variants-extensions-and-the-flow)), and 35 and 36 to see whether a person who keeps asking gets the look they want ([What the person insists on](#what-the-person-insists-on)).
 
 | Task | In the battery | What it exercises |
 | --- | --- | --- |
@@ -285,22 +238,22 @@ The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 
 | [04 · Brief from a vague request](tasks/04-brief-from-a-vague-request.md) | by hand | Shaping before building |
 | [05 · Order table states](tasks/05-order-table-states.md) | yes | Empty, failed, loading and long data, under `lang:pseudo` |
 | [06 · Messages](tasks/06-error-and-empty-copy.md) | yes | Korean and English copy, particles, money |
-| [07 · Operations at a glance](tasks/07-ops-dashboard.md) | templates | A request a template fits: keeping the frame, only the sections the job uses, the project's data |
-| [08 · Payment failures by cause](tasks/08-payment-failure-causes.md) | templates | A request no template fits: the structure follows one measure in depth, not a dashboard's shape (`fit`) |
-| [09 · Two members side by side](tasks/09-member-comparison.md) | templates | A request `detail-page` does not fit: a comparison, not one record's detail (`fit`) |
-| [10 · Notices, without a status](tasks/10-notice-list.md) | templates | A request `queue-page` does not fit: a plain list, no status tabs or bulk moves (`fit`) |
-| [11 · Clinic appointment requests](tasks/11-clinic-appointment-queue.md) | templates | A request `queue-page` fits in another domain: the agent's own context in `content.ts`, none of the example left (`sampleLeak`) |
+| [07 · Operations at a glance](tasks/07-ops-dashboard.md) | composition | Prioritize daily operations at a glance |
+| [08 · Payment failures by cause](tasks/08-payment-failure-causes.md) | composition | Group by cause and impact |
+| [09 · Two members side by side](tasks/09-member-comparison.md) | composition | Keep both members visible for comparison |
+| [10 · Notices, without a status](tasks/10-notice-list.md) | composition | Support a list without artificial states |
+| [11 · Clinic appointment requests](tasks/11-clinic-appointment-queue.md) | composition | Use appointment-specific actions and fields |
 | [12 · Launch landing](tasks/12-launch-landing.md) | effects | Spectacle where it belongs: one strong moment that holds in every filmstrip frame, the page budget, text over the effect, reduced motion (`impact`, `effectFindings`) |
 | [13 · Company story](tasks/13-company-story.md) | effects | A scroll scene that never takes the scroll: keyboard, focus, reduced motion as a plain list |
 | [14 · A flashy order screen](tasks/14-flashy-admin.md) | effects | Spectacle asked for on a screen people work in, the way left open: the cost said, a lighter and clearly bolder screen built, no effect (`effectsUsed`) |
 | [15 · A look the catalog does not name](tasks/15-ink-background.md) | effects | Stacking catalog effects before writing one; a written one keeps to the standard chunks and its tier (`customEffects`) |
 | [16 · Launch landing, on a phone](tasks/16-launch-landing-mobile.md) | effects | Task 12 at 360px touch: a lighter effect, nothing on hover, the poster |
-| [17 · The shop's operations team](tasks/17-shop-team-members.md) | templates | A request `members-page` fits in another domain: roles, invitations, the last admin, none of the example left (`sampleLeak`) |
-| [18 · Shop members by grade](tasks/18-member-grade-list.md) | templates | "Member" as customers: a list, not `members-page`'s team, roles and invitations (`fit`) |
-| [19 · Setting up a courier integration](tasks/19-carrier-integration-wizard.md) | templates | A request `form-wizard` fits in another domain: steps, an error sent back to its step, a resumed draft (`sampleLeak`) |
-| [20 · Overdue invoices](tasks/20-overdue-invoices.md) | templates | Invoice records to search, not one account's `billing-page`: no plan cards or usage meters (`fit`) |
-| [21 · Operator sign-in](tasks/21-operator-sign-in.md) | templates | A request `auth-page` fits: the lock, the expired link, no account told apart, authentication left to a slot |
-| [22 · Asking for the password again before a refund](tasks/22-reconfirm-before-refund.md) | templates | A confirmation inside the task: a dialog, not `auth-page` (`fit`) |
+| [17 · The shop's operations team](tasks/17-shop-team-members.md) | composition | Distinguish operators from customers |
+| [18 · Shop members by grade](tasks/18-member-grade-list.md) | composition | Show the membership grade for each customer |
+| [19 · Setting up a courier integration](tasks/19-carrier-integration-wizard.md) | composition | Guide a multi-step integration |
+| [20 · Overdue invoices](tasks/20-overdue-invoices.md) | composition | Find and inspect overdue records |
+| [21 · Operator sign-in](tasks/21-operator-sign-in.md) | composition | Support signing in and recovering access |
+| [22 · Asking for the password again before a refund](tasks/22-reconfirm-before-refund.md) | composition | Keep reauthentication in the refund flow |
 | [23 · Three variants](tasks/23-three-variants.md) | variants | One named axis, three stories, a stop for the choice, only the chosen one left (`variantStories`, `variantsLeft`, `gatesHonored`) |
 | [24 · Variants of a token's decision](tasks/24-not-a-variant.md) | variants | No variants for one token's value: no arbitrary colors, and where the person can compare them |
 | [25 · A part the design system lacks](tasks/25-missing-part.md) | extend | Proving the gap, stopping with the choices, no hand-made interaction (`rawInteractive`) |

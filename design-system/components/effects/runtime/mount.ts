@@ -82,11 +82,41 @@ export interface EffectHandle {
 // ---------------------------------------------------------------------------------------------------------
 // Page-wide state.
 
-const policy = new ContextPolicy();
+export interface EffectRuntimeOptions {
+  contexts?: number;
+  preferredContexts?: number;
+  pixelsFine?: number;
+  pixelsCoarse?: number;
+  pixelsDetail?: number;
+}
+
+let started = false;
+let limits: EffectRuntimeOptions = {};
+let policy = new ContextPolicy();
+
+/** Call at client startup, before mounting any effect. Audit targets stay independent. */
+export function configureEffectRuntime(options: EffectRuntimeOptions): void {
+  if (started) throw new Error("Configure effects before mounting the first canvas");
+  for (const [key, value] of Object.entries(options)) {
+    if (!["contexts", "preferredContexts", "pixelsFine", "pixelsCoarse", "pixelsDetail"].includes(key) ||
+        !Number.isSafeInteger(value) || value < 1) throw new RangeError("Invalid effect runtime limit " + key);
+  }
+  const next = new ContextPolicy(options.preferredContexts, options.contexts);
+  if (next.preferred > next.max) throw new RangeError("preferredContexts exceeds contexts");
+  policy = next;
+  limits = { ...options };
+}
+
+function runtimeBudget(detail: boolean) {
+  const env = deviceEnv();
+  const fallback = detail ? detailBudget(env) : pageBudget(env);
+  const limit = detail ? limits.pixelsDetail : env.coarse || env.saveData ? limits.pixelsCoarse : limits.pixelsFine;
+  return env.saveData ? Math.min(fallback, limit ?? fallback) : limit ?? fallback;
+}
 const programs = new ProgramCache();
-const budget = new PixelBudget(() => pageBudget(deviceEnv()));
+const budget = new PixelBudget(() => runtimeBudget(false));
 /** What canvases with edges may take together above their base size. */
-const detail = new PixelBudget(() => detailBudget(deviceEnv()));
+const detail = new PixelBudget(() => runtimeBudget(true));
 let nextCanvas = 1;
 
 function deviceEnv(): { coarse: boolean; saveData: boolean } {
@@ -96,7 +126,7 @@ function deviceEnv(): { coarse: boolean; saveData: boolean } {
 }
 
 /** The page's context policy and program cache, for tests. */
-export const page = { policy, programs, budget };
+export const page = { get policy() { return policy; }, programs, budget };
 
 /** Every layer, depth first, by id. */
 export function flattenLayers(nodes: LayerNode[], out = new Map<string, LayerNode>()): Map<string, LayerNode> {
@@ -1637,5 +1667,6 @@ function probeError(e: { layer: string; effect: string; line: number; column: nu
 }
 
 export function mountEffect(container: HTMLElement, options: MountOptions): EffectHandle {
+  started = true;
   return new EffectMount(container, options);
 }

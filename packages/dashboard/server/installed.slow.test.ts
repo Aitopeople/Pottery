@@ -47,7 +47,7 @@ describe.runIf(existsSync(chromium.executablePath()))("UI installed by the relea
       "direction", "editable", "dialog"], { cwd: root });
     mkdirSync(join(root, "src/pages"), { recursive: true });
     writeFileSync(join(root, "src/pages/grid-proof.stories.tsx"), gridProof, { flag: "wx" });
-    server = await startDashboard({ root, port: 5800 + 2 * Math.floor(Math.random() * 250) });
+    server = await startDashboard({ root, port: 14000 + 2 * Math.floor(Math.random() * 250) });
     browser = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
   }, 90_000);
 

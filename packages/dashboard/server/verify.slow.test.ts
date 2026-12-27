@@ -418,7 +418,7 @@ it.runIf(chromiumInstalled())("edits, resets and persists only validated dashboa
       cpSync(join(example, file), join(root, file), { recursive: true });
     }
     const original = readFileSync(overrides, "utf8");
-    server = await startDashboard({ root, port: 5200 + 2 * Math.floor(Math.random() * 300) });
+    server = await startDashboard({ root, port: 13000 + 2 * Math.floor(Math.random() * 300) });
     const page = await browser.newPage({ locale: "en-US" });
     page.setDefaultTimeout(15_000);
     const errors: string[] = [];

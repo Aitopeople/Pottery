@@ -22,6 +22,8 @@ export interface EffectBudget {
 
 export interface PotteryConfig {
   effectBudget?: EffectBudget;
+  /** Exact HTTP(S) origins approved for external resources on immersive pages. */
+  effectOrigins?: string[];
   /** Where the team design system lives. `source` is a local path; `package` an installed package. */
   system: { source?: string; package?: string };
   components?: {
@@ -120,6 +122,10 @@ export function isNextProject(root: string): boolean {
 
 
 export function resolveConfig(root: string, raw: PotteryConfig, configFile?: string): ResolvedConfig {
+  if (raw.effectOrigins !== undefined && (!Array.isArray(raw.effectOrigins) || raw.effectOrigins.some(value => {
+    if (typeof value !== "string" || !/^https?:\/\//.test(value)) return true;
+    try { return new URL(value).origin !== value; } catch { return true; }
+  }))) throw new Error("effectOrigins must contain exact origins such as https://assets.example.org");
   if (raw.effectBudget !== undefined) {
     const budget = raw.effectBudget;
     const limits = ["contexts", "passes", "pixelsFine", "pixelsCoarse", "pixelsDetail", "cost", "canvasCost"];

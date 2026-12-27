@@ -331,14 +331,15 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
   const m = coreMessages().drift;
   const index = ctx.immersive ?? emptyImmersiveIndex();
   const seen = new Set<string>();
-  const push = (rule: ImmersiveRule, node: Node, message: string, text: string) => {
+  const push = (rule: ImmersiveRule, node: Node, message: string, text: string, advisory = false) => {
     const severity = ctx.rules.severity[rule as RuleId];
     if (!severity || severity === "off" || !immersiveApplies(ctx.file, rule)) return;
     const loc = node.loc?.start ?? { line: 1, column: 0 };
     const key = `${rule}:${loc.line}:${loc.column}:${message}`;
     if (seen.has(key)) return;
     seen.add(key);
-    findings.push({ rule: rule as RuleId, severity, file: ctx.file, line: loc.line, column: loc.column + 1, message, text });
+    const review = advisory && !ctx.rules.overrides.some(o => o.rule === rule);
+    findings.push({ rule: rule as RuleId, severity: review ? "warn" : severity, ...(review && { designReview: true as const }), file: ctx.file, line: loc.line, column: loc.column + 1, message, text });
   };
   if (immersiveScope(ctx.file) === "runtime") return findings;
   const slice = (n: Node) => code.slice(n.start ?? 0, n.end ?? 0);
@@ -489,6 +490,12 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
     }
   };
 
+  const unapproved = (text: string) => {
+    if (!REMOTE.test(text)) return false;
+    const url = text.trim().replace(/^url\(\s*['"]?/i, "").replace(/['"]?\)$/, "");
+    try { return !ctx.effectOrigins?.includes(new URL(url).origin); }
+    catch { return true; }
+  };
   const canvasLimit = ctx.effectBudget?.canvasCost ?? CANVAS_BUDGET;
   const tiers = ctx.effectBudget?.tierLimits !== false;
   let t3 = 0;
@@ -536,7 +543,7 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
       collect(attr.value);
       for (const s of strings) {
         const text = s.type === "TemplateElement" ? (s.value.cooked ?? "") : s.value;
-        if (REMOTE.test(text)) push("effect-remote-asset", s, m.effectRemoteAsset(name, prop, text.trim()), text.trim());
+        if (unapproved(text)) push("effect-remote-asset", s, m.effectRemoteAsset(name, prop, text.trim()), text.trim());
         else if (s.type === "StringLiteral" && !/^\s*(--|var\()/.test(text) && isColor(text.trim())) push("effect-color-literal", s, m.effectColorLiteral(name, prop, text.trim()), `${prop}="${text}"`);
       }
     }
@@ -601,7 +608,7 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
       if (isCanvas(name)) {
         const poster = valueOf(attrOf(open, "poster"));
         const src = stringOf(poster) ?? stringOf(poster?.properties?.find((p: Node) => p.type === "ObjectProperty" && (p.key.name ?? p.key.value) === "src")?.value);
-        if (src !== undefined && REMOTE.test(src)) push("effect-remote-asset", attrOf(open, "poster"), m.effectRemoteAsset("EffectCanvas", "poster", src.trim()), src.trim());
+        if (src !== undefined && unapproved(src)) push("effect-remote-asset", attrOf(open, "poster"), m.effectRemoteAsset("EffectCanvas", "poster", src.trim()), src.trim());
         const layers = readLayers(n.children);
         checkNesting(layers);
         checkBudget(layers);
@@ -617,7 +624,7 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
       for (const attr of open.attributes) {
         if (attr.type !== "JSXAttribute") continue;
         const attrName = attr.name.name;
-        if (attrName === "style" && valueOf(attr)?.type === "ObjectExpression") checkStyleObject(valueOf(attr), name);
+        if (attrName === "style" && valueOf(attr)?.type === "ObjectExpression") checkStyleObject(valueOf(attr), open);
         if (attrName === "onScroll") scrollHandlers.push(valueOf(attr));
         if (SCROLL_PROPS.has(attrName)) {
           const fn = resolveFn(valueOf(attr));
@@ -706,14 +713,25 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
   };
 
   // --- Class and style checks ---
+  function customPointer(open: Node) {
+    return !hasSpread(open) && stringOf(valueOf(attrOf(open, "role"))) === "application" &&
+      (attrSet(open, "aria-label") || attrSet(open, "aria-labelledby")) &&
+      (attrSet(open, "onPointerMove") || attrSet(open, "onMouseMove"));
+  }
+  function decoration(open: Node) {
+    const hidden = attrOf(open, "aria-hidden");
+    const value = valueOf(hidden);
+    return !!hidden && (!value || value.value === true || value.value === "true") &&
+      !hasSpread(open) && !attrOf(open, "tabIndex") && /^(?:motion\.)?(?:div|span|svg|path|img|i|canvas)$/.test(elementName(open.name));
+  }
   function checkClasses(open: Node, name: string) {
     const attr = attrOf(open, "className") ?? attrOf(open, "class");
     if (attr) {
-      for (const cls of classesOf(open, true)) if (bare(cls) === "cursor-none") push("cursor-hidden", attr, m.cursorHidden(cls), cls);
+      for (const cls of classesOf(open, true)) if (bare(cls) === "cursor-none") push("cursor-hidden", attr, m.cursorHidden(cls), cls, customPointer(open));
       const base = classesOf(open, false);
       const marker = base.find(scrollRevealClass);
       const hiding = base.find(hidingClass);
-      if (marker && hiding) push("scroll-hidden-base", attr, m.scrollHiddenBase(hiding, marker), hiding);
+      if (marker && hiding) push("scroll-hidden-base", attr, m.scrollHiddenBase(hiding, marker), hiding, decoration(open));
       const timeline = base.find((c) => /^\[animation-timeline:/.test(bare(c)));
       const shorthand = base.find((c) => (/^animate-/.test(bare(c)) && bare(c) !== "animate-none") || /^\[animation:/.test(bare(c)));
       if (timeline && shorthand) push("animation-timeline-order", attr, m.animationTimelineClasses(shorthand, timeline), `${shorthand} ${timeline}`);
@@ -724,25 +742,24 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
       const hidden = initial.properties.find(
         (p: Node) => p.type === "ObjectProperty" && (p.key.name ?? p.key.value) === "opacity" && p.value.type === "NumericLiteral" && p.value.value === 0,
       );
-      if (hidden) push("scroll-hidden-base", hidden, m.scrollHiddenBase("initial={{ opacity: 0 }}", "whileInView"), "initial={{ opacity: 0 }}");
+      if (hidden) push("scroll-hidden-base", hidden, m.scrollHiddenBase("initial={{ opacity: 0 }}", "whileInView"), "initial={{ opacity: 0 }}", decoration(open));
     }
     void name;
   }
 
-  function checkStyleObject(obj: Node, name: string) {
+  function checkStyleObject(obj: Node, open: Node) {
     let timeline: Node | undefined;
     let hidden: string | undefined;
     for (const p of obj.properties) {
       if (p.type !== "ObjectProperty") continue;
       const key = p.key.name ?? p.key.value;
       const value = stringOf(p.value);
-      if (key === "cursor" && value === "none") push("cursor-hidden", p, m.cursorHidden("cursor: none"), "cursor: none");
+      if (key === "cursor" && value === "none") push("cursor-hidden", p, m.cursorHidden("cursor: none"), "cursor: none", customPointer(open));
       if (key === "animationTimeline" && value !== "auto" && value !== "none") timeline = p;
       if (key === "animation" && timeline) push("animation-timeline-order", p, m.animationTimelineOrder(), "animation");
       if ((key === "opacity" && (p.value.value === 0 || value === "0")) || (key === "visibility" && value === "hidden")) hidden = `${key}: ${slice(p.value)}`;
     }
-    if (timeline && hidden) push("scroll-hidden-base", timeline, m.scrollHiddenBase(hidden, "animationTimeline"), hidden);
-    void name;
+    if (timeline && hidden) push("scroll-hidden-base", timeline, m.scrollHiddenBase(hidden, "animationTimeline"), hidden, decoration(open));
   }
 
   // --- Handler bodies ---

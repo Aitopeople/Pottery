@@ -16,7 +16,7 @@ it("previews without writes, rejects stale cleanup, and restores archives and re
   const card = "src/components/Card.tsx";
   const code = "export function Card() { return <div>Item</div> }";
   write(card, code);
-  const server = await startDashboard({ root, port: 5050 + Math.floor(Math.random() * 200) * 2 });
+  const server = await startDashboard({ root, port: 12000 + Math.floor(Math.random() * 200) * 2 });
   try {
     const html = await (await fetch(server.url)).text();
     const token = /name="pottery-token" content="([^"]+)"/.exec(html)![1];

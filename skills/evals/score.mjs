@@ -147,7 +147,7 @@ if (withVerify) {
   // A run that touched no story or page has nothing to render: verify says so on stderr and prints no JSON.
   // Any other failure (no browser, a crash) is recorded as an error with no counts, never as a clean 0.
   // The stories and pages the run wrote or changed, and the stories next to a component it wrote: not the
-  // stories of components and templates it installed and left as they were.
+  // stories of components it installed and left as they were.
   const isStory = (f) => /\.stories\.[jt]sx$/.test(f);
   const targets = new Set();
   for (const f of changed) {

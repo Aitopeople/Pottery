@@ -27,6 +27,7 @@ import { loadUsageIndex, type UsageIndex } from "./usage.js";
 
 const designRules = new Set<Finding["rule"]>([
   "hardcoded", "arbitrary-value", "layout-only-classname", "no-theme-overrides", "raw-html", "primitive-usage", "raw-webgl", "effect-page-budget",
+  "no-reach-in-selectors", "scene-in-app", "effect-color-literal",
 ]);
 
 /** CLI view. Keep the full report intact for the dashboard, baselines and explicit audits. */
@@ -321,7 +322,7 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
     const inSystem = installed.has(file) || inComponents;
     const declared = declaredSurface(file, config);
     const appScreen = declared === "app";
-    const ctx: CheckContext = { file, theme: inSystem ? known : product, rules, spec, localVars, componentOf, usage, inSystem, copy, immersive, appScreen, effectBudget: config.raw.effectBudget };
+    const ctx: CheckContext = { file, theme: inSystem ? known : product, rules, spec, localVars, componentOf, usage, inSystem, copy, immersive, appScreen, effectBudget: config.raw.effectBudget, effectOrigins: config.raw.effectOrigins };
     const compute = () => {
       const inputs: ClassInputs = new Map();
       const code = readFileSync(abs, "utf8");

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { configureEffectRuntime, page } from "./mount";
 import { ContextPolicy, LOSS_WINDOW_MS, LossTracker, ProgramCache, type ContextClient } from "./context";
 
 function client(name: string, near = true, far = false) {
@@ -15,6 +16,20 @@ function client(name: string, near = true, far = false) {
 }
 
 describe("ContextPolicy", () => {
+  it("allows an explicit runtime budget and validates it before changing defaults", () => {
+    expect(() => configureEffectRuntime({ contexts: 0 })).toThrow();
+    expect(() => configureEffectRuntime({ preferredContexts: 3, contexts: 2 })).toThrow();
+    expect(() => configureEffectRuntime({ pixelsFine: Infinity })).toThrow();
+    configureEffectRuntime({ contexts: 3, preferredContexts: 2, pixelsFine: 500000 });
+    try {
+      for (let i = 0; i < 4; i++) page.policy.request(client(String(i)));
+      expect(page.policy.count).toBe(3);
+      expect(page.policy.preferred).toBe(2);
+    } finally {
+      configureEffectRuntime({});
+    }
+    expect(page.policy.max).toBe(2);
+  });
   it("grants the first canvas, and a second while both are near", () => {
     const p = new ContextPolicy();
     const a = client("a");

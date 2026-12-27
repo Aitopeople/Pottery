@@ -12,12 +12,12 @@ pnpm pottery dev
 | Command | What it does |
 | --- | --- |
 | `init` | Config file, tokens import in your global CSS, preview setup, and the components you name |
-| `add <names…>` | Install more components, or a page template, and record them in `pottery.lock` |
-| `build "<idea>"` | Pick the page template to start a page from: the best fit, two alternatives, what does not fit, the parts it lacks (`--json`) |
+| `add <names…>` | Install more components and record them in `pottery.lock` |
+| `build "<idea>"` | Find components and inspect their capabilities before composing a page |
 | `check` | Drift check (`--format text\|json\|sarif\|github`, `--baseline`); exit 1 on errors |
 | `dev` | Dashboard on 127.0.0.1:4100 with live preview, theme editing and inspect mode |
-| `info` | Project facts: versions, config, installed and available components and page templates, token names and how to write them, Drift rules (`--json`, `--values`) |
-| `find <words…>` | Look up tokens, components and page templates in English or Korean, or tokens by value (`--value 16px`, `--kind token\|component\|template`, `--limit`, `--json`) |
+| `info` | Project facts: versions, config, installed and available components, token names and how to write them, Drift rules (`--json`, `--values`) |
+| `find <words…>` | Look up tokens and components in English or Korean, or tokens by value (`--value 16px`, `--kind token\|component\|effect\|recipe\|chunk`, `--limit`, `--json`) |
 | `tokens build`, `registry build`, `maturity` | For design-system repositories |
 
 Output is in English or Korean: `--lang en|ko`, else `POTTERY_LANG`, else the system language.
@@ -53,12 +53,6 @@ Both are read-only, offline and deterministic. Run them in a product project (wi
     ],
     "available": [
       {"name":"date-picker","title":"Date Picker","description":"A date input that opens a calendar when pressed","ko":"입력 칸을 누르면 달력이 열리는 날짜 선택","maturity":"beta","exports":["DatePicker"]}
-    ]
-  },
-  "templates": {                                // page templates; --brief keeps name, maturity and question
-    "installed": [{"name":"list-page","version":"0.2.0","maturity":"experimental","modified":[],"missing":[]}],
-    "available": [
-      {"name":"list-page","title":"List page","description":"A list of records with search, filters, row actions …","ko":"…","maturity":"experimental","question":"Which records are there, and what can I do with them?","questionKo":"…","parts":{"ListToolbar":"required","BulkActions":"optional","RowPreview":"example"}}
     ]
   },
   "tokens": {
@@ -100,27 +94,12 @@ Both are read-only, offline and deterministic. Run them in a product project (wi
   "hits": [
     {"kind":"token","id":"color.primary.default","write":"bg-primary","also":["text-primary","border-primary"],"description":"Primary action background and link text","score":20,"value":"#2e6eec","dark":"#4f8bff"},
     {"kind":"component","id":"button","write":"import { Button } from \"@/components/ui/button\"","description":"An action button in primary, secondary, ghost and danger variants","score":19,"installed":true,"maturity":"beta"},
-    {"kind":"token","id":"spacing.sm","write":"p-sm","also":["gap-sm","m-sm"],"score":0.5,"value":"12px","match":"nearest","distance":"-4px"},
-    {"kind":"template","id":"list-page","write":"pottery info list-page","description":"A list of records …","question":"Which records are there, and what can I do with them?","score":18,"installed":false,"maturity":"experimental"}
+    {"kind":"token","id":"spacing.sm","write":"p-sm","also":["gap-sm","m-sm"],"score":0.5,"value":"12px","match":"nearest","distance":"-4px"}
   ]
 }
 ```
 
 Text search scores add up each word's best match (name 10, title or export 8, what the namespace styles 5, description 4, spec 1.5); Korean words match descriptions by substring and reach names through a built-in glossary. Value lookups compare lengths in px (rem × 16), colors in OKLab (`ΔE`), durations in ms and easings by their four numbers; `match` is `exact` or `nearest` (within about 25% for lengths, 30% for durations, ΔE 0.06 for colors), and their `score` runs from 1 (equal) down to 0.5 (at the tolerance). Words given with `--value` rank tokens that share the value (`pottery find padding --value 16px`). Component tokens are left out of value lookups: product code applies semantic tokens.
 
-## Using template sections
-
-Templates are optional examples. Inspect one, then copy any combination of its sections into your own layout.
-
-```bash
-pottery info landing-event
-pottery add landing-event --part DayPlan --dry-run
-pottery add landing-event --part DayPlan
-pottery add dashboard-overview --part KpiStrip,TrendCard
-```
-
-The section and its imports go into the configured project folders. A section install skips the example page and stories. Add another section later or explicitly request the full example with `pottery add landing-event`. The same lockfile, edit checks and recovery commands apply.
-
-`pottery build "<idea>" --json` reports independent component suggestions and optional references. For a matching example, use `recommendation.sections[].install` to copy one section. When the approach is `compose`, `recommendation` is null and `alternatives` is empty. Clients that used the previous full-page install command or required/optional groupings should read `sections` instead. `pottery info <template> --json` lists these commands under `template.sections`.
 
 Docs: https://github.com/Aitopeople/Pottery#readme

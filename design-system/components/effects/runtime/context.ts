@@ -2,7 +2,7 @@
  * WebGL contexts: how many a page holds, what happens when one is lost, and the compiled programs that live
  * in them.
  *
- * - One context per page by default, two at most. A second context is granted when a second canvas comes
+ * - By default keep one context per page with a peak of two. A second context is granted when a second canvas comes
  *   near the viewport; as soon as one of them is far off screen it gives its context back (and shows its
  *   poster), so a page settles back to one. At two, a newcomer takes the context of a canvas far off screen
  *   (else one merely out of view); with both near, it waits on its poster. Measured: the 17th context on a page makes the

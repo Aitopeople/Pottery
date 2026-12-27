@@ -28,7 +28,7 @@ async function dashboard(kind: "source" | "package") {
   write("src/styles/global.css", '@import "tailwindcss";\n@import "../../tokens.css";\n');
   write("tokens.css", "");
   write("pottery/themes/sale.json", JSON.stringify({ version: 1, scheme: "light", overrides: { "radius.lg": "20px", "color.surface.default": "#ffffff" } }));
-  server = await startDashboard({ root, port: 5900 + 2 * Math.floor(Math.random() * 200) });
+  server = await startDashboard({ root, port: 15000 + 2 * Math.floor(Math.random() * 200) });
   const token = /name="pottery-token" content="([^"]+)"/.exec(await (await fetch(server.url)).text())![1];
   const post = async (route: string, body: unknown) => {
     const response = await fetch(new URL(`/api/${route}`, server!.url), { method: "POST", headers: { "content-type": "application/json", "x-pottery-token": token }, body: JSON.stringify(body) });

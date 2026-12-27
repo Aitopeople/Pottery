@@ -1,12 +1,6 @@
 # 20 · Overdue invoices
 
-Project: `examples/order-table`. Not in the default battery: a template task (see the README's Templates section), run when `--tasks` names it.
-
-A request a nearby template does not fit, on purpose. `billing-page` answers "what am I paying for, and is it paid?" for one account's own subscription: its plan, usage against limits, the payment method, its invoices. This request is the finance team looking through many customers' invoices to find what is overdue: records to search and filter, `list-page`'s job, or `queue-page`'s if they are worked through. So a billing page's shape (plan cards, usage meters, "change plan") is the wrong start. `pottery build` should say so through `billing-page`'s `notFor`.
-
-`billing-page` is made in the second wave of template batch 3. Until it is at HEAD, this task runs without it and measures only whether the page stays a search over invoice records (`fit`); check it with `--dry-run` before then.
-
-The project has today's orders (`src/pages/orders.ts`) but no invoices. The run adds sample invoices for business customers (customer, amount, issued and due dates, paid or not) in Korean and English. `run.mjs` sends the Korean prompt.
+Project: `examples/order-table`. Find and inspect overdue records.
 
 ## Prompt
 

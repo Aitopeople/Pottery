@@ -1,10 +1,6 @@
 # 08 · Payment failures by cause
 
-Project: `examples/order-table`. Not in the default battery: it pairs with 07 to measure page templates (see the README's Templates section).
-
-A request no template fits, on purpose: the template contract says the evals include one, and a template that makes it score lower on `fit` is a regression. It is about one measure looked at in depth, not many measures side by side, so a dashboard's frame and parts (a strip of headline cards, a grid of unrelated widgets) are the wrong shape for it. The right start is `PageShell` alone, or a template whose Not for does not exclude it.
-
-The project has today's orders (`src/pages/orders.ts`) but no payment attempts. The run adds sample attempts for those orders (the same order numbers and customers), some of them failed with a cause. `run.mjs` sends the Korean prompt.
+Project: `examples/order-table`. Group by cause and impact.
 
 ## Prompt
 

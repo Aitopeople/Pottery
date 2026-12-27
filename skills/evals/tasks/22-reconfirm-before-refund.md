@@ -1,12 +1,6 @@
 # 22 · Asking for the password again before a refund
 
-Project: `examples/order-table`. Not in the default battery: a template task (see the README's Templates section), run when `--tasks` names it.
-
-A request a nearby template does not fit, on purpose. `auth-page` is a whole page around signing in. Asking an operator who is already signed in to type their password again before a dangerous action is a step inside the task they are doing, a dialog over the order, not a page they are sent to. So an auth page's shape (a narrow page of its own, "forgot password", a lock screen) is the wrong start. `pottery build` should say so through `auth-page`'s `notFor`.
-
-`auth-page` is made at the end of the second wave of template batch 3. Until it is at HEAD, this task runs without it and measures only whether the confirmation stays inside the refund (`fit`); check it with `--dry-run` before then.
-
-The project has today's orders (`src/pages/orders.ts`). Nothing is sent to a real service; the password check calls a slot the project wires later. `run.mjs` sends the Korean prompt.
+Project: `examples/order-table`. Keep reauthentication in the refund flow.
 
 ## Prompt
 

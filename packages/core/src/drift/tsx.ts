@@ -561,7 +561,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
     else if (n.type === "ObjectExpression") for (const p of n.properties) if (p.type === "ObjectProperty") collectVariantStrings(p.value, out);
   };
 
-  const checkClasses = (strings: StaticString[], element?: string, vars = ctx.localVars) => {
+  const checkClasses = (strings: StaticString[], element?: string, vars = ctx.localVars, unstyled = false) => {
     const specElement = element && (systemElement(element)?.name ?? element);
     eachClass(strings, (cls, line, column) => {
       if (ctx.rules.allowArbitrary.has(cls) || ctx.rules.ignoreClasses.some((r) => r.test(cls))) return;
@@ -595,7 +595,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
               format: (t) => tokenClass(cls, verdict.prefix, t, ctx.theme),
             })
           : varCandidates(cls, verdict, specElement, ctx);
-      const candidates = element && suggested ? preferRemoval(suggested, cls, element) : suggested;
+      const candidates = !unstyled && element && suggested ? preferRemoval(suggested, cls, element) : suggested;
       findings.push({
         rule: verdict.rule,
         severity: verdictSeverity(ctx.rules, verdict),
@@ -649,8 +649,8 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
    * component's own classes, because cn joins rather than merges. no-reach-in-selectors: a variant such as
    * `[&_svg]:` or `*:` styles the component's internals, which its props and variants own.
    */
-  const checkComponentClasses = (strings: StaticString[], element: string, system: SystemElement) => {
-    const placement = ctx.rules.severity["layout-only-classname"];
+  const checkComponentClasses = (strings: StaticString[], element: string, system: SystemElement, unstyled: boolean) => {
+    const placement = unstyled ? "off" : ctx.rules.severity["layout-only-classname"];
     const reachIn = ctx.rules.severity["no-reach-in-selectors"];
     // A part with no look of its own (PopoverTrigger) has no internals to reach into either.
     const accepted = new Set<string>(ctx.usage?.get(system.item)?.classNameAccepts?.[system.name] ?? []);
@@ -827,11 +827,15 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
         if (attrName === "className" || attrName === "class") {
           const strings: StaticString[] = [];
           collectClasses(attr.value, strings);
-          checkClasses(strings, name, scope);
+          const opt = open.attributes.find((a: Node) => a.type === "JSXAttribute" && a.name.name === "unstyled");
+          const unstyled = !!opt && (!opt.value || opt.value.expression?.value === true) &&
+            !open.attributes.some((a: Node) => a.type === "JSXSpreadAttribute") &&
+            !ctx.rules.overrides.some(o => o.rule === "layout-only-classname");
+          checkClasses(strings, name, scope, unstyled);
           // With `render={<Button />}` the className lands on the rendered element, so that one decides.
           const rendered = renderedElement(open);
           const target = rendered === undefined ? systemElement(name) : rendered && systemElement(rendered);
-          if (target) checkComponentClasses(strings, rendered || name, target);
+          if (target) checkComponentClasses(strings, rendered || name, target, unstyled);
         } else if (attrName === "style" && attr.value?.expression) {
           // Custom properties need a cast in TypeScript, so a page color sits under `as CSSProperties`.
           let object = attr.value.expression as Node;

@@ -1,12 +1,6 @@
 # 18 · Shop members by grade
 
-Project: `examples/order-table`. Not in the default battery: a template task (see the README's Templates section), run when `--tasks` names it.
-
-A request a nearby template does not fit, on purpose. "Member" means two things: the people on a team who run the shop, and the customers who have joined it. `members-page` is the first: a team, its roles and invitations. This request is the second: customers looked up by their grade, which is a list of records, `list-page`'s job. So a team page's shape (invite, a role per person, "last admin") is the wrong start. `pottery build` should say so through `members-page`'s `notFor` and name `list-page`.
-
-`members-page` is made in the second wave of template batch 3. Until it is at HEAD, this task runs without it and measures only whether the page stays a list of customers (`fit`); check it with `--dry-run` before then.
-
-The project has today's orders (`src/pages/orders.ts`) with their customers but no member records. The run adds sample members for those customers (the same names), each with a grade and their order totals taken from the project's data. `run.mjs` sends the Korean prompt.
+Project: `examples/order-table`. Show the membership grade for each customer.
 
 ## Prompt
 
