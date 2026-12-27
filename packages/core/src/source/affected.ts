@@ -137,7 +137,10 @@ export function sourceGraph(
           }
           return;
         }
-        const ref = moduleReference(node);
+        // Resolving a module by name requires the file to stay in place.
+        const resolution = node.type === "CallExpression" && node.callee.type === "MemberExpression" &&
+          node.callee.object.name === "require" && node.callee.property.name === "resolve";
+        const ref = resolution ? { source: node.arguments[0]?.value } : moduleReference(node);
         if (!ref) return;
         if (typeof ref.source !== "string") { hold("dynamic"); return; }
         const dep = resolveLocal(file, ref.source);

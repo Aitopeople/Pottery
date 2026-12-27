@@ -1,10 +1,10 @@
 export const en = {
   title: "Component cleanup", refresh: "Rescan", search: "Search names, paths or related files",
-  intro: (parts: number, files: number) => `${parts} component files across ${files} modules. Stories and tests are listed separately from product usage.`,
-  tabs: { review: "To review", used: "In use", uncertain: "Uncertain", published: "Public entry", examples: "Examples only", orphan: "Possibly unused", unusedInstalled: "Unused installs", similar: "Similar", duplicate: "Matching code", kept: "Kept", all: "All" },
+  intro: (parts: number, files: number) => `${parts} component files across ${files} modules. Previews, stories and tests are listed separately from product usage.`,
+  tabs: { review: "To review", used: "In use", imported: "Import only", uncertain: "Uncertain", published: "Public entry", examples: "Examples only", orphan: "Possibly unused", unusedInstalled: "Unused installs", similar: "Similar", duplicate: "Matching code", kept: "Kept", all: "All" },
   match: { styles: "Matching literal classes", structure: "Same JSX tags and roles", origin: "Same source" },
   compare: "Similar JSX structure or common source. Compare behavior before sharing. Manual review only.",
-  consumers: "Imported by", pages: "Reachable from", examples: "Stories and tests (direct or indirect)", duplicates: "Matching implementation",
+  consumers: "Imported by", pages: "Reachable from", examples: "Previews, stories and tests (direct or indirect)", duplicates: "Matching implementation",
   managed: "Registry", origin: "Source", none: "None found", empty: "Nothing to review here.", busy: "Scanning project…",
   uncertain: "Some imports could not be resolved. Review these files. Changes that could affect unresolved imports are paused.",
   diff: "Compare code", unusedExports: "No observed import for", batch: (n: number) => `Preview archive of ${n} eligible components`,
@@ -18,11 +18,11 @@ export const en = {
 };
 export const ko: typeof en = {
   title: "컴포넌트 정리", refresh: "다시 검사", search: "이름·경로·연관 파일 검색",
-  intro: (parts, files) => `모듈 ${files}개에서 컴포넌트 파일 ${parts}개를 찾았어요. 스토리와 테스트는 제품 사용처와 따로 표시해요.`,
-  tabs: { review: "검토할 항목", used: "사용 중", uncertain: "사용 여부 불확실", published: "외부 공개", examples: "예제 전용", orphan: "미사용 후보", unusedInstalled: "미사용 설치 후보", similar: "유사 구현", duplicate: "중복 구현", kept: "유지", all: "전체" },
+  intro: (parts, files) => `모듈 ${files}개에서 컴포넌트 파일 ${parts}개를 찾았어요. 미리보기, 스토리와 테스트는 제품 사용처와 따로 표시해요.`,
+  tabs: { review: "검토할 항목", used: "사용 중", imported: "가져오기만 함", uncertain: "사용 여부 불확실", published: "외부 공개", examples: "예제 전용", orphan: "미사용 후보", unusedInstalled: "미사용 설치 후보", similar: "유사 구현", duplicate: "중복 구현", kept: "유지", all: "전체" },
   match: { styles: "고정 클래스 일치", structure: "JSX 태그·역할 일치", origin: "원본 일치" },
   compare: "JSX 구조나 원본이 같아요. 동작을 직접 비교한 뒤 통합 여부를 결정하세요.",
-  consumers: "직접 참조", pages: "연결된 화면", examples: "연결된 스토리와 테스트 (직접·간접)", duplicates: "구현이 같은 파일",
+  consumers: "직접 참조", pages: "연결된 화면", examples: "연결된 미리보기, 스토리와 테스트 (직접·간접)", duplicates: "구현이 같은 파일",
   managed: "레지스트리", origin: "출처", none: "찾지 못했어요", empty: "이 목록에 검토할 항목이 없어요.", busy: "프로젝트 검사 중…",
   uncertain: "경로를 확인할 수 없는 모듈이 있어요. 이 경로와 관련될 수 있는 파일은 자동 변경을 보류해요.",
   diff: "코드 비교", unusedExports: "가져온 곳이 확인되지 않은 내보내기", batch: (n: number) => `보관 가능한 ${n}개 미리보기`,

@@ -22,7 +22,7 @@ export interface ReviewPart {
   duplicates: string[];
   similar: string[];
   similarity?: Record<string, ("structure" | "origin" | "styles")[]>;
-  usage: "used" | "published" | "uncertain" | "examples" | "unused";
+  usage: "used" | "imported" | "published" | "uncertain" | "examples" | "unused";
   publicEntries: string[];
   unusedInstalled: boolean;
   orphan: boolean;
@@ -76,7 +76,13 @@ function describe(program: Node, source: string, file: string) {
     const d = node.declaration;
     if (d?.type === "FunctionDeclaration" || d?.type === "ClassDeclaration") names.add(d.id.name);
     for (const v of d?.declarations ?? []) if (componentName(v.id.name)) names.add(v.id.name);
-    for (const spec of node.specifiers) if (componentName(spec.exported?.name)) names.add(spec.exported.name);
+    for (const spec of node.specifiers) {
+      if (spec.exportKind === "type") continue;
+      if (spec.exported?.name === "default" && componentName(spec.local?.name)) {
+        defaultName = spec.local.name;
+        names.add(spec.local.name);
+      } else if (componentName(spec.exported?.name)) names.add(spec.exported.name);
+    }
   }
   if (!names.size) return;
   const decl = body.length === 1 && body[0].declaration;
@@ -113,10 +119,12 @@ export interface ComponentEdit {
 
 /** Track runtime requests separately from the conservative graph used to guard writes. */
 function runtimeUsage() {
-  type Edge = { to: string; imported: string; exported?: string };
+  type Edge = { to: string; imported: string; exported?: string; idle?: boolean };
   const dependencies = new Map<string, Edge[]>();
   const exportsByFile = new Map<string, Set<string>>();
   const forwards = new Map<string, Map<string, string[]>>();
+  const references = new Map<string, Set<string>>();
+  const imported = new Set<string>();
   const requested = new Map<string, Set<string>>();
   const index = (file: string, program: Node) => {
     // A local barrel can import first, then export under a different name.
@@ -142,6 +150,7 @@ function runtimeUsage() {
     }
     for (const name of used) aliases.delete(name);
     forwards.set(file, aliases);
+    if (!file.endsWith(".mdx")) references.set(file, used);
     const names = new Set<string>();
     for (const n of program.body) {
       if (n.exportKind === "type") continue;
@@ -165,8 +174,9 @@ function runtimeUsage() {
       const imported = spec.type === "ImportDefaultSpecifier" ? "default" :
         spec.imported?.name ?? spec.imported?.value ?? spec.local?.name ?? "*";
       const names = node.type === "ImportDeclaration" && forwards.get(from)?.get(spec.local.name);
+      const idle = node.type === "ImportDeclaration" && !names && references.get(from)?.has(spec.local.name) === false;
       for (const exported of names || [spec.exported?.name ?? spec.exported?.value]) {
-        edges.push({ to, imported: spec.type === "ImportNamespaceSpecifier" ? "*" : imported, exported });
+        edges.push({ to, idle, imported: spec.type === "ImportNamespaceSpecifier" ? "*" : imported, exported });
       }
     }
   };
@@ -178,7 +188,7 @@ function runtimeUsage() {
     const queue = [{ file: root, symbol: "*" }];
     for (const { file, symbol } of queue) {
       const key = JSON.stringify([file, symbol]);
-      if (seen.has(key) || (!sample && file !== root && example(file))) continue;
+      if (seen.has(key)) continue;
       seen.add(key);
       if (!visited.has(file)) visited.set(file, new Set());
       visited.get(file)!.add(root);
@@ -186,17 +196,21 @@ function runtimeUsage() {
         if (!requested.has(file)) requested.set(file, new Set());
         requested.get(file)!.add(symbol);
       }
-      for (const { to, imported, exported } of dependencies.get(file) ?? []) {
+      for (const { to, imported: symbolName, exported, idle } of dependencies.get(file) ?? []) {
         if (exported === "*" && symbol !== "*") {
           const names = exportsByFile.get(to);
           if (symbol === "default" || (names && !names.has("*") && !names.has(symbol))) continue;
         }
         if (exported && exported !== "*" && symbol !== "*" && exported !== symbol) continue;
-        queue.push({ file: to, symbol: exported === "*" ? symbol : imported });
+        if (idle && !sample) {
+          imported.add(to);
+          continue;
+        }
+        queue.push({ file: to, symbol: exported === "*" ? symbol : symbolName });
       }
     }
   };
-  return { index, edge, trace, pages, examples, requested };
+  return { index, edge, trace, pages, examples, imported, requested };
 }
 
 /** A fresh scan also plans writes. Only report is public, never post file content back as authority. */
@@ -208,6 +222,16 @@ export function reviewComponents(config: ResolvedConfig) {
   const files = globSync("**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs,mdx}", {
     cwd: root, exclude: p => ignored.has(basename(p)) || basename(p).startsWith("."),
   }).map(toPosix).filter(f => !f.endsWith(".d.ts")).sort();
+  // Preview decorators are real consumers, even when their config directory is hidden.
+  // Only follow their imports. Do not scan archived files, mirrors or caches.
+  const previews = new Set<string>();
+  for (const path of [config.preview.setup, ".pottery/preview.tsx",
+    ...["tsx", "ts", "jsx", "js", "mjs"].map(ext => ".storybook/preview." + ext)]) {
+    if (!path || !existsSync(resolve(root, path))) continue;
+    const entry = toPosix(relative(root, resolve(root, path)));
+    previews.add(entry);
+    if (!files.includes(entry)) files.push(entry);
+  }
   const manifest = join(root, "package.json");
   const pkg = existsSync(manifest) ? JSON.parse(readFileSync(manifest, "utf8")) : {};
   const library = !!(pkg.exports || pkg.main || pkg.module || pkg.bin || pkg.types);
@@ -223,7 +247,7 @@ export function reviewComponents(config: ResolvedConfig) {
   const section = (file: string) => /(?:^|\/)_?(?:parts|components|sections)\//.test(file);
   // A route segment can itself be named components, parts or sections.
   const explicit = (file: string) => matchesAny(file, config.raw.preview?.pages ?? []) ||
-    /^(?:src\/)?app\/(?:.*\/)?(?:page|layout|loading|error|not-found|template|default|route)\.[jt]sx?$/.test(file);
+    /^(?:src\/)?app\/(?:.*\/)?(?:page|layout|loading|error|global-error|forbidden|unauthorized|not-found|template|default|route)\.[jt]sx?$/.test(file);
   const page = (file: string) => explicit(file) || (!section(file) &&
     (matchesAny(file, config.preview.pages) || /^(?:src\/)?(?:pages|routes)\//.test(file) || (/^(?:src\/)?app\//.test(file) && entry(file))));
   const runtime = runtimeUsage();
@@ -233,7 +257,7 @@ export function reviewComponents(config: ResolvedConfig) {
   const records = new Map<string, NonNullable<ReturnType<typeof describe>> & { source: string }>();
   const graph = sourceGraph(root, files, [], project.aliases, (file, source, program) => {
     runtime.index(file, program);
-    if (example(file) && !explicit(file)) {
+    if (previews.has(file) || (example(file) && !explicit(file))) {
       samples.add(file);
       return;
     }
@@ -301,7 +325,7 @@ export function reviewComponents(config: ResolvedConfig) {
   };
   for (const [file, info] of records) {
     const direct = [...(graph.parents.get(file) ?? [])].sort();
-    const consumers = direct.filter(f => !example(f));
+    const consumers = direct.filter(f => !previews.has(f) && (!example(f) || runtime.pages.has(f)));
     const upstream = new Set(consumers);
     for (const parent of upstream) for (const next of graph.parents.get(parent) ?? []) if (!example(next)) upstream.add(next);
     const reached = [...runtime.pages.get(file) ?? []].sort();
@@ -312,7 +336,7 @@ export function reviewComponents(config: ResolvedConfig) {
     const ambiguous = graph.unbounded || project.uncertain.size > 0 || graph.possible.has(file.toLowerCase())
       || (library && !published.size);
     const usage = publicEntries.length ? "published" : pages.length ? "used" : ambiguous ? "uncertain"
-      : examples.length ? "examples" : "unused";
+      : runtime.imported.has(file) ? "imported" : examples.length ? "examples" : "unused";
     const unusedInstalled = usage === "unused" && tracked;
     const orphan = usage === "unused" && !tracked;
     const duplicates = groups.get(info.signature)!.filter(f => f !== file);
@@ -336,7 +360,7 @@ export function reviewComponents(config: ResolvedConfig) {
       ...(similar.length ? { similarity } : {}),
       consumers, pages, publicEntries, usage, examples, duplicates, similar, unusedInstalled, orphan, revision, merge: [] };
     parts.push(part);
-    if (usage === "uncertain" || usage === "published") continue;
+    if (usage === "uncertain" || usage === "published" || usage === "imported") continue;
     if ((unusedInstalled || (tracked && usage === "examples")) && !entry(file)) {
       const plan = installation(file);
       if (plan) {
