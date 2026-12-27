@@ -17,6 +17,19 @@ describe.runIf(existsSync(chromium.executablePath()))("rendered layout contracts
   });
   afterAll(() => browser?.close());
 
+  it("measures actual child spacing separately from the CSS gap", async () => {
+    const runtime = readFileSync(new URL("../runtime/inspect.js", import.meta.url), "utf8");
+    await page.setContent(`<div data-slot="description-list"><dl style="display:grid;grid-template-columns:1fr 1fr;gap:0 13px">
+      <div style="height:16px"></div><div style="height:16px"></div>
+      <div style="height:16px;margin-top:31px"></div><div hidden></div>
+      <div style="position:absolute;width:12px;height:80px"></div></dl></div>`);
+    await page.addScriptTag({ type: "module", content: runtime + `
+      window.metrics = measuredLayout({ child: { tag: 5, stateNode: document.body.firstElementChild } });
+    ` });
+    const metrics = await page.evaluate("window.metrics");
+    expect(metrics).toMatchObject({ rowGap: "0px", verticalSpace: "31px", horizontalSpace: "13px", columns: "2" });
+  });
+
   it("reports compounded section gaps and implicit grid tracks as optional reviews", async () => {
     const sample = (custom: boolean) => `
       <div style="display:flex;flex-direction:column;gap:8px">
@@ -309,6 +322,7 @@ describe.runIf(existsSync(chromium.executablePath()))("rendered layout contracts
     expect((await check(pair("compare", 2, 56))).map(x => x.message)).toEqual(["content Δ28.0px", "footer Δ28.0px"]);
     const withBadge = (offset: number) => `<article data-slot="card"><div data-slot="card-header"><div style="padding-top:${offset}px"><h3 style="margin:0" data-slot="card-title">A</h3><span>Current</span></div></div></article>`;
     const plans = (offset: number) => `<div data-card-align="compare" style="display:flex">${withBadge(0)}${withBadge(offset)}</div>`;
+    expect(await check(plans(8).replace(/<\/div>$/, '<div data-unstyled data-slot="card"></div></div>'))).toEqual([]);
     expect(await check(plans(0))).toEqual([]);
     expect(await check(plans(8))).toMatchObject([{ rule: "card-alignment", severity: "warn", message: "title Δ8.0px" }]);
     expect(await check(pair("compare", 2, 29))).toEqual([]);

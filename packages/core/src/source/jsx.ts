@@ -114,6 +114,8 @@ export interface JsxAttribute {
 }
 
 export interface JsxElementInfo {
+  /** Resolve the schema by the original named export. Writes still target the local tag. */
+  exportName?: string;
   name: string;
   line: number;
   column: number;
@@ -238,7 +240,14 @@ export function readJsxElement(code: string, line: number, column: number): JsxE
   }
   const kids = childrenText(element, code);
   if (kids) attributes.push({ name: kids.name, kind: kids.kind, value: kids.value, source: kids.source });
-  return { name: jsxName(opening.name), line, column, endLine: opening.loc!.end.line, attributes };
+  const name = jsxName(opening.name);
+  const info: JsxElementInfo = { name, line, column, endLine: opening.loc!.end.line, attributes };
+  for (const stmt of ast.program.body as Node[]) {
+    if (stmt.type !== "ImportDeclaration" || stmt.importKind === "type") continue;
+    const spec = stmt.specifiers.find((s: Node) => s.type === "ImportSpecifier" && s.importKind !== "type" && s.local.name === name);
+    if (spec?.imported.name && spec.imported.name !== name) info.exportName = spec.imported.name;
+  }
+  return info;
 }
 
 // --- Writing ------------------------------------------------------------------------------------
@@ -323,8 +332,11 @@ export function setJsxProps(code: string, line: number, column: number, expected
     if (existing && !map) {
       const lit = literalOf(existing.value);
       // A numeric containerSpan is a preset, not the base track count.
-      if (key === "containerSpan" || !lit.ok || !valid(lit.value)) throw conflict();
-      values.base = lit.value as string | number;
+      if (key === "containerSpan" || !lit.ok) throw conflict();
+      if (field.scalarFallback === undefined || lit.value !== field.scalarFallback) {
+        if (!valid(lit.value)) throw conflict();
+        values.base = lit.value as string | number;
+      }
     }
     if (!Object.values(values).every(valid)) throw conflict();
     for (const [name, v] of Object.entries(props)) {
@@ -494,6 +506,9 @@ export interface PropSchema {
   /** Literal breakpoint defaults selected by a boolean prop, such as Grid.container. */
   tracks?: { flag: string; on: Record<string, string | number>; off: Record<string, string | number> };
   numeric?: boolean;
+  numericOptions?: string[];
+  /** A scalar fallback such as gutter="auto" cannot appear inside the breakpoint map. */
+  scalarFallback?: string;
   slots?: string[];
   name: string;
   type: "boolean" | "number" | "string" | "select" | "node" | "other";
@@ -668,13 +683,21 @@ export function extractPropsSchema(code: string, component: string, options: { d
     const record = t?.typeName?.name === "Partial" ? args(t)[0] : t;
     const slots = name === "classNames" && record?.typeName?.name === "Record" && args(record)[1]?.type === "TSStringKeyword"
       ? literalStrings(args(record)[0]).filter(slotKey) : [];
-    const responsive = imports.get(t?.typeName?.name) === "Responsive";
-    const inner = responsive ? args(t)[0] : t;
+    const union: Node[] = t?.type === "TSUnionType" ? t.types : [];
+    const auto = union.length === 2 && union.find(p => p.literal?.value === "auto");
+    const target = auto ? union.find(p => p !== auto) : t;
+    const responsive = imports.get(target?.typeName?.name) === "Responsive";
+    const inner = responsive ? args(target)[0] : t;
     const choices = layout?.get(imports.get(inner?.typeName?.name) ?? "");
     const resolved = propType(inner, aliases);
-    const numeric = !options.declarations && resolved?.type === "TSUnionType" && resolved.types.every((v: Node) => v.literal?.type === "NumericLiteral");
+    const literals: Node[] = !options.declarations && resolved?.type === "TSUnionType" ? resolved.types : [];
+    const numbers = literals.filter(v => v.literal?.type === "NumericLiteral").map(v => String(v.literal.value));
+    const numeric = numbers.length > 0 && numbers.length === literals.length;
+    const mixed = !numeric && !responsive && numbers.length > 0 &&
+      literals.every(v => v.literal?.type === "NumericLiteral" ||
+        (v.literal?.type === "StringLiteral" && !numbers.includes(v.literal.value)));
     const schema = m.type === "TSMethodSignature" ? undefined
-      : choices || numeric ? { type: "select" as const, options: choices ?? resolved!.types.map((v: Node) => String(v.literal.value)) }
+      : choices || numeric || mixed ? { type: "select" as const, options: choices ?? resolved!.types.map((v: Node) => String(v.literal.value)) }
       : describeType(resolved, consts);
     if (!schema && !options.declarations) continue;
     const comment = (m.leadingComments as Node[] | undefined)?.map((c) => c.value).join("\n");
@@ -682,6 +705,8 @@ export function extractPropsSchema(code: string, component: string, options: { d
       name,
       ...schema ?? { type: "other" },
       ...(numeric ? { numeric: true } : {}),
+      ...(mixed ? { numericOptions: numbers } : {}),
+      ...(responsive && auto && choices ? { scalarFallback: "auto" } : {}),
       ...(responsive && tracks.has(name) ? { tracks: tracks.get(name) } : {}),
       ...(responsive && schema?.type === "select" ? { responsive: true } : {}),
       ...(slots.length && !options.declarations ? { slots } : {}),

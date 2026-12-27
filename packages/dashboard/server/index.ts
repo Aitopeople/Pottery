@@ -623,7 +623,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       const ref = parseSourceRef(body.src);
       const abs = assertEditableSource(config, ref.file);
       const code = readFileSync(abs, "utf8");
-      let element: { name: string; line?: number; endLine?: number; attributes: JsxAttribute[] };
+      let element: { name: string; exportName?: string; line?: number; endLine?: number; attributes: JsxAttribute[] };
       if (ref.kind === "jsx") {
         const info = readJsxElement(code, ref.line, ref.column);
         if (!info) throw new HttpError(409, t().elementNotInSource);
@@ -633,7 +633,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
         if (!attributes) throw new HttpError(409, t().storyNotFound(ref.story));
         element = { name: body.component ?? "", attributes };
       }
-      const schema = inspectSchema(config, body.module, ref.kind === "jsx" ? element.name : body.component ?? "");
+      const schema = inspectSchema(config, body.module, element.exportName ?? element.name);
       let findings: unknown[] = [];
       if (ref.kind === "jsx" && element.line) {
         const report = await drift([ref.file]);
@@ -653,7 +653,8 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       try {
         const points = Object.keys(body.props).some(k => k.includes(".") && !k.startsWith("classNames."));
         if (points && ref.kind !== "jsx") throw new HttpError(409, t().elementNotInSource);
-        const schema = points ? inspectSchema(config, body.module, body.name) : [];
+        const schema = points && ref.kind === "jsx"
+          ? inspectSchema(config, body.module, readJsxElement(before, ref.line, ref.column)?.exportName ?? body.name) : [];
         after = ref.kind === "jsx" ? setJsxProps(before, ref.line, ref.column, body.name, body.props, schema) : setStoryArgs(before, ref.story, body.props);
       } catch (error) {
         if (error instanceof SourceEditError) throw new HttpError(409, error.message);

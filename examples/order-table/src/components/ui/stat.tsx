@@ -147,16 +147,17 @@ export interface StatGroupProps extends React.ComponentProps<"section"> {
 
 /** Named group of related measures. The grid fits the available space in caller order. */
 export function StatGroup({ label, align = "independent", gridClassName, className, children, ...props }: StatGroupProps) {
-  const rowGap = trackSpacing(gridClassName, "--stats-row-gap", "var(--spacing-lg)");
+  const rowGap = align === "compare" && gridClassName
+    ? trackSpacing(gridClassName, "--stats-row-gap", "var(--spacing-lg)") : undefined;
   return (
     <section data-slot="stat-group" aria-label={label} className={cn("min-w-0 flow-root", className)} {...props}>
       {/* An outer row gap would also reserve space for absent change and hint tracks in a subgrid.
           Put the gap before each strip and cancel the first one inside this section.
           Avoid end margins beside missing tracks on the first WebKit layout. */}
-      <div data-slot="stat-grid" data-align={align} style={rowGap.style as React.CSSProperties} className={cn(
-        "grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-x-lg",
+      <div data-slot="stat-grid" data-align={align} style={rowGap?.style as React.CSSProperties} className={cn(
+        "grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-x-lg [--stats-row-gap:var(--spacing-lg)]",
         align === "independent" && "gap-y-lg items-start",
-        rowGap.switches, gridClassName,
+        rowGap?.switches, gridClassName,
         align === "compare" && [
           "gap-y-0!",
           "has-[>[data-slot=stat]]:-mt-(--stats-row-gap) [&>[data-slot=stat]]:mt-(--stats-row-gap)",

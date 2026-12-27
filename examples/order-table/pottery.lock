@@ -666,7 +666,7 @@
       "implementation": "base-ui",
       "maturity": "experimental",
       "files": {
-        "src/components/ui/stat.tsx": "b5d7d9f6c5ca38752383d05bd2e64138fa249b62fd450b11fdeea282c9bbc9eb",
+        "src/components/ui/stat.tsx": "dd4e37897305d7e8f9e46bdebe13deee8684c450f73a6887106a961bfb97063f",
         "src/components/ui/stat.stories.tsx": "1259ce6e4631a1ebdec3dda820a9deacf5a4755796e3d544d079aa3a8bb3ff8e"
       }
     },

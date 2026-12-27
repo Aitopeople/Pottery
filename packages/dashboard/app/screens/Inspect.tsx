@@ -35,7 +35,7 @@ type Point = typeof points[number];
 
 function initialPoints(field: PropSchema, live: Selection["props"]): Record<string, PropValue | undefined> {
   if (field.tracks) return live[field.tracks.flag] === true ? field.tracks.on : field.tracks.off;
-  return { base: field.default };
+  return field.scalarFallback !== undefined ? {} : { base: field.default };
 }
 
 // Adding a first md or lg override must not silently remove the default gap
@@ -65,7 +65,8 @@ export function previewEdits(edits: Edits, info?: InspectResult): Override["prop
     if (Object.hasOwn(result, name)) continue;
     const attr = info?.element.attributes.find(a => a.name === name);
     const values = { ...attr?.points };
-    if (typeof attr?.value === "string" || typeof attr?.value === "number") values.base = attr.value;
+    const fallback = info?.schema.find(s => s.name === name)?.scalarFallback;
+    if ((typeof attr?.value === "string" || typeof attr?.value === "number") && attr.value !== fallback) values.base = attr.value;
     for (const at of points) {
       const edit = edits[name + "." + at];
       if (edit === null) delete values[at];
@@ -97,7 +98,8 @@ export function rowsOf(selection: Selection, info: InspectResult | undefined, at
       if (!schema?.responsive) return [row];
       if (info?.ref.kind !== "jsx") return [row];
       const source = attr?.source ?? "...";
-      const values: Record<string, PropValue | undefined> = attr?.points ?? (attr ? { base: attr.value } : {});
+      const values: Record<string, PropValue | undefined> = attr?.points ??
+        (attr && !(schema.scalarFallback !== undefined && attr.value === schema.scalarFallback) ? { base: attr.value } : {});
       const safe = !attrs.some(a => a.kind === "spread") && attrs.filter(a => a.name === key).length <= 1 &&
         !/\/\*|\/\//.test(source) && Object.values(values).every(v =>
           typeof v === (schema.numeric ? "number" : "string") && schema.options?.includes(String(v)));
@@ -117,7 +119,7 @@ function PropControl({ row, value, onChange }: { row: Row; value: PropValue | un
   const type = row.schema?.type;
   const label = row.key;
   if (type === "select" && row.schema?.options) {
-    return <Select label={label} value={value == null ? "" : String(value)} onChange={v => onChange(row.schema?.numeric ? Number(v) : v)} placeholder={row.schema.responsive && /\.(md|lg)$/.test(label) ? t.inspect.inherit : t.inspect.defaultValue} options={row.schema.options.map((o) => ({ label: o, value: o }))} />;
+    return <Select label={label} value={value == null ? "" : String(value)} onChange={v => onChange(row.schema?.numeric || row.schema?.numericOptions?.includes(v) ? Number(v) : v)} placeholder={row.schema.responsive && /\.(md|lg)$/.test(label) ? t.inspect.inherit : t.inspect.defaultValue} options={row.schema.options.map((o) => ({ label: o, value: o }))} />;
   }
   if (type === "boolean" || typeof value === "boolean") return <Switch label={label} checked={value === true} onChange={onChange} />;
   if (type === "number" || typeof value === "number") return <NumberInput label={label} value={typeof value === "number" ? value : 0} onChange={onChange} />;
@@ -236,7 +238,7 @@ export function SelectionPanel({
       {box && (
         <details className="inspect-layout">
           <summary>{t.inspect.layout} · {box.width} × {box.height}</summary>
-          <dl>{Object.entries(box).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
+          <dl>{Object.entries(box).map(([key, value]) => <div key={key}><dt>{key === "verticalSpace" || key === "horizontalSpace" ? t.inspect[key] : key}</dt><dd>{value}</dd></div>)}</dl>
         </details>
       )}
       {rows.some(row => row.schema?.responsive && row.key.includes(".")) && (

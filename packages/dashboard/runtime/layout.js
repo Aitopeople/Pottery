@@ -274,6 +274,7 @@ export function measureLayout(doc = document, onIssue, onGuide) {
   // Opt into alignment only for peers the component puts on shared tracks.
   for (const group of doc.querySelectorAll('[data-card-align="compare"],[data-card-align="footer"],[data-slot="stat-grid"]')) {
     const stat = group.dataset.slot === "stat-grid";
+    if (group.dataset.cardAlign === "compare" && group.querySelector(":scope > [data-unstyled]")) continue;
     if (stat && group.dataset.align === "independent") continue;
     const rows = [];
     for (const card of group.querySelectorAll(stat ? ':scope > [data-slot="stat"]' : ':scope > [data-slot="card"]')) {
