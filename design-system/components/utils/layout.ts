@@ -237,7 +237,7 @@ export function gutterClasses(value: "auto" | Responsive<Space>, basis: Basis = 
 
 // A subgrid reserves gaps even for empty tracks. Carry the base row space
 // onto present slots only. Use the component CSS variable for custom scales.
-export function trackGap(classes: string | undefined, fallback: string): string {
+function trackGap(classes: string | undefined, fallback: string): string {
   let gap = fallback;
   for (const name of classes?.split(/\s+/) ?? []) {
     const token = /^gap-(?:y-)?(?!x-)(.+?)!?$/.exec(name)?.[1];
@@ -250,4 +250,35 @@ export function trackGap(classes: string | undefined, fallback: string): string 
     else if (/^[\w-]+$/.test(token)) gap = "var(--spacing-" + token + ", " + (fallback || "0px") + ")";
   }
   return gap;
+}
+
+// Subgrid shares tracks even when a slot is absent. Route only its vertical
+// spacing through a local variable, leaving breakpoints to the consumer CSS.
+const gapSwitch = {
+  sm: "sm:[--ptry-row:var(--ptry-row-sm)]",
+  md: "md:[--ptry-row:var(--ptry-row-md)]",
+  lg: "lg:[--ptry-row:var(--ptry-row-lg)]",
+  xl: "xl:[--ptry-row:var(--ptry-row-xl)]",
+  "2xl": "2xl:[--ptry-row:var(--ptry-row-2xl)]",
+  "3xl": "3xl:[--ptry-row:var(--ptry-row-3xl)]",
+};
+
+export function trackSpacing(classes: string | undefined, name: string, fallback: string) {
+  const base = trackGap(classes, fallback);
+  const style: Record<string, string> = {};
+  const switches: string[] = [];
+  const tokens = classes?.split(/\s+/) ?? [];
+  for (const [point, utility] of Object.entries(gapSwitch)) {
+    const at = tokens.filter(t => t.startsWith(point + ":")).map(t => t.slice(point.length + 1));
+    const gap = trackGap(at.join(" "), "");
+    if (!gap) continue;
+    style["--ptry-row-" + point] = gap;
+    switches.push(utility);
+  }
+  if (switches.length) {
+    style["--ptry-row-base"] = base || "var(--spacing-3xs)";
+    switches.unshift("[--ptry-row:var(--ptry-row-base)]");
+    style[name] = "var(--ptry-row)";
+  } else if (base) style[name] = base;
+  return { style, switches };
 }

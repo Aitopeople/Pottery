@@ -62,3 +62,11 @@ describe("FilterBar", () => {
     expect(action).not.toHaveBeenCalled();
   });
 });
+
+it("leaves sizing to the fields and accepts an independent action row", () => {
+  render(<FilterBar label="Search" growFields={false} classNames={{ actions: "justify-center" }} onApply={vi.fn()} onReset={vi.fn()}>
+    <input aria-label="From" />
+  </FilterBar>);
+  expect(input().parentElement!.className).not.toContain("[&>*]:grow");
+  expect(form().querySelector(".justify-center button")?.getAttribute("type")).toBe("reset");
+});

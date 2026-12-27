@@ -1,6 +1,6 @@
 # Stat
 
-Choose textAlign or style label, value, change and hint via classNames. StatGroup accepts gridClassName and align="independent" for natural item heights.
+Choose textAlign or style label, value, change and hint via classNames. StatGroup defaults to independent heights. Use align="compare" to share tracks and gridClassName for layout.
 
 Stat displays a numeric measure with an optional comparison and hint. StatGroup arranges related measures in the order supplied.
 
@@ -25,7 +25,7 @@ Stat displays a numeric measure with an optional comparison and hint. StatGroup 
 
 ## Narrow screens
 
-StatGroup shares label, value, change and hint positions per visual row. Test unequal labels, negative amounts and absent comparisons. A single column uses only the slots present.
+In compare mode StatGroup shares label, value, change and hint positions per visual row. Test unequal labels, negative amounts and absent comparisons. A single column uses only the slots present.
 
 ## States
 

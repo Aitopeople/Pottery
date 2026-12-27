@@ -1,6 +1,6 @@
 # Stat
 
-textAlign 또는 classNames의 label, value, change, hint를 조절할 수 있다. StatGroup은 gridClassName과 자연 높이를 위한 align="independent"를 받는다.
+textAlign 또는 classNames의 label, value, change, hint를 조절할 수 있다. StatGroup은 각 항목의 자연 높이를 유지한다. 비교할 때 align="compare"를 쓰고 gridClassName으로 배치한다.
 
 Stat은 수치에 이름을 붙이고 필요에 따라 비교값과 도움말을 보여 준다. StatGroup은 관련 지표를 넘긴 순서대로 배치한다.
 
@@ -25,7 +25,7 @@ Stat은 수치에 이름을 붙이고 필요에 따라 비교값과 도움말을
 
 ## 좁은 화면
 
-StatGroup은 같은 줄의 이름, 값, 변화량과 도움말 위치를 맞춘다. 길이가 다른 이름, 음수와 비교값 생략을 시험한다. 한 열에서는 실제 있는 부분만 차지한다.
+비교 모드에서 StatGroup은 같은 줄의 이름, 값, 변화량과 도움말 위치를 맞춘다. 길이가 다른 이름, 음수와 비교값 생략을 시험한다. 한 열에서는 실제 있는 부분만 차지한다.
 
 ## 상태
 

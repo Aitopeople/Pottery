@@ -5,14 +5,39 @@ const Cell = ({ label }: { label: string }) => <div className="rounded-sm bg-sur
 export default { title: "Layout/Grid", component: Grid };
 
 export const Default = {
-  render: () => (
-    <Grid columns={{ base: 4, lg: 12 }} gap="xs">
+  args: { gap: "xs" },
+  argTypes: { gap: { options: ["none", "2xs", "xs", "sm", "md", "lg", "xl"] } },
+  render: (args: import("react").ComponentProps<typeof Grid>) => (
+    <Grid {...args} columns={{ base: 4, lg: 12 }}>
       <GridItem span={4}>
         <Cell label="span 4" />
       </GridItem>
-      <GridItem span={8}>
-        <Cell label="span 8" />
+      <GridItem span={{ base: 4, lg: 8 }}>
+        <Cell label="4 → 8" />
       </GridItem>
+    </Grid>
+  ),
+};
+
+export const Container = {
+  tags: ["narrow", "reflow"],
+  args: { align: "start" },
+  argTypes: { align: { options: ["start", "stretch"] } },
+  render: ({ align }: import("react").ComponentProps<typeof Grid>) => (
+    <Grid container align={align} gap={{ base: "xs", md: "sm", lg: "md" }}>
+      {[8, 4, 6, 6].map((n, i) => (
+        <GridItem key={i} containerSpan={n as 8 | 4 | 6}><Cell label={String(n)} /></GridItem>
+      ))}
+    </Grid>
+  ),
+};
+
+export const IndependentAxes = {
+  tags: ["reflow", "narrow"],
+  render: () => (
+    <Grid container columns={{ base: 1, md: 2, lg: 3 }} rowGap="group" columnGap="inline"
+      justifyItems={{ base: "stretch", md: "center", lg: "end" }}>
+      {["01", "02", "03", "04", "05", "06"].map(label => <GridItem key={label} className="min-w-0 w-full max-w-[14rem]"><Cell label={label} /></GridItem>)}
     </Grid>
   ),
 };

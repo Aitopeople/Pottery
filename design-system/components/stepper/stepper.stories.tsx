@@ -34,3 +34,7 @@ export const StepError = { args: { steps: eventStepsWithError, current: 3, label
 export const Selectable = { render: () => <SelectableSteps steps={eventSteps} /> };
 /** Both together, as a wizard's review step shows them: the step to fix is a button. */
 export const SelectableWithError = { render: () => <SelectableSteps steps={eventStepsWithError} /> };
+
+export const VerticalRail = {
+  args: { direction: "vertical", classNames: { label: "font-semibold", list: "gap-xs" } },
+};

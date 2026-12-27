@@ -1,7 +1,7 @@
 {
   "registry": {
     "source": "../../design-system/registry",
-    "version": "0.3.0"
+    "version": "0.7.3"
   },
   "components": {
     "accordion": {
@@ -77,12 +77,12 @@
       }
     },
     "box": {
-      "version": "0.1.0",
+      "version": "0.7.3",
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/box.tsx": "7cde54c744a3a74eb510543ceeae54509c08060195caddf4fa94da70409910d4",
-        "src/components/ui/box.stories.tsx": "2dd7df3bcfc9317b3fe7b7bd37b649e6c606cb78a2de2e65577d6dcddabdda19"
+        "src/components/ui/box.tsx": "06a094f5f1e578f26ce1f927ecadd61f69c279de1b86dda4caa0a455a9c5ae3f",
+        "src/components/ui/box.stories.tsx": "9a242922bb4910f14d64c15f6cc8e2d1b1314c38cdf886eaaeab56ef499261ed"
       }
     },
     "breadcrumb": {
@@ -104,12 +104,12 @@
       }
     },
     "button": {
-      "version": "0.3.0",
+      "version": "0.7.3",
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/button.tsx": "6f0d3f1f58d1d22962c497b1e7ff3294e462c507e126c29c420d12e8e1437945",
-        "src/components/ui/button.stories.tsx": "956d78fc9326cb45b67332c81496d2fe5454c8b85d53d21c59e8e398a9ad244c"
+        "src/components/ui/button.tsx": "ff01a4623726bb6e0b674569fb70de4ff9bb34ffd8f6a17b46af996f01d03989",
+        "src/components/ui/button.stories.tsx": "bbf1df26a27ba9cf619cb2a2254545d8f7322c545c72ad33fdefc00b325f93da"
       }
     },
     "button-group": {
@@ -131,12 +131,12 @@
       }
     },
     "card": {
-      "version": "0.1.0",
+      "version": "0.7.3",
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/card.tsx": "7cf4a214ab7bcd03582a880b413372cc784b608457a21d8b17b7bf47712c4d3f",
-        "src/components/ui/card.stories.tsx": "101d46523e177933e642d9c74fe2c0241dac3c83ba78d2f7407d7e86a987f926"
+        "src/components/ui/card.tsx": "cbe2f7c712d07c3e9e4cc0c18d2f1689105cd08cb6385479506d22db473a1adf",
+        "src/components/ui/card.stories.tsx": "ebac6ef4f80d1fb557993ada0bcbd26f7caa6977f096e5cdb96e578a0142c961"
       }
     },
     "carousel": {
@@ -221,12 +221,12 @@
       }
     },
     "container": {
-      "version": "0.1.0",
+      "version": "0.7.3",
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/container.tsx": "93d06080b960ad620289e21c97bcc016effafa59547d6f4020588d3becd79c52",
-        "src/components/ui/container.stories.tsx": "853de48427a43d276357774bb8fe01469e7a173bf3ba0550fb2610207ec0301c"
+        "src/components/ui/container.tsx": "769fe3cff3638150e5c6628102e32dce585d79022815870ebbcc579fb6ba818b",
+        "src/components/ui/container.stories.tsx": "53bdf99462624ebda4f36f6d17abb08756ebf2c241030bcb94ebb71f252f19c2"
       }
     },
     "context-menu": {
@@ -347,12 +347,12 @@
       }
     },
     "grid": {
-      "version": "0.1.0",
+      "version": "0.7.3",
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/grid.tsx": "4e819cc9b305e25d2237863a99908a518e390160753451223a0e0b922c741f86",
-        "src/components/ui/grid.stories.tsx": "1ead68303d654929ef51979ae8bb208ffd72229f87a4220d328480becacd126c"
+        "src/components/ui/grid.tsx": "c661f5139801b6b11546b4123610ae25d462a39cf7c4de460a0960083749cda1",
+        "src/components/ui/grid.stories.tsx": "bc10b7de7d93ac611a5ffb354e45e4c5fb57c18e79ae0798753097548e7c9631"
       }
     },
     "hover-card": {
@@ -508,6 +508,15 @@
         "src/components/ui/popover.stories.tsx": "cb950a62e31cc973748d35f91d938b02a913210af09569aa8fc3145189e0d151"
       }
     },
+    "pottery-provider": {
+      "version": "0.7.3",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "files": {
+        "src/components/ui/pottery-provider.tsx": "bb86abb957427e85bf8751ffc2c98f811cbe6f8b998a1176ad3603f2c285eb10",
+        "src/components/ui/pottery-provider.stories.tsx": "24e6f414073f8ea96ae3c33037537edf7f1c97817161c5bf9924a3a1eb785b0f"
+      }
+    },
     "progress": {
       "version": "0.1.0",
       "implementation": "base-ui",
@@ -554,11 +563,11 @@
       }
     },
     "section": {
-      "version": "0.1.0",
+      "version": "0.7.3",
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/section.tsx": "0d2093261abb2bd7975ce0c323146e00176b2b1aa4fdf51f536d88b6595282fc",
+        "src/components/ui/section.tsx": "4152534cf19c30e53b67e818d0a7f5f8738eece9e023fb789771f25062e7bf7d",
         "src/components/ui/section.stories.tsx": "7cb2b629661238a39eeccbb0fe9a3588e0de57c4b15d1b14fa97d47868415f0c"
       }
     },
@@ -644,12 +653,21 @@
       }
     },
     "stack": {
-      "version": "0.1.0",
+      "version": "0.7.3",
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/stack.tsx": "ce716752378328989d46032104ed50e7a3e85eb0abb24c700a556593ff5b2499",
-        "src/components/ui/stack.stories.tsx": "50c62e7b1767ce1b50aaa5a9382262c0208e14378cf35cb7e009b2257ee49dfb"
+        "src/components/ui/stack.tsx": "300a274c775ac37813db798e0394c9ebcfc1a3cfe71d8c9f37fb9abff53dbc2e",
+        "src/components/ui/stack.stories.tsx": "bc2e5601755d40127e612608347baa9442a8f28f0a119b1e2970ed779e925e22"
+      }
+    },
+    "stat": {
+      "version": "0.7.3",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "files": {
+        "src/components/ui/stat.tsx": "7df5bb5e57b6af501aaba5760e36d8c8df0377d79123abf0524584c4d2af2d0e",
+        "src/components/ui/stat.stories.tsx": "a95329a2c220a25aff3346721a6413771e13dbd844f06f10f0e3753da71260d0"
       }
     },
     "stepper": {
@@ -770,13 +788,17 @@
       }
     },
     "utils": {
-      "version": "0.1.0",
+      "version": "0.7.3",
       "implementation": "base-ui",
       "maturity": "stable",
       "files": {
-        "src/lib/utils.ts": "5594d1dc959e9b792c4d1e4ac80a55dc3870f1978d1d71a9c444f7940c2acc75",
+        "src/lib/utils.ts": "70a0b21eccb9925b103d20603f69fc8f14691e2f440ed1ccd07e780cbb18b993",
         "src/lib/sample.ts": "b4df93aa0882a456ac35a723488bf6e258f8903486054afa1db9a0519a208a7e",
-        "src/lib/format.ts": "78452dac8145fedd3cb551ae90b33ee7c0daf45fd23d2517b5a902f0a3939d70"
+        "src/lib/format.ts": "ff374f22ff2fc5a0c5055154ac741dc5ec55c2838346f91a56c986f750e38b95",
+        "src/lib/layout.ts": "aa9f068e6e4172b6e9ac1bcd1205435e58189bbe55c7b7424bbf6c7c46af8ff8",
+        "src/lib/theme-image.ts": "07e772668c187109e9a2049d402cf8b8a4c1bc718ea4d31bae5bbbee67f1c431",
+        "src/lib/table-query.ts": "bc0bf3e9b66e89c67baf178367a3857d247117ade965d392f09164f5878cc038",
+        "src/lib/region-portal.tsx": "27fec30886c8f48d0d965aac8efcfd8347eeb661bc1c97c75767de6e55e35698"
       }
     },
     "wrap": {

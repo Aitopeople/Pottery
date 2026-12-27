@@ -39,7 +39,7 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
         h(Card, { key, textAlign: "center", actions: "start", className: "gap-xs" },
           h(CardHeader, { className: "gap-lg" }, h(CardTitle, null, "A"), h(CardDescription, null, "B")),
           h(CardContent, null, "C"), h(CardFooter, null, h("span", null, "D"))))),
-      h(StatGroup, { label: "Metrics" }, h(Stat, { label: "Total", value: 42, className: "gap-lg" })),
+      h(StatGroup, { label: "Metrics", align: "compare" }, h(Stat, { label: "Total", value: 42, className: "gap-lg" })),
       h("div", { className: "@container w-[320px]" }, h(Stack, { respondTo: "container", gap: { base: "xs", lg: "xl" } })),
       h("div", { id: "standalone" }, pair(false)),
       h(PageShell, { id: "direct" }, pair(false)), h(PageShell, { id: "wrapped" }, pair(true)),
@@ -53,6 +53,10 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
       h(Box, { id: "axis", p: { base: "md", lg: "xl" }, px: "xs" }),
       h(Container, { id: "edge", className: "px-0" }),
       h(Container, { id: "position", size: "sm", position: { base: "start", lg: "end" }, gutter: { base: "xs", lg: "none" } }),
+      h(CardGroup, { id: "responsive", align: "compare", columns: 2, gridClassName: "gap-0 lg:gap-y-xl" }, [1, 2, 3, 4].map(key =>
+        h(Card, { key, className: "gap-xs lg:gap-xl" }, h(CardHeader, null, "Title"), h(CardContent, null, "Body")))),
+      h(StatGroup, { id: "measure", align: "compare", label: "Metrics" }, h(Stat, { label: "Total", value: 2, className: "gap-xs lg:gap-xl" })),
+      h(CardGroup, { id: "single", align: "compare", gridClassName: "grid-cols-1" }, h(Card, { className: "flex-row" }, "Detail")),
       examples.map(key => h("div", { id: key, key }, stories[key].render(stories[key].args ?? {}))),
     ));
     const css = (file: string) => readFileSync(file, "utf8");
@@ -85,6 +89,14 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
         return [axes.gridTemplateColumns.split(" ").length, axes.rowGap, axes.columnGap, axes.justifyItems,
           insets.paddingLeft, insets.textAlign, Math.round(reading.right)];
       });
+      const tracks = await page.evaluate(() => {
+        const cards = document.querySelectorAll("#responsive [data-slot=card]");
+        const stat = document.querySelector("#measure [data-slot=stat]")!;
+        const gap = (a: Element, b: Element) => Math.round(b.getBoundingClientRect().top - a.getBoundingClientRect().bottom);
+        return [gap(cards[0].children[0], cards[0].children[1]), gap(cards[0], cards[innerWidth >= 544 ? 2 : 1]),
+          gap(stat.children[0], stat.children[1]), getComputedStyle(document.querySelector("#single [data-slot=card]")!).display];
+      });
+      expect(tracks, String(width)).toEqual(width < 1024 ? [8, 0, 8, "flex"] : [32, 32, 32, "flex"]);
       const combined = await page.evaluate(() => {
         const pair = (id: string) => Array.from(document.querySelectorAll(id + " section"), el => el.getBoundingClientRect());
         const [a, b] = pair("#siblings"), [c, d] = pair("#peers"), [e, f] = pair("#no-gap");

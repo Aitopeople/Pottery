@@ -34,10 +34,13 @@ export interface FilterBarProps {
   onRemove?: (id: string) => void;
   labels?: Partial<typeof english>;
   className?: string;
+  classNames?: Partial<Record<"row" | "fields" | "actions" | "summary", string>>;
+  /** Let individual fields determine their own width. */
+  growFields?: boolean;
 }
 
 /** The caller owns data, URL and request lifetime. This is a form, so do not nest it inside another. */
-export function FilterBar({ label, children, applied = [], dirty, pending, disabled, error, onApply, onReset, onRemove, labels, className }: FilterBarProps) {
+export function FilterBar({ label, children, applied = [], dirty, pending, disabled, error, onApply, onReset, onRemove, labels, className, classNames, growFields = true }: FilterBarProps) {
   const l = useLabels(text, labels);
   const locked = !!pending || !!disabled;
   const apply = React.useRef<HTMLButtonElement>(null);
@@ -57,11 +60,11 @@ export function FilterBar({ label, children, applied = [], dirty, pending, disab
         event.preventDefault();
         if (!locked) onReset();
       }}>
-      <div className="flex min-w-0 flex-wrap items-end gap-sm">
-        <fieldset aria-label={label} disabled={locked} className="flex min-w-0 grow basis-[16rem] flex-wrap items-start gap-sm [&>*]:min-w-0 [&>*]:grow [&>*]:basis-[12rem]">
+      <div className={cn("flex min-w-0 flex-wrap items-end gap-sm", classNames?.row)}>
+        <fieldset aria-label={label} disabled={locked} className={cn("flex min-w-0 grow basis-[16rem] flex-wrap items-start gap-sm [&>*]:min-w-0", growFields && "[&>*]:grow [&>*]:basis-[12rem]", classNames?.fields)}>
           {children}
         </fieldset>
-        <div className="flex min-w-0 flex-wrap items-center gap-xs">
+        <div className={cn("flex min-w-0 flex-wrap items-center gap-xs", classNames?.actions)}>
           <Button type="reset" variant="secondary" disabled={locked}>{l.reset}</Button>
           <Button ref={apply} type="submit" loading={pending} disabled={disabled}>{pending ? l.applying : l.apply}</Button>
         </div>
@@ -71,7 +74,7 @@ export function FilterBar({ label, children, applied = [], dirty, pending, disab
       </div>
       {error && <p role="alert" className="text-body-sm text-danger-fg">{error}</p>}
       {!!applied.length && (
-        <ul aria-label={l.applied} className="flex min-w-0 flex-wrap items-center gap-xs">
+        <ul aria-label={l.applied} className={cn("flex min-w-0 flex-wrap items-center gap-xs", classNames?.summary)}>
           {applied.map(filter => (
             <li key={filter.id} className="min-w-0 max-w-full">
               {onRemove && filter.removable !== false ? (
