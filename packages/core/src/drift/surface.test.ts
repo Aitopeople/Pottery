@@ -210,7 +210,7 @@ describe("which files are marketing pages", () => {
   });
 
   it("never the design system's own components, though a glob covers them", async () => {
-    const root = project({ "src/components/ui/button.tsx": page(raw) });
+    const root = project({ "src/components/ui/button.tsx": page(raw) }, { button: ["src/components/ui/button.tsx"] });
     expect(await check(root, { surfaces: { marketing: ["src/**"] } })).not.toHaveProperty("marketing");
   });
 
@@ -261,4 +261,23 @@ it("keeps design suggestions in the dashboard while honoring project policy and 
   expect(report.summary).toMatchObject({ errors: 1, warnings: 0 });
   const strict = await check(root, { drift: { rules: { "raw-html": { severity: "warn", reason: "audit controls" } } } });
   expect(actionableReport(strict).findings.some(f => f.rule === "raw-html")).toBe(true);
+});
+
+it("uses actual ownership for product components and keeps scoped theme changes reviewable", async () => {
+  const css = "src/global.css";
+  const local = "src/components/ui/Local.tsx";
+  const managed = "src/components/ui/Shared.tsx";
+  const tile = page('<div className="p-hero text-sea" />');
+  const root = project({
+    [local]: tile, [managed]: tile,
+    [css]: "@theme { --spacing-hero: 24px; --color-sea: #22c8a2; } .banner { --spacing-md: 14px } :root { --spacing-md: 18px }",
+  }, { shared: [managed] });
+  const styles = { global: css };
+  const report = await check(root, { styles });
+  expect(found(report, local)).toEqual([]);
+  expect(found(report, managed)).toEqual(["off-theme-class error", "off-theme-class error"]);
+  const changes = report.findings.filter(f => f.rule === "fixed-token-override");
+  expect(changes.map(f => [f.severity, !!f.designReview])).toEqual([["warn", true], ["error", false]]);
+  const strict = await check(root, { styles, drift: { rules: { "fixed-token-override": { severity: "error", reason: "shared palette" } } } });
+  expect(found(strict, css)).toEqual(["fixed-token-override error", "fixed-token-override error"]);
 });

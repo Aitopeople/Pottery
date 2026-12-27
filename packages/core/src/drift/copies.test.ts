@@ -21,7 +21,7 @@ describe("drift: a file that started as a copy is the product's own code", () =>
     const header = copyLine({ name: "status-button", from: "button", version: "0.2.0", implementation: "base-ui" }, "component");
     write(join(config.root, "src/components/ui/status-button.tsx"), `${header}\n${readFileSync(button, "utf8").replaceAll("Button", "StatusButton")}${dot}`);
     write(button, readFileSync(button, "utf8") + dot);
-    // A hand-made file in the components folder has no such line: it still counts as the design system's.
+    // A hand-made file in the components folder has no such line: it belongs to the product.
     write(join(config.root, "src/components/ui/pill.tsx"), `export const Pill = (props: { className?: string }) => <i {...props} />;\n${dot}`);
     write(
       join(config.root, "src/pages/orders.tsx"),
@@ -40,15 +40,15 @@ describe("drift: a file that started as a copy is the product's own code", () =>
     const found = report.findings.filter((f) => !f.file.startsWith("src/lib/")).map((f) => [f.file.replace(/^src\//, ""), f.rule, f.text]);
     expect(found).toEqual([
       ["components/ui/pill.tsx", "raw-html", "<button>"],
+      ["components/ui/pill.tsx", "no-theme-overrides", "dark:bg-surface-muted"],
       // The copy's file is product code: a raw <button> and a dark: override are reported, as in a page.
       ["components/ui/status-button.tsx", "raw-html", "<button>"],
       ["components/ui/status-button.tsx", "no-theme-overrides", "dark:bg-surface-muted"],
-      // On a page, className rules hold for what the components folder holds, and not for the copy; value rules hold for all.
+      // Only the installed Button has a system layout contract.
       ["pages/orders.tsx", "layout-only-classname", "rounded-full"],
       ["pages/orders.tsx", "no-reach-in-selectors", "[&_svg]:mt-sm"],
-      ["pages/orders.tsx", "layout-only-classname", "rounded-full"],
       ["pages/orders.tsx", "no-theme-overrides", "dark:bg-surface"],
     ]);
-    expect(report.files.find((f) => f.file === "src/pages/orders.tsx")?.components).toEqual(["button", "pill"]);
+    expect(report.files.find((f) => f.file === "src/pages/orders.tsx")?.components).toEqual(["button"]);
   });
 });

@@ -19,6 +19,7 @@ export const ko: CoreMessages = {
     unknownVar: (subject) => `${subject}: 토큰 원본에 없는 변수다`,
     deprecatedVar: (subject) => `${subject}: 폐기 예정 토큰이다`,
     parseError: (message) => `구문 오류로 이 파일을 검사하지 못했다: ${message}`,
+    localTokenOverride: (prop: string, token: string) => `${prop} · ${token}의 지역 설정입니다. 적용 범위와 상속된 값을 확인하세요.`,
     fixedTokenOverride: (prop, token) => `${prop}: 고정 토큰(${token})은 제품 스타일시트에서 재정의할 수 없다. 값은 pottery/theme.json이나 디자인 시스템에서 바꾸고, 새 이름은 @theme에 선언한다`,
     hardcoded: (subject, value) => `${subject}: ${value} — 직접 쓴 값이다. 공용 토큰이 적합한지 확인한다`,
     embeddedColor: (subject, value) => `${subject}: ${value} — 값 안에 색을 직접 썼다. 색 토큰을 쓴다`,

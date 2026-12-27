@@ -18,6 +18,7 @@ export const en = {
     unknownVar: (subject: string) => `${subject}: variable is not in the token source`,
     deprecatedVar: (subject: string) => `${subject}: deprecated token`,
     parseError: (message: string) => `Could not check this file because of a syntax error: ${message}`,
+    localTokenOverride: (prop: string, token: string) => `${prop} · local override of ${token}. Check the scope and inherited values.`,
     fixedTokenOverride: (prop: string, token: string) =>
       `${prop}: fixed token (${token}) cannot be redefined in a product stylesheet. Change its value in pottery/theme.json or the design system, or declare a new name in @theme`,
     hardcoded: (subject: string, value: string) => `${subject}: ${value} — local value, check whether a shared token fits`,

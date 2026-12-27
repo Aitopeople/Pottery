@@ -26,7 +26,7 @@ export interface CheckContext {
   componentOf?: (source: string) => string | undefined;
   /** Usage metadata from the design system's registry, such as the class groups a component's className takes. */
   usage?: UsageIndex;
-  /** The file is one of the design system's own components (the configured components dir), where tokens are defined. */
+  /** The file is one of the design system's own components (installed or marked with provenance), where tokens are defined. */
   inSystem?: boolean;
   /** The design system's voice (copy.json with the product's overrides), for the copy rules. */
   copy?: CopyRules;
@@ -182,7 +182,12 @@ export function checkCss(css: string, ctx: CheckContext): CheckOutput {
     if (prop.startsWith("--")) {
       const token = ctx.theme.vars.get(prop);
       if (token && !token.extendable) {
-        push(decl, "fixed-token-override", coreMessages().drift.fixedTokenOverride(prop, token.path));
+        // Only a local selector can opt into review. Global resets stay actionable.
+        const local = !ctx.inSystem && decl.parent?.type === "rule" &&
+          decl.parent.selectors.every(s => /^[.#\[]/.test(s.trim()));
+        const messages = coreMessages().drift;
+        push(decl, "fixed-token-override", local ? messages.localTokenOverride(prop, token.path) : messages.fixedTokenOverride(prop, token.path),
+          local ? { severity: advisorySeverity(ctx.rules, "fixed-token-override") } : {});
       }
     }
 
