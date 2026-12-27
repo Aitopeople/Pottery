@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, globSync, lstatSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
-import type { ResolvedConfig } from "../config.js";
+import { DEFAULT_DRIFT_INCLUDE, type ResolvedConfig } from "../config.js";
 import { walk, type Node } from "../registry/analysis.js";
 import { readLock } from "../registry/lock.js";
 import { projectAliases } from "./project-aliases.js";
@@ -13,6 +13,8 @@ export interface ReviewPart {
   file: string;
   names: string[];
   origin?: string;
+  /** Runtime exports with no observed request in a used module. Never a deletion plan. */
+  unusedExports?: string[];
   consumers: string[];
   pages: string[];
   examples: string[];
@@ -44,7 +46,10 @@ function describe(program: Node, source: string, file: string) {
   let jsx = false;
   walk(program, n => {
     if (n.type === "JSXElement" || n.type === "JSXFragment") jsx = true;
-    if (n.type === "JSXOpeningElement") tags.push(source.slice(n.name.start, n.name.end));
+    if (n.type === "JSXOpeningElement") {
+      const role = n.attributes.find((a: Node) => a.name?.name === "role")?.value?.value;
+      tags.push(source.slice(n.name.start, n.name.end) + (role ? "#" + role : ""));
+    }
     if (n.type === "JSXClosingElement") tags.push("/");
   });
   if (!jsx) return;
@@ -77,7 +82,7 @@ function describe(program: Node, source: string, file: string) {
   });
   const origin = readCopyProvenance(source)?.from ?? readProvenance(source)?.name;
   return { names: [...names], simple, defaultExport, origin, signature: digest(syntax),
-    exact: digest(shape.replace(/\r\n/g, "\n").trim()), layout: tags.length > 1 ? digest(...tags) : undefined };
+    exact: digest(shape.replace(/\r\n/g, "\n").trim()), layout: tags.length > 1 && !(tags.length === 2 && /^(div|span|p)$/.test(tags[0])) ? digest(...tags) : undefined };
 }
 
 export interface ComponentEdit {
@@ -94,7 +99,32 @@ function runtimeUsage() {
   type Edge = { to: string; imported: string; exported?: string };
   const dependencies = new Map<string, Edge[]>();
   const exportsByFile = new Map<string, Set<string>>();
+  const forwards = new Map<string, Map<string, string[]>>();
+  const requested = new Map<string, Set<string>>();
   const index = (file: string, program: Node) => {
+    // A local barrel can import first, then export under a different name.
+    // Preserve an unconditional edge for any additional runtime reference.
+    const aliases = new Map<string, string[]>();
+    const used = new Set<string>();
+    for (const n of program.body) {
+      if (n.type === "ImportDeclaration" || n.source || n.exportKind === "type") continue;
+      if (n.type === "ExportNamedDeclaration" && !n.declaration) {
+        for (const spec of n.specifiers) {
+          if (spec.exportKind === "type") continue;
+          const name = spec.local.name;
+          aliases.set(name, [...aliases.get(name) ?? [], spec.exported.name ?? spec.exported.value]);
+        }
+      } else if (n.type === "ExportDefaultDeclaration" && n.declaration.type === "Identifier") {
+        const name = n.declaration.name;
+        aliases.set(name, [...aliases.get(name) ?? [], "default"]);
+      } else {
+        walk(n, child => {
+          if (child.type === "Identifier" || child.type === "JSXIdentifier") used.add(child.name);
+        });
+      }
+    }
+    for (const name of used) aliases.delete(name);
+    forwards.set(file, aliases);
     const names = new Set<string>();
     for (const n of program.body) {
       if (n.exportKind === "type") continue;
@@ -117,8 +147,10 @@ function runtimeUsage() {
       if (spec.importKind === "type" || spec.exportKind === "type") continue;
       const imported = spec.type === "ImportDefaultSpecifier" ? "default" :
         spec.imported?.name ?? spec.imported?.value ?? spec.local?.name ?? "*";
-      edges.push({ to, imported: spec.type === "ImportNamespaceSpecifier" ? "*" : imported,
-        exported: spec.exported?.name ?? spec.exported?.value });
+      const names = node.type === "ImportDeclaration" && forwards.get(from)?.get(spec.local.name);
+      for (const exported of names || [spec.exported?.name ?? spec.exported?.value]) {
+        edges.push({ to, imported: spec.type === "ImportNamespaceSpecifier" ? "*" : imported, exported });
+      }
     }
   };
   const pages = new Map<string, Set<string>>();
@@ -131,6 +163,8 @@ function runtimeUsage() {
       seen.add(key);
       if (!pages.has(file)) pages.set(file, new Set());
       pages.get(file)!.add(root);
+      if (!requested.has(file)) requested.set(file, new Set());
+      requested.get(file)!.add(symbol);
       for (const { to, imported, exported } of dependencies.get(file) ?? []) {
         if (exported === "*" && symbol !== "*") {
           const names = exportsByFile.get(to);
@@ -141,7 +175,7 @@ function runtimeUsage() {
       }
     }
   };
-  return { index, edge, trace, pages };
+  return { index, edge, trace, pages, requested };
 }
 
 /** A fresh scan also plans writes. Only report is public, never post file content back as authority. */
@@ -156,7 +190,7 @@ export function reviewComponents(config: ResolvedConfig) {
   const pkg = existsSync(manifest) ? JSON.parse(readFileSync(manifest, "utf8")) : {};
   const library = !!(pkg.exports || pkg.main || pkg.module || pkg.bin || pkg.types);
   const section = (file: string) => /(?:^|\/)_?(?:parts|components|sections)\//.test(file);
-  const page = (file: string) => !section(file) && (matchesAny(file, config.preview.pages) || /^(?:src\/)?(?:pages|routes|app)\//.test(file));
+  const page = (file: string) => !section(file) && (matchesAny(file, config.preview.pages) || /^(?:src\/)?(?:pages|routes)\//.test(file) || (/^(?:src\/)?app\//.test(file) && entry(file)));
   const runtime = runtimeUsage();
   const roots = new Set<string>();
   const project = projectAliases(root, componentAliases(components));
@@ -169,7 +203,8 @@ export function reviewComponents(config: ResolvedConfig) {
       return;
     }
     if (!/\.[jt]sx?$/.test(file) || (entry(file) && !section(file))) return;
-    if (!matchesAny(file, drift.include) || matchesAny(file, drift.exclude)) return;
+    const rootComponent = drift.include === DEFAULT_DRIFT_INCLUDE && /^(?:app|components|pages|routes)\//.test(file);
+    if ((!rootComponent && !matchesAny(file, drift.include)) || matchesAny(file, drift.exclude)) return;
     const info = describe(program, source, file);
     if (info) records.set(file, { source, ...info });
   }, runtime.edge);
@@ -210,7 +245,11 @@ export function reviewComponents(config: ResolvedConfig) {
     const similar = [...new Set([...(layout ? groups.get(layout)! : []), ...(origin ? groups.get("origin:" + origin)! : [])])]
       .filter(f => f !== file && records.get(f)!.signature !== info.signature);
     const revision = digest(file, info.source, JSON.stringify([direct, pages, duplicates, similar, orphan, tracked]));
+    const requests = runtime.requested.get(file);
+    const unusedExports = requests && !requests.has("*") && !info.defaultExport && info.names.length > 1
+      ? info.names.filter(name => !requests.has(name)) : [];
     const part: ReviewPart = { file, names: info.names, origin, managed: tracked,
+      ...(unusedExports.length ? { unusedExports } : {}),
       consumers, pages, examples, duplicates, similar, unusedInstalled, orphan, revision, merge: [] };
     parts.push(part);
     if (entry(file) || !owned(file) || library || !info.simple || info.source.includes("\uFFFD")) continue;
