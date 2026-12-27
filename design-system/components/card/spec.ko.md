@@ -70,3 +70,5 @@ CardGroup은 컨테이너 너비를 따른다. 한 열에서는 자연스러운 
   "CardFooter": { "gap": "spacing.sm" }
 }
 ```
+
+layout="flow"는 표면 스타일만 남기고 내부 배치를 사용자가 정한다. 비교 정렬은 로컬 CSS를 포함한 실제 열 수를 따른다.

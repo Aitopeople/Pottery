@@ -54,3 +54,5 @@ Test both actions with enlarged text. A wrapped confirmation must remain reachab
   "AlertDialogFooter": { "margin": "spacing.lg", "gap": "spacing.sm" }
 }
 ```
+
+Override individual layers with classNames (backdrop, viewport, popup, scroll).

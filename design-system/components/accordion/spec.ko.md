@@ -56,3 +56,5 @@
   "AccordionContent": { "padding": "spacing.md" }
 }
 ```
+
+트리거의 indicator에 요소나 null을 전달한다. 트리거와 콘텐츠에서 unstyled를 지원하며 콘텐츠의 classNames로 panel과 inner를 꾸밀 수 있다.

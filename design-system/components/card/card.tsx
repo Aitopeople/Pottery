@@ -44,8 +44,8 @@ const compare = [
 
 // The same slot contract applies to a Card returned from a project component.
 // Unknown React wrappers are checked against their rendered roots, never invoked.
-function ordered({ className, classNames, children, unstyled }: CardProps): boolean {
-  if (unstyled || hasPairedGap(className) || hasPairedGap(classNames?.root) || hasPairedGap(classNames?.header)) return false;
+function ordered({ className, classNames, children, unstyled, layout }: CardProps): boolean {
+  if (layout === "flow" || unstyled || hasPairedGap(className) || hasPairedGap(classNames?.root) || hasPairedGap(classNames?.header)) return false;
   let previous = -1;
   return React.Children.toArray(children).every(slot => {
     if (!React.isValidElement<SlotProps<"div">>(slot) || slot.props.unstyled || hasPairedGap(slot.props.className)) return false;
@@ -71,29 +71,30 @@ function useRenderedPeers(grid: React.RefObject<HTMLDivElement | null>, inspect:
   return compatible;
 }
 
-function useSingleColumn(custom: boolean, classes?: string) {
+function useSingleColumn(inspect: boolean, classes?: string) {
   const grid = React.useRef<HTMLDivElement>(null);
   const [single, setSingle] = React.useState<boolean>();
   React.useEffect(() => {
     const el = grid.current;
-    if (!custom || !el || typeof ResizeObserver === "undefined") return;
+    if (!inspect || !el) return;
     const measure = () => {
       const tracks = getComputedStyle(el).gridTemplateColumns.match(/[\d.]+px/g);
       if (tracks) setSingle(tracks.filter(track => parseFloat(track) > 0).length < 2);
     };
-    const resize = new ResizeObserver(measure);
-    resize.observe(el);
+    const resize = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
+    resize?.observe(el);
     window.addEventListener("resize", measure);
     measure();
-    return () => { resize.disconnect(); window.removeEventListener("resize", measure); };
-  }, [custom, classes]);
-  return { grid, single: custom && (single ?? classes?.split(/\s+/).includes("grid-cols-1")) };
+    return () => { resize?.disconnect(); window.removeEventListener("resize", measure); };
+  }, [inspect, classes]);
+  return { grid, multiple: inspect && single === false, single: inspect && (single ?? classes?.split(/\s+/).includes("grid-cols-1")) };
 }
 
 export function CardGroup({ align = "independent", columns = 3, autoColumns = true, gridClassName, children, className, ...props }: CardGroupProps) {
-  const automatic = autoColumns && !/(?:^|\s)grid-cols-/.test(gridClassName ?? "");
-  const custom = !automatic || /:grid-cols-/.test(gridClassName ?? "");
-  const { grid, single } = useSingleColumn(align === "compare" && custom, gridClassName);
+  const automatic = autoColumns && !/(?:^|\s)!?(?:grid-cols-|\[grid(?:-template(?:-columns)?)?:)/.test(gridClassName ?? "");
+  // A project stylesheet may provide multiple columns below our first breakpoint.
+  const { grid, single, multiple } = useSingleColumn(align === "compare", gridClassName);
+  const custom = multiple || !automatic || /:!?(?:grid-cols-|\[grid(?:-template(?:-columns)?)?:)/.test(gridClassName ?? "");
   const nodes = React.Children.toArray(children);
   const wrapped = align === "compare" && nodes.some(node => !React.isValidElement(node) || node.type !== Card);
   const peers = useRenderedPeers(grid, wrapped);
@@ -122,6 +123,7 @@ export function CardGroup({ align = "independent", columns = 3, autoColumns = tr
 export interface CardProps extends React.ComponentProps<"div"> {
   /** Omit to retain the original framed card with a small shadow. */
   variant?: keyof typeof surfaces;
+  layout?: "stack" | "flow";
   unstyled?: boolean;
   /** Styles for the root and slots including titles and descriptions within the header. Individual slot props take precedence. */
   classNames?: Partial<Record<"root" | "header" | "content" | "footer" | "title" | "description", string>>;
@@ -138,13 +140,13 @@ function useSlot(slot: keyof NonNullable<CardProps["classNames"]>, defaults: str
   return cn(!(unstyled ?? parent.unstyled) && defaults, slot === "footer" && layoutClass("justify", parent.actions), parent.classNames?.[slot], className);
 }
 
-export function Card({ variant, heightMode, textAlign, actions, style, unstyled, classNames, className, children, ...props }: CardProps) {
+export function Card({ variant, layout, heightMode, textAlign, actions, style, unstyled, classNames, className, children, ...props }: CardProps) {
   const surface = variant === undefined ? "rounded-lg border border-line bg-surface-raised [--surface-here:var(--color-surface-raised)] p-lg shadow-sm" : surfaces[variant];
-  const root = cn(!unstyled && "flex min-w-0 flex-col gap-md text-fg", !unstyled && surface,
+  const root = cn(!unstyled && (layout === "flow" ? "min-w-0 text-fg" : "flex min-w-0 flex-col gap-md text-fg"), !unstyled && surface,
     heightMode === "content" && "self-start", heightMode === "stretch" && "self-stretch", layoutClass("text", textAlign), classNames?.root, className);
   const spacing = trackSpacing("--card-body-gap", style);
-  return <CardStyles.Provider value={{ classNames, unstyled, actions }}>
-    <div data-slot="card" data-card-peer={ordered({ className, classNames, unstyled, children }) || undefined} data-variant={variant} data-unstyled={unstyled || undefined}
+  return <CardStyles.Provider value={{ classNames, unstyled: unstyled || layout === "flow", actions }}>
+    <div data-slot="card" data-card-peer={ordered({ className, classNames, unstyled, layout, children }) || undefined} data-variant={variant} data-unstyled={unstyled || undefined}
       style={unstyled ? style : { ...spacing, ...style } as React.CSSProperties} className={root} {...props}>{children}</div>
   </CardStyles.Provider>;
 }

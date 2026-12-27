@@ -102,3 +102,30 @@ it("compares project Card roots in narrow explicit grids and releases non-card w
   rerender(view(true));
   return waitFor(() => expect(grid.getAttribute("data-card-align")).toBe("independent"));
 });
+
+it("respects arbitrary tracks and keeps a flow card out of shared rows", () => {
+  const { container, rerender } = render(<CardGroup align="compare" gridClassName="[grid-template-columns:1fr_2fr]">
+    <Card><CardContent>A</CardContent></Card><Card><CardContent>B</CardContent></Card>
+  </CardGroup>);
+  const group = container.querySelector("[data-card-align]")!;
+  expect(group.classList.contains("grid-cols-1")).toBe(false);
+  expect(group.hasAttribute("data-card-custom")).toBe(true);
+  rerender(<CardGroup align="compare"><Card layout="flow" variant="outlined"><CardHeader>C</CardHeader></Card></CardGroup>);
+  expect(group.getAttribute("data-card-align")).toBe("independent");
+  const card = screen.getByText("C").parentElement!;
+  expect(card.className).toContain("border");
+  expect(card.className).not.toContain("flex");
+  expect(screen.getByText("C").className).toBe("");
+});
+
+it("uses the rendered column count of local CSS on resize", () => {
+  const { container } = render(<><style>{".bento { grid-template-columns: 220px 220px }"}</style>
+    <CardGroup align="compare" gridClassName="bento">
+      <Card><CardContent>A</CardContent></Card><Card><CardContent>B</CardContent></Card>
+    </CardGroup></>);
+  const group = container.querySelector<HTMLElement>("[data-card-align]")!;
+  expect(group.hasAttribute("data-card-custom")).toBe(true);
+  group.style.gridTemplateColumns = "440px";
+  window.dispatchEvent(new Event("resize"));
+  return waitFor(() => expect(group.getAttribute("data-card-align")).toBe("independent"));
+});

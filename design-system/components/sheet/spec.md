@@ -53,3 +53,5 @@ In a short viewport check title, first field, last action and dismissal. Scroll 
   "SheetFooter": { "padding": "spacing.lg", "gap": "spacing.sm" }
 }
 ```
+
+Override individual layers with classNames (backdrop, popup).
