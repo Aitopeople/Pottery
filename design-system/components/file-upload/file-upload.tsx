@@ -144,7 +144,7 @@ export function FileUpload({ accept, multiple = true, maxSizeMB, onFilesChange, 
         <button
           ref={zoneRef}
           type="button"
-          role="button" // ImportDialog and products find the zone by this attribute.
+          role="button" // Callers find the zone by this attribute.
           autoFocus={autoFocus}
           disabled={disabled}
           data-dragging={dragging ? "" : undefined}

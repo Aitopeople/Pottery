@@ -5,7 +5,7 @@ import { sample } from "@/lib/sample";
 type TraceProps = React.ComponentProps<typeof Trace>;
 
 export default {
-  title: "AI/Trace",
+  title: "Feedback/Trace",
   component: Trace,
   argTypes: {
     defaultOpen: { control: { type: "number", min: 0, max: 3 } },

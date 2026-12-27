@@ -9,7 +9,7 @@ Identify what the reader scans or moves as a unit. Start with one cue per bounda
 | Question | First choice | Example |
 | --- | --- | --- |
 | Does the heading and alignment already group the content? | A heading and Stack, or `Card variant="flat"` for existing card parts | Charts, breakdowns and detail sections |
-| Is this a region with a different purpose? | One contrasting fill | A filled current plan or `SearchPanel variant="filled"` |
+| Is this a region with a different purpose? | One contrasting fill | A filled current plan |
 | Are similar rows repeated? | `Item variant="plain"` and space. Add `color.line.subtle` only when long rows are hard to track | Inbox, agenda and table body |
 | Can the object move or be compared independently? | A single outline if the fill is insufficient | Tasks, gallery entries and plan options |
 | Is content moving or overlapping another layer? | `elevated` or the overlay's own elevation | Dragged card, menu or dialog |
@@ -31,6 +31,6 @@ Check [alignment and available width](FOUNDATIONS.md#alignment-and-available-wid
 
 The default light surface matches raised. The dark subtle and raised surfaces also match. Compare fills against the actual parent. Check text, focus, selection and drop targets at double text size, at 360px with touch, with the keyboard and in forced colors. Controls must remain usable without shadows.
 
-Omitting the variant preserves the original Card outline and small shadow, and the original Item, Fieldset and SearchPanel outlines. Pick a variant explicitly for new screens. Review local edits before updating installed copies that lack the variant. Avoid clearing a shared line token to hide a single frame.
+Omitting the variant preserves the original Card outline and small shadow, and the original Item and Fieldset outlines. Pick a variant explicitly for new screens. Review local edits before updating installed copies that lack the variant. Avoid clearing a shared line token to hide a single frame.
 
 [Color and states](DARK-MODE.md) · [Token definitions](tokens/definitions.json)

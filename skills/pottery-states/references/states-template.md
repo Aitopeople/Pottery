@@ -13,7 +13,7 @@ Brief: `.pottery/work/<task>/brief.md` (if there is one)
 | Partial | <some items failed> | <which, and what to do> | <…> | `Partial` | |
 | Empty tab | <one status tab has nothing while the others do> | <that this tab is empty and why that is fine; the other tabs and their counts still in reach> | Empty | `EmptyTab` | |
 | Bulk, some failed | <an action on many items went through for some> | <how many went through, which did not and why; those still selected to try again> | Alert | `BulkPartialFailure` (flow, a stand-in that fails some) | |
-| Import, partly done | <an import took some rows and rejected others> | <how many rows went in and how many did not; the rejected rows to download, fix and import again> | ImportDialog | `ImportPartial` (flow, a stand-in that rejects some rows) | |
+| Import, partly done | <an import took some rows and rejected others> | <how many rows went in and how many did not; the rejected rows to download, fix and import again> | Dialog + FileUpload | `ImportPartial` (flow, a stand-in that rejects some rows) | |
 | Stale or disconnected | <live data stopped arriving> | <the last values with their time, that they are not live, Reconnect> | Alert | `Disconnected` | |
 | One / many | <1 item; 1,000 items> | <…> | <…> | `One`, `Many` | |
 | Long text | <40-character name; long Korean without spaces> | <wraps; truncated only with the full text within reach (`pottery-a11y` A13)> | <…> | `LongText` | |

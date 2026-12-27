@@ -4,7 +4,7 @@ A drop zone that also opens the file dialog, with a list of the chosen files.
 
 ## Caller decisions
 
-Determine accepted file types, limits, upload service and retry semantics. ImportDialog handles a full bulk import.
+Determine accepted file types, limits, upload service and retry semantics. Compose bulk import steps locally with Dialog and a progress indicator.
 
 ## Usage
 

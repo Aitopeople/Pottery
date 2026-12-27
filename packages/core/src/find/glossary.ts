@@ -125,18 +125,14 @@ export const KO_GLOSSARY: Record<string, string[]> = {
 export const KO_NAMES: Record<string, string[]> = {
   "time-field": ["시간 입력", "시각 입력", "시간 선택", "시각 선택"],
   "password-field": ["비밀번호 입력", "암호 입력", "비밀번호 입력창"],
-  "address-field": ["주소 검색", "주소 입력", "우편번호 검색"],
-  "business-number-field": ["사업자등록번호", "사업자 번호 입력"],
   "date-range-picker": ["기간 선택", "날짜 범위", "기간 입력"],
   "masked-value": ["개인정보 가리기", "개인정보 마스킹", "민감 정보 숨기기"],
   "stat": ["요약 지표", "주요 지표", "핵심 수치"],
   "component.table-cell.padding": ["표 셀 간격", "셀 안쪽 여백", "테이블 셀 여백"],
   "page-shell": ["페이지 너비", "페이지 레이아웃", "페이지 틀"],
-  "search-panel": ["검색 조건", "검색 필터"],
+  "filter-bar": ["검색 조건", "검색 필터"],
   "description-list": ["상세 정보 목록", "항목과 값"],
   "error-summary": ["오류 요약", "오류 목록"],
-  "export-dialog": ["파일 내보내기", "데이터 내보내기"],
-  "import-dialog": ["파일 가져오기", "데이터 가져오기"],
   "timeline": ["활동 이력", "변경 이력"],
 };
 

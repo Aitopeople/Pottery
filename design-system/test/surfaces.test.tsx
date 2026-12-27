@@ -3,17 +3,15 @@ import { describe, expect, it } from "vitest";
 import { Card } from "@/components/ui/card";
 import { Fieldset, FieldsetLegend } from "@/components/ui/fieldset";
 import { Item } from "@/components/ui/item";
-import { SearchPanel } from "@/components/ui/search-panel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 describe("surface boundaries", () => {
   it("keeps the historical appearance for callers that omit variant", () => {
-    render(<><Card>Plan</Card><Item>Contact</Item><Fieldset><FieldsetLegend>Address</FieldsetLegend></Fieldset><SearchPanel /></>);
+    render(<><Card>Plan</Card><Item>Contact</Item><Fieldset><FieldsetLegend>Address</FieldsetLegend></Fieldset></>);
     expect(screen.getByText("Plan").classList.contains("border")).toBe(true);
     expect(screen.getByText("Plan").classList.contains("shadow-sm")).toBe(true);
     expect(screen.getByText("Contact").dataset.variant).toBe("outlined");
     expect(screen.getByRole("group").classList.contains("border")).toBe(true);
-    expect(screen.getByRole("search").classList.contains("border")).toBe(true);
   });
 
   it.each([
@@ -39,13 +37,10 @@ describe("surface boundaries", () => {
     expect(row.hasAttribute("variant")).toBe(false);
   });
 
-  it("keeps group names and the search landmark without a frame", () => {
-    render(<><Fieldset variant="plain"><FieldsetLegend>Address</FieldsetLegend></Fieldset><SearchPanel variant="filled" /></>);
+  it("keeps group names without a frame", () => {
+    render(<><Fieldset variant="plain"><FieldsetLegend>Address</FieldsetLegend></Fieldset></>);
     const group = screen.getByRole("group", { name: "Address" });
     expect(group.classList.contains("border")).toBe(false);
-    const panel = screen.getByRole("search", { name: "Search filters" });
-    expect(panel.classList.contains("border")).toBe(false);
-    expect(panel.classList.contains("bg-surface-subtle")).toBe(true);
   });
 
   it("separates the decorative row rule from the selected edge", () => {
