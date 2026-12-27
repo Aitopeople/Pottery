@@ -52,8 +52,9 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
     const next = await api.keepComponent(part.revision, !kept.includes(part.revision));
     setReport(current => current && { ...current, kept: next });
   });
+  const byFile = new Map(report?.parts.map(part => [part.file, part]));
   const compare = (part: ReviewPart, other: string) => run(async () => {
-    const peer = report?.parts.find(p => p.file === other);
+    const peer = byFile.get(other);
     if (!peer) return;
     setError(""); setPreview(undefined);
     setComparison({ file: part.file, other, lines: await api.compareComponents(part.revision, peer.revision) });
@@ -73,8 +74,20 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
     return p.usage === "uncertain" || !!p.unusedExports?.length || p.orphan || p.unusedInstalled || !!p.similar.length || !!p.duplicates.length;
   };
   const link = (file: string) => <a className="mono" href={editorLink(root, file, 1)}>{file}</a>;
+  const related = (file: string) => {
+    const peer = byFile.get(file);
+    if (!peer) return link(file);
+    const usage = peer.usage !== "unused" ? peer.usage : peer.unusedInstalled ? "unusedInstalled" : "orphan";
+    return <>{link(file)}<span className="pill">{t.tabs[usage]}</span>
+      {!!peer.pages.length && <span className="muted">{t.pages} {peer.pages.length}</span>}
+      {kept.includes(peer.revision) && <span className="pill">{t.kept}</span>}</>;
+  };
   const list = (label: string, files: string[]) => <div><dt>{label}</dt><dd>{files.length ? files.map(f => <div key={f}>{link(f)}</div>) : t.none}</dd></div>;
-  const filtered = report?.parts.filter(p => [p.file, ...p.names, ...p.pages, ...p.publicEntries, ...p.consumers].join(" ").toLowerCase().includes(query.trim().toLowerCase())) ?? [];
+  const term = query.trim().toLowerCase();
+  const filtered = report?.parts.filter(p => !term || [
+    p.file, ...p.names, ...p.pages, ...p.publicEntries, ...p.consumers, ...p.examples,
+    ...[...p.duplicates, ...p.similar].flatMap(path => [path, ...byFile.get(path)?.names ?? []]),
+  ].some(value => value.toLowerCase().includes(term))) ?? [];
   const parts = filtered.filter(p => matches(p, tab));
   const batch = parts.flatMap(p => p.archive && !kept.includes(p.revision) ? [p.archive] : []).slice(0, 50);
   const confirmation = preview && <section className="cleanup-preview" aria-label={t.preview}>
@@ -124,13 +137,13 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
             {!!p.unusedExports?.length && <p>{t.unusedExports} <code>{p.unusedExports.join(", ")}</code></p>}
             {p.origin && <p>{t.origin} <code>{p.origin}</code></p>}
             <dl>{!!p.publicEntries.length && list(t.tabs.published, p.publicEntries)}{list(t.pages, p.pages)}{list(t.consumers, p.consumers)}{list(t.examples, p.examples)}</dl>
-            {!!p.similar.length && <><p className="muted">{t.compare}</p>{p.similar.map(f => <div className="cleanup-actions" key={f}>{link(f)}
+            {!!p.similar.length && <><p className="muted">{t.compare}</p>{p.similar.map(f => <div className="cleanup-actions" key={f}>{related(f)}
               {p.similarity?.[f]?.map(reason => <span className="pill" key={reason}>{t.match[reason]}</span>)}
               <button className="secondary" disabled={pending} onClick={() => compare(p, f)}>{t.diff}</button></div>)}</>}
             {!!p.duplicates.length && <><strong>{t.duplicates}</strong><p className="muted">{t.copied}</p>
               {p.duplicates.map(f => {
                 const option = p.merge.find(m => m.target === f);
-                return <div className="cleanup-actions" key={f}>{link(f)}
+                return <div className="cleanup-actions" key={f}>{related(f)}
                   <button className="secondary" disabled={pending} onClick={() => compare(p, f)}>{t.diff}</button>
                   {option && !kept.includes(p.revision) && <button className="secondary" disabled={pending} onClick={() => inspect(p.file, option.id, f)}>{t.merge}</button>}
                 </div>;

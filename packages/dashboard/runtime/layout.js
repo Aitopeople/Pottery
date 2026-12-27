@@ -96,7 +96,15 @@ export function measureLayout(doc = document, onIssue, onGuide) {
     if (parent.display.endsWith("flex") && !parent.flexDirection.startsWith("column")) continue;
     const gap = parseFloat(parent.rowGap);
     const margin = parseFloat(win.getComputedStyle(section).marginBlockStart);
-    if (gap > 0 && margin > 0)
+    if (!(gap > 0 && margin > 0) || parent.writingMode !== "horizontal-tb") continue;
+    const box = rect(section);
+    // Shared row-gap is only evidence when there is a preceding row above this cell.
+    const above = Array.from(owner.children).some(peer => {
+      if (peer === section || !shown(peer) || ["absolute", "fixed"].includes(win.getComputedStyle(peer).position)) return false;
+      const before = rect(peer);
+      return before.right > box.left && before.left < box.right && before.bottom <= box.top - gap - margin + 1;
+    });
+    if (above)
       report("section-spacing", "row-gap " + gap + "px + margin " + margin + "px", [owner, section], "warn");
   }
   for (const grid of doc.querySelectorAll("[data-slot=grid]")) {

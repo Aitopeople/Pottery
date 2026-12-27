@@ -66,8 +66,12 @@ function describe(program: Node, source: string, file: string) {
   if (!jsx) return;
   const body = (program.body as Node[]).filter(n => n.type !== "ImportDeclaration");
   const names = new Set<string>();
+  let defaultName: string | undefined;
   for (const node of body) {
-    if (node.type === "ExportDefaultDeclaration") names.add(node.declaration.id?.name ?? basename(file).split(".")[0]);
+    if (node.type === "ExportDefaultDeclaration") {
+      defaultName = node.declaration.id?.name ?? node.declaration.name ?? basename(file).split(".")[0];
+      names.add(defaultName!);
+    }
     if (node.type !== "ExportNamedDeclaration" || node.source || node.exportKind === "type") continue;
     const d = node.declaration;
     if (d?.type === "FunctionDeclaration" || d?.type === "ClassDeclaration") names.add(d.id.name);
@@ -79,7 +83,7 @@ function describe(program: Node, source: string, file: string) {
   const single = decl?.type === "FunctionDeclaration" ? decl.id
     : decl?.type === "VariableDeclaration" && decl.kind === "const" && decl.declarations.length === 1 &&
       decl.declarations[0].init?.type === "ArrowFunctionExpression" ? decl.declarations[0].id : undefined;
-  const defaultExport = body[0]?.type === "ExportDefaultDeclaration";
+  const defaultExport = defaultName !== undefined;
   const simple = single?.type === "Identifier" && componentName(single.name)
     && !program.directives?.length && !/\b(?:import\.meta|__dirname|__filename)\b/.test(source);
   // Preserve strings, JSX whitespace and every import. Never infer equivalence from a similar name.
@@ -92,7 +96,7 @@ function describe(program: Node, source: string, file: string) {
     return simple && value === single ? "$Component" : value;
   });
   const origin = readCopyProvenance(source)?.from ?? readProvenance(source)?.name;
-  return { names: [...names], internal, styles: styles.length ? digest(...styles) : undefined, simple, defaultExport, origin, signature: digest(syntax),
+  return { names: [...names], internal, styles: styles.length ? digest(...styles) : undefined, simple, defaultExport, defaultName, origin, signature: digest(syntax),
     exact: digest(shape.replace(/\r\n/g, "\n").trim()), layout: tags.length > 1 && !(tags.length === 2 && /^(div|span|p)$/.test(tags[0])) ? digest(...tags) : undefined };
 }
 
@@ -167,17 +171,21 @@ function runtimeUsage() {
     }
   };
   const pages = new Map<string, Set<string>>();
-  const trace = (root: string) => {
+  const examples = new Map<string, Set<string>>();
+  const trace = (root: string, sample = false) => {
+    const visited = sample ? examples : pages;
     const seen = new Set<string>();
     const queue = [{ file: root, symbol: "*" }];
     for (const { file, symbol } of queue) {
       const key = JSON.stringify([file, symbol]);
-      if (seen.has(key) || (file !== root && example(file))) continue;
+      if (seen.has(key) || (!sample && file !== root && example(file))) continue;
       seen.add(key);
-      if (!pages.has(file)) pages.set(file, new Set());
-      pages.get(file)!.add(root);
-      if (!requested.has(file)) requested.set(file, new Set());
-      requested.get(file)!.add(symbol);
+      if (!visited.has(file)) visited.set(file, new Set());
+      visited.get(file)!.add(root);
+      if (!sample) {
+        if (!requested.has(file)) requested.set(file, new Set());
+        requested.get(file)!.add(symbol);
+      }
       for (const { to, imported, exported } of dependencies.get(file) ?? []) {
         if (exported === "*" && symbol !== "*") {
           const names = exportsByFile.get(to);
@@ -188,7 +196,7 @@ function runtimeUsage() {
       }
     }
   };
-  return { index, edge, trace, pages, requested };
+  return { index, edge, trace, pages, examples, requested };
 }
 
 /** A fresh scan also plans writes. Only report is public, never post file content back as authority. */
@@ -220,11 +228,15 @@ export function reviewComponents(config: ResolvedConfig) {
     (matchesAny(file, config.preview.pages) || /^(?:src\/)?(?:pages|routes)\//.test(file) || (/^(?:src\/)?app\//.test(file) && entry(file))));
   const runtime = runtimeUsage();
   const roots = new Set<string>();
+  const samples = new Set<string>();
   const project = projectAliases(root, componentAliases(components));
   const records = new Map<string, NonNullable<ReturnType<typeof describe>> & { source: string }>();
   const graph = sourceGraph(root, files, [], project.aliases, (file, source, program) => {
-    if (example(file) && !explicit(file)) return;
     runtime.index(file, program);
+    if (example(file) && !explicit(file)) {
+      samples.add(file);
+      return;
+    }
     if (file.endsWith(".mdx") || page(file) || /^(?:src\/)?(?:main|index|app|entry(?:[.-](?:client|server))?)\.[cm]?[jt]sx?$/i.test(file)) {
       roots.add(file);
       return;
@@ -237,6 +249,7 @@ export function reviewComponents(config: ResolvedConfig) {
   }, runtime.edge, project.baseUrls);
   for (const entry of published) runtime.trace(entry);
   for (const root of roots) runtime.trace(root);
+  for (const sample of samples) runtime.trace(sample, true);
   const uncertain = [...new Set([...project.uncertain, ...graph.review.map(r => r.file)])].sort();
   const groups = new Map<string, string[]>();
   for (const [file, info] of records) {
@@ -294,12 +307,12 @@ export function reviewComponents(config: ResolvedConfig) {
     const reached = [...runtime.pages.get(file) ?? []].sort();
     const pages = reached.filter(f => roots.has(f));
     const publicEntries = reached.filter(f => published.has(f));
-    const examples = direct.filter(example);
+    const examples = [...runtime.examples.get(file) ?? []].sort();
     const tracked = managed.has(file) || !!readProvenance(info.source);
     const ambiguous = graph.unbounded || project.uncertain.size > 0 || graph.possible.has(file.toLowerCase())
       || (library && !published.size);
     const usage = publicEntries.length ? "published" : pages.length ? "used" : ambiguous ? "uncertain"
-      : examples.length && !consumers.length ? "examples" : "unused";
+      : examples.length ? "examples" : "unused";
     const unusedInstalled = usage === "unused" && tracked;
     const orphan = usage === "unused" && !tracked;
     const duplicates = groups.get(info.signature)!.filter(f => f !== file);
@@ -315,9 +328,9 @@ export function reviewComponents(config: ResolvedConfig) {
       if (origin && match.origin === origin) similarity[peer].push("origin");
     }
     const requests = runtime.requested.get(file);
-    const unusedExports = requests && !requests.has("*") && !info.defaultExport && info.names.length > 1
-      ? info.names.filter(name => !requests.has(name) && !info.internal.has(name)) : [];
-    const revision = digest(file, info.source, JSON.stringify([direct, pages, unusedExports, duplicates, similar, orphan, tracked, usage, publicEntries, ...similar.map(f => [similarity[f], records.get(f)!.signature])]));
+    const unusedExports = requests && !requests.has("*") && info.names.length > 1
+      ? info.names.filter(name => !requests.has(name) && !(name === info.defaultName && requests.has("default")) && !info.internal.has(name)) : [];
+    const revision = digest(file, info.source, JSON.stringify([direct, pages, examples, unusedExports, duplicates, similar, orphan, tracked, usage, publicEntries, ...similar.map(f => [similarity[f], records.get(f)!.signature])]));
     const part: ReviewPart = { file, names: info.names, origin, managed: tracked,
       ...(unusedExports.length ? { unusedExports } : {}),
       ...(similar.length ? { similarity } : {}),

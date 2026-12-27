@@ -32,6 +32,22 @@ describe.runIf(existsSync(chromium.executablePath()))("rendered layout contracts
     expect(metrics).toMatchObject({ rowGap: "0px", verticalSpace: "31px", horizontalSpace: "13px", columns: "2" });
   });
 
+  it("keeps signed flex spacing and ignores offsets across independent axes", async () => {
+    const runtime = readFileSync(new URL("../runtime/inspect.js", import.meta.url), "utf8");
+    await page.setContent(`<div style="display:flex;flex-direction:column;gap:8px">
+      <div style="height:30px;width:40px"></div>
+      <div style="height:30px;width:40px;margin-top:-18px;align-self:end"></div>
+      <div style="height:30px;width:40px"></div></div>`);
+    const measured = await page.evaluate(`${browserModule(runtime)}.then(({ measuredLayout }) =>
+      measuredLayout({ child: { tag: 5, stateNode: document.body.firstElementChild } })
+    )`);
+    expect(measured.verticalSpace).toBe("-10 … 8px");
+    expect(measured.horizontalSpace).toBeUndefined();
+    expect(await check(`<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+      <section data-slot="section">A</section><section data-slot="section" style="margin-top:12px">B</section>
+      </div>`)).toEqual([]);
+  });
+
   it("reports compounded section gaps and implicit grid tracks as optional reviews", async () => {
     const sample = (custom: boolean) => `
       <div style="display:flex;flex-direction:column;gap:8px">
