@@ -350,7 +350,8 @@ describe.runIf(chromiumInstalled())("runVerify in a browser", () => {
     const id = "src/components/ui/button.stories.tsx::Primary";
     const report = await runVerify({ root: example, targets: [id] });
     expect(report.targets).toEqual([id]);
-    expect(report.runs).toHaveLength(report.conditions.length);
+    // Primary also opts into compact density, outside the untagged matrix.
+    expect(report.runs.map(r => r.condition).sort()).toEqual([...report.conditions, "density:compact"].sort());
     for (const run of report.runs) {
       expect(run.findings.filter((f) => f.kind === "render" || f.kind === "exception"), run.condition).toEqual([]);
       expect(existsSync(join(report.root, run.screenshot))).toBe(true);
