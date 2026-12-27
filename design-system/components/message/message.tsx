@@ -1,29 +1,34 @@
 import * as React from "react";
 import { Avatar } from "@/components/ui/avatar";
-import { Bubble } from "@/components/ui/bubble";
+import { Bubble, type BubbleProps } from "@/components/ui/bubble";
 import { cn } from "@/lib/utils";
 
-export interface MessageProps {
-  from: "user" | "assistant";
-  name: string;
-  time?: string;
-  children: React.ReactNode;
+export interface MessageProps extends React.ComponentProps<"div"> {
+  /** Optional shorthand for older conversation views. Explicit slots win. */
+  from?: string;
+  name?: string;
+  time?: React.ReactNode;
+  align?: "start" | "center" | "end";
+  avatar?: React.ReactNode;
+  header?: React.ReactNode;
+  bubble?: false | Omit<BubbleProps, "children">;
   actions?: React.ReactNode;
-  className?: string;
+  classNames?: Partial<Record<"body" | "header" | "actions", string>>;
 }
 
-export function Message({ from, name, time, children, actions, className }: MessageProps) {
-  const mine = from === "user";
+export function Message({ from, name, time, align = from === "user" ? "end" : "start",
+  avatar, header, bubble, children, actions, className, classNames, ...props }: MessageProps) {
+  const portrait = avatar === undefined && from === "assistant" && name ? <Avatar name={name} size="sm" decorative /> : avatar;
+  const meta = header === undefined && (name || time != null)
+    ? <>{name}{name && time != null && " · "}{time}</> : header;
   return (
-    <div data-slot="message" className={cn("flex gap-sm", mine && "flex-row-reverse", className)}>
-      {!mine && <Avatar name={name} size="sm" decorative />}
-      <div className={cn("flex min-w-0 flex-1 flex-col gap-2xs", mine && "items-end")}>
-        <span className="text-label-sm text-fg-subtle">
-          {name}
-          {time && " · " + time}
-        </span>
-        <Bubble from={from}>{children}</Bubble>
-        {actions && <div className="flex max-w-full flex-wrap gap-2xs">{actions}</div>}
+    <div data-slot="message" data-align={align} className={cn("flex min-w-0 gap-sm", align === "end" && "flex-row-reverse", className)} {...props}>
+      {portrait}
+      <div className={cn("flex min-w-0 flex-1 flex-col gap-2xs", align === "end" && "items-end",
+        align === "center" && "items-center", classNames?.body)}>
+        {meta != null && meta !== false && <div className={cn("text-label-sm text-fg-subtle wrap-anywhere", classNames?.header)}>{meta}</div>}
+        {bubble === false ? children : <Bubble from={from} align={align} {...bubble}>{children}</Bubble>}
+        {actions != null && <div className={cn("flex max-w-full flex-wrap gap-2xs", classNames?.actions)}>{actions}</div>}
       </div>
     </div>
   );

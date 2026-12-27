@@ -75,3 +75,14 @@ it("respects local text, action, grid and subgrid spacing choices", () => {
   expect(screen.getByText("Plain").className).toBe("");
   expect(group.children[1].hasAttribute("data-unstyled")).toBe(true);
 });
+
+it("preserves custom regions and paired gap utilities while ordinary peers share tracks", () => {
+  const view = (child: React.ReactNode) => <CardGroup align="compare">{child}</CardGroup>;
+  const { container, rerender } = render(view(<Card><header>Native</header><div>Free</div></Card>));
+  const mode = () => container.querySelector("[data-card-align]")?.getAttribute("data-card-align");
+  expect(mode()).toBe("independent");
+  rerender(view(<Card className="gap-[21px_8px]"><CardHeader>A</CardHeader><CardContent>B</CardContent></Card>));
+  expect(mode()).toBe("independent");
+  rerender(view(<Card><CardHeader>A</CardHeader><CardContent>B</CardContent></Card>));
+  expect(mode()).toBe("compare");
+});

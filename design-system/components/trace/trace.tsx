@@ -29,28 +29,31 @@ export interface TraceProps {
   /** Index of the step whose detail starts open. */
   defaultOpen?: number;
   className?: string;
+  classNames?: Partial<Record<"step" | "connector" | "marker" | "body" | "detail", string>>;
+  marker?: (step: TraceStep, index: number) => React.ReactNode;
+  connected?: boolean;
 }
 
-export function Trace({ steps, labels, defaultOpen, className }: TraceProps) {
+export function Trace({ steps, labels, defaultOpen, className, classNames, marker, connected = true }: TraceProps) {
   const l = useLabels(allLabels, labels);
   const id = React.useId();
   const [open, setOpen] = React.useState<number | undefined>(defaultOpen);
   return (
     <ol data-slot="trace" className={cn("flex flex-col", className)}>
       {steps.map((s, i) => (
-        <li key={i} className="relative flex gap-sm pb-sm last:pb-0">
-          {i < steps.length - 1 && <span aria-hidden className="absolute top-(--spacing-lg) bottom-0 left-sm w-px bg-line" />}
-          <span aria-hidden className={cn("relative flex size-(--spacing-lg) shrink-0 items-center justify-center rounded-max border text-label-sm font-bold", TONE[s.status], s.status === "running" && "motion-safe:animate-pulse")}>
-            {ICON[s.status]}
+        <li key={i} className={cn("relative flex gap-sm pb-sm last:pb-0", classNames?.step)}>
+          {connected && i < steps.length - 1 && <span aria-hidden className={cn("absolute top-(--spacing-lg) bottom-0 start-sm w-px bg-line", classNames?.connector)} />}
+          <span aria-hidden className={cn("relative flex size-(--spacing-lg) shrink-0 items-center justify-center rounded-max border text-label-sm font-bold", TONE[s.status], s.status === "running" && "motion-safe:animate-pulse", classNames?.marker)}>
+            {marker ? marker(s, i) : ICON[s.status]}
           </span>
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className={cn("flex min-w-0 flex-1 flex-col", classNames?.body)}>
             {s.detail ? (
               <button
                 type="button"
                 aria-expanded={open === i}
                 aria-controls={open === i ? id + i : undefined}
                 onClick={() => setOpen(open === i ? undefined : i)}
-                className={"flex flex-wrap min-h-(--spacing-lg) min-w-(--spacing-lg) items-center justify-between gap-sm rounded-sm text-left text-body-sm text-fg " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"}
+                className={"flex flex-wrap min-h-(--spacing-lg) min-w-(--spacing-lg) items-center justify-between gap-sm rounded-sm text-start text-body-sm text-fg " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"}
               >
                 <StepText step={s} status={l[s.status]} />
               </button>
@@ -60,7 +63,7 @@ export function Trace({ steps, labels, defaultOpen, className }: TraceProps) {
               </div>
             )}
             {s.detail && open === i && (
-              <p id={id + i} className="mt-2xs wrap-anywhere rounded-sm bg-surface-subtle p-xs font-mono text-label-sm text-fg-subtle">
+              <p id={id + i} className={cn("mt-2xs wrap-anywhere rounded-sm bg-surface-subtle p-xs font-mono text-label-sm text-fg-subtle", classNames?.detail)}>
                 {s.detail}
               </p>
             )}

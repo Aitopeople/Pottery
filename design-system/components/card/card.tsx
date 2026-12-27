@@ -1,5 +1,5 @@
 import * as React from "react";
-import { layoutClass, trackSpacing } from "@/lib/layout";
+import { hasPairedGap, layoutClass, trackSpacing } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 
 const surfaces = {
@@ -42,20 +42,59 @@ const compare = [
   "@min-[34rem]/cards:not-has-[>[data-unstyled]]:[&>[data-slot=card]>[data-slot=card-footer]:not(:first-child)]:mt-(--card-body-gap)",
 ];
 
+// A shared track is meaningful only for ordered peers. Preserve natural flow
+// for mixed media, wrappers, repeated regions and deliberately unstyled slots.
+function comparable(node: React.ReactNode): boolean {
+  if (!React.isValidElement<CardProps>(node) || node.type !== Card || node.props.unstyled) return false;
+  const { className, classNames, children } = node.props;
+  if (hasPairedGap(className) || hasPairedGap(classNames?.root) || hasPairedGap(classNames?.header)) return false;
+  let previous = -1;
+  return React.Children.toArray(children).every(slot => {
+    if (!React.isValidElement<SlotProps<"div">>(slot) || slot.props.unstyled || hasPairedGap(slot.props.className)) return false;
+    const index = slot.type === CardHeader ? 0 : slot.type === CardContent ? 1 : slot.type === CardFooter ? 2 : -1;
+    if (index <= previous) return false;
+    previous = index;
+    return true;
+  });
+}
+
+function useSingleColumn(custom: boolean, classes?: string) {
+  const grid = React.useRef<HTMLDivElement>(null);
+  const [single, setSingle] = React.useState<boolean>();
+  React.useEffect(() => {
+    const el = grid.current;
+    if (!custom || !el || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      const tracks = getComputedStyle(el).gridTemplateColumns.match(/[\d.]+px/g);
+      setSingle(!tracks || tracks.filter(track => parseFloat(track) > 0).length < 2);
+    };
+    const resize = new ResizeObserver(measure);
+    resize.observe(el);
+    window.addEventListener("resize", measure);
+    measure();
+    return () => { resize.disconnect(); window.removeEventListener("resize", measure); };
+  }, [custom, classes]);
+  return { grid, single: custom && (single ?? classes?.split(/\s+/).includes("grid-cols-1")) };
+}
+
 export function CardGroup({ align = "independent", columns = 3, autoColumns = true, gridClassName, children, className, ...props }: CardGroupProps) {
   const automatic = autoColumns && !/(?:^|\s)grid-cols-/.test(gridClassName ?? "");
-  const single = gridClassName?.split(/\s+/).includes("grid-cols-1") && !/:grid-cols-/.test(gridClassName);
+  const custom = !automatic || /:grid-cols-/.test(gridClassName ?? "");
+  const { grid, single } = useSingleColumn(align === "compare" && custom, gridClassName);
+  const shared = align === "compare" && (custom || columns !== 1) && !single &&
+    !hasPairedGap(gridClassName) && React.Children.toArray(children).every(comparable);
+  const mode = align === "compare" && !shared ? "independent" : align;
   return (
     <div data-slot="card-group" className={cn("@container/cards min-w-0 flow-root", className)} {...props}>
-      <div data-card-align={align} className={cn(
+      <div ref={grid} data-card-align={mode} className={cn(
         "grid gap-md",
         automatic && "grid-cols-1",
         automatic && columns >= 2 && "@min-[34rem]/cards:grid-cols-2",
         automatic && columns >= 3 && "@min-[52rem]/cards:grid-cols-3",
         automatic && columns === 4 && "@min-[70rem]/cards:grid-cols-4",
-        align === "independent" && "items-start",
+        mode === "independent" && "items-start",
         align === "footer" && "[&>[data-slot=card]:not([data-unstyled])>[data-slot=card-footer]]:mt-auto",
-        align === "compare" && columns !== 1 && !single && compare,
+        shared && compare,
         gridClassName,
       )}>
         {children}

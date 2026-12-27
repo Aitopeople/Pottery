@@ -29,8 +29,12 @@ export interface FilterBarProps {
   disabled?: boolean;
   pending?: boolean;
   error?: string;
-  onApply: () => void;
-  onReset: () => void;
+  onApply?: () => void;
+  onReset?: () => void;
+  /** Replace the action row contents. Use null to hide it. */
+  actions?: React.ReactNode;
+  /** Use a labelled group inside an existing form or with live inputs. */
+  as?: "form" | "div";
   onRemove?: (id: string) => void;
   labels?: Partial<typeof english>;
   className?: string;
@@ -40,36 +44,43 @@ export interface FilterBarProps {
   direction?: "row" | "column";
 }
 
-/** The caller owns data, URL and request lifetime. This is a form, so do not nest it inside another. */
-export function FilterBar({ label, children, applied = [], dirty, pending, disabled, error, onApply, onReset, onRemove, labels, className, classNames, direction, growFields = true }: FilterBarProps) {
+/** The caller owns data, URL and request lifetime. */
+export function FilterBar({ label, children, applied = [], dirty, pending, disabled, error, onApply, onReset, onRemove, actions, as, labels, className, classNames, direction, growFields = true }: FilterBarProps) {
   const l = useLabels(text, labels);
+  const Root = as ?? (onApply ? "form" : "div");
+  const form = Root === "form";
+  const fields = React.useRef<HTMLFieldSetElement>(null);
   const vertical = direction === "column";
   const locked = !!pending || !!disabled;
   const apply = React.useRef<HTMLButtonElement>(null);
   const status = React.useId();
   return (
-    <form data-slot="filter-bar" aria-label={label} aria-describedby={status}
+    <Root role={form ? undefined : "group"} data-slot="filter-bar" aria-label={label} aria-describedby={status}
       className={cn("flex min-w-0 flex-col gap-sm text-body-sm text-fg wrap-anywhere", className)}
-      onKeyDown={event => {
+      onKeyDown={form ? event => {
         if (event.key === "Enter" && isComposing(event)) event.preventDefault();
-      }}
-      onSubmit={event => {
+      } : undefined}
+      onSubmit={form ? event => {
         event.preventDefault();
-        if (!locked) onApply();
-      }}
-      onReset={event => {
-        // Let controlled fields and query state reset together.
+        if (!locked) onApply?.();
+      } : undefined}
+      onReset={form ? event => {
         event.preventDefault();
-        if (!locked) onReset();
-      }}>
+        if (!locked) onReset?.();
+      } : undefined}>
       <div className={cn("flex min-w-0 flex-wrap gap-sm", vertical ? "flex-col items-stretch" : "items-end", classNames?.row)}>
-        <fieldset aria-label={label} disabled={locked} className={cn("flex min-w-0 flex-wrap items-start gap-sm", !vertical && "grow min-w-[min(16rem,100%)]", growFields ? "[&>*]:grow [&>*]:min-w-[min(12rem,100%)]" : "[&>*]:min-w-0", classNames?.fields)}>
+        <fieldset ref={fields} tabIndex={-1} aria-label={label} disabled={locked} className={cn("flex min-w-0 flex-wrap items-start gap-sm", !vertical && "grow", growFields && "[:where(&>*)]:grow [:where(&>*)]:min-w-[min(12rem,100%)]", classNames?.fields)}>
           {children}
         </fieldset>
-        <div className={cn("flex min-w-0 flex-wrap items-center gap-xs", classNames?.actions)}>
-          <Button type="reset" variant="secondary" disabled={locked}>{l.reset}</Button>
-          <Button ref={apply} type="submit" loading={pending} disabled={disabled}>{pending ? l.applying : l.apply}</Button>
-        </div>
+        {(actions !== undefined ? actions != null && actions !== false : !!(onReset || onApply)) &&
+          <div className={cn("flex min-w-0 flex-wrap items-center gap-xs", classNames?.actions)}>
+            {actions !== undefined ? <fieldset disabled={locked} className="contents">{actions}</fieldset> : <>
+              {onReset && <Button type={form ? "reset" : "button"} onClick={form ? undefined : onReset}
+                variant="secondary" disabled={locked}>{l.reset}</Button>}
+              {onApply && <Button ref={apply} type={form ? "submit" : "button"} onClick={form ? undefined : onApply}
+                loading={pending} disabled={disabled}>{pending ? l.applying : l.apply}</Button>}
+            </>}
+          </div>}
       </div>
       <div id={status} role="status" className="empty:sr-only text-label-sm text-fg-subtle">
         {pending ? l.applying : dirty ? l.dirty : null}
@@ -84,7 +95,7 @@ export function FilterBar({ label, children, applied = [], dirty, pending, disab
                   onClick={() => {
                     if (locked) return;
                     // The current control may disappear immediately after this action.
-                    apply.current?.focus();
+                    (apply.current ?? fields.current)?.focus();
                     onRemove(filter.id);
                   }}>
                   <span className="min-w-0 wrap-anywhere">{filter.label}</span>
@@ -97,6 +108,6 @@ export function FilterBar({ label, children, applied = [], dirty, pending, disab
           ))}
         </ul>
       )}
-    </form>
+    </Root>
   );
 }

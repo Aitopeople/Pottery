@@ -76,3 +76,17 @@ export const CenteredSearch = {
   tags: ["narrow", "reflow"],
   render: () => <Example compact label={label()} />,
 };
+
+function LiveSearch() {
+  const [value, setValue] = React.useState("");
+  const items = [first(), next()].filter(item => item.toLowerCase().includes(value.toLowerCase()));
+  return <div className="flex flex-col gap-md">
+    <FilterBar label={label()} growFields={false}>
+      <input type="search" aria-label={name()} placeholder={name()} value={value} onChange={e => setValue(e.target.value)}
+        className="w-full max-w-[15rem] rounded-md border border-line bg-surface p-xs" />
+    </FilterBar>
+    <output>{items.join(" · ") || sample({ en: "No matches", ko: "일치하는 항목이 없어요" })}</output>
+  </div>;
+}
+
+export const Immediate = { tags: ["reflow"], render: () => <LiveSearch /> };

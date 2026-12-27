@@ -1,5 +1,7 @@
 # Stat
 
+For shared rows use individual gap-x and gap-y utilities. Mixed children and two-value gap utilities keep independent flow.
+
 Choose textAlign or style label, value, change and hint via classNames. StatGroup defaults to independent heights. Use align="compare" to share tracks and gridClassName for layout. For comparisons, gridClassName spaces rows of metrics. Each Stat owns its internal gap.
 
 Stat displays a numeric measure with an optional comparison and hint. StatGroup arranges related measures in the order supplied.
@@ -12,7 +14,7 @@ Stat displays a numeric measure with an optional comparison and hint. StatGroup 
 ## Caller decisions
 
 - Choose the measure, label, placement and precision. A custom `format(value, locale)` returns text with the unit. It also receives the absolute difference and zero for rounding. Let Stat add the change sign.
-- Compare like units. Supply `previous` only when a baseline exists. Name it in `labels.vsPrevious` or `hint`. Choose `goodWhen` for the meaning of the change. The default is `"up"`. Use `"neutral"` when neither direction is better.
+- Compare like units. Supply `previous` only when a baseline exists. Name it in `labels.vsPrevious` or `hint`. Choose `goodWhen` for the meaning of the change. The default is `"neutral"`. Use `"neutral"` when neither direction is better.
 - Choose the number and order of measures. If users need to compare many values by row and column, consider a table.
 
 ## Variants

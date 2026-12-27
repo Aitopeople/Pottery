@@ -35,8 +35,8 @@ describe("statChange", () => {
   });
 
   it("writes a rise with a plus and a fall with a minus sign, in the Stat's format", () => {
-    expect(statChange(48200000, 44600000, { format: "currency", locale: "ko" })).toEqual({ direction: "up", tone: "good", text: "+3,600,000원" });
-    expect(statChange(44600000, 48200000, { format: "currency", locale: "en" })).toEqual({ direction: "down", tone: "bad", text: "−₩3,600,000" });
+    expect(statChange(48200000, 44600000, { format: "currency", goodWhen: "up", locale: "ko" })).toEqual({ direction: "up", tone: "good", text: "+3,600,000원" });
+    expect(statChange(44600000, 48200000, { format: "currency", goodWhen: "up", locale: "en" })).toEqual({ direction: "down", tone: "bad", text: "−₩3,600,000" });
     expect(statChange(1283400, 1100000, { format: "compact", locale: "en" })?.text).toBe("+183.4K");
   });
 
@@ -80,7 +80,7 @@ describe("Stat", () => {
 
   it("reads the change as words and a signed amount, in the order the labels give", () => {
     document.documentElement.lang = "ko";
-    render(<Stat label="매출" value={48200000} format="currency" previous={44600000} labels={{ vsPrevious: "이전 대비" }} />);
+    render(<Stat label="매출" value={48200000} format="currency" goodWhen="up" previous={44600000} labels={{ vsPrevious: "이전 대비" }} />);
     const change = document.querySelector('[data-slot="stat-change"]')!;
     // The word joiner after the sign keeps it on the amount's line; it is silent.
     expect(change.textContent).toBe("이전 대비 +\u20603,600,000원");
@@ -113,4 +113,11 @@ describe("Stat", () => {
     );
     expect(screen.getByRole("region", { name: "This month" })).toBeTruthy();
   });
+});
+
+
+it("does not assume an increase is positive", () => {
+  render(<Stat label="Errors" value={14} previous={3} />);
+  expect(document.querySelector('[data-slot="stat"]')?.getAttribute("data-tone")).toBe("neutral");
+  expect(statChange(3, 14)?.tone).toBe("neutral");
 });

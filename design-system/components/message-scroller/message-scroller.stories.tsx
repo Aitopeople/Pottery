@@ -27,6 +27,6 @@ function Demo() {
   );
 }
 
-export default { title: "AI/Message Scroller", component: MessageScroller };
+export default { title: "Communication/Message Scroller", component: MessageScroller };
 
 export const Default = { render: () => <Demo /> };

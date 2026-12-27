@@ -1,10 +1,10 @@
 {
   "name": "filter-bar",
   "title": "Filter bar",
-  "description": "A draft filter form with an applied summary and separate reset and removal actions",
+  "description": "Live or submitted filters with optional actions and summary",
   "i18n": {
     "ko": {
-      "description": "수정 중인 조건과 적용한 조건을 구분하고 초기화와 개별 삭제를 제공하는 폼"
+      "description": "즉시 반영하거나 직접 적용하는 필터와 선택형 동작 및 요약"
     }
   },
   "registryDependencies": [
@@ -35,7 +35,7 @@
         "export": "FilterBar",
         "en": ["applied filters", "apply filters", "filter controls", "remove filters", "clear filters"],
         "ko": ["필터 모음", "필터 적용", "적용한 필터", "필터 바", "필터 제거", "필터 지우기"],
-        "when": {"en": "Separate draft controls from applied filters. The product owns the query and URL.", "ko": "수정하는 조건과 적용한 조건을 구분한다. 조회와 주소는 제품이 정한다."}
+        "when": {"en": "Choose live or submitted filters. The product owns the query and URL.", "ko": "즉시 반영과 직접 적용 중에서 고른다. 조회와 주소는 제품이 정한다."}
       }
     ],
     "exports": [

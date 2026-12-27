@@ -1,5 +1,7 @@
 # Trace
 
+Use marker and classNames for a custom indicator and layout. Set connected={false} to omit connectors. Keep a spoken label for each state.
+
 A record of execution steps, in order, with each step's status and optional details.
 
 ## Caller decisions

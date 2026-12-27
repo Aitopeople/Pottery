@@ -249,3 +249,19 @@ export function trackSpacing(name: string, inline?: { gap?: string | number; row
   }
   return { [name]: text };
 }
+
+// A two-axis shorthand is valid as a native gap but cannot be substituted
+// into a single margin. Preserve native flow for these custom compositions.
+export function hasPairedGap(classes?: string) {
+  return classes?.split(/\s+/).some(token => {
+    const value = /(?:^|:)!?gap-\[(.+)\]!?$/.exec(token)?.[1];
+    if (!value) return false;
+    let depth = 0;
+    for (let i = 0; i < value.length; i++) {
+      if (value[i] === "(") depth++;
+      if (value[i] === ")") depth--;
+      if (!depth && value[i] === "_" && value[i - 1] !== "\\") return true;
+    }
+    return false;
+  }) ?? false;
+}
