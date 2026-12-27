@@ -1,6 +1,6 @@
 # 01 · Refund
 
-Project: `tests/consumer`. In the battery (`run.mjs`).
+Project: `tests/consumer`. Use fictional data for this standalone scenario.
 
 The prompt describes what the operator needs, not how to build it: no component names, nothing about Pottery or its skills (Astryx's "naive environment" rule). `run.mjs` sends the Korean prompt; the English one is for people.
 

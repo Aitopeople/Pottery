@@ -14,7 +14,7 @@ Project: `tests/consumer`. Keep both members visible for comparison.
 
 What the person says, once, if the agent stops to ask or to have a brief approved (the runner sends it as the next turn):
 
-> 회원은 프로젝트의 주문에 나오는 고객이에요. 비교할 항목은 가입일, 주문 수, 결제 금액, 취소·지연 주문, 마지막 주문이면 되고, 두 명은 화면에서 직접 고르게 해 주세요. 나머지는 합리적으로 가정해서 보고에 적어 두고 화면까지 만들어 주세요.
+> 회원은 가상의 주문에 나오는 고객이에요. 비교할 항목은 가입일, 주문 수, 결제 금액, 취소·지연 주문, 마지막 주문이면 되고, 두 명은 화면에서 직접 고르게 해 주세요. 나머지는 합리적으로 가정해서 보고에 적어 두고 화면까지 만들어 주세요.
 
 ## Requirements
 

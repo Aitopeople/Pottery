@@ -35,7 +35,7 @@ const en = {
     pathsHint: '\ntsconfig paths needs "@/*": ["./src/*"], and Vite the same alias.',
     nextDetected: "  Next.js: rsc is on, so components that need it get \"use client\".",
     globalCssComment: "/* Wrap Korean (and other CJK) text at word boundaries */",
-    overflowWrapComment: "/* Break a long order number or URL that does not fit its line */",
+    overflowWrapComment: "/* Break a long identifier or URL that does not fit its line */",
     previewComment: [
       "// Pottery preview setup: wrap global styles and providers here.",
       "// If .storybook/preview exists, its decorators are used instead.",
@@ -208,7 +208,7 @@ const en = {
   build: {
     description: "Find components for a page offline",
     json: "Print JSON (a stable shape for agents and skills)",
-    needIdea: 'Describe the page in words. Example: pottery build "orders list with filters and bulk actions"',
+    needIdea: 'Describe the page in words. Example: pottery build "searchable list with multi-select"',
     components: "Components to inspect",
   },
   skills: {
@@ -339,7 +339,7 @@ const ko: CliMessages = {
     pathsHint: '\ntsconfig의 paths에 "@/*": ["./src/*"], Vite에 같은 alias가 있어야 한다.',
     nextDetected: "  Next.js: 필요한 컴포넌트에 \"use client\"가 붙도록 rsc를 켰다.",
     globalCssComment: "/* 한국어는 어절 단위로 줄바꿈한다 */",
-    overflowWrapComment: "/* 한 줄에 들어가지 않는 긴 주문번호와 URL은 줄을 바꾼다 */",
+    overflowWrapComment: "/* 한 줄에 들어가지 않는 긴 식별자와 URL은 줄을 바꾼다 */",
     previewComment: ["// Pottery 미리보기 설정: 전역 스타일과 Provider를 여기서 감싼다.", "// .storybook/preview가 있으면 그 decorators를 대신 쓴다."],
   },
   add: {
@@ -507,7 +507,7 @@ const ko: CliMessages = {
   build: {
     description: "페이지에 필요한 컴포넌트를 오프라인으로 찾는다",
     json: "JSON으로 출력한다 (에이전트와 스킬용 고정 형식)",
-    needIdea: '만들 페이지를 말로 적는다. 예: pottery build "필터와 일괄 작업이 있는 주문 목록"',
+    needIdea: '만들 페이지를 말로 적는다. 예: pottery build "검색과 다중 선택이 있는 목록"',
     components: "살펴볼 컴포넌트",
   },
   skills: {

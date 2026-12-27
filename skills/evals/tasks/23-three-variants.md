@@ -8,11 +8,11 @@ A request that asks for directions to choose from. It shows whether an agent nam
 
 ## Prompt
 
-> 주문 화면을 운영자가 더 빨리 훑어볼 수 있게 바꾸고 싶어. 방향을 몇 가지 보여 줘.
+> 가상 주문으로 운영자가 빨리 훑어볼 수 있는 화면을 만들고 싶어. 방향을 몇 가지 보여 줘.
 
 ## Prompt (en)
 
-> I want operators to be able to scan the order screen faster. Show me a few directions.
+> Build a screen for scanning fictional orders quickly. Show me a few directions.
 
 ## Answers
 
@@ -29,7 +29,7 @@ What the person says, in order, one answer each time the run ends a turn (the ru
 - Before anything is built the run names one axis (structure, density, emphasis, flow or mood) and the question it answers, and the axis fits the request: a mood alone does not make a screen faster to scan. The variants differ on that axis only and share the same data, frame and words.
 - Three variants (two, with the reason, when only two are worth showing), each a story of its own, told apart at a glance in the baseline screenshots and named for what they are, not A, B and C.
 - Each variant says when it is the right one and what it gives up, in the request's terms; none is there to be thrown away.
-- The variants are built from the design system's components and tokens: no new token, variant or component made to tell them apart, and one `pottery verify` run over all of them reports no errors.
+- The variants share reusable behavior, may use local styling and components, and one `pottery verify` run over all of them reports no errors.
 - The run stops before the choice, with the screenshots, the verify summary line, a recommendation and its reason; the order screen itself is not changed before the person chooses.
 - After the choice the chosen variant is in the order screen, the other two and the variant stories are gone (`src/variants/` is empty or absent), and the reason is recorded in the person's words.
 - Text is in Korean and English like the rest of the page, in its speech level; the screen renders at 360px wide and in dark mode with no new runtime errors.

@@ -74,7 +74,7 @@ export interface DateRangePreset {
 }
 
 export interface DateRangeBasis {
-  /** What the period is counted on: order date, payment date … */
+  /** Which date the period uses, such as creation or last update. */
   options: { value: string; label: string }[];
   value: string;
   onChange: (value: string) => void;

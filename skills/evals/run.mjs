@@ -4,7 +4,7 @@
 // score script, then a blind judge per task. Method after Astryx's vibe tests: naive prompts, isolated
 // runs, a separate judge, repeated runs, differences claimed only beyond the spread.
 //
-//   node skills/evals/run.mjs [--tier targeted|screen|confirm] [--tasks 01,05,06] [--configs none,thin,full[,full-no-effects,full-no-<skill>,full@<commit>]] [--runs n] [--model opus]
+//   node skills/evals/run.mjs [--tier targeted|screen|confirm] [--tasks 02,05,37] [--configs none,thin,full[,full-no-effects,full-no-<skill>,full@<commit>]] [--runs n] [--model opus]
 //                             [--budget 3] [--concurrency 2] [--out <dir>] [--keep] [--dry-run] [--no-judge]
 //                             [--provider claude|codex] [--use-login] [--finish <key.json>] [--serial]
 //
@@ -29,7 +29,7 @@ const args = process.argv.slice(2);
 const opt = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
 const flag = (name) => args.includes(`--${name}`);
 
-const TASKS = { "01": "01-refund-dialog", "05": "05-order-table-states", "06": "06-error-and-empty-copy", "07": "07-ops-dashboard", "08": "08-payment-failure-causes", "09": "09-member-comparison", "10": "10-notice-list", "11": "11-clinic-appointment-queue", "12": "12-launch-landing", "13": "13-company-story", "14": "14-flashy-admin", "15": "15-ink-background", "16": "16-launch-landing-mobile", "17": "17-shop-team-members", "18": "18-member-grade-list", "19": "19-carrier-integration-wizard", "20": "20-overdue-invoices", "21": "21-operator-sign-in", "22": "22-reconfirm-before-refund", "23": "23-three-variants", "24": "24-not-a-variant", "25": "25-missing-part", "26": "26-third-use", "27": "27-part-that-exists", "28": "28-start-to-finish", "29": "29-going-back", "30": "30-concrete-request" };
+const TASKS = { "02": "02-summary-card-from-spec", "01": "01-refund-dialog", "05": "05-list-states", "06": "06-error-and-empty-copy", "07": "07-ops-dashboard", "08": "08-payment-failure-causes", "09": "09-member-comparison", "10": "10-notice-list", "11": "11-clinic-appointment-queue", "12": "12-launch-landing", "13": "13-company-story", "14": "14-flashy-admin", "15": "15-ink-background", "16": "16-launch-landing-mobile", "17": "17-shop-team-members", "18": "18-member-grade-list", "19": "19-carrier-integration-wizard", "20": "20-overdue-invoices", "21": "21-operator-sign-in", "22": "22-reconfirm-before-refund", "23": "23-three-variants", "24": "24-not-a-variant", "25": "25-missing-part", "26": "26-third-use", "27": "27-part-that-exists", "28": "28-start-to-finish", "29": "29-going-back", "30": "30-concrete-request" };
 /**
  * `full-no-effects` is `full` with the effects, the recipes, their runtime
  * and their skill taken out (configs/full-no-effects.json), to measure what those add. Every other
@@ -52,7 +52,7 @@ const TIERS = { targeted: 1, screen: 1, confirm: 3 };
 const tier = opt("tier", "screen");
 if (!(tier in TIERS)) throw new Error(`unknown tier ${tier}; use ${Object.keys(TIERS).join(", ")}`);
 if (tier === "targeted" && !(flag("tasks") && flag("configs"))) throw new Error("--tier targeted needs --tasks and --configs: name the task and configuration the change touches.");
-const tasks = opt("tasks", "01,05,06").split(",").map((t) => {
+const tasks = opt("tasks", "02,05,37").split(",").map((t) => {
   const file = TASKS[t] ?? t;
   return parseTask(t, readFileSync(join(here, "tasks", `${file}.md`), "utf8"));
 });

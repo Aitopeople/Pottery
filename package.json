@@ -7,7 +7,9 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "build": "pnpm --filter \"./packages/*\" run build && node design-system/scripts/build.mjs && node tests/consumer/install.mjs",
+    "build": "pnpm build:packages && pnpm build:consumer",
+    "build:packages": "pnpm --filter \"./packages/*\" run build && node design-system/scripts/build.mjs",
+    "build:consumer": "node tests/consumer/install.mjs",
     "clean:temp": "node scripts/test-temp.mjs",
     "test": "vitest run --project packages --project design-system",
     "test:changed": "vitest run --changed --project packages --project design-system",

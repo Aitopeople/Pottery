@@ -14,7 +14,7 @@ Project: `tests/consumer`. Prioritize daily operations at a glance.
 
 What the person says, once, if the agent stops to ask or to have a brief approved (the runner sends it as the next turn):
 
-> 네, 그 방향으로 만들어 주세요. 숫자는 주문 수, 매출, 지연, 취소 정도면 되고, 기준은 오늘이고 어제와 비교하면 돼요. 데이터는 프로젝트에 있는 주문 데이터를 써요. 나머지는 합리적으로 가정해서 보고에 적어 두고 화면까지 만들어 주세요.
+> 네, 그 방향으로 만들어 주세요. 숫자는 주문 수, 매출, 지연, 취소 정도면 되고, 기준은 오늘이고 어제와 비교하면 돼요. 데이터는 가상의 주문 데이터를 써요. 나머지는 합리적으로 가정해서 보고에 적어 두고 화면까지 만들어 주세요.
 
 ## Requirements
 
