@@ -1,5 +1,7 @@
 # Page shell
 
+Use classNames to style main, header, filters, content and sidebar independently.
+
 AppSurface isolates an existing shell with a sticky header. Keep body portals outside it and test the topmost dialog control and focus return.
 
 PageShell provides a main landmark, responsive content width, gutters and section spacing. It can also place navigation beside the content and move it into a panel on smaller screens. It is one layout among many, not the starting point of a page: a page may just as well be its own `<main>` with sections laid out in grid and flex.
