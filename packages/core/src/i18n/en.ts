@@ -33,7 +33,7 @@ export const en = {
     layoutOnlyClassName: (cls: string, element: string, source: string) =>
       `${cls} changes the appearance of ${element}. For shared styling, see the props and variants in ${source}.`,
     lookNeedsImportant: (cls: string, element: string) =>
-      `${cls} on ${element} may change nothing: the component's own class can win, whatever the order. Write ${cls}! so this page's look applies`,
+      `${cls} changes ${element} locally. Check older copies for conflicting styles before adding !`,
     themeOverride: (cls: string) =>
       `${cls}: sets a colour for dark mode only. Tokens already switch between light and dark with light-dark(); use a semantic token that has both values`,
     reachIn: (cls: string, element: string, source: string) =>

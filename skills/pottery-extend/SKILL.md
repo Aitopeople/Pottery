@@ -21,8 +21,8 @@ Desired behavior, consumer and existing `pottery` P1 results.
 - **E3** Count actual consumers. A third similar use prompts comparison of behavior and ownership before consolidation.
 - **E4** Preserve `pottery` P13 with accessible primitives. Test another caller before sharing a new role, keyboard model or focus contract.
 - **E5** Local parts can proceed. Only unresolved `pottery-build` B6 decisions need options, recommendation and consent in [extend.md](references/extend-template.md).
-- **E6** For each new reusable local part keep a story and one row in `.pottery/extensions.md` with source path, purpose and real consuming screen or supported public entry. Keep one-offs near the screen and retain copy provenance.
-- **E7** For a shared recipe document its limits and update existing rows. Migrate only in-scope callers.
+- **E6** Keep local parts near their consumers and preserve copy provenance. Use dashboard cleanup to inspect actual imports and public entries. Add stories when sharing a part or testing behavior.
+- **E7** Document shared recipe limits and migrate only in-scope callers.
 - **E8** Start registry additions as experimental and run `pottery maturity <name>`. Leave promotion and design sign-off to people, propose changes for package-only systems.
 - **E9** Follow `pottery-review` R2 for exceptions and date temporary ones with `until=`.
 - **E10** Reproduce the smallest gap at its owner. For shared compatibility use [the ladder](references/ladder.md).
@@ -30,7 +30,7 @@ Desired behavior, consumer and existing `pottery` P1 results.
 ## Steps
 
 1. Compare reuse, local composition and shared scope. Apply E5 where needed.
-2. Implement the chosen scope, verify the actual import or export and update E6 in place.
+2. Implement the chosen scope, verify the actual import or export and review any uncertain usage per E6.
 
 ## Done when
 

@@ -1,6 +1,6 @@
 # Where a value goes
 
-For a value no token has (`pottery` P4). Drift reports a color, a fixed spacing, a radius, a type size or a duration written where it is used (`p-[13px]`, `#2f6fed`, `duration-[250ms]`), and a primitive such as `var(--palette-neutral-90)`.
+Use local values freely. Review repeated choices in the dashboard. For shared values use the following options.
 
 | The value is for | Put it in |
 | --- | --- |
@@ -18,6 +18,6 @@ Columns, widths, heights, ratios, position, and space that is a share of the win
 
 ## Marketing pages
 
-A page that shows the brand, such as a landing or a campaign, may set its own type sizes, spacing, corners, shadows and timing, and a component's look with `!` (`rounded-full!`; without it the component's own class can win). List its path under `surfaces.marketing` in `pottery.config.ts` and report it. Never list a screen people work in to pass a check.
+Use `surfaces.marketing` for brand pages. Local styling also works on app screens. Consider `!` only for a remaining CSS conflict.
 
 Choose its sizes, space and widths for its own headline, pictures and content, and let sections differ. The display sizes, `py-section` and the width of Container are there if they fit, not a place to begin. With rebuilt system tokens, every page can also use Tailwind defaults such as `text-7xl`, `py-24`, `font-black`, `rounded-3xl`, `bg-amber-400`, `sm:`. A name the tokens also have keeps the token's value, such as `shadow-md`. In `w-` those are spacing (`w-xs` is 0.5rem), so write a width as `max-w-xs` or `w-[20rem]`. Keep the page's main colors in the theme, which checks their contrast.

@@ -172,11 +172,11 @@ Each hit says what to write (`import { DatePicker } from "@/components/ui/date-p
 pnpm pottery check
 ```
 
-Drift is the gap between your code and the design system: values written by hand instead of tokens, classes that restyle a component, icon buttons without a name, copy that breaks the design system's voice, unfinished pages. Each finding comes with the token or fix to use instead. `check` exits 1 on errors, so CI can run it. The rules: [docs/drift.md](docs/drift.md).
+Run `pottery check` for issues such as an icon button without an accessible name. Errors exit 1. Set `drift.rules` with a reason to enforce a stricter product policy.
 
-Local sizes, spacing, radii and colors generate review warnings by default. Set `drift.rules` with a reason to enforce a stricter product policy.
+Use local colors, spacing and component styles as needed. Review them later in **Drift**, where repeated values across files are candidates for shared tokens. Run `pottery check --design` for the full [audit](docs/drift.md).
 
-Open **Component cleanup** (`#cleanup`) to see component imports, connected pages and matching implementations. Preview an archive or consolidation, then confirm. **Changes** can undo it while the files still match. Check external consumers manually. Registry files and ambiguous imports are protected.
+Open **Component cleanup** (`#cleanup`) to trace connected pages and review orphaned components, unused installs, duplicate implementations and similar structures. Similarity alone never triggers a merge. Preview an archive or consolidation, then confirm. **Changes** can undo it while the files still match. Check external consumers manually. Registry files and ambiguous imports are protected.
 
 ### Check the rendered screens
 
@@ -340,7 +340,7 @@ Pottery 0.3.0 includes `pottery-variants`, `pottery-extend` and `pottery-flow`. 
 | `pottery build "<idea>"` | Say whether a template fits the idea or the page should be laid out for its content, with alternatives, what does not fit and the parts it lacks |
 | `pottery find <words>` | Look up components, tokens, templates and the GLSL chunks for a custom effect by words, or a token by value (`--value 16px`) |
 | `pottery info` | The project's design-system facts: versions, components, token names, Drift rules with the levels the project changed (`--json`) |
-| `pottery check` | Drift: exit 1 on errors |
+| `pottery check` | Exit 1 on errors. Add `--design` to include visual suggestions |
 | `pottery verify [targets]` | Render stories and pages under the device matrix and report what breaks (`--changed`) |
 | `pottery dev` | The dashboard on 127.0.0.1:4100 |
 | `pottery skills [list\|add\|update]` | The agent skills that ship with the CLI |

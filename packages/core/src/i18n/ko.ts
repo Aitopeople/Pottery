@@ -33,7 +33,7 @@ export const ko: CoreMessages = {
     layoutOnlyClassName: (cls, element, source) =>
       `${cls} 클래스가 ${element}의 모양을 바꾼다. 공유할 스타일이라면 ${source}의 속성과 변형을 확인한다.`,
     lookNeedsImportant: (cls, element) =>
-      `${element}의 ${cls} 클래스는 적용되지 않을 수 있다. 순서와 관계없이 컴포넌트의 클래스가 이기기도 한다. 이 화면의 모양이 적용되도록 ${cls}!로 쓴다`,
+      `${element}의 ${cls} 클래스는 이 화면의 스타일이다. !를 추가하기 전에 이전 버전의 스타일과 충돌하는지 확인한다`,
     themeOverride: (cls) => `${cls}: 다크 모드에서만 색을 바꾼다. 토큰은 light-dark()로 라이트·다크를 이미 전환한다. 두 값을 가진 Semantic 토큰을 쓴다`,
     reachIn: (cls, element, source) => `${cls} 클래스가 ${element}의 내부를 밖에서 꾸민다. ${source}의 속성과 변형을 확인한다.`,
     iconButtonLabel: (element, empty) =>

@@ -12,15 +12,15 @@
 
 ## 규칙
 
-- **P1** 동작이 맞으면 설치된 컨트롤을 쓴다. 빈 역할마다 `pottery find --kind component <purpose>` 한 번, 필요하면 `pottery add <name>`을 실행한다. `config.components.alias`로 가져온다.
+- **P1** 동작이 맞으면 재사용한다. 탐색이 필요하면 `pottery find --kind component <purpose>`를 쓰고 필요할 때 `pottery add <name>`을 실행한다. 설치한 부품은 `config.components.alias`로 가져온다.
 - **P2** 관련 스펙에서 변형, 크기, 지원하는 prop을 확인한다.
-- **P3** 레이아웃은 자유롭게 꾸민다. 외형이 있는 컨트롤은 prop을 먼저 보고 부족하면 해당 화면에만 클래스를 쓴다. 내부 구조를 건드리지 않고 Drift 경고는 P9에서 한 번 설명한다.
-- **P4** 너비, 위치, 그리드, 비례 여백은 자유롭게 구성한다. 색, 글자 크기, 고정 간격, 곡률, 그림자, 시간은 `pottery find --value 16px`로 찾는다. 새 토큰, 페이지 테마, 마케팅 범위는 [값](references/values.ko.md)을 본다.
-- **P5** 어두운 모드의 색은 `dark:`로 덮기보다 테마 토큰을 쓴다.
-- **P6** 시맨틱 HTML을 쓴다. `rules.rawHtml` 대상은 P1을 확인하고 기본 요소가 더 적합하면 접근 가능한 동작을 유지한다.
+- **P3** 레이아웃과 외형은 화면에서 정한다. 속성, 클래스, 지원하는 슬롯이나 `unstyled`를 쓰고 초점과 상태 표시를 유지한다.
+- **P4** 크기, 색, 리듬, 모션은 화면에 맞춘다. 공유할 [값](references/values.ko.md)은 `pottery find --value 16px`로 찾을 수 있다.
+- **P5** 토큰이나 한정된 `dark:` 스타일을 쓰고 두 테마에서 대비를 확인한다.
+- **P6** 시맨틱 HTML이나 P1에 따라 동작이 맞는 컨트롤로 접근성을 유지한다.
 - **P7** 한 화면을 위해 공용 파일을 바꾸지 않는다. 독립 복제는 `pottery add <name> --as <new-name>` 후 `pottery-extend` E6을 따른다.
 - **P8** 제품의 번역 방식을 따른다. 두 언어의 스토리와 예시는 `sample({ en, ko })`를 쓴다.
-- **P9** `pottery verify --changed --plan`으로 범위를 잡는다. 마지막에는 `--quick` 없이 `rules.verify`(`pottery check` 포함)와 좁은 화면, 변경 언어를 포함한 관련 대상을 검사한다. 계획이나 대상 0건을 통과로 보지 말고 명령, 결과, 누락을 알리며 오류는 해결하고 새 경고는 고치거나 설명한다.
+- **P9** `pottery verify --changed --plan`으로 범위를 잡는다. `pottery check`를 포함한 `rules.verify`와 좁은 화면 및 변경 언어의 관련 대상을 `--quick` 없이 검사한다. 오류를 해결하고 중요한 위험과 검증 누락을 알리며 시각적 제안은 대시보드에 남긴다.
 - **P10** 입력, 대상, 조건이 같을 때만 검사를 재사용한다. 재사용을 구분해 알리고 변경 시 `--resume <key>`를 바꾸며 릴리스 때는 새로 돌린다.
 - **P11** 경계, 깊이와 리듬은 디자인에 맞게 고른다. 강제 색상에서도 컨트롤, 선택, 초점이 보이게 한다.
 - **P12** `pottery add <name> --dry-run`으로 미리 보고 로컬 수정을 보존하며 복구 전 동의를 받는다. 도입과 보류 파일은 [업데이트](references/updating.ko.md)를 본다.

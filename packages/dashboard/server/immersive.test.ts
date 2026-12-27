@@ -103,11 +103,13 @@ describe("compileWarningFindings", () => {
   });
 });
 
-it("keeps the skill's numbers the ones the checks enforce", () => {
+it("keeps the default budgets aligned and points both skill copies to project settings", () => {
   const read = (name: string) => readFileSync(join(import.meta.dirname, "../../../skills/pottery-immersive", name), "utf8").split("\n").find((l) => l.startsWith("- **I4**"))!;
   expect([CANVAS_BUDGET, BUDGET.canvasCost, BUDGET.cost, BUDGET.contexts, BUDGET.passes]).toEqual([6, 6, 8, 2, 3]);
-  expect(read("SKILL.md")).toMatch(/cost 6 at most.*together 8\..*at most 2 WebGL contexts.*at most 3 passes/);
-  expect(read("SKILL.ko.md")).toMatch(/합쳐서 6까지.*8까지다.*페이지에 2개까지.*하나에 3개까지/);
+  for (const name of ["SKILL.md", "SKILL.ko.md"]) {
+    expect(read(name)).toContain("effectBudget");
+    expect(read(name)).toContain("effect-page-budget");
+  }
 });
 
 describe("budgetFindings", () => {

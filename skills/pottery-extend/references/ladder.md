@@ -23,10 +23,10 @@ Four rungs. What separates them is how far the use reaches and whether a new loo
 | --- | --- | --- |
 | 0 | None new | Report only meaningful compromises |
 | Product token | A new name in the product's `@theme` | The token declaration |
-| 1 | The part and its story, next to the screen, outside `config.components.dir` | One ledger row (E6) |
-| 2 | `<components.dir>/recipes/<name>.tsx` and its stories, the first line saying it is this product's recipe and where it is used | The earlier ledger lines changed to the recipe |
-| 3 | In the design system: the component, its stories, both specs, its registry item, a keyboard test when interactive | A ledger line; the `pottery maturity` result in extend.md |
-| 3, cannot change the system | `.pottery/work/<task>/proposal-<name>.md` | A ledger line marked as waiting, with a date to look again |
+| 1 | Local part beside the screen | Dashboard consumers (E6) |
+| 2 | Shared recipe and behavior examples | Check callers |
+| 3 | Shared component, stories, bilingual specs, registry and behavior tests | `pottery maturity` result |
+| 3, read-only system | Shared proposal | Open decisions |
 
 The gates a component must meet are whatever `pottery maturity <name>` reports for it. Read them from the command, not from memory.
 
@@ -56,15 +56,3 @@ The gates a component must meet are whatever `pottery maturity <name>` reports f
 | A value has to stand in until a token exists | `// pottery-ignore drift <rule> until=YYYY-MM-DD: <reason>` | An exception with no reason or no date |
 | An experimental component is used in the product | `// pottery-ignore drift experimental-usage: <the user's reason>` above the import | Lowering the rule's level to hide one import |
 | New code has a Drift finding | Fix it, or for a warning report why it stays (`pottery` P9) | Recording it in the baseline |
-
-## The ledger
-
-`.pottery/extensions.md`, one row per reusable part. Update it when consumers change. Include the source path in Name and the real entry in Used in. Plain styling needs no row.
-
-```
-# Extensions
-
-| Name | Rung | Job | Used in | Decided | Look again |
-| --- | --- | --- | --- | --- | --- |
-| src/pages/customer-summary.tsx | one-off | A customer's name, grade and contact in one row | src/pages/orders.tsx | 2026-12-10, <who> | at the third use |
-```
