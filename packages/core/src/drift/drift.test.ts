@@ -477,3 +477,17 @@ it("reports usable widths and literal fallbacks without blocking local designs",
   expect(checkCss(css, { ...ctxFor(), file: "src/sample.css" }).findings
     .filter(f => f.rule === "unknown-token").map(f => f.severity)).toEqual(["warn", "warn", "error", "error", "error"]);
 });
+
+it("resolves local Tailwind variables in their element, descendants and matching variants only", () => {
+  const result = checkTsx(`<section>
+    <div className="p-(--foo) [--foo:13px]"><i className="gap-(--foo)" /></div>
+    <div className={cn("[--local:2rem]", "px-(--local)")}><i className="w-(--local)" /></div>
+    <div className="md:[--panel:7rem] md:w-(--panel) w-(--panel)"/>
+    <div classNames={{title:"[--title:1rem] p-(--title)",body:"p-(--title)"}}/>
+    <div className={active ? "[--state:3px]" : "p-(--state)"} />
+    <span className="p-(--foo)" />
+  </section>`, ctxFor());
+  expect(result.findings.filter(f => f.rule === "unknown-token").map(f => [f.line, f.text])).toEqual([
+    [4, "w-(--panel)"], [5, "p-(--title)"], [6, "p-(--state)"], [7, "p-(--foo)"],
+  ]);
+});

@@ -3,7 +3,7 @@ import { gridSize, tracks, unwrapGrid } from "./grid.js";
 import { classLiterals } from "./bindings.js";
 import { parse } from "@babel/parser";
 import { coreMessages } from "../i18n/index.js";
-import { classifyClass, rawColorsIn, swapVar, tokenClass, type ClassVerdict } from "./classes.js";
+import { classifyClass, rawColorsIn, splitVariants, swapVar, tokenClass, type ClassVerdict } from "./classes.js";
 import { checkContent } from "./content.js";
 import { checkCopy } from "./copy.js";
 import { motionLiterals, swapMotion, transitionsAll, type CheckContext } from "./css.js";
@@ -569,55 +569,94 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
     else if (n.type === "ObjectExpression") for (const p of n.properties) if (p.type === "ObjectProperty") collectVariantStrings(p.value, out);
   };
 
+  // Only unconditional declarations flow to descendants. A conditional class,
+  // variant or slot can supply its own utilities, never those of a sibling.
+  const classVars = (node: Node | undefined, inherited: Set<string>) => {
+    let scope = inherited;
+    const visit = (n?: Node): void => {
+      if (!n) return;
+      if (n.type === "JSXExpressionContainer" || n.type === "TSAsExpression" || n.type === "TSSatisfiesExpression") return visit(n.expression);
+      if (n.type === "CallExpression" && n.callee.type === "Identifier" && CLASS_FNS.has(n.callee.name)) {
+        n.arguments.forEach(visit);
+        return;
+      }
+      const value = n.type === "StringLiteral" ? n.value : n.type === "Identifier" ? literals?.value(n.name)
+        : n.type === "TemplateLiteral" && !n.expressions.length ? n.quasis[0].value.cooked : undefined;
+      if (typeof value !== "string" || !value.includes("[--")) return;
+      for (const cls of value.split(/\s+/)) {
+        const prop = /^!?\[(--[\w-]+):.+\]!?$/.exec(cls)?.[1];
+        if (!prop) continue;
+        if (scope === inherited) scope = new Set(inherited);
+        scope.add(prop);
+      }
+    };
+    visit(node);
+    return scope;
+  };
+
   const checkClasses = (strings: StaticString[], element?: string, vars = ctx.localVars, unstyled = false) => {
     const specElement = element && (systemElement(element)?.name ?? element);
-    eachClass(strings, (cls, line, column) => {
-      if (ctx.rules.allowArbitrary.has(cls) || ctx.rules.ignoreClasses.some((r) => r.test(cls))) return;
-      // The design system's own components may set scheme-specific colours; a product's call site may not.
-      if (!ctx.inSystem && ctx.rules.severity["no-theme-overrides"] !== "off" && isThemeOverride(cls, ctx.theme)) {
+    for (const part of strings) {
+      const variants = new Map<string, Set<string>>();
+      if (part.value.includes("[--")) {
+        for (const cls of part.value.split(/\s+/)) {
+          const { variants: prefix, utility } = splitVariants(cls);
+          const prop = /^!?\[(--[\w-]+):.+\]!?$/.exec(utility)?.[1];
+          if (!prop) continue;
+          const key = prefix.join(":");
+          if (!variants.has(key)) variants.set(key, new Set(vars));
+          variants.get(key)!.add(prop);
+        }
+      }
+      eachClass([part], (cls, line, column) => {
+        if (ctx.rules.allowArbitrary.has(cls) || ctx.rules.ignoreClasses.some((r) => r.test(cls))) return;
+        // The design system's own components may set scheme-specific colours; a product's call site may not.
+        if (!ctx.inSystem && ctx.rules.severity["no-theme-overrides"] !== "off" && isThemeOverride(cls, ctx.theme)) {
+          findings.push({
+            rule: "no-theme-overrides",
+            severity: ctx.rules.severity["no-theme-overrides"],
+            file: ctx.file,
+            line,
+            column,
+            message: coreMessages().drift.themeOverride(cls),
+            text: cls,
+            category: "color",
+            element,
+          });
+        }
+        const local = variants.size ? variants.get(splitVariants(cls).variants.join(":")) ?? variants.get("") ?? vars : vars;
+        const verdict = classifyClass(cls, ctx.theme, ctx.rules.tokenCategories, local, (property, value) => isAllowedValue(ctx.rules, property, value), (property) => requiredCategory(ctx.rules, property));
+        if (!verdict) return;
+        if (verdict.token) tokens.add(verdict.token.path);
+        if (!verdict.rule) return;
+        const suggested =
+          verdict.rule === "arbitrary-value" && verdict.arbitrary
+            ? suggestTokens({
+                theme: ctx.theme,
+                category: verdict.category,
+                value: verdict.arbitrary,
+                element: specElement,
+                property: verdict.property,
+                spec: ctx.spec,
+                format: (t) => tokenClass(cls, verdict.prefix, t, ctx.theme),
+              })
+            : varCandidates(cls, verdict, specElement, ctx);
+        const candidates = !unstyled && element && suggested ? preferRemoval(suggested, cls, element) : suggested;
         findings.push({
-          rule: "no-theme-overrides",
-          severity: ctx.rules.severity["no-theme-overrides"],
+          rule: verdict.rule,
+          severity: verdictSeverity(ctx.rules, verdict),
           file: ctx.file,
           line,
           column,
-          message: coreMessages().drift.themeOverride(cls),
+          message: verdict.message ?? cls,
           text: cls,
-          category: "color",
+          category: verdict.category,
+          property: verdict.property || undefined,
           element,
+          candidates,
         });
-      }
-      const verdict = classifyClass(cls, ctx.theme, ctx.rules.tokenCategories, vars, (property, value) => isAllowedValue(ctx.rules, property, value), (property) => requiredCategory(ctx.rules, property));
-      if (!verdict) return;
-      if (verdict.token) tokens.add(verdict.token.path);
-      if (!verdict.rule) return;
-      const suggested =
-        verdict.rule === "arbitrary-value" && verdict.arbitrary
-          ? suggestTokens({
-              theme: ctx.theme,
-              category: verdict.category,
-              value: verdict.arbitrary,
-              element: specElement,
-              property: verdict.property,
-              spec: ctx.spec,
-              format: (t) => tokenClass(cls, verdict.prefix, t, ctx.theme),
-            })
-          : varCandidates(cls, verdict, specElement, ctx);
-      const candidates = !unstyled && element && suggested ? preferRemoval(suggested, cls, element) : suggested;
-      findings.push({
-        rule: verdict.rule,
-        severity: verdictSeverity(ctx.rules, verdict),
-        file: ctx.file,
-        line,
-        column,
-        message: verdict.message ?? cls,
-        text: cls,
-        category: verdict.category,
-        property: verdict.property || undefined,
-        element,
-        candidates,
       });
-    });
+    }
   };
 
   /**
@@ -829,6 +868,8 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
           scope.add(prop.key.value);
         }
       }
+      const classes = open.attributes.find((a: Node) => a.type === "JSXAttribute" && ["className", "class"].includes(a.name.name));
+      scope = classVars(classes?.value, scope);
       for (const attr of open.attributes) {
         if (attr.type !== "JSXAttribute") continue;
         const attrName = attr.name.name;
