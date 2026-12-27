@@ -36,7 +36,7 @@
     ],
     "classNameAccepts": { "Box": ["background", "border", "radius", "shadow", "color", "typography"] },
     "tokens": [
-      "spacing.*"
+      "spacing.*", "layout.*", "container.*"
     ]
   }
 }

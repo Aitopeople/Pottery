@@ -1,5 +1,7 @@
 # SimpleGrid
 
+Set rowGap and columnGap independently of gap. Use align for the cross axis and justifyItems for inline cell alignment. Responsive values accept { base, md, lg }. The default uses the viewport. With an @container ancestor, respondTo="container" switches at 42rem and 56rem of local width.
+
 Lays out equal-width cells, such as a list of cards. The number of columns changes with the available width.
 
 ## Caller decisions

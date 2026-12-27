@@ -1,5 +1,7 @@
 # Stack
 
+Set rowGap and columnGap independently of gap. Use align for the cross axis and justify for distribution. Responsive values accept { base, md, lg }. The default uses the viewport. With an @container ancestor, respondTo="container" switches at 42rem and 56rem of local width.
+
 Use shrinkChildren for flexible children with long text. Keep a minimum target for actions and check the actual panel width.
 
 Sets the spacing between sibling elements in one place, in one direction. Don't put margins on the children.
@@ -20,7 +22,6 @@ Choose direction, gap and whether the sequence can wrap. Use Grid when separate 
 - `column` — Stack and VStack: children top to bottom
 - `row` — HStack, or `direction="row"`: children left to right, centred on the cross axis
 
-Alignment (`align`, `justify`) and `wrap` adjust a stack without changing its look enough to need their own story.
 
 ## Narrow screens
 
@@ -40,7 +41,7 @@ Switch a crowded action row to a wrapped or vertical sequence while preserving t
 
 ## Spacing
 
-- `gap` accepts only `spacing` token names. Responsive values use `{ base, md, lg }`.
+- `gap` accepts spacing steps and layout roles. Responsive values use `{ base, md, lg }`.
 - The default gap is `spacing.md` for Stack, HStack and VStack.
 
 ```pottery-rules

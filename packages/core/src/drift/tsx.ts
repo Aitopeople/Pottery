@@ -374,7 +374,11 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
   const checkGrid = (node: Node, name: string) => {
     const severity = ctx.rules.severity["grid-span"];
     if (severity === "off" || systemElement(name)?.item !== "grid" || systemElement(name)?.name !== "Grid") return;
-    const cols = gridSize(node.openingElement, "columns", key => literals?.value(key));
+    const mode = jsxAttribute(node.openingElement, "container");
+    const flag = unwrapGrid(mode?.value);
+    if (flag && flag.type !== "BooleanLiteral") return;
+    const local = !!mode && (!flag || flag.value === true);
+    const cols = gridSize(node.openingElement, "columns", key => literals?.value(key), local);
     // Only follow actual return positions. A local render function may be under a different grid.
     const returns = (statement?: Node): void => {
       if (!statement) return;
@@ -437,9 +441,13 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
       }
       const element = systemElement(childName);
       if (element?.item !== "grid" || element.name !== "GridItem") return;
-      const spans = gridSize(open, "span", key => literals?.value(key));
+      // Viewport and container breakpoints do not share a coordinate system.
+      const localSpan = jsxAttribute(open, "containerSpan");
+      if (!!localSpan !== local) return;
+      const prop = local ? "containerSpan" : "span";
+      const spans = gridSize(open, prop, key => literals?.value(key));
       const over = spans.findIndex((span, i) => span > cols[i]);
-      const source = jsxAttribute(open, "span") ?? open;
+      const source = jsxAttribute(open, prop) ?? open;
       const shadowed = !literals?.unique(name.split(".")[0]) || !literals?.unique(elementName(open.name).split(".")[0]);
       if (over >= 0 && (conditional || shadowed)) {
         addReview(source, coreMessages().drift.gridDynamic);

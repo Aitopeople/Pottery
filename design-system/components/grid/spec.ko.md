@@ -1,5 +1,7 @@
 # Grid
 
+gap과 별도로 rowGap과 columnGap을 정할 수 있다. align은 교차축을, justifyItems는 셀 내부 가로 정렬을 정한다. 반응형 값은 { base, md, lg }를 쓴다.
+
 컨테이너 모드에서 columns와 객체형 containerSpan은 컨테이너 너비에 따라 base, md(42rem), lg(56rem)를 적용한다. 숫자형 containerSpan은 기존 규칙을 유지한다.
 
 Grid container와 GridItem containerSpan(1~12)은 부모 폭을 따른다. 42rem 미만은 한 열, 42rem부터 span 6 이하는 반 폭, 56rem부터 12열 기준이다. 화면 폭 기준이면 columns와 span을 쓴다.

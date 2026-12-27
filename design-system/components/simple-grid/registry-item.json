@@ -40,7 +40,7 @@
       "SimpleGrid"
     ],
     "tokens": [
-      "spacing.*"
+      "spacing.*", "layout.*"
     ]
   }
 }

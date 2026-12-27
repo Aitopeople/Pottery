@@ -1,5 +1,7 @@
 # Wrap
 
+Set rowGap and columnGap independently of gap. Use align for the cross axis and justify for distribution. Responsive values accept { base, md, lg }. The default uses the viewport. With an @container ancestor, respondTo="container" switches at 42rem and 56rem of local width.
+
 A horizontal layout that wraps onto new lines when it runs out of width. Used for tags and button groups.
 
 ## Caller decisions

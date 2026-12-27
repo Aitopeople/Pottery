@@ -16,7 +16,7 @@ Choose the heading level, subject and actions. Let PageShell space top-level sec
 
 ## Variants
 
-Default spacing follows position. the first and last sections get the page-top and content-bottom spacing.
+Auto adds one gap between adjacent sections outside a spacing shell.
 
 ## Narrow screens
 
@@ -36,12 +36,10 @@ Align the heading and first content edge across siblings. Wrap trailing actions 
 
 ## Spacing
 
-- Top and bottom padding is `layout.section-gap` (`spacing.2xl`).
-- The first section's top padding is `layout.page-top` (`spacing.xl`); the last section's bottom padding is `layout.content-bottom` (`spacing.3xl`).
-- Section adds no horizontal padding: Container sets the page gutter.
+Only adjacent section siblings use layout.section-gap. Set outer padding on the parent. Use spacing="none" if a custom parent supplies a gap.
 
 ```pottery-rules
 {
-  "Section": { "padding": "layout.section-gap" }
+  "Section": { "margin-top": "layout.section-gap" }
 }
 ```

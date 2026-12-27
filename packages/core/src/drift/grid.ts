@@ -23,9 +23,9 @@ function affectsTracks(classes: string, item: boolean) {
 }
 
 /** Numeric tracks cascade at md and lg. An unknown track stays unresolved until a later explicit value. */
-export function gridSize(open: Node, prop: "columns" | "span", literal: (name: string) => string | undefined) {
-  const item = prop === "span";
-  const defaults = item ? [1, 1, 1] : [4, 8, 12];
+export function gridSize(open: Node, prop: "columns" | "span" | "containerSpan", literal: (name: string) => string | undefined, local = false) {
+  const item = prop !== "columns";
+  const defaults = item ? [1, 1, 1] : local ? [1, 2, 12] : [4, 8, 12];
   const unknown = [NaN, NaN, NaN];
   const attrs = open.attributes as Node[];
   const value = (name: string) => unwrapGrid(attrs.findLast(a => a.name?.name === name)?.value);
@@ -45,7 +45,11 @@ export function gridSize(open: Node, prop: "columns" | "span", literal: (name: s
   const expr = unwrapGrid(source.value?.expression);
   if (expr?.type === "Identifier" && expr.name === "undefined") return defaults;
   const number = (n: Node | undefined) => n?.type === "NumericLiteral" && Number.isInteger(n.value) && n.value > 0 && n.value <= 12 ? n.value : NaN;
-  if (expr?.type === "NumericLiteral") return tracks.map(() => number(expr));
+  if (expr?.type === "NumericLiteral") {
+    // Numeric local spans fill the first track and split or fill the middle track.
+    if (prop === "containerSpan") return [1, 1, number(expr)];
+    return tracks.map(() => number(expr));
+  }
   if (expr?.type !== "ObjectExpression") return unknown;
   let last = item ? 1 : NaN;
   return tracks.map(key => {

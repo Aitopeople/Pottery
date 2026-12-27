@@ -1,5 +1,7 @@
 # Wrap
 
+gap과 별도로 rowGap과 columnGap을 정할 수 있다. align은 교차축을, justify는 주축 분배를 정한다. 반응형 값은 { base, md, lg }를 쓴다. 기본은 화면 기준이다. @container 부모 아래에서 respondTo="container"를 주면 42rem과 56rem 기준으로 전환한다.
+
 너비가 모자라면 다음 줄로 넘어가는 가로 배치. 태그, 버튼 묶음에 쓴다.
 
 ## 사용자가 정하는 내용

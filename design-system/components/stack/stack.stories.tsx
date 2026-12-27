@@ -30,3 +30,16 @@ export const Row = {
     </HStack>
   ),
 };
+
+export const LocalAlignment = {
+  tags: ["reflow", "narrow"],
+  render: () => (
+    <div className="@container">
+      <Stack respondTo="container" direction={{ base: "column", md: "row" }}
+        align={{ base: "center", md: "baseline" }} justify="between" gap="related" columnGap="block">
+        <span className="text-section-title font-semibold">{sample({ en: "Independent studios", ko: "독립 공방" })}</span>
+        <span className="text-body-sm text-fg-subtle">{sample({ en: "12 open this weekend", ko: "이번 주말 12곳 운영" })}</span>
+      </Stack>
+    </div>
+  ),
+};

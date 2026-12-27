@@ -1,5 +1,7 @@
 # SimpleGrid
 
+gap과 별도로 rowGap과 columnGap을 정할 수 있다. align은 교차축을, justifyItems는 셀 내부 가로 정렬을 정한다. 반응형 값은 { base, md, lg }를 쓴다. 기본은 화면 기준이다. @container 부모 아래에서 respondTo="container"를 주면 42rem과 56rem 기준으로 전환한다.
+
 카드 목록처럼 같은 너비의 칸을 나열한다. 열 수는 남는 너비에 따라 저절로 바뀐다.
 
 ## 사용자가 정하는 내용

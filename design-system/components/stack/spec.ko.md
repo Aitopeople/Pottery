@@ -1,5 +1,7 @@
 # Stack
 
+gap과 별도로 rowGap과 columnGap을 정할 수 있다. align은 교차축을, justify는 주축 분배를 정한다. 반응형 값은 { base, md, lg }를 쓴다. 기본은 화면 기준이다. @container 부모 아래에서 respondTo="container"를 주면 42rem과 56rem 기준으로 전환한다.
+
 긴 텍스트를 담은 가변 자식에 shrinkChildren을 쓴다. 실제 패널 폭에서 동작 대상의 최소 크기를 확인한다.
 
 형제 요소 사이의 간격을 한 방향으로, 한 곳에서 정한다. 자식에 margin을 주지 않는다.
@@ -20,7 +22,6 @@
 - `column` — Stack과 VStack. 자식을 위에서 아래로 놓는다
 - `row` — HStack 또는 `direction="row"`. 자식을 왼쪽에서 오른쪽으로 놓고 세로 가운데로 맞춘다
 
-정렬(`align`, `justify`)과 `wrap`은 스택을 조정하지만 따로 스토리를 둘 만큼 모양을 바꾸지 않는다.
 
 ## 좁은 화면
 
@@ -40,7 +41,7 @@
 
 ## 간격
 
-- `gap`은 `spacing` 토큰 이름만 받는다. 반응형 값은 `{ base, md, lg }`.
+- `gap`은 간격 눈금과 용도별 이름을 받는다. 반응형 값은 `{ base, md, lg }`.
 - 기본 간격은 Stack, HStack, VStack 모두 `spacing.md`.
 
 ```pottery-rules

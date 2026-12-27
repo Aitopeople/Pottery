@@ -1,3 +1,6 @@
+import { Box } from "@/components/ui/box";
+import { Stack } from "@/components/ui/stack";
+import { Container } from "@/components/ui/container";
 import { render } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { Grid, GridItem } from "@/components/ui/grid";
@@ -23,4 +26,20 @@ it("keeps explicit section padding and lets groups opt out of their defaults", (
   expect(container.querySelector("section")?.className).toBe("py-24");
   expect(container.innerHTML).not.toMatch(/py-0!|rounded-none|gap-md/);
   expect(container.querySelector("[data-card-align]")?.className).toContain("gap-0");
+});
+
+it("separates frame placement, text, axis gaps and local responsiveness", () => {
+  const { container } = render(<Container size="measure" position="end" gutter="none">
+    <Stack respondTo="container" direction={{ base: "column", md: "row" }}
+      justify="evenly" align={{ base: "center", lg: "baseline" }} gap="group" columnGap="inline">
+      <Box width="fit" p="inset" textAlign="end" className="p-xs" />
+    </Stack>
+  </Container>);
+  expect(container.firstElementChild!.className).toBe("ms-auto max-w-(--layout-measure) w-full");
+  const stack = container.querySelector('[data-slot="stack"]')!;
+  expect(stack.className).toContain("@min-[42rem]:flex-row");
+  expect(stack.className).toContain("@min-[56rem]:items-baseline");
+  expect(stack.className).toContain("gap-x-(--layout-inline)");
+  expect(stack.className).toContain("justify-evenly");
+  expect(stack.firstElementChild!.className).toBe("w-fit text-end p-xs");
 });

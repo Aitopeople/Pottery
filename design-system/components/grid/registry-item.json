@@ -37,7 +37,7 @@
       "GridItem"
     ],
     "tokens": [
-      "spacing.*"
+      "spacing.*", "layout.*"
     ]
   }
 }

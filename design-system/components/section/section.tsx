@@ -1,12 +1,12 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-// Only add default padding outside a shell that already spaces its direct children.
+// Only adjacent siblings need a gap. A shell already spaces its children, including wrappers.
 export function Section({ spacing = "auto", className, ...props }: React.ComponentProps<"section"> & {
   spacing?: "auto" | "none";
 }) {
   return <section data-slot="section" className={cn(
-    spacing === "auto" && "[:where(:not([data-space-sections]))>&]:py-(--layout-section-gap) [:where(:not([data-space-sections]))>&]:first:pt-(--layout-page-top) [:where(:not([data-space-sections]))>&]:last:pb-(--layout-content-bottom)",
+    spacing === "auto" && "[:where(:not([data-space-sections]))>:where([data-slot=section])+&]:mt-(--layout-section-gap)",
     className,
   )} {...props} />;
 }
