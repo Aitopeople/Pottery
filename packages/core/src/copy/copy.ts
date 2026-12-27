@@ -35,6 +35,7 @@ export interface CopyFile {
 }
 
 export interface CopyRules {
+  projectRegister?: boolean;
   ko: CopyKo;
   terms: (CopyTerm & { regex: RegExp })[];
   /** Where the rules came from: the design system's copy.json, or Pottery's defaults. */
@@ -52,7 +53,7 @@ function compile(term: CopyTerm): RegExp {
 /** The design system's copy.json, with the product's `copy` from pottery.config.ts on top. */
 export function resolveCopy(file: CopyFile | undefined, override: CopyFile = {}, source: CopyRules["source"] = file ? "system" : "default"): CopyRules {
   const terms = [...(file?.terms ?? []), ...(override.terms ?? [])].filter((t) => t.find || t.pattern);
-  return { ko: { ...DEFAULT_COPY_KO, ...file?.ko, ...override.ko }, terms: terms.map((t) => ({ ...t, regex: compile(t) })), source };
+  return { projectRegister: override.ko?.register !== undefined, ko: { ...DEFAULT_COPY_KO, ...file?.ko, ...override.ko }, terms: terms.map((t) => ({ ...t, regex: compile(t) })), source };
 }
 
 export function loadCopyRules(systemDir: string, override?: CopyFile): CopyRules {

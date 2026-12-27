@@ -15,7 +15,7 @@ Reuse `copy` from the project brief. If absent, read that field from `pottery in
 
 ## Rules
 
-- **C1** Follow the project's `copy.json` and `copy-terms` for controls and feedback. In 해요체 use 할 수 있어요 and 돼요.
+- **C1** Follow the project's `copy.json` and `copy-terms` for controls and feedback. In 해요체 use 할 수 있어요 and 돼요. Preserve editorial voice unless the project explicitly selects a register.
 - **C2** Write actively, with the person as the one acting: 보냈어요, 저장했어요, not 완료되었어요. Use the passive only for what expires or ends, or an effect on the person. For a partial update name what changed, what was held and the first safe action.
 - **C3** Say what can be done rather than what cannot. When something is blocked, say why and what to do instead.
 - **C4** Prefer everyday words. Remove jargon, stacked nouns and repeated headings.
