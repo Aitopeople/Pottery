@@ -151,6 +151,11 @@ const classes = {
     "row-reverse": "flex-row-reverse md:flex-row-reverse lg:flex-row-reverse @min-[42rem]:flex-row-reverse @min-[56rem]:flex-row-reverse",
     "column-reverse": "flex-col-reverse md:flex-col-reverse lg:flex-col-reverse @min-[42rem]:flex-col-reverse @min-[56rem]:flex-col-reverse",
   },
+  "position": {
+    "start": "[margin-inline:0_auto] md:[margin-inline:0_auto] lg:[margin-inline:0_auto] @min-[42rem]:[margin-inline:0_auto] @min-[56rem]:[margin-inline:0_auto]",
+    "center": "mx-auto md:mx-auto lg:mx-auto @min-[42rem]:mx-auto @min-[56rem]:mx-auto",
+    "end": "[margin-inline:auto_0] md:[margin-inline:auto_0] lg:[margin-inline:auto_0] @min-[42rem]:[margin-inline:auto_0] @min-[56rem]:[margin-inline:auto_0]",
+  },
   "width": {
     "fit": "w-fit md:w-fit lg:w-fit @min-[42rem]:w-fit @min-[56rem]:w-fit",
     "full": "w-full md:w-full lg:w-full @min-[42rem]:w-full @min-[56rem]:w-full",
@@ -191,6 +196,43 @@ export function layoutClass<K extends keyof Scale>(
   if (typeof value === "string") return at(value, 0) ?? "";
   const offset = basis === "container" ? 2 : 0;
   return [at(value.base, 0), at(value.md, offset + 1), at(value.lg, offset + 2)].filter(Boolean).join(" ");
+}
+
+/** Sparse overrides keep component defaults below their first breakpoint. */
+export function withBase<T extends string>(value: Responsive<T>, base: T): Responsive<T> {
+  return typeof value === "string" ? value : { ...value, base: value.base ?? base };
+}
+
+// Once an axis is specified, later shorthand changes only affect the other axis.
+// Resolve before generating utilities so stylesheet order cannot change the result.
+function axis(common?: Responsive<Space>, specific?: Responsive<Space>): Responsive<Space> | undefined {
+  if (!specific) return common;
+  if (!common || typeof specific === "string") return specific;
+  const shared = typeof common === "string" ? { base: common } : common;
+  return {
+    base: specific.base ?? shared.base,
+    md: specific.md ?? (specific.base ? undefined : shared.md),
+    lg: specific.lg ?? (specific.base || specific.md ? undefined : shared.lg),
+  };
+}
+
+export function spacingClasses(kind: "gap" | "p", common?: Responsive<Space>, x?: Responsive<Space>, y?: Responsive<Space>, basis?: Basis) {
+  if (!x && !y) return layoutClass(kind, common, basis);
+  return [
+    layoutClass(kind === "gap" ? "gap-x" : "px", axis(common, x), basis),
+    layoutClass(kind === "gap" ? "gap-y" : "py", axis(common, y), basis),
+  ];
+}
+
+/** A single padding utility lets px-0 override the whole automatic gutter. */
+export function gutterClasses(value: "auto" | Responsive<Space>, basis: Basis = "viewport") {
+  if (value === "none") return "";
+  const auto = value === "auto" || (typeof value === "object" && !value.base);
+  return [
+    auto && "px-(--ptry-gutter) [--ptry-gutter:var(--layout-gutter-narrow)]",
+    auto && (basis === "container" ? "@min-[56rem]:[--ptry-gutter:var(--layout-gutter)]" : "lg:[--ptry-gutter:var(--layout-gutter)]"),
+    value !== "auto" && layoutClass("px", value, basis),
+  ];
 }
 
 // A subgrid reserves gaps even for empty tracks. Carry the base row space

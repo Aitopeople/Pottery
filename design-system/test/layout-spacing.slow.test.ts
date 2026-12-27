@@ -22,6 +22,9 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
     const load = (name: string) => server.ssrLoadModule("/components/" + name + "/" + name + ".tsx");
     const { CardGroup, Card, CardTitle, CardDescription, CardHeader, CardContent, CardFooter } = await load("card");
     const { Stat, StatGroup } = await load("stat");
+    const { Grid } = await load("grid");
+    const { Box } = await load("box");
+    const { Container } = await load("container");
     const { Section } = await load("section");
     const { Stack } = await load("stack");
     const { PageShell } = await load("page-shell");
@@ -43,6 +46,13 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
       h("div", { id: "insets" }, ResponsiveInsets.render()),
       h("div", { id: "axes" }, IndependentAxes.render()),
       h("div", { id: "reading" }, ReadingWidth.render()),
+      h(Stack, { id: "siblings", gap: "xs" }, pair(false)),
+      h(Grid, { id: "peers", columns: 2 }, pair(false)),
+      h(PageShell, { id: "no-gap", spacing: "none" }, pair(false)),
+      h(Stack, { id: "partial", gap: { lg: "xl" }, direction: { lg: "row" }, rowGap: "xs" }),
+      h(Box, { id: "axis", p: { base: "md", lg: "xl" }, px: "xs" }),
+      h(Container, { id: "edge", className: "px-0" }),
+      h(Container, { id: "position", size: "sm", position: { base: "start", lg: "end" }, gutter: { base: "xs", lg: "none" } }),
       examples.map(key => h("div", { id: key, key }, stories[key].render(stories[key].args ?? {}))),
     ));
     const css = (file: string) => readFileSync(file, "utf8");
@@ -75,6 +85,18 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
         return [axes.gridTemplateColumns.split(" ").length, axes.rowGap, axes.columnGap, axes.justifyItems,
           insets.paddingLeft, insets.textAlign, Math.round(reading.right)];
       });
+      const combined = await page.evaluate(() => {
+        const pair = (id: string) => Array.from(document.querySelectorAll(id + " section"), el => el.getBoundingClientRect());
+        const [a, b] = pair("#siblings"), [c, d] = pair("#peers"), [e, f] = pair("#no-gap");
+        const stack = getComputedStyle(document.querySelector("#partial")!);
+        const box = getComputedStyle(document.querySelector("#axis")!);
+        const frame = document.querySelector("#position")!;
+        return [getComputedStyle(document.querySelector("#edge")!).paddingLeft, b.top - a.bottom, d.top - c.top, f.top - e.bottom, stack.flexDirection, stack.rowGap, stack.columnGap,
+          box.paddingLeft, box.paddingTop, getComputedStyle(frame).paddingLeft,
+          innerWidth < 1024 ? frame.getBoundingClientRect().left : innerWidth - frame.getBoundingClientRect().right];
+      });
+      expect(combined, String(width)).toEqual(["0px", 8, 0, 0, width < 1024 ? "column" : "row", "8px", width < 1024 ? "16px" : "32px",
+        "8px", width < 1024 ? "16px" : "32px", width < 1024 ? "8px" : "0px", 0]);
       expect(layout, String(width)).toEqual([width < 672 ? 1 : width < 896 ? 2 : 3, "16px", "4px",
         width < 672 ? "stretch" : width < 896 ? "center" : "end",
         width < 768 ? "12px" : "24px", width < 768 ? "center" : width < 1024 ? "start" : "end", width]);

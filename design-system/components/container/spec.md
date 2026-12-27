@@ -1,6 +1,6 @@
 # Container
 
-Choose size (sm, md, lg, xl, 2xl, compact, content, wide, measure, none), width (fit, full, auto, min, max), position (start, center, end) and gutter (auto, none) independently. Responsive values accept { base, md, lg }. The default uses the viewport. With an @container ancestor, respondTo="container" switches at 42rem and 56rem of local width.
+Choose size (sm, md, lg, xl, 2xl, compact, content, wide, measure, none), width (fit, full, auto, min, max), position (start, center, end) and gutter (auto, none or responsive spacing tokens) independently. Responsive values accept { base, md, lg }. The default uses the viewport. With an @container ancestor, respondTo="container" switches at 42rem and 56rem of local width.
 
 Sets the maximum width and horizontal padding of page content, centred in the page.
 

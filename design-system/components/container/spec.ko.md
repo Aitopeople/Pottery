@@ -1,6 +1,6 @@
 # Container
 
-크기 제한 size(sm, md, lg, xl, 2xl, compact, content, wide, measure, none), width(fit, full, auto, min, max), position(start, center, end), gutter(auto, none)를 따로 선택한다. 반응형 값은 { base, md, lg }를 쓴다. 기본은 화면 기준이다. @container 부모 아래에서 respondTo="container"를 주면 42rem과 56rem 기준으로 전환한다.
+크기 제한 size(sm, md, lg, xl, 2xl, compact, content, wide, measure, none), width(fit, full, auto, min, max), position(start, center, end), gutter(auto, none, 반응형 간격 토큰)를 따로 선택한다. 반응형 값은 { base, md, lg }를 쓴다. 기본은 화면 기준이다. @container 부모 아래에서 respondTo="container"를 주면 42rem과 56rem 기준으로 전환한다.
 
 페이지 콘텐츠의 최대 너비와 좌우 여백을 정하고 페이지 가운데에 둔다.
 

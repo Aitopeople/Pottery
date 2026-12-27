@@ -2,7 +2,7 @@
 
 Set width, maxWidth and textAlign independently of p, px and py. Responsive values accept { base, md, lg }. The default uses the viewport. With an @container ancestor, respondTo="container" switches at 42rem and 56rem of local width.
 
-A general-purpose block that takes padding only as spacing token names. Arbitrary px values are not accepted.
+A block with independent sizing, alignment and insets. Use spacing tokens for padding props or className and style for custom values.
 
 ## Caller decisions
 

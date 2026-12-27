@@ -1,6 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { layoutClass, type Basis, type Responsive, type Space, type Align } from "@/lib/layout";
+import { layoutClass, spacingClasses, withBase, type Basis, type Responsive, type Space, type Align } from "@/lib/layout";
 export type { Space } from "@/lib/layout";
 
 const MIN = { sm: "grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))]", md: "grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))]", lg: "grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))]" } as const;
@@ -21,12 +21,10 @@ export function SimpleGrid({
   const classes = cn(
     "grid min-w-0",
     MIN[minChildWidth],
-    layoutClass("gap", gap, respondTo),
-    layoutClass("gap-y", rowGap, respondTo),
-    layoutClass("gap-x", columnGap, respondTo),
+    spacingClasses("gap", withBase(gap, "md"), columnGap, rowGap, respondTo),
     layoutClass("align", align, respondTo),
     layoutClass("place", justifyItems, respondTo),
     className,
   );
-  return <div data-slot="simple-grid" className={classes} {...props} />;
+  return <div data-slot="simple-grid" data-space-sections="" className={classes} {...props} />;
 }

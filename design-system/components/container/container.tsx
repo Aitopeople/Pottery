@@ -1,6 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { layoutClass, type Basis, type Responsive, type Width, type Limit } from "@/lib/layout";
+import { gutterClasses, layoutClass, withBase, type Basis, type Responsive, type Width, type Space, type Limit } from "@/lib/layout";
 
 const positionClass = { start: "me-auto", center: "mx-auto", end: "ms-auto" };
 
@@ -8,8 +8,8 @@ export interface ContainerProps extends React.ComponentProps<"div"> {
   respondTo?: Basis;
   size?: Responsive<Limit>;
   width?: Responsive<Width>;
-  position?: "start" | "center" | "end";
-  gutter?: "auto" | "none";
+  position?: Responsive<"start" | "center" | "end">;
+  gutter?: "auto" | Responsive<Space>;
 }
 
 export function Container({
@@ -17,10 +17,10 @@ export function Container({
   className, ...props
 }: ContainerProps) {
   const classes = cn(
-    positionClass[position],
-    gutter === "auto" && (respondTo === "container" ? "px-(--layout-gutter-narrow) @min-[56rem]:px-(--layout-gutter)" : "px-(--layout-gutter-narrow) lg:px-(--layout-gutter)"),
-    layoutClass("limit", size, respondTo),
-    layoutClass("width", width, respondTo),
+    typeof position === "string" ? positionClass[position] : layoutClass("position", withBase(position, "center"), respondTo),
+    gutterClasses(gutter, respondTo),
+    layoutClass("limit", withBase(size, "2xl"), respondTo),
+    layoutClass("width", withBase(width, "full"), respondTo),
     className,
   );
   return <div data-slot="container" className={classes} {...props} />;
