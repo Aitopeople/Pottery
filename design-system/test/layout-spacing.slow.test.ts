@@ -98,6 +98,11 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
       h(Item, { id: "column", direction: "column" }, h(ItemContent, null, h(ItemTitle, null, "Title"))),
       h(DescriptionList, { id: "terms", gridClassName: "grid-cols-3" }, h(DescriptionItem, { term: "Term" }, "Value")),
       h(Empty, { align: "start", textAlign: "end", title: "Independent" }),
+      h("div", { id: "placement", style: { width: 640, display: "grid" } },
+        h(Grid, { container: true, className: "w-[240px] justify-self-end" }),
+        h(Grid, { container: true, style: { width: 240, justifySelf: "end" } }),
+        h(Grid, { container: true, className: "hidden md:grid" })),
+      h(Grid, { id: "viewportHalf", columns: 4 }, h(GridItem, { containerSpan: 6 })),
       examples.map(key => h("div", { id: key, key }, stories[key].render(stories[key].args ?? {}))),
     ));
     const css = (file: string) => readFileSync(file, "utf8");
@@ -114,6 +119,12 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
         ...["cssTracks", "classTracks"].map(id => getComputedStyle(document.getElementById(id)!).gridTemplateColumns.split(" ").length),
         getComputedStyle(document.querySelector("#classTracks > :last-child")!).gridColumnStart,
       ]), String(width)).toEqual([width < 1024 ? "span 2" : "span 1", 1, 2, 2, "span 1"]);
+      expect(await page.evaluate(() => {
+        const parent = document.querySelector("#placement")!;
+        return [...Array.from(parent.children).slice(0, 2).map(el => el.getBoundingClientRect().x - parent.getBoundingClientRect().x),
+          getComputedStyle(parent.lastElementChild!).display === "none",
+          getComputedStyle(document.querySelector("#viewportHalf > div")!).gridColumnStart];
+      })).toEqual([400, 400, width < 768, "span 2"]);
       const free = await page.evaluate(() => {
         const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
         const space = (id: string) => Math.round(box(id + " [data-slot=card-content]").top - box(id + " [data-slot=card-header]").bottom);

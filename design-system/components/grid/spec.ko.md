@@ -1,5 +1,7 @@
 # Grid
 
+두 모드 모두 가까운 Grid에서 containerSpan을 계산한다. 자기 정렬과 숨김은 외부 프레임에 적용하며 사용자 정의 선택자는 containerClassName에 지정한다.
+
 gap과 별도로 rowGap과 columnGap을 정할 수 있다. align은 교차축을, justifyItems는 셀 내부 가로 정렬을 정한다. 반응형 값은 { base, md, lg }를 쓴다.
 
 span은 가까운 Grid의 기준을 따라 실제 열 수를 지정한다. container 모드의 md와 lg는 각각 42rem과 56rem이다.

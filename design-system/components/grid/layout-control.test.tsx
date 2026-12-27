@@ -1,3 +1,4 @@
+import { SimpleGrid } from "@/components/ui/simple-grid";
 import { Box } from "@/components/ui/box";
 import { Stack } from "@/components/ui/stack";
 import { Container } from "@/components/ui/container";
@@ -77,4 +78,24 @@ it("sizes the query boundary and follows mixed responsive tracks without stealin
   expect((grid.children[0] as HTMLElement).style.getPropertyValue("--ptry-fraction")).toBe("6");
   expect(grid.children[1].className).toContain("col-span-full");
   expect(grid.children[2].className).toContain("col-span-2");
+});
+
+it("places and hides the actual frame and restores it at the requested breakpoint", () => {
+  const {container} = render(<Grid container className="justify-self-end col-start-2 hidden md:grid gap-lg"/>);
+  const frame = container.firstElementChild!;
+  expect(frame.className).toContain("justify-self-end col-start-2 hidden md:grid");
+  expect(frame.firstElementChild!.className).toContain("gap-lg");
+  expect(frame.firstElementChild!.className).not.toContain("justify-self");
+});
+
+it("resolves fractions on a viewport grid as well as a container", () => {
+  const {container} = render(<Grid columns={{base:4,md:6}}><GridItem containerSpan={6}/></Grid>);
+  expect(container.querySelector('[data-slot=grid-item]')!.className).toContain("col-span-2 md:col-span-3");
+});
+
+it("accepts a product minimum with local track overrides", () => {
+  const {container} = render(<SimpleGrid minChildWidth="var(--tile)" className="grid-cols-2" />);
+  const el = container.firstElementChild as HTMLElement;
+  expect(el.style.getPropertyValue("--ptry-cell-min")).toBe("var(--tile)");
+  expect(el.className).not.toContain("auto-fill");
 });
