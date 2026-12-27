@@ -32,6 +32,7 @@ export interface CheckContext {
   copy?: CopyRules;
   /** Effect tiers and recipe and template surfaces from the registry index, for the effects and scene rules. */
   immersive?: ImmersiveIndex;
+  effectBudget?: import("../config.js").EffectBudget;
   /** The file is under one of the project's configured app paths (`drift.appPaths`): an app screen. */
   appScreen?: boolean;
   /** The file is a marketing page (surface.ts). `rules` then hold the marketing levels (`marketingRules`). */

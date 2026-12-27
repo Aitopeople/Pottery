@@ -113,6 +113,13 @@ it("keeps the skill's numbers the ones the checks enforce", () => {
 describe("budgetFindings", () => {
   const fine = { coarse: false, viewportHeight: 900 };
 
+  it("uses project budget targets and honors strict or disabled policy", () => {
+    const sample = probe([canvas({ passes: 4 })]);
+    expect(budgetFindings(sample, fine, { passes: 4 })).toEqual([]);
+    expect(budgetFindings(sample, fine, {}, "off")).toEqual([]);
+    expect(budgetFindings(sample, fine, {}, "error")[0].severity).toBe("error");
+  });
+
   it("passes a page within every budget", () => {
     expect(budgetFindings(probe([canvas(), canvas({ id: "card", tier: "T2", cost: 3, pixels: 300_000, top: 2000 })]), fine)).toEqual([]);
   });
@@ -145,7 +152,7 @@ describe("budgetFindings", () => {
       "the page's canvases draw 3,421,600 pixels; the budget here is 2,400,000",
       "2 T3 canvases on one page; at most one is allowed",
     ]);
-    expect(findings.every((f) => f.kind === "effect-budget" && f.severity === "error")).toBe(true);
+    expect(findings.every((f) => f.kind === "effect-budget" && f.severity === "warn")).toBe(true);
   });
 
   const at = (id: string, top: number, cost: number, over: Partial<ProbeCanvas> = {}) => canvas({ id, top, cost, pixels: 100_000, rect: { x: 0, y: top, width: 1280, height: 600 }, ...over });

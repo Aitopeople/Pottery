@@ -1,21 +1,10 @@
+import type { GalleryItem } from "./types";
+export type { GalleryItem } from "./types";
 import type { Format } from "@/lib/format";
-import type { ReactNode } from "react";
 
 export const galleryCount = (f: Format, n: number) => f.count(n, {
   en: { one: "project", other: "projects" }, ko: { noun: "프로젝트", counter: "개" },
 });
-
-export interface GalleryItem {
-  id: string;
-  title: string;
-  category: string;
-  description: string;
-  /** Decorative content that fits a 16:9 frame. */
-  cover?: ReactNode;
-  image?: { src: string; darkSrc?: string; alt: string };
-  /** Index into the example artwork. */
-  art?: number;
-}
 
 export interface GalleryContent {
   title: string;

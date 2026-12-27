@@ -79,7 +79,9 @@ it("can isolate every advertised section without a page or story", { timeout: 30
   };
   expect(index.templates?.length).toBe(sources.length);
   for (const t of index.templates!) for (const name of Object.keys(t.template.parts)) {
-    const { files } = selectSections(load(t.name), name, load);
+    const { files, registryDependencies } = selectSections(load(t.name), name, load);
+    expect(registryDependencies).not.toContain("page-shell");
+    expect(files.some(f => f.target.endsWith("/content.ts"))).toBe(false);
     expect(files.some(f => f.target.endsWith("/" + name + ".tsx"))).toBe(true);
     expect(files.every(f => f.type === "registry:component")).toBe(true);
   }

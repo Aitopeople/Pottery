@@ -51,8 +51,8 @@ afterEach(() => setLocale("en"));
 
 describe("severities", () => {
   it("errors for what breaks the page, warnings for cost and judgement", () => {
-    const errors: RuleId[] = ["raw-webgl", "effect-remote-asset", "scroll-hidden-base", "animation-timeline-order", "non-passive-scroll-listener", "split-without-sr-text", "canvas-unlabeled", "cursor-hidden", "global-side-effect"];
-    const warnings: RuleId[] = ["effect-color-literal", "effect-hidden-by-opacity", "effect-nesting", "effect-page-budget", "scene-in-app", "scroll-style-read", "motion-config-reduced", "scroll-linked-motion-value", "pointer-effect-ungated", "naive-text-split", "raf-without-cleanup"];
+    const errors: RuleId[] = ["effect-remote-asset", "scroll-hidden-base", "animation-timeline-order", "non-passive-scroll-listener", "split-without-sr-text", "canvas-unlabeled", "cursor-hidden", "global-side-effect"];
+    const warnings: RuleId[] = ["raw-webgl", "effect-color-literal", "effect-hidden-by-opacity", "effect-nesting", "effect-page-budget", "scene-in-app", "scroll-style-read", "motion-config-reduced", "scroll-linked-motion-value", "pointer-effect-ungated", "naive-text-split", "raf-without-cleanup"];
     for (const r of errors) expect(RECOMMENDED[r], r).toBe("error");
     for (const r of warnings) expect(RECOMMENDED[r], r).toBe("warn");
   });
@@ -419,6 +419,17 @@ describe("canvas-unlabeled", () => {
     `;
     expect(found(code, "canvas-unlabeled")).toEqual([]);
   });
+});
+
+it("allows modified zoom, a named interactive canvas and visible drag cursors", () => {
+  const code = `const c = <canvas role="application" aria-label="Editor" onWheel={e => {if(e.ctrlKey)e.preventDefault()}}/>;
+    document.body.style.cursor = "grab";
+    document.body.style.setProperty("cursor", "grabbing");`;
+  for (const rule of ["cursor-hidden", "canvas-unlabeled", "non-passive-scroll-listener"] as const) {
+    expect(found(code, rule)).toEqual([]);
+  }
+  expect(found('const c = <canvas role="application" />', "canvas-unlabeled")).toHaveLength(1);
+  expect(found('const c = <div onWheel={e => {if(e.ctrlKey)e.preventDefault(); e.preventDefault()}}/>', "non-passive-scroll-listener")).toHaveLength(1);
 });
 
 describe("cursor-hidden", () => {

@@ -1,7 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type FocusEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { PageShell } from "@/components/ui/page-shell";
 import { useFormat } from "@/components/ui/pottery-provider";
 import { Stack } from "@/components/ui/stack";
 import type { Format } from "@/lib/format";
@@ -58,7 +57,9 @@ export function TimeSheet({ save = saveLocal }: { save?: SaveTime }) {
     </Stack>
   );
   return (
-    <PageShell scrollbarGutter="stable" title={f.text({ en: "Time sheet", ko: "작업 시간표" })} filters={filters}>
+    <section className="flex min-w-0 flex-col gap-md">
+      <h2 className="text-section-title font-semibold">{f.text({ en: "Time sheet", ko: "작업 시간표" })}</h2>
+      {filters}
       <p role="status" className="empty:sr-only">{message}</p>
       <GroupedRecords visibility={visibility} matched={matched} group={row => row.project} label={key => projectName(f, key)}
         value={row => row.minutes} format={minutes => duration(f, minutes)} locked={!!editing}>
@@ -92,7 +93,7 @@ export function TimeSheet({ save = saveLocal }: { save?: SaveTime }) {
           );
         }}
       </GroupedRecords>
-    </PageShell>
+    </section>
   );
 }
 

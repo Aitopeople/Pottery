@@ -242,20 +242,24 @@ const holdsT2 = (c: Pick<ProbeCanvas, "tier" | "layers">) => {
   return drawn.length ? drawn.some((l) => l.budget === "T2") : c.tier === "T2";
 };
 
-export function budgetFindings(probe: Probe, { coarse, viewportHeight, deviceScale = 1 }: { coarse: boolean; viewportHeight: number; deviceScale?: number }): VerifyFinding[] {
+export function budgetFindings(probe: Probe, { coarse, viewportHeight, deviceScale = 1 }: { coarse: boolean; viewportHeight: number; deviceScale?: number },
+  settings: import("@ptry/core").EffectBudget = {}, severity: "warn" | "error" | "off" = "warn"): VerifyFinding[] {
+  if (severity === "off") return [];
+  const limits = { ...BUDGET, ...settings };
   const m = t().verify;
   const out: VerifyFinding[] = [];
-  const add = (message: string, nodes?: string[]) => out.push({ kind: "effect-budget", severity: "error", message, ...(nodes?.length ? { nodes } : {}) });
-  if (probe.contexts > BUDGET.contexts) add(m.budgetContexts(probe.contexts, BUDGET.contexts));
-  for (const c of probe.canvases) if (c.passes > BUDGET.passes) add(m.budgetPasses(c.id, c.passes, BUDGET.passes), [c.id]);
+  const add = (message: string, nodes?: string[]) => out.push({ kind: "effect-budget", severity, message, ...(nodes?.length ? { nodes } : {}) });
+  if (probe.contexts > limits.contexts) add(m.budgetContexts(probe.contexts, limits.contexts));
+  for (const c of probe.canvases) if (c.passes > limits.passes) add(m.budgetPasses(c.id, c.passes, limits.passes), [c.id]);
   const pixels = probe.canvases.reduce((sum, c) => sum + c.pixels, 0);
-  const pixelBudget = coarse ? BUDGET.pixelsCoarse : BUDGET.pixelsFine + (deviceScale > 1 ? BUDGET.pixelsDetail : 0);
+  const pixelBudget = coarse ? limits.pixelsCoarse : limits.pixelsFine + (deviceScale > 1 ? limits.pixelsDetail : 0);
   if (pixels > pixelBudget) add(m.budgetPixels(pixels, pixelBudget));
-  for (const c of probe.canvases) if (c.cost > BUDGET.canvasCost) add(m.budgetCanvasCost(c.id, c.cost, BUDGET.canvasCost), [c.id]);
+  for (const c of probe.canvases) if (c.cost > limits.canvasCost) add(m.budgetCanvasCost(c.id, c.cost, limits.canvasCost), [c.id]);
   const together = costliestTogether(probe.canvases, viewportHeight);
-  if (together.ids.length > 1 && together.cost > BUDGET.cost) add(m.budgetCost(together.cost, BUDGET.cost), together.ids);
+  if (together.ids.length > 1 && together.cost > limits.cost) add(m.budgetCost(together.cost, limits.cost), together.ids);
+  if (settings.tierLimits === false) return out;
   const t3 = probe.canvases.filter((c) => c.tier === "T3");
-  if (t3.length > BUDGET.t3) add(m.budgetT3(t3.length), t3.map((c) => c.id));
+  if (t3.length > limits.t3) add(m.budgetT3(t3.length), t3.map((c) => c.id));
   // Two T2 canvases closer than a viewport's height can be on screen together. One whose place is not known is not judged.
   const t2 = probe.canvases.filter((c) => holdsT2(c) && c.top !== null && c.rect && c.rect.height > 0).sort((a, b) => a.top! - b.top!);
   pairs: for (let i = 1; i < t2.length; i++) {

@@ -8,6 +8,7 @@
   "files": [
     { "path": "page.tsx", "target": "kanban-board.tsx", "type": "registry:page" },
     { "path": "content.ts", "target": "kanban-board/content.ts", "type": "registry:component" },
+    { "path": "types.ts", "target": "kanban-board/types.ts", "type": "registry:component" },
     { "path": "parts/TaskCard.tsx", "target": "kanban-board/parts/TaskCard.tsx", "type": "registry:component" },
     { "path": "page.stories.tsx", "target": "kanban-board.stories.tsx", "type": "registry:example" }
   ],

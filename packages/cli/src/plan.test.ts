@@ -57,6 +57,7 @@ describe("formatBuild", () => {
     ]);
     expect(text).toContain("Also consider:\n  2. dashboard-overview  (score 4)");
     expect(text).toContain('     Does not fit: "one record\'s detail" (detail)');
+    expect(buildOutput(plan).recommendation?.inspect).toBe("pottery info list-page --json --brief");
     expect(buildOutput(plan).recommendation?.sections[1]).toEqual({ name: "BulkActions", install: "pottery add list-page --part BulkActions" });
     expect(text).not.toContain("pottery add page-shell");
     expect(text).toContain("Parts the pick does not have, for: due, date, picker\n  date-picker  import { DatePicker }");

@@ -238,6 +238,6 @@ export function ListView<T>({ content, status = "ready", fetching = false, onRet
     </>;
   }
   return loadDetail
-    ? <ListDetail {...header} ids={rows.map(rowId)} load={loadDetail} suspended={status !== "ready" || fetching}>{list}</ListDetail>
+    ? <ListDetail frame={props => <PageShell scrollbarGutter="stable" width="wide" {...props} />} {...header} ids={rows.map(rowId)} load={loadDetail} suspended={status !== "ready" || fetching}>{list}</ListDetail>
     : <PageShell scrollbarGutter="stable" {...header}>{list()}</PageShell>;
 }

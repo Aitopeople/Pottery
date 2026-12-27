@@ -89,7 +89,7 @@ export const RECOMMENDED: Record<RuleId, Severity> = {
   // colours that ignore the theme, remote fetches, content hidden until JS runs, taken input, unnamed graphics.
   // Outside engines (three, gsap, lenis …) are the product's choice. A team that wants one engine turns this on.
   "immersive-import": "off",
-  "raw-webgl": "error",
+  "raw-webgl": "warn",
   "effect-color-literal": "warn",
   "effect-remote-asset": "error",
   "scroll-hidden-base": "error",

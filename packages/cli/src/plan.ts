@@ -10,7 +10,7 @@ export function buildOutput(plan: BuildPlan) {
     .filter(p => p.kind === "template")
     .map(p => ({
       name: p.name, question: p.question, score: p.score, description: p.description,
-      inspect: `pottery info ${p.name} --json --brief --spec`,
+      inspect: `pottery info ${p.name} --json --brief`,
       sections: sections(p).map(name => ({ name, install: `pottery add ${p.name} --part ${name}` })),
     }));
   return { idea, approach, components, recommendation: refs[0] ?? null, alternatives: refs.slice(1) };

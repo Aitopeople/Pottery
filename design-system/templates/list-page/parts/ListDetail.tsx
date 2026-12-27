@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
-import { PageShell } from "@/components/ui/page-shell";
 import { useFormat } from "@/components/ui/pottery-provider";
 import { ListError } from "../../shared/parts/ListError";
 
@@ -9,6 +8,8 @@ type Answer = { content: ReactNode } | "forbidden" | "missing";
 
 export interface ListDetailProps {
   title: string;
+  /** Supply a page frame only when this section owns the page. */
+  frame?: (props: { title: ReactNode; description?: ReactNode; actions?: ReactNode; filters?: ReactNode; children: ReactNode }) => ReactNode;
   filters?: ReactNode;
   actions?: ReactNode;
   description?: ReactNode;
@@ -23,8 +24,15 @@ export interface ListDetailProps {
 
 const readDetail = () => typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("detail") || null;
 
+function section({ title, description, actions, filters, children }: Parameters<NonNullable<ListDetailProps["frame"]>>[0]) {
+  return <section className="flex min-w-0 flex-col gap-md">
+    <header><h1 className="text-page-title font-semibold">{title}</h1>{description}{actions}</header>
+    {filters}{children}
+  </section>;
+}
+
 /** One history entry per visit to the detail pane, even after comparing several records. */
-export function ListDetail({ title, filters, actions, description, ids, children, load, suspended }: ListDetailProps) {
+export function ListDetail({ frame = section, title, filters, actions, description, ids, children, load, suspended }: ListDetailProps) {
   const f = useFormat();
   const [requested, setId] = useState(readDetail);
   const id = suspended ? null : requested;
@@ -88,9 +96,10 @@ export function ListDetail({ title, filters, actions, description, ids, children
     </Button>
   );
 
-  return (
-    <PageShell scrollbarGutter="stable" width="wide" title={<span ref={heading} tabIndex={-1}>{title}</span>}
-      description={description} actions={id ? undefined : actions} filters={id ? undefined : filters}>
+  return frame({
+    title: <span ref={heading} tabIndex={-1}>{title}</span>, description,
+    actions: id ? undefined : actions, filters: id ? undefined : filters,
+    children: (
       <div className="@container">
         <div className="flex items-start gap-lg">
           <div className={id ? "hidden min-w-0 flex-1 @md:block" : "min-w-0 flex-1"}>
@@ -110,8 +119,8 @@ export function ListDetail({ title, filters, actions, description, ids, children
           )}
         </div>
       </div>
-    </PageShell>
-  );
+    ),
+  });
 }
 
 function DetailBody({ id, load }: Pick<ListDetailProps, "load"> & { id: string }) {
