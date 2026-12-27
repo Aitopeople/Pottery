@@ -160,6 +160,10 @@ export function renderTokensCss(set: TokenSet, includeDefaults = true): string {
       "  --ptry-row: --value(--spacing-*, [*]);",
       "} }", `@utility ${utility}-px { &${owners} { --ptry-row: 1px; } }`);
   }
+  // Only automatic CardGroup tracks wait for their two-column breakpoint.
+  lines.push(...variant("ptry-peer",
+    "&:where([data-card-custom]) { @slot; }",
+    "@container cards (width >= 34rem) { &:where(:not([data-card-custom])) { @slot; } }"));
   lines.push(...VARIANTS, ":root {", "  color-scheme: light dark;");
   for (const p of set.primitives) lines.push(`  ${p.cssVar}: ${p.value};`);
   lines.push(

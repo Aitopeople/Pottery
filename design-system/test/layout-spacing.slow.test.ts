@@ -103,6 +103,10 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
         h(Grid, { container: true, style: { width: 240, justifySelf: "end" } }),
         h(Grid, { container: true, className: "hidden md:grid" })),
       h(Grid, { id: "viewportHalf", columns: 4 }, h(GridItem, { containerSpan: 6 })),
+      ...[480, 650].map(width => h(CardGroup, { key: width, id: "compare" + width, style: { width },
+        align: "compare", autoColumns: false, gridClassName: "grid-cols-2" },
+        [1, 2].map(i => h(Card, { key: i, variant: "flat" },
+          h(CardHeader, null, h(CardTitle, null, "A", i === 1 && h("br"), "B")), h(CardContent, null, "Body"))))),
       examples.map(key => h("div", { id: key, key }, stories[key].render(stories[key].args ?? {}))),
     ));
     const css = (file: string) => readFileSync(file, "utf8");
@@ -125,6 +129,10 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
           getComputedStyle(parent.lastElementChild!).display === "none",
           getComputedStyle(document.querySelector("#viewportHalf > div")!).gridColumnStart];
       })).toEqual([400, 400, width < 768, "span 2"]);
+      expect(await page.evaluate(() => [480, 650].map(n => {
+        const [left, right] = document.querySelectorAll("#compare" + n + " [data-slot=card-content]");
+        return left.getBoundingClientRect().top - right.getBoundingClientRect().top;
+      }))).toEqual([0, 0]);
       const free = await page.evaluate(() => {
         const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
         const space = (id: string) => Math.round(box(id + " [data-slot=card-content]").top - box(id + " [data-slot=card-header]").bottom);

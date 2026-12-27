@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { CardGroup, Card, CardTitle, CardHeader, CardFooter, CardContent } from "@/components/ui/card";
 
@@ -85,4 +85,20 @@ it("preserves custom regions and paired gap utilities while ordinary peers share
   expect(mode()).toBe("independent");
   rerender(view(<Card><CardHeader>A</CardHeader><CardContent>B</CardContent></Card>));
   expect(mode()).toBe("compare");
+});
+
+it("compares project Card roots in narrow explicit grids and releases non-card wrappers", () => {
+  function Project({wrap}: { wrap?: boolean }) {
+    const part = <Card><CardHeader>Title</CardHeader><CardContent>Body</CardContent></Card>;
+    return wrap ? <article>{part}</article> : part;
+  }
+  const view = (wrap: boolean) => <CardGroup align="compare" gridClassName="grid-cols-2">
+    <Project wrap={wrap}/><Project/>
+  </CardGroup>;
+  const { container, rerender } = render(view(false));
+  const grid = container.querySelector("[data-card-align]")!;
+  expect(grid.getAttribute("data-card-align")).toBe("compare");
+  expect(grid.hasAttribute("data-card-custom")).toBe(true);
+  rerender(view(true));
+  return waitFor(() => expect(grid.getAttribute("data-card-align")).toBe("independent"));
 });

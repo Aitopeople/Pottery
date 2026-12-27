@@ -96,3 +96,8 @@ describe("Dialog keyboard", () => {
     expect(dialog.querySelector("[data-slot=dialog-scroll]")).toBeNull();
   });
 });
+
+it("limits custom actions to the available footer width", () => {
+  const {container} = render(<DialogFooter><button>내 일정에서 빼기</button></DialogFooter>);
+  expect(container.firstElementChild?.className).toContain("max-w-full");
+});
