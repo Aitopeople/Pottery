@@ -16,7 +16,6 @@ export interface ItemProps extends React.ComponentProps<"div"> {
 
 export function Item({ align, direction, variant = "outlined", className, ...props }: ItemProps) {
   return <div data-slot="item" data-variant={variant} className={cn("flex min-w-0 flex-wrap items-center gap-md",
-    direction === "column" || direction === "column-reverse" ? "[--item-basis:auto]" : "[--item-basis:7em]",
     surfaces[variant], layoutClass("align", align), layoutClass("direction", direction), className)} {...props} />;
 }
 
@@ -25,7 +24,7 @@ export function ItemMedia({ className, ...props }: React.ComponentProps<"div">) 
 }
 
 export function ItemContent({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("flex min-w-0 grow basis-(--item-basis) flex-col gap-3xs", className)} {...props} />;
+  return <div className={cn("flex min-w-[min(7em,100%)] grow flex-col gap-3xs", className)} {...props} />;
 }
 
 export function ItemTitle({ className, ...props }: React.ComponentProps<"p">) {

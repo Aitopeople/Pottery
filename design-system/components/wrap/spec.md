@@ -11,12 +11,12 @@ Choose the items, gap and distribution across lines. For aligned columns use Gri
 ## Usage
 
 - Use for tag or chip lists whose count changes, and for groups of small buttons that may not fit on one line.
-- Items are centred vertically on each line.
+- By default, items are centred vertically on each line.
 - For a single row that should not wrap, use HStack. For equal-width cells, use SimpleGrid.
 
 ## Variants
 
-None. Only the gap changes, through `gap`.
+Choose direction, alignment, justification and separate row and column gaps.
 
 ## Narrow screens
 

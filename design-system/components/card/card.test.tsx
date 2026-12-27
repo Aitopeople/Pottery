@@ -66,11 +66,11 @@ it("respects local text, action, grid and subgrid spacing choices", () => {
     <Card unstyled><CardFooter>Plain</CardFooter></Card>
   </CardGroup>);
   const group = container.querySelector<HTMLElement>("[data-card-align]")!;
-  expect(group.style.getPropertyValue("--cards-row-gap")).toBe("0px");
+  expect(group.classList.contains("gap-0")).toBe(true);
   expect(group.className).not.toContain("cards:grid-cols-2");
   expect(group.children[0].classList.contains("text-end")).toBe(true);
-  expect(group.children[0].getAttribute("style")).toContain("--spacing-xs");
-  expect(screen.getByText("Details").style.getPropertyValue("--card-header-gap")).toContain("--spacing-lg");
+  expect(group.children[0].classList.contains("gap-xs")).toBe(true);
+  expect(screen.getByText("Details").classList.contains("gap-lg")).toBe(true);
   expect(screen.getByText("Next").className).toContain("justify-center");
   expect(screen.getByText("Plain").className).toBe("");
   expect(group.children[1].hasAttribute("data-unstyled")).toBe(true);

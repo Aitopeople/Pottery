@@ -53,7 +53,7 @@ export interface PageShellProps extends Omit<React.ComponentProps<"div">, "title
    * for a workspace that fills the window (`className="h-dvh"`), or sections that set their own rhythm.
    */
   spacing?: "page" | "none";
-  classNames?: Partial<Record<"main" | "header" | "filters" | "content" | "sidebar", string>>;
+  classNames?: Partial<Record<"main" | "header" | "actions" | "filters" | "content" | "sidebar", string>>;
   /** Reserve the document scrollbar track while this page owns scrolling. Leave unset in embeds. */
   scrollbarGutter?: "stable" | "both-edges";
   /** Built-in text, in the current language. Pass only the entries to change. */
@@ -154,7 +154,7 @@ export function PageShell({ title, description, actions, filters, sidebar, respo
               )}
             </div>
           )}
-          {hasContent(actions) && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-xs">{actions}</div>}
+          {hasContent(actions) && <div className={cn("flex min-w-0 max-w-full flex-wrap items-center gap-xs", classNames?.actions)}>{actions}</div>}
         </header>
       )}
       {hasFilters && (

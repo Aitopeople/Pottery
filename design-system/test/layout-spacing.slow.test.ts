@@ -23,6 +23,7 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
     const { CardGroup, Card, CardTitle, CardDescription, CardHeader, CardContent, CardFooter } = await load("card");
     const { Stat, StatGroup } = await load("stat");
     const { Grid, GridItem } = await load("grid");
+    const { FilterBar } = await load("filter-bar");
     const { Item, ItemContent, ItemTitle } = await load("item");
     const { DescriptionList, DescriptionItem } = await load("description-list");
     const { Empty } = await load("empty");
@@ -79,6 +80,17 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
         h(Card, { unstyled: true }, "Unstyled"), h(Card, null, "Styled")),
       h(StatGroup, { id: "statRows", align: "compare", label: "Rows", gridClassName: "grid-cols-2 gap-xs lg:gap-y-xl" },
         [1, 2, 3, 4].map(key => h(Stat, { key, label: "Metric", value: key }))),
+      h(Item, { id: "cssColumn", className: "md:flex-col" }, h(ItemContent, null, h(ItemTitle, null, "Title"))),
+      h(FilterBar, { label: "Filter", classNames: { row: "flex-col" }, onApply() {}, onReset() {} }, h("input", { "aria-label": "Search" })),
+      h(CardGroup, { id: "noHeaders", columns: 2, align: "compare" },
+        [1, 2, 3, 4].map(key => h(Card, { key, variant: "flat" }, key < 3 && h(CardHeader, null, "Title"), h(CardContent, null, "Content")))),
+      h(CardGroup, { id: "free", columns: 2, align: "compare" },
+        h(Card, { className: "gap-xs @min-[44rem]:gap-xl" }, h(CardHeader, null, "A"), h(CardContent, null, "B")),
+        h(Card, { className: "gap-xs @min-[44rem]:gap-xl" }, h(CardHeader, null, "A"), h(CardContent, null, "B"))),
+      h(CardGroup, { id: "nestedGap", columns: 2, align: "compare" },
+        h(Card, { style: { gap: "clamp(12px, calc(8px + 1vw), 40px) 4px" } }, h(CardHeader, null, "A"), h(CardContent, null, "B"))),
+      h(CardGroup, { id: "variableGap", columns: 2, align: "compare" },
+        h(Card, { className: "[--card-body-gap:31px]" }, h(CardHeader, null, "A"), h(CardContent, null, "B"))),
       h(Item, { id: "column", direction: "column" }, h(ItemContent, null, h(ItemTitle, null, "Title"))),
       h(DescriptionList, { id: "terms", gridClassName: "grid-cols-3" }, h(DescriptionItem, { term: "Term" }, "Value")),
       h(Empty, { align: "start", textAlign: "end", title: "Independent" }),
@@ -96,6 +108,14 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
         ...["cssTracks", "classTracks"].map(id => getComputedStyle(document.getElementById(id)!).gridTemplateColumns.split(" ").length),
         getComputedStyle(document.querySelector("#classTracks > :last-child")!).gridColumnStart,
       ]), String(width)).toEqual([2, 2, "span 1"]);
+      const free = await page.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        const space = (id: string) => Math.round(box(id + " [data-slot=card-content]").top - box(id + " [data-slot=card-header]").bottom);
+        return [space("#free"), space("#nestedGap"), space("#variableGap"),
+          box("#noHeaders [data-slot=card]:last-child > div").top - box("#noHeaders [data-slot=card]:last-child").top,
+          box("#cssColumn > div").height - box("#cssColumn p").height, box("fieldset").height - box("fieldset input").height];
+      });
+      expect(free, String(width)).toEqual([width < 704 ? 8 : 32, Math.round(8 + width / 100), width < 544 ? 16 : 31, 0, 0, 0]);
       const result = await page.evaluate(() => {
         const pick = (s: string) => document.querySelector(s)!;
         const gap = (a: Element, b: Element) => Math.round(b.getBoundingClientRect().top - a.getBoundingClientRect().bottom);

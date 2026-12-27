@@ -256,3 +256,21 @@ export const MixedSurfaces = {
     </CardGroup>
   ),
 };
+
+export const LocalRhythm = {
+  tags: ["reflow", "narrow"],
+  render: () => (
+    <CardGroup columns={2} align="compare" gridClassName="gap-x-md gap-y-lg">
+      <Card variant="filled" className="gap-xs @min-[44rem]:gap-xl" textAlign="center">
+        <CardHeader><CardTitle>{sample({ en: "Morning", ko: "오전" })}</CardTitle></CardHeader>
+        <CardContent>09:00</CardContent>
+      </Card>
+      <Card variant="outlined" textAlign="end">
+        <CardHeader><CardTitle>{sample({ en: "Afternoon", ko: "오후" })}</CardTitle></CardHeader>
+        <CardContent>14:00</CardContent>
+      </Card>
+      <Card variant="flat"><CardContent>{sample({ en: "Studio", ko: "작업실" })}</CardContent></Card>
+      <Card variant="flat" textAlign="end"><CardContent>{sample({ en: "Garden", ko: "정원" })}</CardContent></Card>
+    </CardGroup>
+  ),
+};
