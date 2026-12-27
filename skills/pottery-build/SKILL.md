@@ -17,14 +17,14 @@ Request or approved brief, target page or component and relevant project constra
 ## Rules
 
 - **B1** Keep intentional differences, even within 2px. Use `pottery` P4 for new values and disclose substitutions.
-- **B2** Reuse P4 matches by value, regardless of token names.
+- **B2** Reuse a token when its purpose fits. Equal values alone do not establish shared intent.
 - **B3** Semantic HTML, CSS grid, flex or layout components all work. Preserve unrelated layout.
 - **B4** Derive related data from records. Label missing facts as examples, mask private data and keep it out of IDs and labels.
 - **B5** Templates are optional examples per `pottery` P13. After choosing the layout, optionally use `pottery find --kind template <purpose>`, inspect `pottery info <name>` and take individual sections with `pottery add <name> --part <Part>`. Replace sample content.
 - **B6** Reuse settled decisions. Ask once and wait for unresolved money, access, deletion, privacy, real integration, stored data, irreversible actions or shared component/theme changes. Proceed with local visuals and marked assumptions, keep demos simulated and never request credentials.
 - **B7** Check installed exports and props against the spec. For differences see `pottery` P12.
 - **B8** Align comparable values and actions. Allow independent items to differ in height.
-- **B9** Keep one vertical scroll owner per task, contain wide tables and reserve scrollbar space when needed.
+- **B9** Prefer one scroll owner. Independent panes may scroll when focus, touch and keyboard navigation remain usable.
 - **B10** Keep headings and actions in the DOM while media loads, outside moving layers.
 - **B11** Choose [data forms](references/data-forms.md) for the first question people must answer.
 - **B12** Let text grow without clipping or filler.

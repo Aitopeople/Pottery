@@ -120,9 +120,9 @@ describe("marketing pages", () => {
     expect(found(report, "src/pages/launch/glow.css")).toEqual(["hardcoded warn"]);
   });
 
-  it("say that a look without ! may change nothing", async () => {
+  it("offer a local styling review without prescribing important", async () => {
     const report = await withLocale("en", () => check(project({ [LAUNCH]: page('<Card className="p-0" /><Card className="mt-md hover:p-0!" />') }), { surfaces: marketing }));
-    expect(report.findings.map((f) => f.message)).toEqual([expect.stringContaining("Write p-0! so this page's look applies")]);
+    expect(report.findings.map((f) => f.message)).toEqual([expect.stringContaining("p-0 changes Card locally")]);
   });
 
   it("keep the floor: access, hidden content, unknown names and claims", async () => {

@@ -41,7 +41,8 @@ it("keeps local edits, page work and the full skill set within their reading bud
 it.each(["SKILL.md", "SKILL.ko.md"])("links consumer review and pause behavior to their owning rules in %s", file => {
   const rule = (skill: string, id: string) => readFileSync(join(repo, "skills", skill, file), "utf8")
     .split("\n").find(line => line.startsWith(`- **${id}**`));
-  expect(rule("pottery-extend", "E6")).toContain(".pottery/extensions.md");
+  expect(rule("pottery-extend", "E6")).toMatch(/dashboard|대시보드/);
+  expect(readFileSync(join(repo, "skills/pottery-extend", file), "utf8")).not.toContain(".pottery/extensions.md");
   expect(rule("pottery-review", "R11")).toContain("pottery-extend` E6");
   expect(rule("pottery-immersive", "I6")).toContain("pottery-motion` M9");
 });

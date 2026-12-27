@@ -12,7 +12,8 @@ Open the change count to review draft values, related components and source file
 | **Theme** | Preview color, spacing, layout and radius changes. Apply writes to your project when using a package and to the linked design system when using source. |
 | **Components** | Preview every component and story on desktop widths or real devices (phones, foldables, tablets). Turn on **Pick element** to pick a usage and edit its props. |
 | **Pages** | Render your app's own page files and edit them the same way. |
-| **Drift** | Find arbitrary values and off-system patterns, with the token to use instead. `pottery check` gives the same verdict in CI. |
+| **Drift** | Review local design suggestions, repeated values across files and actionable findings. Run `pottery check --design` for the full audit. |
+| **Component cleanup** | Trace runtime imports from pages and app entries. Inspect unused installs separately. Compare similar structures and copies manually. Preview eligible exact redirects or archive isolated local files and undo in Changes. |
 | **Project** | Browse the project's files as a folder tree. |
 | **Changes** | See what the dashboard wrote and your uncommitted git changes, with diffs and revert. |
 
@@ -176,7 +177,7 @@ cd examples/order-table && pnpm pottery dev
 2. Apply. `tokens/overrides.json` gets the edit, `dist/tokens.css` is rebuilt, and the order table's cells, padded with `spacing.md` through `component.table-cell.padding`, become 20px.
 3. In **Drift**, the cell using `p-[16px]` shows up twice: as an arbitrary value, and as `layout-only-classname`, because TableCell pads itself and a padding class fights its own. The recommendation is to delete the class: Table's `spec.md` names `spacing.md` for cell padding, which the cell already applies, so the cell goes from 16px to 20px with the rest. `p-md` is still offered (its previous value matched), but it would keep the warning.
 4. Apply the recommendation; the recheck clears both findings.
-5. `pnpm pottery check` gives the same result and exits 0.
+5. `pnpm pottery check --design` shows the full audit and exits 0.
 
 ## Adopting components in an existing app
 

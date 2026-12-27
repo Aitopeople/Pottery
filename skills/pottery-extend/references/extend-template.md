@@ -25,7 +25,7 @@ created: <YYYY-MM-DD>
 
 - This screen: <n>
 - Other screens in the code: <n, with files>
-- The ledger (`.pottery/extensions.md`): <n, with names>
+- Dashboard consumers and public exports
 
 ## New token or new behavior
 

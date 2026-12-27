@@ -1,13 +1,10 @@
 # Drift rules
 
-Drift is the gap between product code and the design system. `pottery check` reports it (exit 1 on
-errors, for CI) and the dashboard's **Drift** screen shows the same findings with a fix to apply. Values
-come first: colours, spacing, radius, font sizes, durations and easings written by hand instead of with a
-token. The rules below check how the code uses the design system.
+Run `pottery check` for actionable findings. Errors exit 1. Use the dashboard’s Design suggestions or `pottery check --design` to include local values, styling, native controls, direct WebGL and default budget advice. Explicit project rule levels still apply. The tables describe the full audit.
 
 ## Where a value goes
 
-A value written where it is used (`bg-[#f4d35e]`, `p-[13px]`) is Drift. A changed value belongs in one of three places:
+A value written where it is used (`bg-[#f4d35e]`, `p-[13px]`) is Drift. A page can keep it locally. To share a decision, choose its scope.
 
 | The value is for | Put it in |
 | --- | --- |
@@ -21,7 +18,7 @@ A product stylesheet cannot redefine a token the design system fixes (`fixed-tok
 
 Drift keeps the values a product shares. How a page is composed is the page's own, on every kind of screen, and is not reported:
 
-| Free on any page | Still a token |
+| Layout choices | Suggested for token review |
 | --- | --- |
 | Plain `<main>`, `<section>`, `<aside>` with grid and flex. No rule asks for `PageShell`, a header, filters or cards | Colors, font sizes, corners, shadows |
 | Columns, widths, heights and ratios: `grid-cols-[2fr_1fr]`, `w-[38%]`, `min-h-svh`, `aspect-[4/5]` | |
@@ -50,8 +47,7 @@ surfaces: { marketing: ["src/pages/launch/**", "src/app/(site)/**"] }
 | Tailwind's own scale (`text-7xl`, `py-24`, `bg-amber-400`, `sm:`) with current tokens.css | not reported | not reported |
 | Access, hidden content, broken code, unknown tokens and classes, copy | the same | the same |
 
-A look needs `!` because a component's `className` is joined to its own classes, and the stylesheet's order decides which one
-wins: `<Card className="p-0">` keeps Card's padding.
+Current `cn` merges known utility conflicts in each variant and importance scope. For example `<Card className="p-0">` replaces the default padding. Check older copies and unfamiliar utilities in rendered CSS.
 
 - The pages of an installed marketing template (the landing templates and `auth-page`) count without being listed. Parts that
   templates share do not.
@@ -147,6 +143,8 @@ Signs of a page nobody finished writing, which generated screens show most often
 
 ## Effects, scroll and motion rules
 
+Set `effectBudget` on the project to tune `contexts`, `passes`, `canvasCost`, `cost`, `pixelsFine`, `pixelsCoarse` and `pixelsDetail`. Choose `tierLimits: false` to skip tier counts. The browser probe warns by default. To enforce targets in both checks set `drift.rules["effect-page-budget"]` to `{ severity: "error", reason: "Device constraints" }`. Runtime resource protection and accessibility checks remain active.
+
 How a page uses shader effects, scroll scenes and motion. The contracts they check are `design-system/effects/README.md` (budgets, token colours, nothing remote) and `design-system/recipes/README.md` (native scroll, server HTML is the final state, marketing surfaces); the reasons are in `docs/plans/몰입형 인터랙티브 계획.md` §8.
 
 An **effect layer** is a JSX element imported from `<alias>/effects/<name>` (`@/components/ui/effects/mesh-gradient`) or made in the same file with `layer(defineEffect({ … }))`; `EffectCanvas` is the one imported under that name. Tiers come from `effect.tier` in the registry index (or `tier` in a local `defineEffect`); without them `effect-page-budget` stays quiet.
@@ -158,7 +156,7 @@ An **effect layer** is a JSX element imported from `<alias>/effects/<name>` (`@/
 | Rule | Level | Flags | Allows |
 | --- | --- | --- | --- |
 | `immersive-import` | off | Outside engines are allowed. A team that wants to keep to one turns this on, and it flags an animation, scroll or 3D library: `three` (and `three/…`), `@react-three/*`, `ogl`, `gsap` (and `@gsap/*`), `lenis` (and `@studio-freight/lenis`), `shaders`, `@paper-design/*`, `lygia`, in `import`, `export … from`, `import()`, `require()` and CSS `@import`. | Type-only imports, look-alike names (`three-dots`), local files (`./three`, `@/lib/shaders`), `motion`. |
-| `raw-webgl` | error | `getContext("webgl" \| "webgl2" \| "experimental-webgl" \| "webgpu")` outside the effects runtime: such a context skips the budgets, the poster, context-loss recovery and reduced motion. Use `EffectCanvas` with a catalog effect, `defineEffect`, or the `art-stage` recipe, which hands a drawing of your own the context. | `getContext("2d")`, `"bitmaprenderer"`, a kind held in a variable, and the runtime itself. |
+| `raw-webgl` | warn | `getContext("webgl" \| "webgl2" \| "experimental-webgl" \| "webgpu")` outside the effects runtime: such a context skips the budgets, the poster, context-loss recovery and reduced motion. Use `EffectCanvas` with a catalog effect, `defineEffect`, or the `art-stage` recipe, which hands a drawing of your own the context. | `getContext("2d")`, `"bitmaprenderer"`, a kind held in a variable, and the runtime itself. |
 | `effect-color-literal` | warn | A colour literal in an effect layer's props, arrays and ramps included: `colors={["#7c3aed"]}`, `color="white"`, `ramp={[{ color: "rgb(0 0 0)", at: 0 }]}`. Effect colours are token variables, so they follow the theme. | `--color-…` and `var(--…)`, enums, bindings, numbers, and colour props on anything that is not a layer. |
 | `effect-remote-asset` | error | A remote URL (`https://`, `http://`, `//`) in `EffectCanvas`'s `poster` (a string or `{ src }`) or in any prop of an effect layer (an image, a mask source). Effects fetch nothing at runtime. | Local paths, `poster="tokens"` or `"still"`, and remote images elsewhere on the page. |
 | `scroll-hidden-base` | error | An element revealed on scroll and hidden by its base style: `scroll-reveal` or `[animation-timeline:…]` with `opacity-0`, `invisible`, `translate-x-*`/`translate-y-*` or `scale-0`; Motion's `initial={{ opacity: 0 }}` with `whileInView`; a CSS rule with `animation-timeline` that also sets `opacity: 0`, `visibility: hidden`, `translate` or a translating `transform`; the same in a `style` object. Without JS, or where scroll timelines are missing, it stays hidden. | Hiding inside `@keyframes`, hiding behind a variant (`data-[hidden]:opacity-0`) or in a conditional class, `translate-y-0`, and hidden elements that are not revealed on scroll. |

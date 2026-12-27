@@ -10,7 +10,7 @@ Pottery keeps a product consistent in what people rely on, and leaves what a pag
 
 | Layer | What it holds | How firm | Who decides |
 | --- | --- | --- | --- |
-| Foundation | Tokens, themes, type scale, motion, contrast, the accessibility floor | Firm. A color, a fixed spacing or a type size comes from a token; the floor has no exceptions by taste | The design system |
+| Foundation | Tokens, themes, motion and accessibility | Keep accessible behavior and choose local values freely | System and page |
 | Components | Buttons, fields, dialogs, tables: what they mean, the keyboard, focus, states | Open at the points they name: variants, sizes, slots, tokens, a copy of your own | The design system for behavior, the caller for content, order and use |
 | Composition | What leads, how the page is divided, how dense it is, where things stand, its rhythm and character | Free | The page, from its content and purpose |
 
@@ -21,12 +21,12 @@ The first two make the third safe. A page of its own still has readable text, a 
 - Use semantic HTML with grid and flex classes. Stack, Grid, Container, Section and PageShell are there when what they do fits; none is a starting point a page must have.
 - Take one column or several, stand off center, fill the window, let a picture or a map own the screen.
 - Leave out the header, the description, the filters, the cards or the footer.
-- Set columns, widths, heights, ratios and position freely, and space as a share of the window or the parent (`py-[12vh]`). Fixed space stays on the scale.
+- Set columns, widths, heights, ratios and position freely, and space as a share of the window or the parent (`py-[12vh]`). Choose fixed spacing locally too.
 - Give layout parts a background, a border, corners and type from tokens.
 - Use display type for its lead, whatever kind of page it is.
 - Start without a template.
 
-What it may not do: restyle a component where a prop would do, write a raw color or a fixed length by hand on a screen people work in, drop below the accessibility floor, or invent a control's keyboard behavior. [Drift](drift.md) and `pottery verify` report those. Pages that show the brand have [a wider margin](drift.md#marketing-pages).
+Use local values and new parts freely. Preserve keyboard behavior, focus and contrast. Review repeated styles and unused or similar implementations in the dashboard. Share when intent and behavior align.
 
 ## PageShell
 

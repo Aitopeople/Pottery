@@ -26,9 +26,9 @@ See [layer examples](references/looks.md) when useful.
 - **I1** Consider repeated-task cost. For `scene-in-app` offer a lighter alternative and follow `pottery-review` R2 before suppression.
 - **I2** Keep the task legible across layers. Use native scrolling for `ScrollScene` and keep controls outside the canvas.
 - **I3** Compose flat sibling layers from generators through warp, color, mask, finish and interaction. Hide with `visible={false}`. Look up only the needed prop in the [catalog](references/catalog.md) or see [custom effects](references/custom-effects.md).
-- **I4** Under `effect-page-budget` layers cost 6 at most per canvas and together 8. Use at most 2 WebGL contexts per page, at most 3 passes per canvas and one visible T2. T1/2/3 cost 1/3/5.
+- **I4** Treat `effect-page-budget` as a suggestion unless the project enforces it. Check actual frame cost against the project’s `effectBudget`.
 - **I5** Keep real text visible in the DOM from the start. Test `text-over-effect` throughout both themes and use a token surface or scrim as needed.
-- **I6** Use the catalog, `defineEffect` or a suitable licensed library, avoiding `raw-webgl`. Load locally, dispose on unmount, support keyboard scrolling, reduced motion and a non-WebGL fallback. Apply `pottery-motion` M9 to all engines.
+- **I6** Use a catalog effect, `defineEffect`, a custom renderer or a suitable licensed library. Dispose resources, keep keyboard scrolling and provide reduced motion and a fallback. Apply `pottery-motion` M9 to all engines.
 - **I7** Prefer tokens for theme-aware colors. Load assets locally.
 - **I8** Tag stories `immersive`. Inspect `filmstrip.png` from `pottery verify` and manually check external libraries.
 - **I9** Test asset failure, short windows, reduced motion, keyboard and touch in both directions per [live checks](references/live-checks.md).
