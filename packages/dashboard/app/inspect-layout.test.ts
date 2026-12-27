@@ -14,7 +14,7 @@ const schema = (name: string) => {
 };
 const selection: Selection = { component: "Grid", src: "a.tsx:1:1", instances: 1, props: { gap: { kind: "object" } } };
 const inspect = (code: string, name = "Grid"): InspectResult => ({
-  ref: { kind: "jsx", file: "a.tsx", line: 1, column: 1 }, schema: schema(name),
+  revision: "snapshot", ref: { kind: "jsx", file: "a.tsx", line: 1, column: 1 }, schema: schema(name),
   findings: [], element: readJsxElement(code, 1, 1)!,
 });
 

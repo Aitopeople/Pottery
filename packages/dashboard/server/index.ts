@@ -639,14 +639,16 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
         const report = await drift([ref.file]);
         findings = report.findings.filter((f) => f.file === ref.file && f.line >= element.line! && f.line <= element.endLine!);
       }
-      return { ref, element, schema, findings };
+      return { ref, element, schema, findings, revision: sha256(code) };
     },
 
     "POST /api/source/props": async (req) => {
-      const body = await readBody<{ src: string; name: string; module?: string; props: Record<string, PropValue> }>(req);
+      const body = await readBody<{ src: string; revision: string; name: string; module?: string; props: Record<string, PropValue> }>(req);
       const ref = parseSourceRef(body.src);
       const abs = assertEditableSource(config, ref.file);
       const before = readFileSync(abs, "utf8");
+      if (body.revision !== sha256(before)) throw new HttpError(409, t().staleInspect);
+      let changeId: string | undefined;
       let after: string;
       try {
         const points = Object.keys(body.props).some(k => k.includes(".") && !k.startsWith("classNames."));
@@ -666,7 +668,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
           const a = old(k);
           beforeProps[rootKey(k)] = a?.points ?? a?.value ?? null;
         }
-        history.apply({
+        changeId = history.apply({
           kind: "props",
           title: t().propsChangeTitle(body.name, Object.keys(body.props).join(", ")),
           details: Object.entries(body.props).map(([k, v]) => ({ label: k, from: old(k) ? old(k)!.source : t().none, to: v === null ? t().removedDefault : show(v) })),
@@ -676,13 +678,13 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
           beforeProps,
         });
       }
-      return { file: ref.file, diff: compactDiff(lineDiff(before, after)) };
+      return { file: ref.file, changeId, diff: compactDiff(lineDiff(before, after)) };
     },
 
-    /** Undo the last inspect write, unless the file changed again since. */
-    "POST /api/source/undo": async () => {
-      const last = history.latest("props");
-      if (!last) throw new HttpError(409, t().nothingToUndo);
+    "POST /api/source/undo": async (req) => {
+      const { id } = await readBody<{ id: string }>(req);
+      const last = history.get(id);
+      if (last?.kind !== "props") throw new HttpError(409, t().nothingToUndo);
       try {
         history.revert(last.id, inScope);
       } catch (error) {

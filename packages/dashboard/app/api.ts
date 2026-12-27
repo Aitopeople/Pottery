@@ -112,6 +112,7 @@ export interface Selection {
 }
 
 export interface InspectResult {
+  revision: string;
   ref: { kind: "jsx"; file: string; line: number; column: number } | { kind: "story"; file: string; story: string };
   element: { name: string; line?: number; endLine?: number; attributes: JsxAttribute[] };
   schema: PropSchema[];
@@ -184,8 +185,8 @@ export const api = {
   replace: (body: { file: string; line: number; column: number; from: string; to: string }) =>
     call<{ diff: DiffLine[]; report: CheckReport }>("POST", "/api/drift/replace", body),
   inspect: (body: { src: string; component?: string; module?: string }) => call<InspectResult>("POST", "/api/source/inspect", body),
-  saveProps: (body: { src: string; name: string; module?: string; props: Record<string, PropValue> }) => call<{ file: string; diff: DiffLine[] }>("POST", "/api/source/props", body),
-  undoSource: () => call<{ file: string }>("POST", "/api/source/undo"),
+  saveProps: (body: { revision: string; src: string; name: string; module?: string; props: Record<string, PropValue> }) => call<{ file: string; changeId?: string; diff: DiffLine[] }>("POST", "/api/source/props", body),
+  undoSource: (id: string) => call<{ file: string }>("POST", "/api/source/undo", { id }),
   recovery: () => call<{ recovery: import("@ptry/core").InstallRecovery | null }>("GET", "/api/installation"),
   installPlan: (name: string) => call<{
     version: string; mode: string; revision: string; review: { file: string }[];
