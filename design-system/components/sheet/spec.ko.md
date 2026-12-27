@@ -53,3 +53,5 @@
   "SheetFooter": { "padding": "spacing.lg", "gap": "spacing.sm" }
 }
 ```
+
+classNames로 각 레이어를 따로 꾸밀 수 있다 (backdrop, popup).

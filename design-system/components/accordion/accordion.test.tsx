@@ -97,3 +97,15 @@ describe("Accordion keyboard", () => {
     expect(screen.getByRole("heading", { level: 4, name: "Refunds" })).toBeTruthy();
   });
 });
+
+it("lets the page own the indicator and both panel layers", async () => {
+  const view = (indicator: React.ReactNode) => <Accordion><AccordionItem value="section">
+    <AccordionTrigger indicator={indicator}>Expand</AccordionTrigger>
+    <AccordionContent classNames={{ panel: "shell", inner: "body" }}>Details</AccordionContent>
+  </AccordionItem></Accordion>;
+  const { container, rerender } = render(view(null));
+  expect(container.querySelector("svg")).toBeNull();
+  rerender(view(<span aria-hidden>+</span>));
+  await userEvent.click(screen.getByText("+"));
+  expect(screen.getByText("Details").matches(".shell > .body")).toBe(true);
+});

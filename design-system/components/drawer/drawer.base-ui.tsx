@@ -9,17 +9,19 @@ export const Drawer = Base.Root;
 export const DrawerTrigger = Base.Trigger;
 export const DrawerClose = Base.Close;
 
-export function DrawerContent({ className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>>) {
+export function DrawerContent({ classNames, className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>> & {
+  classNames?: Partial<Record<"backdrop" | "viewport" | "popup" | "handle", string>>;
+}) {
   return (
     <RegionPortal of={Base.Portal}>
-      <Base.Backdrop className="cn-backdrop" />
-      <Base.Viewport className="cn-viewport">
-        <Base.Popup data-slot="drawer" className={cn("cn-popup", className)} {...props}
+      <Base.Backdrop className={cn("cn-backdrop", classNames?.backdrop)} />
+      <Base.Viewport className={cn("cn-viewport", classNames?.viewport)}>
+        <Base.Popup data-slot="drawer" className={cn("cn-popup", classNames?.popup, className)} {...props}
           onFocusCapture={event => {
             revealPanelFocus(event);
             props.onFocusCapture?.(event);
           }}>
-          <div className="cn-handle" aria-hidden />
+          <div className={cn("cn-handle", classNames?.handle)} aria-hidden />
           {children}
         </Base.Popup>
       </Base.Viewport>

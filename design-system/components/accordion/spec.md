@@ -56,3 +56,5 @@ Wrap a long trigger without shrinking its indicator. Check focus after the talle
   "AccordionContent": { "padding": "spacing.md" }
 }
 ```
+
+Trigger accepts a custom indicator or null. Trigger and Content accept unstyled. Content exposes panel and inner via classNames.

@@ -9,11 +9,13 @@ export const Sheet = Base.Root;
 export const SheetTrigger = Base.Trigger;
 export const SheetClose = Base.Close;
 
-export function SheetContent({ side = "right", className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>> & { side?: "left" | "right" }) {
+export function SheetContent({ side = "right", classNames, className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>> & {
+  classNames?: Partial<Record<"backdrop" | "popup", string>>;
+} & { side?: "left" | "right" }) {
   return (
     <RegionPortal of={Base.Portal}>
-      <Base.Backdrop className="cn-backdrop" />
-      <Base.Popup data-slot="sheet" className={cn("cn-popup", side === "left" ? "cn-left" : "cn-right", className)} {...props}
+      <Base.Backdrop className={cn("cn-backdrop", classNames?.backdrop)} />
+      <Base.Popup data-slot="sheet" className={cn("cn-popup", side === "left" ? "cn-left" : "cn-right", classNames?.popup, className)} {...props}
         onFocusCapture={event => {
           revealPanelFocus(event);
           props.onFocusCapture?.(event);

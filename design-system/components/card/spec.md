@@ -70,3 +70,5 @@ CardGroup follows its container. A single column returns to natural spacing. Tes
   "CardFooter": { "gap": "spacing.sm" }
 }
 ```
+
+Use layout="flow" to keep the surface and own slot layout. Compare follows rendered tracks including local CSS.
