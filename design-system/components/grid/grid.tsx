@@ -27,20 +27,16 @@ const localSpans: Record<"base" | "md" | "lg", Record<Columns, string>> = {
   md: { 1: "@min-[42rem]/ptry-grid:col-span-1", 2: "@min-[42rem]/ptry-grid:col-span-2", 3: "@min-[42rem]/ptry-grid:col-span-3", 4: "@min-[42rem]/ptry-grid:col-span-4", 5: "@min-[42rem]/ptry-grid:col-span-5", 6: "@min-[42rem]/ptry-grid:col-span-6", 7: "@min-[42rem]/ptry-grid:col-span-7", 8: "@min-[42rem]/ptry-grid:col-span-8", 9: "@min-[42rem]/ptry-grid:col-span-9", 10: "@min-[42rem]/ptry-grid:col-span-10", 11: "@min-[42rem]/ptry-grid:col-span-11", 12: "@min-[42rem]/ptry-grid:col-span-12" },
   lg: { 1: "@min-[56rem]/ptry-grid:col-span-1", 2: "@min-[56rem]/ptry-grid:col-span-2", 3: "@min-[56rem]/ptry-grid:col-span-3", 4: "@min-[56rem]/ptry-grid:col-span-4", 5: "@min-[56rem]/ptry-grid:col-span-5", 6: "@min-[56rem]/ptry-grid:col-span-6", 7: "@min-[56rem]/ptry-grid:col-span-7", 8: "@min-[56rem]/ptry-grid:col-span-8", 9: "@min-[56rem]/ptry-grid:col-span-9", 10: "@min-[56rem]/ptry-grid:col-span-10", 11: "@min-[56rem]/ptry-grid:col-span-11", 12: "@min-[56rem]/ptry-grid:col-span-12" },
 };
-const containerSpans = {
-  1: "col-span-full @min-[42rem]/ptry-grid:col-span-1 @min-[56rem]/ptry-grid:col-span-1",
-  2: "col-span-full @min-[42rem]/ptry-grid:col-span-1 @min-[56rem]/ptry-grid:col-span-2",
-  3: "col-span-full @min-[42rem]/ptry-grid:col-span-1 @min-[56rem]/ptry-grid:col-span-3",
-  4: "col-span-full @min-[42rem]/ptry-grid:col-span-1 @min-[56rem]/ptry-grid:col-span-4",
-  5: "col-span-full @min-[42rem]/ptry-grid:col-span-1 @min-[56rem]/ptry-grid:col-span-5",
-  6: "col-span-full @min-[42rem]/ptry-grid:col-span-1 @min-[56rem]/ptry-grid:col-span-6",
-  7: "col-span-full @min-[56rem]/ptry-grid:col-span-7",
-  8: "col-span-full @min-[56rem]/ptry-grid:col-span-8",
-  9: "col-span-full @min-[56rem]/ptry-grid:col-span-9",
-  10: "col-span-full @min-[56rem]/ptry-grid:col-span-10",
-  11: "col-span-full @min-[56rem]/ptry-grid:col-span-11",
-  12: "col-span-full @min-[56rem]/ptry-grid:col-span-12",
-};
+// A numeric containerSpan is a fraction of twelve. Resolve each breakpoint
+// against the nearest Grid, including custom column counts and nested grids.
+type Counts = readonly [Columns, Columns, Columns];
+const LocalTracks = React.createContext<Counts | null>(null);
+const defaultTracks: Counts = [1, 2, 12];
+
+function fraction(span: Columns, counts: Counts) {
+  const at = (columns: Columns) => Math.ceil(columns * span / 12) as Columns;
+  return { base: at(counts[0]), md: at(counts[1]), lg: at(counts[2]) };
+}
 
 export interface GridProps extends React.ComponentProps<"div"> {
   container?: boolean;
@@ -61,7 +57,7 @@ export function Grid({
   const respondTo = container ? "container" : "viewport";
   // Let the same CSS query report the active preset to the inspector.
   const preset = !className?.includes("grid-cols-") && !props.style?.gridTemplateColumns;
-  const counts = [c.base, c.md ?? c.base, c.lg ?? c.md ?? c.base];
+  const counts = React.useMemo<Counts>(() => [c.base, c.md ?? c.base, c.lg ?? c.md ?? c.base], [c.base, c.md, c.lg]);
   const classes = cn(
     "grid min-w-0",
     preset && (container
@@ -74,18 +70,16 @@ export function Grid({
     className,
   );
   const grid = <div data-slot="grid" data-space-sections="" data-grid-tracks={preset ? counts.join(" ") : undefined} data-responsive={container ? "container" : undefined} className={classes} {...props} />;
-  return container ? <div className="@container/ptry-grid min-w-0">{grid}</div> : grid;
+  return <LocalTracks.Provider value={container ? counts : null}>
+    {container ? <div className="@container/ptry-grid min-w-0">{grid}</div> : grid}
+  </LocalTracks.Provider>;
 }
 
 export function GridItem({ span, containerSpan, className, ...props }: React.ComponentProps<"div"> & { span?: Responsive<Columns>; containerSpan?: Responsive<Columns> }) {
-  if (typeof containerSpan === "object") {
-    const { base, md, lg } = containerSpan;
-    return <div data-slot="grid-item" className={cn("min-w-0", base && localSpans.base[base],
-      md && localSpans.md[md], lg && localSpans.lg[lg], className)} {...props} />;
-  }
-  if (containerSpan !== undefined) {
-    return <div data-slot="grid-item" className={cn("min-w-0", containerSpans[containerSpan], className)} {...props} />;
-  }
-  const sizes = typeof span === "number" ? { base: span } : span;
-  return <div data-slot="grid-item" className={cn("min-w-0", sizes?.base && SPAN.base[sizes.base], sizes?.md && SPAN.md[sizes.md], sizes?.lg && SPAN.lg[sizes.lg], className)} {...props} />;
+  const counts = React.useContext(LocalTracks);
+  const tracks = counts || containerSpan !== undefined ? localSpans : SPAN;
+  const sizes = typeof containerSpan === "number" ? fraction(containerSpan, counts ?? defaultTracks)
+    : containerSpan ?? (typeof span === "number" ? { base: span } : span);
+  return <div data-slot="grid-item" className={cn("min-w-0", sizes?.base && tracks.base[sizes.base],
+    sizes?.md && tracks.md[sizes.md], sizes?.lg && tracks.lg[sizes.lg], className)} {...props} />;
 }

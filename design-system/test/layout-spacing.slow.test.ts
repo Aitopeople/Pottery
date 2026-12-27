@@ -22,7 +22,7 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
     const load = (name: string) => server.ssrLoadModule("/components/" + name + "/" + name + ".tsx");
     const { CardGroup, Card, CardTitle, CardDescription, CardHeader, CardContent, CardFooter } = await load("card");
     const { Stat, StatGroup } = await load("stat");
-    const { Grid } = await load("grid");
+    const { Grid, GridItem } = await load("grid");
     const { Box } = await load("box");
     const { Container } = await load("container");
     const { Section } = await load("section");
@@ -41,7 +41,11 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
           h(CardContent, null, "C"), h(CardFooter, null, h("span", null, "D"))))),
       h(StatGroup, { label: "Metrics", align: "compare" }, h(Stat, { label: "Total", value: 42, className: "gap-lg" })),
       h("div", { className: "@container w-[320px]" }, h(Stack, { respondTo: "container", gap: { base: "xs", lg: "xl" } })),
-      h("div", { id: "standalone" }, pair(false)),
+      h("div", { id: "standalone" }, [1, 2].map(key => h(Section, { key, spacing: "auto" }, "X"))),
+      h("div", { id: "native", className: "grid grid-cols-2 gap-md" }, pair(false)),
+      h("div", { id: "nativeFlex", className: "flex flex-col gap-xs" }, pair(false)),
+      h(Grid, { id: "custom", container: true, columns: { base: 1, md: 2, lg: 3 } },
+        h(GridItem, { containerSpan: 6 }, "A"), h(GridItem, { span: { base: 1, lg: 2 } }, "B")),
       h(PageShell, { id: "direct" }, pair(false)), h(PageShell, { id: "wrapped" }, pair(true)),
       h("div", { id: "insets" }, ResponsiveInsets.render()),
       h("div", { id: "axes" }, IndependentAxes.render()),
@@ -97,6 +101,12 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
           gap(stat.children[0], stat.children[1]), getComputedStyle(document.querySelector("#single [data-slot=card]")!).display];
       });
       expect(tracks, String(width)).toEqual(width < 1024 ? [8, 0, 8, "flex"] : [32, 32, 32, "flex"]);
+      expect(await page.evaluate(() => {
+        const [a, b, c, d] = Array.from(document.querySelectorAll("#native section,#nativeFlex section"), e => e.getBoundingClientRect());
+        const grid = document.getElementById("custom")!;
+        return [b.top - a.top, d.top - c.bottom, getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+          ...Array.from(grid.children, e => getComputedStyle(e).gridColumnStart)];
+      }), String(width)).toEqual([0, 8, width < 672 ? 1 : width < 896 ? 2 : 3, ...Array(2).fill(width < 896 ? "span 1" : "span 2")]);
       const combined = await page.evaluate(() => {
         const pair = (id: string) => Array.from(document.querySelectorAll(id + " section"), el => el.getBoundingClientRect());
         const [a, b] = pair("#siblings"), [c, d] = pair("#peers"), [e, f] = pair("#no-gap");

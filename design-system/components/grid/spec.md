@@ -2,9 +2,9 @@
 
 Set rowGap and columnGap independently of gap. Use align for the cross axis and justifyItems for inline cell alignment. Responsive values accept { base, md, lg }.
 
-In container mode, columns and object containerSpan accept base, md (42rem) and lg (56rem) at local widths. Numeric containerSpan keeps the preset behavior.
+span sets a literal track count on the nearest Grid’s breakpoints. In container mode md and lg are 42rem and 56rem.
 
-Grid container uses local width. Pair it with GridItem containerSpan (1–12). Below 42rem items fill one track, from 42rem spans up to six take half, and from 56rem each span uses the twelve-track grid. Use columns and span for viewport sizing.
+Numeric containerSpan uses twelfths rounded up to whole tracks. For example, 6 takes 1, 1 and 2 tracks in a 1/2/3-column grid. Object containerSpan specifies literal counts.
 
 A column grid for page-level layout: 4 columns by default, 8 from `md`, 12 from `lg`.
 
