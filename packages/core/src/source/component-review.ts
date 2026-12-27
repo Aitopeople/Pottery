@@ -35,6 +35,7 @@ export interface ReviewPart {
   managed: boolean;
   revision: string;
   archive?: string;
+  missingBase?: boolean;
   merge: { target: string; id: string }[];
 }
 
@@ -498,7 +499,11 @@ export function reviewComponents(config: ResolvedConfig) {
         const rel = toPosix(relative(config.systemDir, abs));
         if (!target.startsWith("src/") && !target.startsWith(BASE_DIR + "/src/")) return;
         if (!rel.startsWith("../") && !isAbsolute(rel)) return;
-        if (!lstatSync(abs, { throwIfNoEntry: false })?.isFile() || realpathSync(abs) !== resolve(real, target)) return;
+        // A clean checkout can omit ignored base mirrors. The tracked source
+        // must still exist and match the lock. Never synthesize mirrors on undo.
+        const stat = lstatSync(abs, { throwIfNoEntry: false });
+        if (!stat && target !== path) continue;
+        if (!stat?.isFile() || realpathSync(abs) !== resolve(real, target)) return;
         const before = readFileSync(abs, "utf8");
         if (!before || before.includes("\uFFFD") || sha256(before) !== item.files[path]) return;
         pristine.push({ file: target, before });
@@ -563,7 +568,9 @@ export function reviewComponents(config: ResolvedConfig) {
     if ((unusedInstalled || (tracked && usage === "examples")) && !entry(file)) {
       const plan = installation(file);
       if (plan) {
-        const id = digest("uninstall", revision, plan.lock);
+        const paths = plan.files.map(source => source.file);
+        if (paths.some(path => !path.startsWith(BASE_DIR + "/") && !paths.includes(BASE_DIR + "/" + path))) part.missingBase = true;
+        const id = digest("uninstall", revision, plan.lock, ...paths);
         edits.set(id, { id, file, before: info.source, installation: plan });
         part.archive = id;
       }

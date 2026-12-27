@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import type { CheckReport } from "./api.ts";
-import { DriftScreen, filterDrift, styleGroup } from "./screens/Drift.tsx";
+import { DriftScreen, filterDrift, styleClusters, styleGroup } from "./screens/Drift.tsx";
 
 it("counts a finding that another one already sums up only once", () => {
   const report = {
@@ -113,4 +113,17 @@ it("prioritizes actionable and recurring work without dropping optional design d
   expect(filterDrift(report, "priority", "arbitrary-value", "").count).toBe(4);
   expect(filterDrift(report, "", "", "").count).toBe(6);
   expect(filterDrift(report, "design", "", "").count).toBe(4);
+});
+
+it("groups local occurrences, de-duplicates source positions and only offers unambiguous exact swaps", () => {
+  const item = { designReview: true, file: "a.tsx", line: 2, column: 1, rule: "arbitrary-value",
+    text: "p-[16px]", property: "padding", severity: "warn",
+    candidates: [{ token: "spacing.md", from: "16px", to: "16px", replacement: "p-md" }] };
+  const rows = [item, { ...item, line: 3 }, { ...item, line: 4 }] as unknown as CheckReport["findings"];
+  expect(styleClusters([...rows.slice(0, 2), rows[0]])).toEqual([]);
+  expect(styleClusters(rows)[0].token).toMatchObject({ token: "spacing.md" });
+  const conflict = styleClusters([...rows, { ...rows[0], column: 22 }])[0];
+  expect(conflict.token).toBeFalsy();
+  expect(conflict.reason).toBe("sameLine");
+  expect(styleClusters(rows.map(r => ({ ...r, candidates: undefined })))[0].token).toBeFalsy();
 });

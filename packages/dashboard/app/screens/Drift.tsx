@@ -45,7 +45,7 @@ export function filterDrift(report: CheckReport, kind: string, rule: string, que
   const secondary = new Map<Finding, Finding>();
   const notes = new Map<string, Finding>();
   for (const f of report.findings) {
-    if (!f.designReview || !f.text || f.grouped || f.baseline || f.exception) continue;
+    if (f.styleKept || !f.designReview || !f.text || f.grouped || f.baseline || f.exception) continue;
     if (f.rule === "layout-only-classname") notes.set(location(f), f);
     if (f.rule !== "arbitrary-value" && f.rule !== "hardcoded") continue;
     literals.add(location(f));
@@ -61,6 +61,11 @@ export function filterDrift(report: CheckReport, kind: string, rule: string, que
   for (const f of report.findings) {
     // A grouped finding is already named in the first of its rule.
     if (f.grouped || (f.baseline && !f.exception?.valid)) continue;
+    if (f.styleKept) {
+      if (kind === "kept" && (!rule || f.rule === rule) && matches(f.file) &&
+        !active.some(item => item.styleRevision === f.styleRevision)) active.push(f);
+      if (kind) continue;
+    }
     rules.add(f.rule);
     if (f.designReview && !f.exception) {
       const key = location(f);
@@ -89,6 +94,25 @@ export function styleGroup(f: Pick<Finding, "text" | "property" | "category" | "
   const literal = f.candidates?.[0]?.from ?? /-\[([^\]]+)\]$/.exec(f.text)?.[1] ??
     f.text.replace(/^[\w-]+:\s*/, "").replace(/^["']|["'];?$/g, "");
   return [f.property ?? f.category, literal].filter(Boolean).join(" · ");
+}
+
+export function styleClusters(active: Finding[]) {
+  const repeated = new Map<string, Finding[]>();
+  for (const f of active) {
+    if (f.styleKept || !f.designReview || !f.text || !["hardcoded", "arbitrary-value"].includes(f.rule)) continue;
+    const key = styleGroup(f);
+    if (!repeated.has(key)) repeated.set(key, []);
+    const list = repeated.get(key)!;
+    if (!list.some(item => item.file === f.file && item.line === f.line && item.column === f.column)) list.push(f);
+  }
+  return [...repeated].map(([value, items]) => {
+    const files = new Set(items.map(f => f.file));
+    const uniqueRows = new Set(items.map(f => JSON.stringify([f.file, f.line]))).size === items.length;
+    const token = uniqueRows && items.length <= 100 && items[0].candidates?.find(c => c.from === c.to && c.replacement &&
+      items.every(f => f.candidates?.some(other => other.token === c.token && other.from === c.from && other.to === c.to && other.replacement)));
+    const reason = !uniqueRows ? "sameLine" : items.length > 100 ? "tooMany" : "noExact";
+    return { value, items, files, token, reason } as const;
+  }).filter(g => g.files.size > 1 || g.items.length >= 3).sort((a, b) => b.files.size - a.files.size || b.items.length - a.items.length);
 }
 
 export function DriftScreen({ root, onChanged }: { root: string; onChanged: () => void }) {
@@ -130,6 +154,12 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
     load();
   }, []);
 
+  const keepStyles = (items: Finding[], keep: boolean) => run(async () => {
+    setReuse(undefined);
+    setPending(undefined);
+    await api.keepStyles(items.map(f => f.styleRevision!), keep);
+    load();
+  });
   const reviewReuse = (token: string, findings: Finding[]) => run(async () => {
     setPending(undefined); setError(undefined); setReuse(undefined);
     const locations = findings.map(f => JSON.stringify([f.file, f.line, f.column, f.text]));
@@ -174,20 +204,7 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
   if (rule) rules.add(rule); // Keep an applied filter available after its last match is fixed.
   const filtering = !!(query || rule || kind);
   const rawDesignCount = report.findings.filter(f => f.designReview).length;
-  const repeated = new Map<string, Finding[]>();
-  for (const f of active) {
-    if (!f.designReview || !f.text || !["hardcoded", "arbitrary-value"].includes(f.rule)) continue;
-    const key = styleGroup(f);
-    if (!repeated.has(key)) repeated.set(key, []);
-    repeated.get(key)!.push(f);
-  }
-  const shared = [...repeated].map(([value, items]) => {
-    const files = new Set(items.map(f => f.file));
-    const uniqueRows = new Set(items.map(f => JSON.stringify([f.file, f.line]))).size === items.length;
-    const token = uniqueRows && items.length <= 100 && items[0].candidates?.find(c => c.from === c.to && c.replacement &&
-      items.every(f => f.candidates?.some(other => other.token === c.token && other.from === c.from && other.to === c.to && other.replacement)));
-    return { value, items, files, token };
-  }).filter(g => g.files.size > 1).sort((a, b) => b.files.size - a.files.size);
+  const shared = styleClusters(active);
   const groups = new Map<string, Finding[]>();
   for (const f of active) {
     const key = group === "rule" ? ruleLabel(f.rule) : group === "component" ? f.element || t.other : f.file;
@@ -213,10 +230,10 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
 
       <fieldset disabled={busy || !!pending} className="drift-filters" aria-label={t.filters}>
         <div className="drift-kinds">
-          {[["priority", t.priority], ["", t.all], ["error", t.errors], ["warn", t.warnings], ["design", t.design + " " + designCount], ["repeated", t.recurring + " " + recurring.size], ["local", t.localRepeat + " " + local.size], ["review", t.review], ["exceptions", t.exceptions]].map(([id, label]) =>
+          {[["priority", t.priority], ["", t.all], ["error", t.errors], ["warn", t.warnings], ["design", t.design + " " + designCount], ["repeated", t.recurring + " " + recurring.size], ["local", t.localRepeat + " " + local.size], ["review", t.review], ["kept", t.keptStyles + " " + new Set(report.findings.filter(f => f.styleKept).map(f => f.styleRevision)).size], ["exceptions", t.exceptions]].map(([id, label]) =>
             <button key={id} type="button" aria-pressed={kind === id} onClick={() => {
               setKind(id);
-              if (["review", "repeated", "priority", "local"].includes(id)) setRule("");
+              if (["review", "repeated", "priority", "local", "kept"].includes(id)) setRule("");
             }}>{label}</button>)}
         </div>
         <input ref={search} type="search" className="search" aria-label={t.search} placeholder={t.search}
@@ -294,8 +311,11 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
       )}
       {!!shared.length && <details className="file-block">
         <summary>{t.repeat} ({shared.length})</summary>
-        <ul className="plain">{shared.map(({ value, files, items, token }) =>
-          <li key={value}><code>{value}</code> × {files.size} · {[...files].join(", ")}
+        <ul className="plain">{shared.map(({ value, files, items, token, reason }) =>
+          <li key={value}><code>{value}</code> × {items.length} · {files.size === 1 ? t.localRepeat : t.recurring}
+            <div>{items.map(f => <a className="mono" key={JSON.stringify([f.file, f.line, f.column])} href={editorLink(root, f.file, f.line)}>{f.file}:{f.line}:{f.column} </a>)}</div>
+            {items.length <= 100 && items.every(f => f.styleRevision) && <button className="secondary small" disabled={busy} onClick={() => keepStyles(items, true)}>{t.keepStyles}</button>}
+            {!token && <span className="muted">{t[reason]}</span>}
             {token && <button className="secondary small" disabled={busy} onClick={() => reviewReuse(token.token, items)}>{t.reviewSwap} · {token.token}</button>}
           </li>)}</ul>
       </details>}
@@ -329,7 +349,8 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
                 </div>
                 <p>{f.message}</p>
                 {f.exception && !f.exception.valid && <p className="muted">{t.invalidException(f.exception.reason ? t.expired(f.exception.until) : t.noReason)}</p>}
-                {f.candidates && f.candidates.length > 0 && (
+                {f.styleRevision && <button className="secondary small" disabled={busy} onClick={() => keepStyles([f], !f.styleKept)}>{f.styleKept ? t.revisit : t.keepStyles}</button>}
+                {!f.styleKept && f.candidates && f.candidates.length > 0 && (
                   <ul className="candidates">
                     {f.candidates.map((c) => (
                       <CandidateRow key={c.token} finding={f} candidate={c} onApply={() => {

@@ -282,9 +282,10 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
     return true;
   };
   const keptFile = join(config.root, ".pottery/component-review.json");
-  const decisions = () => {
-    if (!localPath(keptFile)) throw new HttpError(409, t().staleCleanup);
-    const before = existsSync(keptFile) ? readFileSync(keptFile, "utf8") : undefined;
+  const styleFile = join(config.root, ".pottery/style-review.json");
+  const decisions = (file = keptFile) => {
+    if (!localPath(file)) throw new HttpError(409, t().staleCleanup);
+    const before = existsSync(file) ? readFileSync(file, "utf8") : undefined;
     const kept: unknown = before === undefined ? [] : JSON.parse(before);
     if (!Array.isArray(kept) || !kept.every(id => typeof id === "string" && /^[a-f0-9]{64}$/.test(id))) {
       throw new HttpError(409, t().staleCleanup);
@@ -387,6 +388,23 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
   // the analysis of files that did not change, instead of re-reading and re-parsing the whole project.
   const checks = new CheckSession();
   const drift = async (only?: string[]) => runCheckWith(await checks.environment(config), only, checks);
+  const reviewedDrift = async () => {
+    const report = await drift();
+    const kept = new Set(decisions(styleFile).kept);
+    const hashes = new Map<string, string>();
+    const findings = report.findings.map(f => {
+      if (!f.designReview || f.severity !== "warn" || f.baseline || f.grouped || f.exception ||
+        !["hardcoded", "arbitrary-value", "layout-only-classname"].includes(f.rule)) return f;
+      if (!hashes.has(f.file)) {
+        const abs = join(config.root, f.file);
+        if (!localPath(abs) || !existsSync(abs)) return f;
+        hashes.set(f.file, sha256(readFileSync(abs, "utf8")));
+      }
+      const styleRevision = sha256(JSON.stringify([f.file, hashes.get(f.file), f.line, f.column, f.text]));
+      return { ...f, styleRevision, styleKept: kept.has(styleRevision) };
+    });
+    return { ...report, findings };
+  };
 
   // The catalog reads ~90 registry files and specs; rebuild it only when one of them changes.
   let catalogCache: { key: string; value: ReturnType<typeof readCatalog> } | undefined;
@@ -535,7 +553,21 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       return { files: [...files.map(f => f.name), ...outputs.map(f => f.display)], overridesHash: tokenHash() };
     },
 
-    "GET /api/drift": async () => drift(),
+    "GET /api/drift": reviewedDrift,
+    "POST /api/drift/keep": async req => {
+      const { ids, keep } = await readBody<{ ids: string[]; keep: boolean }>(req);
+      const valid = new Set((await reviewedDrift()).findings.map(f => f.styleRevision).filter(Boolean));
+      if (configProblem || typeof keep !== "boolean" || !Array.isArray(ids) || !ids.length || ids.length > 100 ||
+        ids.some(id => typeof id !== "string" || !valid.has(id))) throw new HttpError(409, t().staleCleanup);
+      const { before, kept } = decisions(styleFile);
+      const next = new Set(kept);
+      for (const id of ids) {
+        if (keep) next.add(id);
+        else next.delete(id);
+      }
+      commitFileChanges([{ abs: styleFile, before, after: JSON.stringify([...next].sort(), null, 2) + "\n" }]);
+      return { ok: true };
+    },
 
     "GET /api/components/review": async () => ({ ...reviewComponents(config).report, kept: decisions().kept }),
 
@@ -752,10 +784,10 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       const { token, locations, revision } = await readBody<{ token: string; locations: string[]; revision?: string }>(req);
       const stale = (): never => { throw new HttpError(409, t().staleCleanup); };
       if (!Array.isArray(locations) || locations.length < 2 || locations.length > 100 || configProblem) stale();
-      const report = await drift();
+      const report = await reviewedDrift();
       const scope = new Set(report.files.map(f => f.file));
       const wanted = new Set(locations);
-      const matches = report.findings.filter(f => f.designReview && !f.baseline && !f.grouped && !f.exception &&
+      const matches = report.findings.filter(f => f.designReview && !f.styleKept && !f.baseline && !f.grouped && !f.exception &&
         ["hardcoded", "arbitrary-value"].includes(f.rule) && wanted.has(JSON.stringify([f.file, f.line, f.column, f.text])));
       if (matches.length !== locations.length || wanted.size !== locations.length) stale();
       const changes = new Map<string, { abs: string; display: string; before: string; after: string }>();
@@ -812,7 +844,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
         files: [{ display: body.file, abs, before, after }],
         storyId: storyFor(body.file, body.line),
       });
-      return { diff: compactDiff(lineDiff(before, after)), report: await drift() };
+      return { diff: compactDiff(lineDiff(before, after)), report: await reviewedDrift() };
     },
   };
 
