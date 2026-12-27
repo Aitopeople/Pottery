@@ -265,3 +265,32 @@ export function hasPairedGap(classes?: string) {
     return false;
   }) ?? false;
 }
+
+// Keep custom lengths in utilities so a later local class can still win.
+export type Gap = Responsive<Space> | (string & {});
+export function gapProps(common?: Gap, x?: Gap, y?: Gap, basis?: Basis, fallback?: Space) {
+  const style: Record<string, string> = {};
+  function token(value?: Gap) {
+    if (typeof value === "string" && !Object.hasOwn(classes.gap, value)) return;
+    return value as Responsive<Space> | undefined;
+  }
+  const shared = token(common);
+  const base = shared && fallback ? withBase(shared, fallback) : shared;
+  function resolve(key: "gap" | "gap-x" | "gap-y", specific: Gap | undefined, utility: string) {
+    const own = token(specific);
+    const raw = specific && !own ? specific : !shared && (!own || (typeof own === "object" && !own.base)) ? common : undefined;
+    if (typeof raw === "string") style["--ptry-fluid-" + key] = raw;
+    return [raw && utility, layoutClass(key, specific && !own ? undefined : axis(base, own), basis)];
+  }
+  const className = x || y ? [
+    resolve("gap-x", x, "gap-x-(--ptry-fluid-gap-x)"), resolve("gap-y", y, "gap-y-(--ptry-fluid-gap-y)"),
+  ] : resolve("gap", undefined, "gap-(--ptry-fluid-gap)");
+  return { className, style };
+}
+
+export function widthProps(width?: Responsive<Width> | (string & {}), basis?: Basis, fallback?: Width) {
+  if (typeof width === "string" && !Object.hasOwn(classes.width, width))
+    return { className: "w-(--ptry-fluid-width)", style: { "--ptry-fluid-width": width } };
+  const value = width as Responsive<Width> | undefined;
+  return { className: layoutClass("width", value && fallback ? withBase(value, fallback) : value, basis), style: {} };
+}

@@ -51,3 +51,5 @@
   "VStack": { "gap": "spacing.md" }
 }
 ```
+
+간격은 반응형 프리셋과 CSS 길이 또는 변수를 지원한다. Grid의 열은 columns="2fr 3fr"처럼 지정할 수 있다.

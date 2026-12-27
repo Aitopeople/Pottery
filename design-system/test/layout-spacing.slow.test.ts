@@ -102,6 +102,10 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
         h(Grid, { container: true, className: "w-[240px] justify-self-end" }),
         h(Grid, { container: true, style: { width: 240, justifySelf: "end" } }),
         h(Grid, { container: true, className: "hidden md:grid" })),
+      h("div", { style: { width: 700, display: "grid" } },
+        h(Grid, { id: "square", container: true, className: "size-[240px] justify-self-end", gap: "clamp(4px, 0px, 20px)" }),
+        h(Grid, { id: "minimum", container: true, className: "hidden min-[500px]:grid" }),
+        h(Grid, { id: "maximum", container: true, className: "max-[1800px]:hidden" })),
       h(Grid, { id: "viewportHalf", columns: 4 }, h(GridItem, { containerSpan: 6 })),
       ...[480, 650].map(width => h(CardGroup, { key: width, id: "compare" + width, style: { width },
         align: "compare", autoColumns: false, gridClassName: "grid-cols-2" },
@@ -117,6 +121,11 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
     await page.addStyleTag({ content: sheet.build(classes) });
     for (const width of [360, 543, 544, 671, 672, 768, 895, 896, 1024, 1280]) {
       await page.setViewportSize({ width, height: 900 });
+      expect(await page.evaluate(() => {
+        const el = (id: string) => document.getElementById(id)!;
+        return [el("square").parentElement!.offsetWidth, getComputedStyle(el("square")).columnGap,
+          ...["minimum", "maximum"].map(id => getComputedStyle(el(id).parentElement!).display === "none")];
+      })).toEqual([240, "4px", width < 500, true]);
       expect(await page.evaluate(() => [
         getComputedStyle(document.querySelector("#ratio > div")!).gridColumnStart,
         getComputedStyle(document.querySelector("#panelGrid")!).gridTemplateColumns.split(" ").length,

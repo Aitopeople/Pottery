@@ -51,3 +51,5 @@ Switch a crowded action row to a wrapped or vertical sequence while preserving t
   "VStack": { "gap": "spacing.md" }
 }
 ```
+
+Gap accepts a CSS length or variable alongside responsive presets. Use Grid columns="2fr 3fr" for custom tracks.
