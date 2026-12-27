@@ -81,3 +81,19 @@ it("groups utility and inline values by property while keeping axes distinct", (
   expect(styleGroup({ text: 'paddingBlock: "19px"', property: "padding-block" })).toBe(key);
   expect(styleGroup({ text: "px-[19px]", property: "padding-inline" })).not.toBe(key);
 });
+
+it("counts each visual decision once and separates local from repeated values", () => {
+  const f = { designReview: true, file: "a.tsx", line: 2, column: 5, rule: "arbitrary-value",
+    text: "p-[18px]", property: "padding", severity: "warn" };
+  const report = { findings: [{ ...f, rule: "layout-only-classname" }, f, { ...f, file: "b.tsx" },
+    { ...f, column: 20, text: "p-[24px]" }, { ...f, severity: "error", designReview: false }], review: [] } as unknown as CheckReport;
+  const view = filterDrift(report, "", "", "");
+  expect(view.designCount).toBe(3);
+  expect(view.count).toBe(4);
+  expect(view.secondary.get(report.findings[1])?.rule).toBe("layout-only-classname");
+  expect(filterDrift(report, "design", "layout-only-classname", "").count).toBe(1);
+  expect(filterDrift(report, "repeated", "", "").count).toBe(2);
+  expect(filterDrift(report, "repeated", "", "b.tsx").count).toBe(1);
+  expect(filterDrift(report, "error", "", "").count).toBe(1);
+  expect(report.findings).toHaveLength(5);
+});

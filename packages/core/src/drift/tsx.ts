@@ -713,6 +713,10 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
         return;
       }
       if (placement === "off" || (ownLook && isImportant(cls))) return;
+      // Ordinary text alignment belongs to the caller. Explicit project policy
+      // and reach-in selectors still get their own checks.
+      if (/(?:^|:)text-(?:start|end|left|right|center|justify)$/.test(cls) &&
+        !ctx.rules.overrides.some(o => o.rule === "layout-only-classname")) return;
       const group = restyleGroup(cls, ctx.theme);
       const m = coreMessages().drift;
       if (group && !accepted.has(group)) push("layout-only-classname", cls, line, column, ownLook ? m.lookNeedsImportant(cls, element) : m.layoutOnlyClassName(cls, element, system.source));

@@ -19,9 +19,11 @@ export interface ReviewPart {
   consumers: string[];
   pages: string[];
   examples: string[];
+  /** Resolved local source paths, never inferred from the import spelling alone. */
+  dependencies?: string[];
   duplicates: string[];
   similar: string[];
-  similarity?: Record<string, ("structure" | "origin" | "styles")[]>;
+  similarity?: Record<string, ("structure" | "origin" | "styles" | "dependencies")[]>;
   usage: "used" | "imported" | "published" | "uncertain" | "examples" | "unused";
   publicEntries: string[];
   unusedInstalled: boolean;
@@ -275,8 +277,20 @@ export function reviewComponents(config: ResolvedConfig) {
   for (const root of roots) runtime.trace(root);
   for (const sample of samples) runtime.trace(sample, true);
   const uncertain = [...new Set([...project.uncertain, ...graph.review.map(r => r.file)])].sort();
+  // Compare resolution as well as syntax. The same "./Icon" can name different
+  // files. Unresolved dependencies are manual review evidence only.
+  const local = new Map<string, string[]>();
+  for (const [target, parents] of graph.parents) for (const parent of parents) {
+    if (!records.has(parent)) continue;
+    if (!local.has(parent)) local.set(parent, []);
+    local.get(parent)!.push(target);
+  }
+  const unresolved = new Set(graph.review.map(item => item.file));
+  const implementation = new Map<string, string>();
   const groups = new Map<string, string[]>();
   for (const [file, info] of records) {
+    const paths = local.get(file)?.sort() ?? [];
+    implementation.set(file, digest(info.signature, ...paths, ...(unresolved.has(file) ? [file] : [])));
     for (const key of [info.signature, info.layout, info.origin && "origin:" + info.origin]) {
       if (!key) continue;
       if (!groups.has(key)) groups.set(key, []);
@@ -339,14 +353,17 @@ export function reviewComponents(config: ResolvedConfig) {
       : runtime.imported.has(file) ? "imported" : examples.length ? "examples" : "unused";
     const unusedInstalled = usage === "unused" && tracked;
     const orphan = usage === "unused" && !tracked;
-    const duplicates = groups.get(info.signature)!.filter(f => f !== file);
+    const matching = groups.get(info.signature)!.filter(f => f !== file);
+    const dependencies = local.get(file);
+    const duplicates = matching.filter(f => implementation.get(f) === implementation.get(file));
     const { origin, layout } = info;
-    const similar = [...new Set([...(layout ? groups.get(layout)! : []), ...(origin ? groups.get("origin:" + origin)! : [])])]
-      .filter(f => f !== file && records.get(f)!.signature !== info.signature);
+    const similar = [...new Set([...matching, ...(layout ? groups.get(layout)! : []), ...(origin ? groups.get("origin:" + origin)! : [])])]
+      .filter(f => f !== file && implementation.get(f) !== implementation.get(file));
     const similarity: ReviewPart["similarity"] = {};
     for (const peer of similar) {
       const match = records.get(peer)!;
       similarity[peer] = [];
+      if (match.signature === info.signature) similarity[peer].push("dependencies");
       if (layout && match.layout === layout) similarity[peer].push("structure");
       if (layout && match.layout === layout && info.styles && info.styles === match.styles) similarity[peer].push("styles");
       if (origin && match.origin === origin) similarity[peer].push("origin");
@@ -354,8 +371,13 @@ export function reviewComponents(config: ResolvedConfig) {
     const requests = runtime.requested.get(file);
     const unusedExports = requests && !requests.has("*") && info.names.length > 1
       ? info.names.filter(name => !requests.has(name) && !(name === info.defaultName && requests.has("default")) && !info.internal.has(name)) : [];
-    const revision = digest(file, info.source, JSON.stringify([direct, pages, examples, unusedExports, duplicates, similar, orphan, tracked, usage, publicEntries, ...similar.map(f => [similarity[f], records.get(f)!.signature])]));
+    const evidence = similar.map(peer => similarity[peer].includes("dependencies")
+      ? [similarity[peer], implementation.get(peer), implementation.get(file)]
+      : [similarity[peer], records.get(peer)!.signature]);
+    const revision = digest(file, info.source, JSON.stringify([direct, pages, examples, unusedExports, duplicates,
+      similar, orphan, tracked, usage, publicEntries, ...evidence]));
     const part: ReviewPart = { file, names: info.names, origin, managed: tracked,
+      ...(dependencies?.length ? { dependencies } : {}),
       ...(unusedExports.length ? { unusedExports } : {}),
       ...(similar.length ? { similarity } : {}),
       consumers, pages, publicEntries, usage, examples, duplicates, similar, unusedInstalled, orphan, revision, merge: [] };

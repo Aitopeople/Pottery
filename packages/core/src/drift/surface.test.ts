@@ -281,3 +281,11 @@ it("uses actual ownership for product components and keeps scoped theme changes 
   const strict = await check(root, { styles, drift: { rules: { "fixed-token-override": { severity: "error", reason: "shared palette" } } } });
   expect(found(strict, css)).toEqual(["fixed-token-override error", "fixed-token-override error"]);
 });
+
+it("leaves text alignment to callers while respecting explicit rules", async () => {
+  const root = project({ [ORDERS]: page('<Button className="text-center md:text-end">Save</Button>') });
+  const alignment = (report: Awaited<ReturnType<typeof check>>) => report.findings.filter(f => f.rule === "layout-only-classname");
+  expect(alignment(await check(root))).toHaveLength(0);
+  const strict = await check(root, { drift: { rules: { "layout-only-classname": { severity: "error", reason: "test policy" } } } });
+  expect(alignment(strict).map(f => f.severity)).toEqual(["error", "error"]);
+});

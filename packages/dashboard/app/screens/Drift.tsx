@@ -34,20 +34,47 @@ export function filterDrift(report: CheckReport, kind: string, rule: string, que
   const path = query.trim().replaceAll("\\", "/").toLowerCase();
   const matches = (file: string) => file.replaceAll("\\", "/").toLowerCase().includes(path);
   const active: Finding[] = [], exceptions: Finding[] = [];
+  // Collapse only overlapping visual advice. Keep the full report and exact
+  // source locations intact for rule filters, the editor and token previews.
+  const location = (f: Finding) => JSON.stringify([f.file, f.line, f.column, f.text]);
+  const literals = new Set<string>();
+  const occurrences = new Map<string, Set<string>>();
+  const repeated = new Set<Finding>();
+  const secondary = new Map<Finding, Finding>();
+  const notes = new Map<string, Finding>();
+  for (const f of report.findings) {
+    if (!f.designReview || !f.text || f.grouped || f.baseline || f.exception) continue;
+    if (f.rule === "layout-only-classname") notes.set(location(f), f);
+    if (f.rule !== "arbitrary-value" && f.rule !== "hardcoded") continue;
+    literals.add(location(f));
+    const key = styleGroup(f);
+    if (!occurrences.has(key)) occurrences.set(key, new Set());
+    occurrences.get(key)!.add(f.file);
+  }
+  let designCount = 0;
   const rules = new Set<string>();
   let total = report.review.length;
   for (const f of report.findings) {
     // A grouped finding is already named in the first of its rule.
     if (f.grouped || (f.baseline && !f.exception?.valid)) continue;
-    total++;
     rules.add(f.rule);
+    if (f.designReview && !f.exception) {
+      const key = location(f);
+      const overlap = f.rule === "layout-only-classname" && literals.has(key);
+      if (!overlap) designCount++;
+      if (overlap && !rule) continue;
+      if (!rule && literals.has(key) && notes.has(key)) secondary.set(f, notes.get(key)!);
+      if (f.text && (f.rule === "arbitrary-value" || f.rule === "hardcoded") &&
+          (occurrences.get(styleGroup(f))?.size ?? 0) > 1) repeated.add(f);
+    }
+    total++;
     if (!matches(f.file) || (rule && f.rule !== rule)) continue;
     if (f.exception?.valid) {
       if (!kind || kind === "exceptions") exceptions.push(f);
-    } else if (!kind || kind === (f.designReview ? "design" : f.severity)) active.push(f);
+    } else if (!kind || (kind === "repeated" && repeated.has(f)) || kind === (f.designReview ? "design" : f.severity)) active.push(f);
   }
   const review = !rule && (!kind || kind === "review") ? report.review.filter(r => matches(r.file)) : [];
-  return { active, exceptions, review, total, count: active.length + review.length + exceptions.length, rules };
+  return { active, exceptions, review, total, designCount, secondary, repeated, count: active.length + review.length + exceptions.length, rules };
 }
 
 export function styleGroup(f: Pick<Finding, "text" | "property" | "category" | "candidates">) {
@@ -135,13 +162,13 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
     );
   }
 
-  const { active, exceptions, review, count, total, rules } = filterDrift(report, kind, rule, query);
+  const { active, exceptions, review, count, total, rules, designCount, secondary, repeated: recurring } = filterDrift(report, kind, rule, query);
   if (rule) rules.add(rule); // Keep an applied filter available after its last match is fixed.
   const filtering = !!(query || rule || kind);
-  const designCount = report.findings.filter(f => f.designReview).length;
+  const rawDesignCount = report.findings.filter(f => f.designReview).length;
   const repeated = new Map<string, Finding[]>();
   for (const f of active) {
-    if (!f.designReview || !["hardcoded", "arbitrary-value"].includes(f.rule)) continue;
+    if (!f.designReview || !f.text || !["hardcoded", "arbitrary-value"].includes(f.rule)) continue;
     const key = styleGroup(f);
     if (!repeated.has(key)) repeated.set(key, []);
     repeated.get(key)!.push(f);
@@ -166,7 +193,7 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
         <h2>Drift</h2>
         <div className="summary">
           <span className="pill pill-error">{t.errors} {report.summary.errors}</span>
-          <span className="pill pill-warn">{t.warnings} {report.summary.warnings - designCount}</span>
+          <span className="pill pill-warn">{t.warnings} {report.summary.warnings - rawDesignCount}</span>
           <span className="pill">{t.baselineCount(report.summary.baseline)}</span>
           <span className="pill">{t.exceptionCount(report.summary.exceptions)}</span>
           <span className="pill">{t.reviewCount(report.summary.review)}</span>
@@ -178,17 +205,17 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
 
       <fieldset disabled={busy || !!pending} className="drift-filters" aria-label={t.filters}>
         <div className="drift-kinds">
-          {[["", t.all], ["error", t.errors], ["warn", t.warnings], ["design", t.design + " " + designCount], ["review", t.review], ["exceptions", t.exceptions]].map(([id, label]) =>
+          {[["", t.all], ["error", t.errors], ["warn", t.warnings], ["design", t.design + " " + designCount], ["repeated", t.recurring + " " + recurring.size], ["review", t.review], ["exceptions", t.exceptions]].map(([id, label]) =>
             <button key={id} type="button" aria-pressed={kind === id} onClick={() => {
               setKind(id);
-              if (id === "review") setRule("");
+              if (id === "review" || id === "repeated") setRule("");
             }}>{label}</button>)}
         </div>
         <input ref={search} type="search" className="search" aria-label={t.search} placeholder={t.search}
           value={query} onChange={e => setQuery(e.target.value)} />
         {kind !== "review" && <Select label={t.rulesAll} value={rule || "*"} onChange={v => setRule(v === "*" ? "" : v)}
           options={[{ value: "*", label: t.rulesAll }, ...[...rules].sort().map(value => ({ value, label: ruleLabel(value) }))]} />}
-        {(!kind || kind === "error" || kind === "warn" || kind === "design") && <Select label={t.group} value={group} onChange={setGroup}
+        {(!kind || kind === "error" || kind === "warn" || kind === "design" || kind === "repeated") && <Select label={t.group} value={group} onChange={setGroup}
           options={[{ value: "file", label: t.file }, { value: "rule", label: t.rule }, { value: "component", label: t.component }]} />}
         {filtering && <button className="link" type="button" onClick={() => {
           setKind(""); setRule(""); setQuery(""); search.current?.focus();
@@ -284,6 +311,9 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
                   {f.designReview ? <span className="pill">{t.design}</span> :
                     <span className={f.severity === "error" ? "pill pill-error" : "pill pill-warn"}>{f.severity === "error" ? t.errors : t.warnings}</span>}
                   <strong>{ruleLabel(f.rule)}</strong>
+                  {secondary.has(f) && <span className="pill">{ruleLabel(secondary.get(f)!.rule)}</span>}
+                  {f.designReview && (f.rule === "hardcoded" || f.rule === "arbitrary-value") &&
+                    <span className="muted">{recurring.has(f) ? t.recurring : t.localStyle}</span>}
                   <a className="mono" href={editorLink(root, f.file, f.line)}>
                     {group !== "file" && f.file + ":"}{f.line}:{f.column}
                   </a>

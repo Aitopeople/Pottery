@@ -336,3 +336,22 @@ it("protects resolved paths, runtime stories and framework errors", () => {
   write("src/stories/Demo.tsx", 'import {Card} from "../components/Card"; export const Demo = () => <Card/>');
   expect(scan().report.parts[0]).toMatchObject({ usage: "used", pages: ["src/app/global-error.tsx"] });
 });
+
+it("keeps matching source with different local dependencies in manual review", () => {
+  const { write, scan } = project();
+  const a = "src/components/one/A.tsx", b = "src/components/two/B.tsx";
+  write(a, 'import {Icon} from "./Icon"; export function A(){return <Icon/>}');
+  write(b, 'import {Icon} from "./Icon"; export function B(){return <Icon/>}');
+  write("src/components/one/Icon.tsx", "export function Icon(){return <i>Sun</i>}");
+  write("src/components/two/Icon.tsx", "export function Icon(){return <i>Moon</i>}");
+  const part = scan().report.parts.find(p => p.file === a)!;
+  expect(part.dependencies).toEqual(["src/components/one/Icon.tsx"]);
+  expect(part.duplicates).toEqual([]);
+  expect(part.merge).toEqual([]);
+  expect(part.similarity?.[b]).toContain("dependencies");
+  write("src/components/one/B.tsx", 'import {Icon} from "./Icon"; export function B(){return <Icon/>}');
+  const updated = scan().report.parts.find(p => p.file === a)!;
+  expect(updated.duplicates).toEqual(["src/components/one/B.tsx"]);
+  expect(updated.merge.map(m => m.target)).toEqual(updated.duplicates);
+  expect(updated.revision).not.toEqual(part.revision);
+});
