@@ -1,5 +1,7 @@
 # Button Group
 
+Set joined={false} to preserve individual button shapes and spacing.
+
 Joins related buttons into one block, so they read as a set of actions on the same target.
 
 ## Caller decisions

@@ -35,7 +35,16 @@ function responsive(table: Record<"base" | "md" | "lg", Record<Space, string>>, 
 
 // The named query belongs to this grid even when a dashboard pane is much
 // narrower than its viewport. All responsive tracks and gaps use the same basis.
-const containerColumns = "grid-cols-1 @min-[42rem]/ptry-grid:grid-cols-2 @min-[56rem]/ptry-grid:grid-cols-12";
+const localColumns: Record<"base" | "md" | "lg", Record<Columns, string>> = {
+  base: { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4", 5: "grid-cols-5", 6: "grid-cols-6", 7: "grid-cols-7", 8: "grid-cols-8", 9: "grid-cols-9", 10: "grid-cols-10", 11: "grid-cols-11", 12: "grid-cols-12" },
+  md: { 1: "@min-[42rem]/ptry-grid:grid-cols-1", 2: "@min-[42rem]/ptry-grid:grid-cols-2", 3: "@min-[42rem]/ptry-grid:grid-cols-3", 4: "@min-[42rem]/ptry-grid:grid-cols-4", 5: "@min-[42rem]/ptry-grid:grid-cols-5", 6: "@min-[42rem]/ptry-grid:grid-cols-6", 7: "@min-[42rem]/ptry-grid:grid-cols-7", 8: "@min-[42rem]/ptry-grid:grid-cols-8", 9: "@min-[42rem]/ptry-grid:grid-cols-9", 10: "@min-[42rem]/ptry-grid:grid-cols-10", 11: "@min-[42rem]/ptry-grid:grid-cols-11", 12: "@min-[42rem]/ptry-grid:grid-cols-12" },
+  lg: { 1: "@min-[56rem]/ptry-grid:grid-cols-1", 2: "@min-[56rem]/ptry-grid:grid-cols-2", 3: "@min-[56rem]/ptry-grid:grid-cols-3", 4: "@min-[56rem]/ptry-grid:grid-cols-4", 5: "@min-[56rem]/ptry-grid:grid-cols-5", 6: "@min-[56rem]/ptry-grid:grid-cols-6", 7: "@min-[56rem]/ptry-grid:grid-cols-7", 8: "@min-[56rem]/ptry-grid:grid-cols-8", 9: "@min-[56rem]/ptry-grid:grid-cols-9", 10: "@min-[56rem]/ptry-grid:grid-cols-10", 11: "@min-[56rem]/ptry-grid:grid-cols-11", 12: "@min-[56rem]/ptry-grid:grid-cols-12" },
+};
+const localSpans: Record<"base" | "md" | "lg", Record<Columns, string>> = {
+  base: { 1: "col-span-1", 2: "col-span-2", 3: "col-span-3", 4: "col-span-4", 5: "col-span-5", 6: "col-span-6", 7: "col-span-7", 8: "col-span-8", 9: "col-span-9", 10: "col-span-10", 11: "col-span-11", 12: "col-span-12" },
+  md: { 1: "@min-[42rem]/ptry-grid:col-span-1", 2: "@min-[42rem]/ptry-grid:col-span-2", 3: "@min-[42rem]/ptry-grid:col-span-3", 4: "@min-[42rem]/ptry-grid:col-span-4", 5: "@min-[42rem]/ptry-grid:col-span-5", 6: "@min-[42rem]/ptry-grid:col-span-6", 7: "@min-[42rem]/ptry-grid:col-span-7", 8: "@min-[42rem]/ptry-grid:col-span-8", 9: "@min-[42rem]/ptry-grid:col-span-9", 10: "@min-[42rem]/ptry-grid:col-span-10", 11: "@min-[42rem]/ptry-grid:col-span-11", 12: "@min-[42rem]/ptry-grid:col-span-12" },
+  lg: { 1: "@min-[56rem]/ptry-grid:col-span-1", 2: "@min-[56rem]/ptry-grid:col-span-2", 3: "@min-[56rem]/ptry-grid:col-span-3", 4: "@min-[56rem]/ptry-grid:col-span-4", 5: "@min-[56rem]/ptry-grid:col-span-5", 6: "@min-[56rem]/ptry-grid:col-span-6", 7: "@min-[56rem]/ptry-grid:col-span-7", 8: "@min-[56rem]/ptry-grid:col-span-8", 9: "@min-[56rem]/ptry-grid:col-span-9", 10: "@min-[56rem]/ptry-grid:col-span-10", 11: "@min-[56rem]/ptry-grid:col-span-11", 12: "@min-[56rem]/ptry-grid:col-span-12" },
+};
 const containerSpans = {
   1: "col-span-full @min-[42rem]/ptry-grid:col-span-1 @min-[56rem]/ptry-grid:col-span-1",
   2: "col-span-full @min-[42rem]/ptry-grid:col-span-1 @min-[56rem]/ptry-grid:col-span-2",
@@ -59,19 +68,25 @@ export interface GridProps extends React.ComponentProps<"div"> {
   gap?: Responsive<Space>;
 }
 
-export function Grid({ container, align, columns = { base: 4, md: 8, lg: 12 }, gap = "md", className, ...props }: GridProps) {
+export function Grid({ container, align, columns = container ? { base: 1, md: 2, lg: 12 } : { base: 4, md: 8, lg: 12 }, gap = "md", className, ...props }: GridProps) {
   const c = typeof columns === "number" ? { base: columns } : columns;
   const alignment = align === "start" ? "items-start" : align === "stretch" ? "items-stretch" : undefined;
   if (container) {
     return <div className="@container/ptry-grid min-w-0">
-      <div data-slot="grid" data-responsive="container" className={cn("grid min-w-0", alignment, containerColumns,
+      <div data-slot="grid" data-responsive="container" className={cn("grid min-w-0", alignment,
+        c.base && localColumns.base[c.base], c.md && localColumns.md[c.md], c.lg && localColumns.lg[c.lg],
         typeof gap === "string" ? GAP.base[gap] : responsive(containerGap, gap), className)} {...props} />
     </div>;
   }
   return <div data-slot="grid" className={cn("grid min-w-0", alignment, c.base && COLS.base[c.base], c.md && COLS.md[c.md], c.lg && COLS.lg[c.lg], responsive(GAP, gap), className)} {...props} />;
 }
 
-export function GridItem({ span, containerSpan, className, ...props }: React.ComponentProps<"div"> & { span?: Responsive<Columns>; containerSpan?: Columns }) {
+export function GridItem({ span, containerSpan, className, ...props }: React.ComponentProps<"div"> & { span?: Responsive<Columns>; containerSpan?: Responsive<Columns> }) {
+  if (typeof containerSpan === "object") {
+    const { base, md, lg } = containerSpan;
+    return <div data-slot="grid-item" className={cn("min-w-0", base && localSpans.base[base],
+      md && localSpans.md[md], lg && localSpans.lg[lg], className)} {...props} />;
+  }
   if (containerSpan !== undefined) {
     return <div data-slot="grid-item" className={cn("min-w-0", containerSpans[containerSpan], className)} {...props} />;
   }

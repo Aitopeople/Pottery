@@ -49,6 +49,7 @@ export interface PageShellProps extends Omit<React.ComponentProps<"div">, "title
    * for a workspace that fills the window (`className="h-dvh"`), or sections that set their own rhythm.
    */
   spacing?: "page" | "none";
+  classNames?: Partial<Record<"main" | "header" | "filters" | "content" | "sidebar", string>>;
   /** Reserve the document scrollbar track while this page owns scrolling. Leave unset in embeds. */
   scrollbarGutter?: "stable" | "both-edges";
   /** Built-in text, in the current language. Pass only the entries to change. */
@@ -77,7 +78,7 @@ function CloseIcon() {
  * A main landmark with responsive gutters and optional navigation. The caller decides
  * which header parts to include and the order of sections in the body.
  */
-export function PageShell({ title, description, actions, filters, sidebar, width = "default", spacing = "page", scrollbarGutter, labels, className, children, ...props }: PageShellProps) {
+export function PageShell({ title, description, actions, filters, sidebar, width = "default", spacing = "page", scrollbarGutter, labels, classNames, className, children, ...props }: PageShellProps) {
   const l = useLabels(allLabels, labels);
   const [navOpen, setNavOpen] = React.useState(false);
   const menu = React.useRef<HTMLButtonElement>(null);
@@ -101,9 +102,9 @@ export function PageShell({ title, description, actions, filters, sidebar, width
     if ((event.target as Element).closest("a[href]")) setNavOpen(false);
   };
   const main = (
-    <main data-slot="page-shell-main" className={cn("mx-auto w-full min-w-0", own ? "flex min-h-0 flex-1 flex-col" : "pt-md md:pt-(--layout-page-top) pb-(--layout-content-bottom)", WIDTH[width])}>
+    <main data-slot="page-shell-main" className={cn("mx-auto w-full min-w-0", own ? "flex min-h-0 flex-1 flex-col" : "pt-md md:pt-(--layout-page-top) pb-(--layout-content-bottom)", WIDTH[width], classNames?.main)}>
       {(hasHeader || hasSidebar) && (
-        <header data-slot="page-shell-header" className={cn("flex flex-wrap items-start justify-between gap-md", own && "py-sm", !hasHeader && "lg:hidden", GUTTER)}>
+        <header data-slot="page-shell-header" className={cn("flex flex-wrap items-start justify-between gap-md", own && "py-sm", !hasHeader && "lg:hidden", GUTTER, classNames?.header)}>
           {(hasSidebar || hasHeading) && (
             <div className={cn("flex min-w-0 flex-wrap items-start gap-xs", hasHeading ? "grow basis-auto md:basis-[16rem]" : "lg:hidden")}>
               {hasSidebar && (
@@ -139,16 +140,17 @@ export function PageShell({ title, description, actions, filters, sidebar, width
         </header>
       )}
       {hasFilters && (
-        <div data-slot="page-shell-filters" className={cn("flex flex-wrap items-center gap-xs md:gap-sm", own ? "pb-sm" : hasHeader ? "mt-md md:mt-lg" : hasSidebar && "mt-md lg:mt-0", GUTTER)}>
+        <div data-slot="page-shell-filters" className={cn("flex flex-wrap items-center gap-xs md:gap-sm", own ? "pb-sm" : hasHeader ? "mt-md md:mt-lg" : hasSidebar && "mt-md lg:mt-0", GUTTER, classNames?.filters)}>
           {filters}
         </div>
       )}
       {/* With page spacing the shell owns the space between sections, so a Section child drops its own padding. */}
-      <div data-slot="page-shell-content" className={cn(
+      <div data-slot="page-shell-content" data-space-sections={!own || undefined} className={cn(
         "flex flex-col",
-        own ? "min-h-0 flex-1" : "gap-(--layout-section-gap) *:data-[slot=section]:py-0!",
+        own ? "min-h-0 flex-1" : "gap-(--layout-section-gap)",
         !own && (hasFilters || hasHeader ? "mt-md md:mt-(--layout-section-gap)" : hasSidebar && "mt-md lg:mt-0"),
         width !== "full" && GUTTER,
+        classNames?.content,
       )}>
         {children}
       </div>
@@ -165,7 +167,7 @@ export function PageShell({ title, description, actions, filters, sidebar, width
       className,
     )} {...props}>
       {hasSidebar && (
-        <div data-slot="page-shell-sidebar" className="hidden lg:block">
+        <div data-slot="page-shell-sidebar" className={cn("hidden lg:block", classNames?.sidebar)}>
           {sidebar}
         </div>
       )}

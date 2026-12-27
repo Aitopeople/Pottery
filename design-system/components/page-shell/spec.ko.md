@@ -1,5 +1,7 @@
 # Page shell
 
+classNames로 main, header, filters, content, sidebar를 따로 꾸민다.
+
 고정 헤더가 있는 기존 셸을 AppSurface로 감싼다. body 포털은 밖에 두고 대화 상단 동작과 초점 복귀를 확인한다.
 
 PageShell은 본문 랜드마크, 반응형 내용 폭, 좌우 여백과 구역 간격을 제공한다. 내비게이션을 내용 옆에 두고 좁은 화면에서는 패널로 옮길 수 있다. 여러 배치 중 하나이며 모든 페이지의 출발점이 아니다. 페이지가 직접 `<main>`을 두고 구역을 grid와 flex로 배치해도 된다.

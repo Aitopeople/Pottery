@@ -12,6 +12,7 @@ export interface CardGroupProps extends React.ComponentProps<"div"> {
   /** Use compare for peer values, footer for a shared action line, independent for natural height. */
   align?: "independent" | "footer" | "compare";
   /** Maximum columns. The group's available width determines when they fit. */
+  gridClassName?: string;
   columns?: 2 | 3 | 4;
 }
 
@@ -37,7 +38,7 @@ const compare = [
   "@min-[34rem]/cards:[&>[data-slot=card]>[data-slot=card-footer]:not(:first-child)]:mt-md",
 ];
 
-export function CardGroup({ align = "independent", columns = 3, children, className, ...props }: CardGroupProps) {
+export function CardGroup({ align = "independent", columns = 3, gridClassName, children, className, ...props }: CardGroupProps) {
   return (
     <div data-slot="card-group" className={cn("@container/cards min-w-0 flow-root", className)} {...props}>
       <div data-card-align={align} className={cn(
@@ -47,6 +48,7 @@ export function CardGroup({ align = "independent", columns = 3, children, classN
         align === "independent" && "items-start",
         align === "footer" && "[&>[data-slot=card]>[data-slot=card-footer]]:mt-auto",
         align === "compare" && compare,
+        gridClassName,
       )}>
         {children}
       </div>

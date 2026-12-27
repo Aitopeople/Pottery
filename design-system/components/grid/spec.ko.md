@@ -1,5 +1,7 @@
 # Grid
 
+컨테이너 모드에서 columns와 객체형 containerSpan은 컨테이너 너비에 따라 base, md(42rem), lg(56rem)를 적용한다. 숫자형 containerSpan은 기존 규칙을 유지한다.
+
 Grid container와 GridItem containerSpan(1~12)은 부모 폭을 따른다. 42rem 미만은 한 열, 42rem부터 span 6 이하는 반 폭, 56rem부터 12열 기준이다. 화면 폭 기준이면 columns와 span을 쓴다.
 
 페이지 레이아웃 단위의 컬럼 그리드. 기본 4열, `md`부터 8열, `lg`부터 12열.
