@@ -49,14 +49,13 @@ export interface GridProps extends React.ComponentProps<"div"> {
 }
 
 export function Grid({
-  container, gap = "md", rowGap, columnGap, align, justifyItems, columns: specified,
+  container, gap = "md", rowGap, columnGap, align, justifyItems, columns = container ? { base: 1, md: 2, lg: 12 } : { base: 4, md: 8, lg: 12 },
   className, ...props
 }: GridProps) {
   const custom = !!(props.style?.gridTemplateColumns || props.style?.gridTemplate || props.style?.grid ||
     /(?:^|\s|:)!?(?:grid-cols-|\[grid(?:-template(?:-columns)?)?:)/.test(className ?? ""));
   // A base override owns the whole range. Do not restore implicit md/lg columns over it.
   const ownsBase = /(?:^|\s)!?(?:grid-cols-|\[grid(?:-template(?:-columns)?)?:)/.test(className ?? "");
-  const columns = specified ?? (container ? { base: 1, md: 2, lg: 12 } : { base: 4, md: 8, lg: 12 });
   const c = typeof columns === "number" ? { base: columns } : { ...columns, base: columns.base ?? (container ? 1 : 4) };
   const tracks = container ? localColumns : COLS;
   const respondTo = container ? "container" : "viewport";
@@ -68,7 +67,7 @@ export function Grid({
     preset && (container
       ? "[--ptry-grid-at:0] @min-[42rem]/ptry-grid:[--ptry-grid-at:1] @min-[56rem]/ptry-grid:[--ptry-grid-at:2]"
       : "[--ptry-grid-at:0] md:[--ptry-grid-at:1] lg:[--ptry-grid-at:2]"),
-    (!ownsBase || specified !== undefined) && [tracks.base[c.base], c.md && tracks.md[c.md], c.lg && tracks.lg[c.lg]],
+    !ownsBase && [tracks.base[c.base], c.md && tracks.md[c.md], c.lg && tracks.lg[c.lg]],
     spacingClasses("gap", withBase(gap, "md"), columnGap, rowGap, respondTo),
     layoutClass("align", align, respondTo),
     layoutClass("place", justifyItems, respondTo),

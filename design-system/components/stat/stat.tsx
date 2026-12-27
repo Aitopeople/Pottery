@@ -153,7 +153,7 @@ export function StatGroup({ label, align = "independent", gridClassName, classNa
           Put the gap before each strip and cancel the first one inside this section.
           Avoid end margins beside missing tracks on the first WebKit layout. */}
       <div data-slot="stat-grid" data-align={align} className={cn(
-        "grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-x-lg",
+        "grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-x-lg [--stats-row-gap:var(--ptry-row,var(--spacing-lg))] [--ptry-stat-gap:var(--stat-gap)]",
         align === "independent" && "gap-y-lg items-start",
         gridClassName,
         align === "compare" && [
