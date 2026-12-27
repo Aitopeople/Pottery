@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { blindLabels, clearlyDifferent, countTerms, deliveredAnswers, extractJson, gateHolds, isEffectFinding, JUDGE_DIMENSIONS, judgeMetrics, leakTerms, nextReply, parseConfig, parseTask, redact, redactDiff, reportedVerifyErrors, runNumbers, stats, stopNumbers, stopState, summarize, unrenderable, withoutEffects, withoutTemplates } from "./lib.mjs";
+import { blindLabels, clearlyDifferent, deliveredAnswers, extractJson, gateHolds, isEffectFinding, JUDGE_DIMENSIONS, judgeMetrics, nextReply, parseConfig, parseTask, redact, redactDiff, reportedVerifyErrors, runNumbers, stats, stopNumbers, stopState, summarize, unrenderable, withoutEffects } from "./lib.mjs";
 
 describe("parseTask", () => {
   it.each([
@@ -190,35 +190,6 @@ describe("numbers", () => {
     expect(runNumbers({ verify: { errors: null, reported: 0 } }).verifyMisreported).toBeNull();
   });
 
-  it("takes every page template out of the registry index for full-no-templates, and nothing else", () => {
-    const index = {
-      name: "@ptry/design-system",
-      version: "0.3.0",
-      items: [
-        { name: "page-shell", exports: ["PageShell"] },
-        { name: "stat", exports: ["Stat", "StatGroup"] },
-        { name: "list-page", type: "registry:block" },
-        { name: "dashboard-overview", template: { question: "How are things going?" } },
-        { name: "settings-page", meta: { pottery: { template: {} } } },
-        { name: "dashboard-comparison" },
-      ],
-    };
-    const { index: kept, removed } = withoutTemplates(index, ["dashboard-comparison"]);
-    expect(kept.items.map((i) => i.name)).toEqual(["page-shell", "stat"]);
-    expect(removed.sort()).toEqual(["dashboard-comparison", "dashboard-overview", "list-page", "settings-page"]);
-    expect(kept.version).toBe("0.3.0");
-    expect(index.items).toHaveLength(6);
-    expect(kept.templates).toBeUndefined();
-  });
-
-  it("empties the index's own list of templates, where the registry keeps them", () => {
-    const index = { name: "ds", version: "0.3.0", items: [{ name: "page-shell" }], templates: [{ name: "list-page", kind: "template" }, { name: "queue-page", kind: "template" }] };
-    const { index: kept, removed } = withoutTemplates(index);
-    expect(kept.templates).toEqual([]);
-    expect(kept.items.map((i) => i.name)).toEqual(["page-shell"]);
-    expect(removed).toEqual(["list-page", "queue-page"]);
-  });
-
   it("takes effects, recipes and the effects runtime out of the registry index, and leaves the motion base", () => {
     const index = {
       name: "ds",
@@ -316,41 +287,13 @@ describe("numbers", () => {
     expect(JUDGE_DIMENSIONS).toContain("impact");
   });
 
-  it("counts a template's example words left in a run, longest first, as words or camelCase parts", () => {
-    const terms = ["order", "orders", "주문", "주문번호", "refund rate"];
-    const code = [
-      'const orders = rows.filter((order) => order.status === "paid");',
-      "export function OrderRow({ orderNumber }: Props) {}",
-      "// border, ordering and recorder are not the word",
-      'label: sample({ en: "Order number", ko: "주문번호" }), hint: "주문을 고른다", rate: "Refund rate"',
-    ].join("\n");
-    const { count, byTerm } = countTerms(code, terms);
-    expect(byTerm).toEqual({ orders: 1, order: 5, 주문번호: 1, 주문: 1, "refund rate": 1 });
-    expect(count).toBe(9);
-    expect(countTerms("ORDER_ID and ORDERS", ["order"]).byTerm).toEqual({ order: 1 });
-    expect(countTerms("", terms)).toEqual({ count: 0, byTerm: {} });
-  });
-
-  it("only excludes sample terms from follow-ups the worker actually received", () => {
+  it("includes follow-ups the worker actually received", () => {
     const task = { answers: ["가입일이 필요해요.", "탈퇴한 회원도 포함해요."] };
-    const terms = (agent) => leakTerms(["가입일", "탈퇴"], deliveredAnswers(task, agent)).terms;
-    expect(terms({ answersSent: 0 })).toEqual(["가입일", "탈퇴"]);
-    expect(terms({ answered: true })).toEqual(["탈퇴"]);
-    expect(terms({ answered: true, answersSent: 2 })).toEqual([]);
+    const terms = (agent) => deliveredAnswers(task, agent);
+    expect(terms({ answersSent: 0 })).toEqual([]);
+    expect(terms({ answered: true })).toEqual(task.answers.slice(0, 1));
+    expect(terms({ answered: true, answersSent: 2 })).toEqual(task.answers);
     expect(deliveredAnswers({ answers: [] }, {})).toEqual([]);
-  });
-
-  it("leaves out the sample words the request itself uses", () => {
-    const { terms, excluded } = leakTerms(["Member", "members", "회원", "가입일", "탈퇴"], ["회원 두 명을 비교하는 화면을 만들어 줘.", "Compare two members side by side."]);
-    expect(excluded).toEqual(["members", "회원"]);
-    expect(terms).toEqual(["member", "가입일", "탈퇴"]);
-    expect(leakTerms(["return", "반품"], []).terms).toEqual(["return", "반품"]);
-  });
-
-  it("puts sampleLeak among a run's numbers, empty when no template was installed", () => {
-    expect(runNumbers({ sampleLeak: { templates: ["queue-page"], count: 3 } }).sampleLeak).toBe(3);
-    expect(runNumbers({ sampleLeak: { templates: [], count: null } }).sampleLeak).toBeNull();
-    expect(runNumbers(undefined).sampleLeak).toBeNull();
   });
 
   it("reads the last JSON block of a reply", () => {

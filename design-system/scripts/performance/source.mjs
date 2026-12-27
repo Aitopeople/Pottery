@@ -26,7 +26,7 @@ async function main([output, ...only]) {
     node: process.version, vite: createRequire(join(repo, "examples/order-table/package.json"))("vite/package.json").version,
     lock: hash(readFileSync(join(repo, "pnpm-lock.yaml"))), fixtures: {},
   };
-  for (const name of only.length ? only : ["table", "board", "kanban"]) {
+  for (const name of only.length ? only : ["table", "board"]) {
     if (!Object.hasOwn(fixtures, name)) throw Error("Unknown fixture " + name);
     const root = join(dir, name);
     mkdirSync(root, { recursive: true });
@@ -35,7 +35,6 @@ async function main([output, ...only]) {
     writeFileSync(join(root, "global.css"), `@import "${slash(join(repo, "examples/order-table/node_modules/tailwindcss/index.css"))}" source(none);
 @import "${slash(join(system, "dist/tokens.css"))}";
 @source "${slash(join(system, "components"))}";
-@source "${slash(join(system, "templates/kanban-board"))}";
 @source "./main.tsx";
 @layer base { body { @apply bg-surface text-fg font-sans; word-break:keep-all } }`);
     const modules = new Map();
@@ -44,9 +43,8 @@ async function main([output, ...only]) {
       build: { manifest: true },
       plugins: [designSystemModules(system), tailwind(), {
         name: "pottery-performance-source", enforce: "pre",
-        // The fixture lives outside the design system: resolve its packages and templates from there.
+        // The fixture lives outside the design system: resolve its packages from there.
         resolveId(id) {
-          if (id.startsWith("@/pages/")) return this.resolve(slash(join(system, "templates", id.slice(8), "page")));
           if (/^(react|react-dom)(\/|$)/.test(id)) return this.resolve(id, join(system, "package.json"), { skipSelf: true });
         },
         generateBundle(_, bundle) {

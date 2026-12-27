@@ -4,7 +4,6 @@ import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
 import type { CopyFile } from "./copy/copy.js";
 import { parseRuleOverrides, type RuleOverrides } from "./drift/rules.js";
-import { readLock } from "./registry/lock.js";
 import { readJson } from "./util.js";
 
 export type Primitives = "base-ui";
@@ -40,13 +39,12 @@ export interface PotteryConfig {
   /**
    * `marketing`: globs for the pages that show the brand, such as a landing or a campaign. Drift leaves their sizes,
    * spacing, corners, shadows and timing to the page, and reports a raw color as a warning. Every other file is an
-   * app screen, except the pages of an installed marketing template.
+   * app screen.
    */
   surfaces?: { marketing?: string[] };
   /**
    * `appPaths`: globs for the project's app screens (dashboards, admin, settings). Drift's `scene-in-app`
-   * warns when a scroll scene or a marketing recipe is used there; pages built from an app template count
-   * without being listed.
+   * warns when a scroll scene or a marketing recipe is used there.
    * `rules`: this product's level for a rule, with the reason reports show: `{ "raw-html": { severity: "off", reason: "…" } }`.
    */
   drift?: { include?: string[]; exclude?: string[]; appPaths?: string[]; rules?: RuleOverrides };
@@ -111,10 +109,6 @@ export const DEFAULT_DRIFT_EXCLUDE = ["**/node_modules/**", "**/dist/**", "**/*.
 /** Where pages usually live: Vite/React Router layouts, Next.js app router, views and screens. */
 export const DEFAULT_PAGE_GLOBS = ["src/pages/**/*.tsx", "src/app/**/page.tsx", "src/routes/**/*.tsx", "src/views/**/*.tsx", "src/screens/**/*.tsx"];
 
-/**
- * Next.js serves every file under src/pages as a route, so a template's parts, stories and data cannot go there.
- * src/screens is not routed; the product's own route file imports the page from it.
- */
 export const NEXT_PAGE_GLOBS = ["src/screens/**/*.tsx", ...DEFAULT_PAGE_GLOBS.filter((glob) => !glob.startsWith("src/screens/"))];
 
 export function isNextProject(root: string): boolean {
@@ -124,14 +118,6 @@ export function isNextProject(root: string): boolean {
   return !!(pkg.dependencies?.next ?? pkg.devDependencies?.next);
 }
 
-/** A product that already has templates under src/pages keeps them there: pottery.lock and .pottery/base name those paths. */
-function defaultPageGlobs(root: string): string[] {
-  if (!isNextProject(root)) return DEFAULT_PAGE_GLOBS;
-  const installed = Object.values(readLock(root)?.components ?? {}).some(
-    (entry) => entry.kind === "template" && Object.keys(entry.files).some((file) => file.startsWith("src/pages/")),
-  );
-  return installed ? DEFAULT_PAGE_GLOBS : NEXT_PAGE_GLOBS;
-}
 
 export function resolveConfig(root: string, raw: PotteryConfig, configFile?: string): ResolvedConfig {
   if (raw.effectBudget !== undefined) {
@@ -178,7 +164,7 @@ export function resolveConfig(root: string, raw: PotteryConfig, configFile?: str
       appPaths: (raw.drift?.appPaths ?? []).map(projectGlob),
       rules: parseRuleOverrides(raw.drift?.rules),
     },
-    preview: { ...raw.preview, pages: raw.preview?.pages ?? defaultPageGlobs(root) },
+    preview: { ...raw.preview, pages: raw.preview?.pages ?? (isNextProject(root) ? NEXT_PAGE_GLOBS : DEFAULT_PAGE_GLOBS) },
     inspect: raw.inspect ?? {},
     rsc: raw.rsc ?? false,
     raw,

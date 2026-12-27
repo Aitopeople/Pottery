@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { findFiles, findPageExports, findUiUsages, readLock, readMetaTitle, StampCache, toPosix, type Lockfile, type ResolvedConfig } from "@ptry/core";
+import { findFiles, findPageExports, findUiUsages, readMetaTitle, StampCache, toPosix, type ResolvedConfig } from "@ptry/core";
 import MagicString from "magic-string";
 import type { Plugin, ViteDevServer } from "vite";
 import { catalogs, t } from "./messages.js";
@@ -59,8 +59,6 @@ export interface StoryEntry {
   file: string;
   title: string;
   name: string;
-  /** This story also opens a template whose page cannot be called without props. */
-  pageFile?: string;
 }
 
 export const STORY_GLOBS = ["src/**/*.stories.tsx", "src/**/*.stories.jsx"];
@@ -94,36 +92,10 @@ export function listStories(root: string): StoryEntry[] {
 
 export const PAGE_PREFIX = "page:";
 
-function installedTemplates(lock?: Lockfile) {
-  const entries = new Map<string, { story?: string; toast?: boolean }>();
-  const parts = new Set<string>();
-  for (const [name, entry] of Object.entries(lock?.components ?? {})) {
-    if (entry.kind !== "template") continue;
-    const files = Object.keys(entry.files);
-    // Earlier installations recorded file hashes but no entry points.
-    const page = entry.preview?.page ?? files.find(f => basename(f) === name + ".tsx");
-    const story = entry.preview?.story ?? files.find(f => basename(f) === name + ".stories.tsx");
-    if (page && files.includes(page)) entries.set(page, {
-      story: story && files.includes(story) ? story : undefined,
-      toast: entry.preview?.toast ?? (name === "billing-page" || name === "members-page"),
-    });
-    for (const file of files) if (file !== page && file !== story) parts.add(file);
-  }
-  return { entries, parts };
-}
-
 /** A representative story remains a single verify target, even when linked from two screens. */
-export function dashboardPreviews(config: ResolvedConfig, lock = readLock(config.root)): StoryEntry[] {
+export function dashboardPreviews(config: ResolvedConfig): StoryEntry[] {
   const stories = listStories(config.root);
-  const examples = new Map<string, string>();
-  const pages = listPages(config, lock, examples);
-  for (const [storyFile, pageFile] of examples) {
-    const matches = stories.filter(s => s.file === storyFile);
-    const example = matches.find(s => s.name === "Default") ?? matches[0];
-    // listStories caches its entries. Never attach project metadata to a shared object.
-    if (example) stories[stories.indexOf(example)] = { ...example, pageFile };
-  }
-  return [...stories, ...pages];
+  return [...stories, ...listPages(config)];
 }
 
 /**
@@ -131,14 +103,11 @@ export function dashboardPreviews(config: ResolvedConfig, lock = readLock(config
  * renders without props (findPageExports), as `page:<file>::<export>`. A dialog or row that needs its
  * data is part of a page, not one. Stories, tests and component implementations are left out.
  */
-export function listPages(config: ResolvedConfig, lock = readLock(config.root), examples?: Map<string, string>): StoryEntry[] {
-  const templates = installedTemplates(lock);
+export function listPages(config: ResolvedConfig): StoryEntry[] {
   const componentsDir = `${toPosix(config.components.dir).replace(/\/$/, "")}/`;
-  const files = findFiles(config.root, config.preview.pages, ["**/node_modules/**", "**/*.stories.*", "**/*.test.*", "**/*.spec.*"]).filter((f) => !f.startsWith(componentsDir));
+  const files = findFiles(config.root, config.preview.pages, ["**/node_modules/**", "**/*.stories.*", "**/*.test.*", "**/*.spec.*"]).filter((f) => !f.startsWith(componentsDir) && !/(?:^|\/)_?(parts|components|sections)\//.test(f));
   const entries: StoryEntry[] = [];
   for (const file of files) {
-    const template = templates.entries.get(file);
-    if (!template && templates.parts.has(file)) continue;
     const abs = join(config.root, file);
     const names = pageExports.get(abs, () => {
       try {
@@ -148,7 +117,6 @@ export function listPages(config: ResolvedConfig, lock = readLock(config.root), 
       }
     });
     if (!names) continue;
-    if (!names.length && template?.story) examples?.set(template.story, file);
     const title = `${t().pagesSection}/${file.replace(/^src\//, "").replace(/\.[jt]sx$/, "").split("/").join(" › ")}`;
     for (const name of names) entries.push({ id: `${PAGE_PREFIX}${file}::${name}`, file, title, name: name === "default" ? t().defaultExport : name });
   }
@@ -160,9 +128,6 @@ function runtimeSource(config: ResolvedConfig): string {
   const setup = config.preview.setup && existsSync(join(config.root, config.preview.setup)) ? `/${toPosix(config.preview.setup)}` : undefined;
   const storybookPreview = [".storybook/preview.tsx", ".storybook/preview.ts", ".storybook/preview.jsx", ".storybook/preview.js", ".storybook/preview.mjs"].find((f) => existsSync(join(config.root, f)));
   const setupModule = storybookPreview ? `/${storybookPreview}` : setup;
-  const { entries } = installedTemplates(readLock(config.root));
-  const toastPages = [...entries].filter(([, entry]) => entry.toast).map(([file]) => file);
-  const toastFile = "/" + toPosix(join(config.components.dir, "toast.tsx"));
   const previewSetup = setupModule?.slice(1) ?? config.preview.setup ?? ".pottery/preview.tsx";
   return `
 import { createElement, Fragment, Component } from "react";
@@ -177,8 +142,6 @@ ${setupModule ? `import * as setup from "${setupModule}";` : "const setup = {};"
 
 const stories = import.meta.glob(${JSON.stringify(STORY_GLOBS.map((g) => `/${g}`))});
 const pages = import.meta.glob(${JSON.stringify(config.preview.pages.map((g) => `/${g}`))});
-const toastPages = new Set(${JSON.stringify(toastPages)});
-const toastModules = import.meta.glob(${JSON.stringify(toastFile)});
 const previewSetup = ${JSON.stringify(previewSetup)};
 // The page sets the dashboard's language (?lang=) before this module runs; the preview's own few messages use it too.
 const L = ${JSON.stringify(catalogs)}[document.documentElement.lang === "ko" ? "ko" : "en"].runtime;
@@ -280,7 +243,7 @@ async function render(id, nextOverrides) {
   const mod = await load();
   if (seq !== renderSeq) return;
   const meta = mod.default || {};
-  rootEl.style.padding = typeof meta.title === "string" && meta.title.startsWith("Templates/") ? "0" : "24px";
+  rootEl.style.padding = "24px";
   if (!Object.hasOwn(mod, name) || !mod[name]) {
     root.render(createElement("p", { "data-pottery-error": "" }, L.storyNotFound + id));
     return;
@@ -332,8 +295,6 @@ async function renderPage(id, seq) {
   const load = pages["/" + file];
   if (!load) { root.render(createElement("p", { "data-pottery-error": "" }, L.pageNotFound + id)); return; }
   const mod = await load();
-  const loadToast = toastPages.has(file) && toastModules[${JSON.stringify(toastFile)}];
-  const ToastProvider = loadToast && (await loadToast()).ToastProvider;
   if (seq !== renderSeq) return;
   const Page = name === "default" ? mod.default : mod[name];
   window.__POTTERY_FLOW__ = null;
@@ -342,8 +303,7 @@ async function renderPage(id, seq) {
   post({ type: "pottery:story", id, hasRender: true, args: [], flowSteps: 0 });
   if (typeof Page !== "function" && !(Page && Page.$$typeof)) { root.render(createElement("p", { "data-pottery-error": "" }, L.notComponent + id)); return; }
   const decorators = setup.decorators || (setup.default && setup.default.decorators) || [];
-  const labels = document.documentElement.lang === "ko" ? { close: L.closeToast, viewport: L.notifications } : undefined;
-  let View = () => ToastProvider ? createElement(ToastProvider, { labels }, createElement(Page)) : createElement(Page);
+  let View = () => createElement(Page);
   for (const d of decorators) { const Inner = View; View = () => d(Inner); }
   root.render(boundaryFor(id, createElement(View)));
 }

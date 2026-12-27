@@ -2,7 +2,7 @@ import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { editJson, effectsSystem } from "../../test/effects-system.js";
-import { NO_TOKENS, removeTemp } from "../../test/template-system.js";
+import { NO_TOKENS, removeTemp } from "../../test/system.js";
 import { loadCatalog, type PotteryContext } from "../find/catalog.js";
 import { find } from "../find/search.js";
 import { buildRegistry } from "../registry/build.js";

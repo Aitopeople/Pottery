@@ -14,7 +14,7 @@ const registry = join(systemDir, "registry");
 const index = JSON.parse(readFileSync(join(registry, "index.json"), "utf8"));
 const include = ["*", "!index.json", `!v${index.version}/`];
 for (const impl of index.implementations) include.push(`!v${index.version}/${impl}/`);
-for (const entry of [...index.items, ...index.templates, ...index.effects, ...index.recipes]) {
+for (const entry of [...index.items, ...index.effects, ...index.recipes]) {
   for (const impl of Object.keys(entry.implementations)) {
     include.push(`!v${index.version}/${impl}/${entry.name}.json`);
   }

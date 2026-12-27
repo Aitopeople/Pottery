@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { builtItem, editJson, effect, effectsSystem, recipe } from "../../test/effects-system.js";
-import { removeTemp, system, temp, write } from "../../test/template-system.js";
+import { removeTemp, system, temp, write } from "../../test/system.js";
 import { resolveConfig } from "../config.js";
 import { buildRegistry } from "../registry/build.js";
 import { installComponents } from "../registry/install.js";
@@ -123,7 +123,6 @@ describe("registry build with effects and recipes", () => {
 
   it.each([
     ["a component", "table", /effects\/table: the component table has the same name/],
-    ["a template", "record-list", /effects\/record-list: the template record-list has the same name/],
   ])("refuses an effect named like %s", (_, name, message) => {
     const root = effectsSystem();
     effect(root, name);

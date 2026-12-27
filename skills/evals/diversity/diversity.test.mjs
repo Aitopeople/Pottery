@@ -67,12 +67,12 @@ it("shares nothing between two empty lists", () => {
 });
 
 it("compares across jobs and repeats apart, and keeps failed runs in the success rate", () => {
-  const run = (scenario, captured, more = {}) => ({ scenario, ok: true, stops: 1, page: describe(captured), source: { pageShell: false, templates: [] }, check: { errors: 0, warnings: 2 }, verify: { failed: false }, ...more });
+  const run = (scenario, captured, more = {}) => ({ scenario, ok: true, stops: 1, page: describe(captured), source: { pageShell: false }, check: { errors: 0, warnings: 2 }, verify: { failed: false }, ...more });
   const summary = summarizeCondition([
-    run("01", poster), run("01", poster), run("06", admin(), { source: { pageShell: true, templates: ["list-page"] }, verify: { failed: true } }),
+    run("01", poster), run("01", poster), run("06", admin(), { source: { pageShell: true }, verify: { failed: true } }),
     { scenario: "07", ok: false, stops: 0, check: { errors: 3, warnings: 0 } },
   ]);
-  expect(summary).toMatchObject({ runs: 4, built: 0.75, stops: 0.75, repeat: { layout: 1 }, templates: { top: "list-page", share: 1 }, driftErrors: 0.75 });
+  expect(summary).toMatchObject({ runs: 4, built: 0.75, stops: 0.75, repeat: { layout: 1 }, driftErrors: 0.75 });
   expect(summary.across.layout).toBeLessThan(0.5);
   expect(summary.pageShell).toBeCloseTo(1 / 3);
   expect(summary.verifyFailed).toBeCloseTo(1 / 3);
@@ -89,7 +89,7 @@ it("leaves a dash where nothing was measured", () => {
 it("counts what a run's own files render, not what they only mention", () => {
   const files = { "src/pages/home.tsx": 'import { PageShell, PageShellHeader as Header } from "@/components/ui/page-shell";\nimport { Button } from "@/components/ui/button";\nexport const Home = () => <Button>PageShell</Button>;' };
   expect(sourceUse({ "src/pages/home.tsx": 'import { PageShell as Shell } from "@/components/ui/page-shell";\nexport const Home = () => <Shell />;' }).pageShell).toBe(true);
-  expect(sourceUse(files, { components: { "list-page": { kind: "template" }, button: {} } })).toEqual({ pageShell: false, templates: ["list-page"], components: ["Button"] });
+  expect(sourceUse(files)).toEqual({ pageShell: false, components: ["Button"] });
 });
 
 it("asks for twelve jobs without naming a layout, a part or a skill", () => {

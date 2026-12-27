@@ -351,14 +351,13 @@ export function copyComponent(config: ResolvedConfig, from: string, name: string
   const index = readRegistryIndex(config.components.registry);
   const entry = index.items.find((i) => i.name === from);
   if (!entry) {
-    if (index.templates?.some((i) => i.name === from)) throw new Error(m.copyTemplate(from));
     if (index.recipes?.some((i) => i.name === from)) throw new Error(m.copyRecipe(from));
     if (index.effects?.some((i) => i.name === from)) throw new Error(m.copyEffect(from));
     throw new Error(m.copyUnknown(from, index.items.map((i) => i.name).join(", ")));
   }
   if (!NAME.test(name)) throw new Error(m.copyBadName(name));
   if (name === from) throw new Error(m.copySameName(from));
-  const taken = [...index.items, ...(index.templates ?? []), ...(index.effects ?? []), ...(index.recipes ?? [])].some((i) => i.name === name);
+  const taken = [...index.items, ...(index.effects ?? []), ...(index.recipes ?? [])].some((i) => i.name === name);
   if (taken) throw new Error(m.copyNameTaken(name));
 
   const impl = config.components.primitives;

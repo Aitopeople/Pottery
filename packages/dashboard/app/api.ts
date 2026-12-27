@@ -15,7 +15,6 @@ export interface StoryEntry {
   file: string;
   title: string;
   name: string;
-  pageFile?: string;
 }
 
 export interface ComponentState {

@@ -1,6 +1,6 @@
 ---
 name: pottery-direction
-description: Use when choosing the composition of a new or reshaped Pottery page before opening templates.
+description: Use when choosing the composition of a new or reshaped Pottery page.
 user-invocable: false
 metadata:
   pottery-kind: knowledge

@@ -70,7 +70,7 @@ Each file starts with `// pottery: status-button started as a copy of button@<ve
 - Drift checks the file as product code (a raw `<button>` in it is reported, as in a page), and where the copy is used the usage rules for design-system components (`layout-only-classname`, `no-reach-in-selectors`) do not apply: it is yours to restyle. Value rules still do.
 - A design-system component that styles its children by slot (`*:data-[slot=button]`) no longer matches the copy.
 
-`--as` takes one component at a time and a kebab-case name no registry item has; it refuses to write over a file unless `--overwrite` is passed. Page templates and recipes are installed, not copied, and library items (`utils`, `effects`, `motion-base`) are shared code with nothing to start a one-off from. Catalog effects have the same command: `pottery add effect grain --as film-grain`.
+`--as` takes one component at a time and a kebab-case name no registry item has; it refuses to write over a file unless `--overwrite` is passed. Recipes are installed, not copied, and library items (`utils`, `effects`, `motion-base`) are shared code with nothing to start a one-off from. Catalog effects have the same command: `pottery add effect grain --as film-grain`.
 
 ## Overriding classes
 

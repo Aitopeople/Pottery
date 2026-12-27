@@ -21,8 +21,7 @@ it.each(["SKILL.md", "SKILL.ko.md"])("keeps component lookup independent of page
   const build = read("pottery-build");
   expect(start).toContain("pottery find --kind component ");
   expect(start).toContain("pottery info <name> --json --brief --spec");
-  expect(build.match(/^.*pottery find --kind template .*$/gm)).toEqual([expect.stringContaining("**B5**")]);
-  expect(build).not.toMatch(/`pottery build\b|`list-page`|`matched`/);
+  expect(build).not.toMatch(/`pottery build\b|`matched`/);
   for (const skill of ["pottery-build", "pottery-extend", "pottery-review"]) {
     expect(read(skill)).toContain("P13");
   }
@@ -52,7 +51,7 @@ it.each(["SKILL.md", "SKILL.ko.md"])("leaves the page's composition open in %s",
   const read = (skill: string) => readFileSync(join(repo, "skills", skill, file), "utf8");
   expect(read("pottery")).toContain("pottery-direction");
   expect(read("pottery-build")).toMatch(/\*\*B3\*\*.*(Semantic HTML|시맨틱 HTML)/);
-  expect(read("pottery-build")).toMatch(/\*\*B5\*\*.*(optional examples|선택해서 보는 예시)/);
+  expect(read("pottery-build")).toMatch(/\*\*B5\*\*.*(Compose local sections freely|구획은 자유롭게 구성)/);
   expect(read("pottery-review")).toMatch(/PageShell.*(is not a defect|결함이 아니)/);
 });
 

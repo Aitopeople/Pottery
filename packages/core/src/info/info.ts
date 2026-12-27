@@ -12,7 +12,6 @@ import { readProjectTokens } from "../tokens/project.js";
 import { readJson, toPosix } from "../util.js";
 import { skillStatus, type SkillSource } from "../skills/install.js";
 import { loadCopyRules, type CopyKo, type CopyTerm } from "../copy/copy.js";
-import type { TemplateContextField } from "../templates/source.js";
 
 /** Bumped when a field is removed or changes meaning; new fields do not bump it. */
 export const INFO_SCHEMA = 1;
@@ -64,16 +63,6 @@ export interface PotteryInfo {
     installed: { name: string; version?: string; maturity?: string | null; modified?: string[]; missing?: string[] }[];
     /** With `brief`, only name, maturity and exports; `pottery find` gives the rest. */
     available: { name: string; title?: string; description?: string; ko?: string | null; maturity: string | null; exports: string[] }[];
-  };
-  /**
-   * Page templates (`pottery add <name>` installs one under the first preview.pages folder; `pottery build
-   * "<idea>"` picks one). Entries have the shape of `components`; `available` also carries the question
-   * each page answers, which is what tells two variants of a page apart.
-   */
-  templates: {
-    installed: { name: string; version?: string; maturity?: string | null; modified?: string[]; missing?: string[] }[];
-    /** With `brief`, only name, maturity and question. */
-    available: { name: string; title?: string; description?: string; ko?: string | null; maturity: string | null; question: string; questionKo?: string | null; parts?: Record<string, string>; context?: TemplateContextField[] }[];
   };
   /**
    * Catalog effects: shader layers for `<EffectCanvas>` (`pottery add <name>` installs one to
@@ -293,24 +282,6 @@ export async function collectInfo(context: PotteryContext, options: InfoOptions)
         options.brief
           ? { name: c.name, maturity: c.maturity ?? null, exports: c.exports }
           : { name: c.name, title: c.title, description: c.description, ko: c.i18n?.ko?.description ?? null, maturity: c.maturity ?? null, exports: c.exports },
-      ),
-    },
-    templates: {
-      installed: statuses.filter((s) => s.entry.kind === "template").map(installedEntry),
-      available: (catalog.templates ?? []).map((t) =>
-        options.brief
-          ? { name: t.name, maturity: t.maturity ?? null, question: t.question }
-          : {
-              name: t.name,
-              title: t.title,
-              description: t.description,
-              ko: t.i18n?.ko?.description ?? null,
-              maturity: t.maturity ?? null,
-              question: t.question,
-              questionKo: t.i18n?.ko?.question ?? null,
-              parts: t.parts,
-              context: t.context,
-            },
       ),
     },
     effects: {

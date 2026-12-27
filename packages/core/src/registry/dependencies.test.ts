@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, expect, it } from "vitest";
-import { removeTemp, system, temp, write } from "../../test/template-system.js";
+import { removeTemp, system, temp, write } from "../../test/system.js";
 import { resolveConfig } from "../config.js";
 import { buildRegistry } from "./build.js";
 import { dependencyRoles, installComponents, planInstall, readRegistryItem } from "./install.js";
@@ -20,11 +20,6 @@ function fixture(implementation = 'import { Table } from "@/components/ui/table"
   write(file, JSON.stringify(shell));
   write(join(dir, "page-shell.tsx"), implementation + '\nimport "both";\nexport function PageShell() { return null; }');
   write(join(dir, "page-shell.stories.tsx"), 'import "@/components/ui/table"; import("@/components/ui/empty"); import "both"; import "@scope/stories/setup";');
-  const template = join(source, "templates/record-list");
-  const meta = JSON.parse(readFileSync(join(template, "registry-item.json"), "utf8"));
-  meta.registryDependencies.push("toast");
-  write(join(template, "registry-item.json"), JSON.stringify(meta));
-  write(join(template, "page.stories.tsx"), 'import { ToastProvider } from "@/components/ui/toast"; import Page from "./page";');
   buildRegistry(source);
   return resolveConfig(temp("pottery-product-"), { system: { source } });
 }
@@ -80,34 +75,4 @@ it("adds omitted examples without replacing local edits or losing files on a lat
   installComponents(config, ["page-shell"], { minimal: true });
   expect(readFileSync(path(story), "utf8")).toBe("// custom example");
   expect(lock()).toEqual(restored);
-});
-
-it("keeps page preview independent from a story-only ToastProvider", () => {
-  const config = fixture();
-  installComponents(config, ["record-list"], { minimal: true });
-  let lock = readLock(config.root)!;
-  expect(lock.components.toast).toBeUndefined();
-  expect(lock.components["record-list"].preview).toEqual({ page: "src/pages/record-list.tsx", toast: false });
-  installComponents(config, ["record-list"]);
-  lock = readLock(config.root)!;
-  expect(lock.components.toast).toBeDefined();
-  expect(lock.components["record-list"].preview).toMatchObject({ story: "src/pages/record-list.stories.tsx", toast: false });
-});
-
-it("shares a template part without importing another page or rewriting its provenance on reinstall", () => {
-  const source = system();
-  const dir = join(source, "templates/metric-overview");
-  const file = join(dir, "registry-item.json");
-  const meta = JSON.parse(readFileSync(file, "utf8"));
-  const target = "record-list/parts/ListToolbar.tsx";
-  meta.files.push({ type: "registry:component", path: "../" + target, target });
-  write(file, JSON.stringify(meta));
-  write(join(dir, "page.tsx"), 'import { ListToolbar } from "../record-list/parts/ListToolbar"; export default function P() { return <ListToolbar />; }');
-  buildRegistry(source);
-  const config = resolveConfig(temp("pottery-templates-"), { system: { source } });
-  const names = ["metric-overview", "record-list"];
-  expect(planInstall(config, [names[0]], { minimal: true }).items.map(i => i.name)).not.toContain(names[1]);
-  installComponents(config, names);
-  const again = planInstall(config, names);
-  expect(again.items.flatMap(i => i.files).every(f => f.action === "keep")).toBe(true);
 });

@@ -49,9 +49,7 @@ surfaces: { marketing: ["src/pages/launch/**", "src/app/(site)/**"] }
 
 Current `cn` merges known utility conflicts in each variant and importance scope. For example `<Card className="p-0">` replaces the default padding. Check older copies and unfamiliar utilities in rendered CSS.
 
-- The pages of an installed marketing template (the landing templates and `auth-page`) count without being listed. Parts that
-  templates share do not.
-- The config decides over the template. A file under both `surfaces.marketing` and `drift.appPaths` stops the check.
+- A file under both `surfaces.marketing` and `drift.appPaths` stops the check.
 - Installed components in `components.dir` are never marketing pages. A component of yours that both kinds of page use is
   checked where it is, so keep it outside the listed paths.
 - A level set in `drift.rules` holds on marketing pages too.
@@ -151,7 +149,7 @@ An **effect layer** is a JSX element imported from `<alias>/effects/<name>` (`@/
 
 **Where they do not run.** The effects runtime and the motion base are the implementation of what these rules guard (their own WebGL context, rAF loops, pointer and scroll listeners, layout reads on resize), so no rule here runs in `src/lib/effects/`, `src/lib/motion/` or, in the design system's sources, `components/effects/{runtime,std}/`, the runtime's entry files and `components/motion-base/`. In recipes (`…/recipes/`) every rule runs except `scene-in-app`, `motion-config-reduced` and `effect-page-budget`, which judge the page that places a recipe. A catalog effect installed into the components folder is checked like any file.
 
-**App screens** for `scene-in-app`: files matching `drift.appPaths` in `pottery.config.ts` (`drift: { appPaths: ["src/admin/**", "src/app/(dashboard)/**"] }`), and files installed from an app template (their `// pottery: list-page@…` line; Pottery's list, detail, form, settings, dashboard, queue and status templates, or a template whose index entry says `template.surface: "app"`). A page listed under `surfaces.marketing` is not one.
+**App screens** for `scene-in-app`: files matching `drift.appPaths` in `pottery.config.ts` (`drift: { appPaths: ["src/admin/**", "src/app/(dashboard)/**"] }`). A page listed under `surfaces.marketing` is not one.
 
 | Rule | Level | Flags | Allows |
 | --- | --- | --- | --- |

@@ -39,7 +39,7 @@ export function checkCli(old, next, priorSearch, search) {
   assert.equal(next.brief, true);
   fields(old, next, "info");
   const counts = {};
-  for (const group of ["components", "templates", "effects", "recipes"]) {
+  for (const group of ["components", "effects", "recipes"]) {
     for (const source of ["available", "installed"]) {
       const path = group + "." + source;
       const before = byName(old[group][source], path);

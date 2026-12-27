@@ -1,5 +1,5 @@
 /**
- * Measure one installed example of every public UI role and template. Keep source and browser samples
+ * Measure one installed example of every public UI role. Keep source and browser samples
  * separate. Missing installs fail instead of lowering the denominator. Run after pnpm build.
  * pnpm exec node design-system/scripts/layout-audit.mjs <app> http://127.0.0.1:<preview-port> <new-output-dir> [engine] [names]
  */
@@ -15,12 +15,11 @@ const url = new URL("/__pottery/preview", address);
 if (!["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)) throw Error("Use the local preview port");
 const root = resolve(import.meta.dirname, "..");
 const inventory = [];
-for (const kind of ["components", "templates"]) {
+for (const kind of ["components"]) {
   for (const id of readdirSync(join(root, kind)).sort()) {
     const registry = join(root, kind, id, "registry-item.json");
     if (kind === "components" && (!existsSync(registry) ||
       !JSON.parse(readFileSync(registry, "utf8")).files.some(f => f.type === "registry:ui"))) continue;
-    if (kind === "templates" && !existsSync(join(root, kind, id, "page.stories.tsx"))) continue;
     inventory.push({ kind, id, file: "src/" + (kind === "components" ? "components/ui/" : "pages/") + id + ".stories.tsx" });
   }
 }
@@ -106,7 +105,7 @@ try {
         const measured = await p.evaluate(read);
         const sample = { ...item, requested: c, ...measured, failures: failures.splice(0) };
         samples.push(sample);
-        if (measured.issues.length || sample.failures.length || (item.kind === "templates" && c.width >= 800)) {
+        if (measured.issues.length || sample.failures.length) {
           await p.screenshot({ path: join(output, item.id + "-" + c.width + "x" + c.height + ".png") });
         }
       }

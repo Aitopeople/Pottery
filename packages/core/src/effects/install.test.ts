@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { testRun } from "../../../../scripts/test-temp.mjs";
-import { removeTemp, temp, write } from "../../test/template-system.js";
+import { removeTemp, temp, write } from "../../test/system.js";
 import { resolveConfig } from "../config.js";
 import { buildRegistry } from "../registry/build.js";
 import { installComponents } from "../registry/install.js";
@@ -32,7 +32,7 @@ afterEach(() => { product?.close(); });
 function systemCopy(): string {
   const dir = temp("pottery-ds-");
   cpSync(join(repoSystem, "package.json"), join(dir, "package.json"));
-  for (const folder of ["components", "templates", "effects", "recipes"]) {
+  for (const folder of ["components", "effects", "recipes"]) {
     if (existsSync(join(repoSystem, folder))) cpSync(join(repoSystem, folder), join(dir, folder), { recursive: true });
   }
   return dir;

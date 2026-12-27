@@ -79,10 +79,9 @@ it("finds shared, page-local and route-local sections without treating their fol
   const nested = "src/app/shop/_components/Card.tsx";
   for (const file of [part, shared, nested]) write(file, code);
   write("src/pages/Shop.tsx", 'import "./demo/parts/Tile"');
-  write("pottery.lock", JSON.stringify({ components: { demo: { kind: "template", files: { [part]: "a", [shared]: "b" } } } }));
   const { report } = scan();
   expect(report.parts.find(p => p.file === part)).toMatchObject({ orphan: false, pages: ["src/pages/Shop.tsx"] });
-  expect(report.parts.find(p => p.file === shared)).toMatchObject({ orphan: true, managed: true });
+  expect(report.parts.find(p => p.file === shared)).toMatchObject({ orphan: true, managed: false });
   expect(report.parts.find(p => p.file === card)?.duplicates).toEqual([nested, part, shared]);
   expect(report.parts.filter(p => p.archive)).toHaveLength(1);
 });

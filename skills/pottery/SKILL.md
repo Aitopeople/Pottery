@@ -31,7 +31,7 @@ For one part run `pottery info <name> --json --brief --spec`. If project context
 - **P10** Reuse checks only for identical inputs, targets and conditions. Report reuse separately, renew `--resume <key>` on changes and run fresh for releases.
 - **P11** Choose boundaries, depth and rhythm for the design. Keep controls, selection and focus legible even in forced colors.
 - **P12** Preview `pottery add <name> --dry-run`, preserve local edits and get consent before restore. See [updates](references/updating.md) for adoption or held files.
-- **P13** Shared parts own semantics, keyboard, focus, states and defaults. Callers own content, fields, order, sorting and structure. Templates and stories are examples.
+- **P13** Shared parts own semantics, keyboard, focus, states and defaults. Callers own content, fields, order, sorting and structure. Stories are examples.
 - **P14** For risky behavior test a failure witness and a similar valid control beyond types, Drift and axe.
 - **P15** Prefer size props. Tailwind `w-md` uses spacing, so name a container explicitly with `max-w-(--container-sm)`.
 

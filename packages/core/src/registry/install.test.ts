@@ -13,7 +13,6 @@ describe("the client directive", () => {
     expect(marked(true, "registry:ui", "export const A = 1;")).toBe(true);
     expect(marked(false, "registry:ui", hook)).toBe(true);
     expect(marked(false, "registry:ui", "const Context = createContext(null);")).toBe(true);
-    expect(marked(false, "registry:page", "export const Page = 1;")).toBe(true);
   });
 
   it("leaves server-safe components, lib files, stories and projects without rsc alone", () => {

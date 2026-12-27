@@ -42,7 +42,7 @@ it("passes five directions in words with a choice, without any image", () => {
   directions();
   const { status, out } = run();
   expect(out).toContain("Direction check passed: envelope, chosen from envelope, clock, loaf, doubt, map, in words.");
-  expect(out).toContain("pottery find --kind template <purpose>");
+  expect(out).toContain("pottery find --kind effect <purpose>");
   expect(out).toContain("have it judged before you polish it");
   expect(status).toBe(0);
 });
@@ -229,7 +229,7 @@ it("passes three pictured first screens with a choice, and only then lists the e
   images();
   const { status, out } = run();
   expect(out).toContain("Direction check passed: envelope, chosen from envelope, cut-loaf, alley.");
-  for (const kind of ["template", "effect", "recipe"]) expect(out).toContain(`pottery find --kind ${kind} <purpose>`);
+  for (const kind of ["effect", "recipe"]) expect(out).toContain(`pottery find --kind ${kind} <purpose>`);
   expect(out).toContain("pottery-immersive/references/looks.md");
   expect(status).toBe(0);
 });
@@ -252,7 +252,7 @@ it.each([
   change();
   const { status, out } = run();
   expect(out).toContain(message);
-  expect(out).not.toContain("--kind template");
+  expect(out).not.toContain("--kind effect");
   expect(status).toBe(1);
 });
 

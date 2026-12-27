@@ -20,7 +20,7 @@ Request or approved brief, target page or component and relevant project constra
 - **B2** Reuse a token when its purpose fits. Equal values alone do not establish shared intent.
 - **B3** Semantic HTML, CSS grid, flex or layout components all work. Preserve unrelated layout.
 - **B4** Derive related data from records. Label missing facts as examples, mask private data and keep it out of IDs and labels.
-- **B5** Templates are optional examples per `pottery` P13. After choosing the layout, optionally use `pottery find --kind template <purpose>`, inspect `pottery info <name>` and take individual sections with `pottery add <name> --part <Part>`. Replace sample content.
+- **B5** `pottery` P13 · Compose local sections freely. Use `pottery find --kind component <purpose>` when a shared behavior helps. Story layouts are examples.
 - **B6** Reuse settled decisions. Ask once and wait for unresolved money, access, deletion, privacy, real integration, stored data, irreversible actions or shared component/theme changes. Proceed with local visuals and marked assumptions, keep demos simulated and never request credentials.
 - **B7** Check installed exports and props against the spec. For differences see `pottery` P12.
 - **B8** Align comparable values and actions. Allow independent items to differ in height.

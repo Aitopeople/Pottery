@@ -2,14 +2,13 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { findConfigFile, loadConfig, type ResolvedConfig } from "../config.js";
 import type { ContentTranslations } from "../i18n/index.js";
-import { libModules, type ComponentRole, type ComponentSource, type RegistryEffectEntry, type RegistryIndex, type RegistryRecipeEntry, type RegistryTemplateEntry } from "../registry/build.js";
+import { libModules, type ComponentRole, type ComponentSource, type RegistryEffectEntry, type RegistryIndex, type RegistryRecipeEntry } from "../registry/build.js";
 import { exportedNames, normalizeEffectMeta, normalizeRecipeMeta, readCatalogItemSources, type CatalogItemKind, type EffectMeta, type RecipeMeta } from "../effects/source.js";
 import { readLock, type Lockfile } from "../registry/lock.js";
 import { generateTokens } from "../tokens/generate.js";
 import { readProjectTokens } from "../tokens/project.js";
 import type { ResolvedToken, TokenSet } from "../tokens/types.js";
 import { readJson } from "../util.js";
-import { normalizeTemplateMeta, readTemplateSources, templateTranslations, type TemplateMeta, type TemplateTranslations } from "../templates/source.js";
 
 /** Where a command runs: a product project with a config, or a design-system repository. */
 export interface PotteryContext {
@@ -80,20 +79,6 @@ export interface CatalogComponent {
   spec: { en: string; ko: string };
 }
 
-/** A page template, as find, info and build read it. */
-export interface CatalogTemplate extends TemplateMeta {
-  name: string;
-  title: string;
-  /** English; other languages, and the Korean question, in `i18n`. */
-  description: string;
-  i18n?: TemplateTranslations;
-  maturity?: string;
-  /** Whether the product installed it; undefined inside a design-system repository. */
-  installed?: boolean;
-  /** Components it installs with it. */
-  registryDependencies: string[];
-}
-
 /** A catalog effect or a recipe, as find and info read it. */
 interface CatalogItemBase {
   name: string;
@@ -132,8 +117,6 @@ export interface CatalogChunk {
 export interface FindCatalog {
   tokens: ResolvedToken[];
   components: CatalogComponent[];
-  /** Page templates; empty or absent when the design system has none. */
-  templates?: CatalogTemplate[];
   /** Catalog effects; empty or absent when the design system has none. */
   effects?: CatalogEffect[];
   /** Recipes; empty or absent when the design system has none. */
@@ -239,28 +222,6 @@ function registryItems(systemDir: string, registryDir: string): RegistryIndex["i
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/**
- * Page templates from the built index, or from the authoring sources when the registry was never built or
- * was built before templates existed.
- */
-function registryTemplates(systemDir: string, registryDir: string): RegistryTemplateEntry[] {
-  const built = readRegistryIndexIfBuilt(registryDir)?.templates;
-  if (built) return built;
-  return readTemplateSources(systemDir).map(({ dir, src }) => {
-    const i18n = templateTranslations(dir, src);
-    return {
-      name: src.name,
-      kind: "template" as const,
-      title: src.title,
-      description: src.description,
-      ...(i18n ? { i18n } : {}),
-      implementations: src.meta.maturity,
-      registryDependencies: src.registryDependencies ?? [],
-      template: normalizeTemplateMeta(src.meta.template),
-    };
-  });
-}
-
 /** `effects/std/REFERENCE.md`, which the design system generates and ships: a section per chunk with its summary and prototypes. */
 function readChunks(systemDir: string): CatalogChunk[] {
   const sections = (file: string) => {
@@ -276,7 +237,7 @@ function readChunks(systemDir: string): CatalogChunk[] {
   });
 }
 
-/** Tokens, components, page templates, effects, recipes and GLSL chunks to search. `specs: false` skips reading spec files (info lists components without them). */
+/** Tokens, components, effects, recipes and GLSL chunks to search. `specs: false` skips reading spec files (info lists components without them). */
 export function loadCatalog(context: PotteryContext, tokens: TokenSet = generateTokens(readProjectTokens(context.systemDir, context.config)), options: { specs?: boolean } = {}): FindCatalog {
   const installed = new Set(Object.keys(context.lock?.components ?? {}));
   const lib = context.config?.raw.components?.libDir;
@@ -293,17 +254,6 @@ export function loadCatalog(context: PotteryContext, tokens: TokenSet = generate
     ...(context.config ? { installed: installed.has(item.name) } : {}),
     spec: options.specs === false ? { en: "", ko: "" } : readSpec(context.systemDir, item.name),
   }));
-  const templates = registryTemplates(context.systemDir, context.registryDir).map((entry) => ({
-    name: entry.name,
-    title: entry.title,
-    description: entry.description,
-    ...(entry.i18n ? { i18n: entry.i18n } : {}),
-    maturity: entry.implementations[context.implementation],
-    ...(context.config ? { installed: installed.has(entry.name) } : {}),
-    registryDependencies: entry.registryDependencies,
-    // An index built before the batch-2 contract has plain-string notFor and no context.
-    ...normalizeTemplateMeta(entry.template),
-  }));
   const catalogItem = (entry: RegistryEffectEntry | RegistryRecipeEntry, folder: string, spec: string) => ({
     name: entry.name,
     title: entry.title,
@@ -317,5 +267,5 @@ export function loadCatalog(context: PotteryContext, tokens: TokenSet = generate
   });
   const effects = registryCatalogItems(context.systemDir, context.registryDir, "effect").map((e) => ({ ...catalogItem(e, "effects", "effect"), effect: normalizeEffectMeta(e.effect) }));
   const recipes = registryCatalogItems(context.systemDir, context.registryDir, "recipe").map((r) => ({ ...catalogItem(r, "recipes", "recipe"), recipe: normalizeRecipeMeta(r.recipe) }));
-  return { tokens: tokens.semantic, components, templates, effects, recipes, chunks: options.specs === false ? [] : readChunks(context.systemDir), alias: context.alias };
+  return { tokens: tokens.semantic, components, effects, recipes, chunks: options.specs === false ? [] : readChunks(context.systemDir), alias: context.alias };
 }

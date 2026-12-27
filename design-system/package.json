@@ -1,7 +1,7 @@
 {
   "name": "@ptry/design-system",
   "version": "0.7.3",
-  "description": "Pottery default design system with tokens, UI components, page templates, effects, recipes, English and Korean specs, and Drift rules.",
+  "description": "Pottery default design system with tokens, UI components, effects, recipes, English and Korean specs, and Drift rules.",
   "type": "module",
   "license": "MIT",
   "keywords": [

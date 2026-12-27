@@ -24,7 +24,6 @@ The first two make the third safe. A page of its own still has readable text, a 
 - Set columns, widths, heights, ratios and position freely, and space as a share of the window or the parent (`py-[12vh]`). Choose fixed spacing locally too.
 - Give layout parts a background, a border, corners and type from tokens.
 - Use display type for its lead, whatever kind of page it is.
-- Start without a template.
 
 Use local values and new parts freely. Preserve keyboard behavior, focus and contrast. Review repeated styles and unused or similar implementations in the dashboard. Share when intent and behavior align.
 
@@ -38,19 +37,10 @@ Use local values and new parts freely. Preserve keyboard behavior, focus and con
 </PageShell>
 ```
 
-## Templates
-
-A template is a finished example with its states, not a rule. `pottery build "<idea>"` compares the idea with each template's purpose and answers in one of two ways:
-
-- `approach.kind: "template"` lists a reference and sections you may use independently.
-- `approach.kind: "compose"` leaves the recommendation and alternatives empty. Arrange the page for its content.
-
-It weighs what the page is for as well as the words. "A brand landing page to recruit community members" is a page that shows something, and does not lead to a member administration screen; "manage the permissions of community members" does. The answer is computed from the words and needs no model or network, so it can be wrong: a person's direction always comes first.
-
 ## The order of work
 
 1. **Direction.** Choose a composition from the brief. Reserve structured comparisons for formal evaluations.
-2. **Layout.** What stands where, at desktop and on a phone. Templates and effects may be opened from here on, for how something is made.
+2. **Layout.** What stands where, at desktop and on a phone. Effects may be opened from here on, for how something is made.
 3. **Parts and tokens.** A component for each role that has one; plain HTML for the rest.
 4. **Review.** Check the draft, states, accessibility, Drift and Verify. Formal evaluations include independent critique.
 
@@ -68,4 +58,4 @@ Nothing has to change. Installed files, props, commands and JSON fields work as 
 
 ## How it is checked
 
-`pnpm test` keeps the skills agents read under 10,000 words together and 1,000 each, holds both languages to three sentences a rule, and fails if a skill makes a frame or a template a requirement again. The [diversity benchmark](../skills/evals/diversity/README.md) builds twelve pages with different jobs and compares how alike they come out.
+`pnpm test` keeps the skills agents read under 10,000 words together and 1,000 each, holds both languages to three sentences a rule, and fails if a skill makes a frame a requirement again. The [diversity benchmark](../skills/evals/diversity/README.md) builds twelve pages with different jobs and compares how alike they come out.

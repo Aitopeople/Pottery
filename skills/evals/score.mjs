@@ -1,14 +1,13 @@
 #!/usr/bin/env node
 // Scores one eval run: what an agent changed in a project, measured the same way with and without the
 // skills. Usage: node skills/evals/score.mjs <project> [--base <ref>] [--before <check.json>] [--verify] [--typecheck]
-//                [--request <file>]   prompt in both languages and delivered replies, excluded from sampleLeak
 // Prints JSON. Run it after the agent finishes, before anything is committed (or pass --base).
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
-import { countTerms, isEffectFinding, leakTerms, unrenderable } from "./lib.mjs";
+import { isEffectFinding, unrenderable } from "./lib.mjs";
 
 const args = process.argv.slice(2);
 const root = resolve(args.find((a) => !a.startsWith("--")) ?? ".");
@@ -16,7 +15,6 @@ const base = args.includes("--base") ? args[args.indexOf("--base") + 1] : "HEAD"
 const withVerify = args.includes("--verify");
 const withTypecheck = args.includes("--typecheck");
 const beforeFile = args.includes("--before") ? args[args.indexOf("--before") + 1] : undefined;
-const requestFile = args.includes("--request") ? args[args.indexOf("--request") + 1] : undefined;
 
 const cli = join(dirname(createRequire(join(root, "package.json")).resolve("@ptry/cli/package.json")), "dist/index.js");
 /** stderr of the last pottery command that failed, so a caller can tell "nothing to do" from "could not run". */
@@ -43,10 +41,9 @@ const touched = everyTouched.filter((f) => !f.startsWith(".pottery/") && !f.star
 // What the run wrote: the files it touched, less copies `pottery add` installed and the run left as
 // installed (their content still matches pottery.lock, as `modified` judges it). Those copies are the
 // design system's own code, verified there; counting them buried a run's work under ~300 stories of
-// installed components and their errors, and an untouched template counted as the run's own words.
+// installed components and their errors.
 const lock = existsSync(join(root, "pottery.lock")) ? JSON.parse(readFileSync(join(root, "pottery.lock"), "utf8")) : null;
 const installedHashes = new Map(Object.values(lock?.components ?? {}).flatMap((entry) => Object.entries(entry.files ?? {})));
-const templateFiles = new Set(Object.values(lock?.components ?? {}).flatMap((entry) => (entry.kind === "template" ? Object.keys(entry.files ?? {}) : [])));
 const PROVENANCE = /^\/\/ pottery: \S+@\S+ \S+ sha256:[0-9a-f]{12}\b[^\n]*\n/;
 const lockHash = (text) => createHash("sha256").update(text.replace(/\r\n/g, "\n").replace(PROVENANCE, "")).digest("hex");
 const untouchedCopy = (f) => installedHashes.has(f) && existsSync(join(root, f)) && lockHash(readFileSync(join(root, f), "utf8")) === installedHashes.get(f);
@@ -79,43 +76,6 @@ for (const file of source.filter((f) => /\.[jt]sx$/.test(f))) {
   const code = readFileSync(join(root, file), "utf8");
   for (const m of code.matchAll(/sample\(\{([^}]*)\}\)/g)) if (!/\ben\s*:/.test(m[1]) || !/\bko\s*:/.test(m[1])) oneLanguageSamples++;
   for (const m of code.matchAll(/>\s*([^<>{}\n]*[A-Za-z가-힣][^<>{}\n]*)\s*</g)) if (m[1].trim().length > 1 && !/^[=&|?:]/.test(m[1].trim())) bareJsxText++;
-}
-
-// sampleLeak: words of an installed template's example domain (its sampleTerms) in what the run added,
-// less the words the request itself uses. A page built for another domain should keep none of them.
-// Only lines the run added count: a file the project had keeps its own words. Null with no template installed.
-function addedText(files) {
-  const tracked = new Set(git("ls-files").split(/\r?\n/));
-  let text = "";
-  for (const file of files) {
-    if (!tracked.has(file)) text += `${readFileSync(join(root, file), "utf8")}\n`;
-    else
-      text += `${git("diff", "-U0", "--no-color", base, "--", file)
-        .split(/\r?\n/)
-        .filter((l) => l.startsWith("+") && !l.startsWith("+++"))
-        .map((l) => l.slice(1))
-        .join("\n")}\n`;
-  }
-  return text;
-}
-// `count` is the leak in what the run wrote or changed. `leftAsInstalled` counts the same words in template
-// files the run installed and never adapted: the example still sitting in the project, a separate signal.
-let sampleLeak = { templates: [], count: null };
-if (lock) {
-  const templates = Object.entries(lock.components ?? {})
-    .filter(([, entry]) => entry.kind === "template")
-    .map(([name]) => name);
-  if (templates.length) {
-    const indexFile = join(root, lock.registry?.source ?? "", "index.json");
-    const index = existsSync(indexFile) ? JSON.parse(readFileSync(indexFile, "utf8")) : {};
-    const sampleTerms = templates.flatMap((name) => index.templates?.find((t) => t.name === name)?.template?.sampleTerms ?? []);
-    const request = requestFile ? readFileSync(requestFile, "utf8") : "";
-    const { terms, excluded } = leakTerms(sampleTerms, [request]);
-    const { count, byTerm } = countTerms(addedText(source), terms);
-    const leftFiles = copies.filter((f) => templateFiles.has(f));
-    const left = countTerms(leftFiles.map((f) => readFileSync(join(root, f), "utf8")).join("\n"), terms);
-    sampleLeak = { templates, terms, excluded, count, byTerm, leftAsInstalled: left.count, leftFiles: leftFiles.length };
-  }
 }
 
 // Effects and scenes in what the run wrote: canvases and scroll scenes in its own files, the marketing
@@ -234,7 +194,6 @@ console.log(
       drift: { errors: findings.filter((f) => f.severity === "error").length, warnings: findings.filter((f) => f.severity === "warn").length, byRule },
       lines: source.reduce((n, f) => n + readFileSync(join(root, f), "utf8").split(String.fromCharCode(10)).length, 0),
       copy: { oneLanguageSamples, bareJsxText },
-      sampleLeak,
       immersive,
       variants,
       extend,

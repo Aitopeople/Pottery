@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { effectsSystem } from "../../test/effects-system.js";
-import { removeTemp, temp, write } from "../../test/template-system.js";
+import { removeTemp, temp, write } from "../../test/system.js";
 import { resolveConfig } from "../config.js";
 import { setLocale } from "../i18n/locale.js";
 import { buildRegistry } from "../registry/build.js";

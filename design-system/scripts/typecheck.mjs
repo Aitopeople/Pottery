@@ -9,7 +9,7 @@ import { designSystemImports } from "../test/modules.ts";
 
 const systemDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const posix = (path) => path.replaceAll("\\", "/");
-const files = ["components", "effects", "recipes", "templates"].flatMap((folder) =>
+const files = ["components", "effects", "recipes"].flatMap((folder) =>
   readdirSync(join(systemDir, folder)).flatMap((name) => {
     const item = join(systemDir, folder, name, "registry-item.json");
     if (!existsSync(item)) return [];

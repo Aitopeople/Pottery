@@ -17,7 +17,7 @@ import { applyIgnores, isSuppressed, type IgnoreComment } from "./exceptions.js"
 import { immersiveScope, loadImmersiveIndex, MOTION_CONFIG, type ImmersiveIndex } from "./immersive.js";
 import { applyRuleOverrides, loadDriftRules, marketingRules, type DriftRules } from "./rules.js";
 import { parseSpecRules, type SpecRules } from "./suggest.js";
-import { declaredSurface, isMarketing } from "./surface.js";
+import { declaredSurface } from "./surface.js";
 import { buildThemeIndex, type ThemeIndex } from "./theme.js";
 import { productTheme, type SheetStep } from "./product-theme.js";
 import { classSources, type ClassInputs } from "./class-source.js";
@@ -305,7 +305,7 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
   // Installed components see the classes the stylesheets define, but only product code may use the product's own tokens.
   const known: ThemeIndex = { ...theme, defined: sheet.defined, open: sheet.open };
   const product: ThemeIndex = { ...known, productVars: sheet.names, pageVars: sheet.pageNames };
-  /** A marketing page may use Tailwind's own scale as well, also in a page installed from a template. */
+  /** A marketing page may use Tailwind's own scale as well. */
   const onPage = (index: ThemeIndex): ThemeIndex => ({ ...index, productVars: new Set([...(index.productVars ?? []), ...sheet.pageNames]), pageVars: sheet.pageNames });
   const [knownPage, productPage] = [onPage(known), onPage(product)];
   const list = (names: Iterable<string>) => [...names].sort().join(",");
@@ -326,7 +326,7 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
       const inputs: ClassInputs = new Map();
       const code = readFileSync(abs, "utf8");
       // The design system's own components are checked by its rules wherever they are installed.
-      const own = !inComponents && isMarketing(file, code, declared, immersive);
+      const own = !inComponents && declared === "marketing";
       const out = analyze(code, { ...ctx, ...(own ? { marketing: true, rules: marketing, theme: inSystem ? knownPage : productPage } : {}), readClass: readClasses(file, inputs) });
       if (out && own) out.marketing = true;
       if (out && inputs.size) out.classInputs = inputs;

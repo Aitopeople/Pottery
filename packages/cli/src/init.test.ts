@@ -52,7 +52,7 @@ it.each(["init", "add"])("turns rsc on in a Next.js project with %s", async (com
   const root = join(dir, "app");
   if (command === "init") {
     await runInit(root, { system: "../ds", skills: false });
-    expect(lines.join("\n")).toContain("src/screens");
+    expect(lines.join("\n")).toContain("use client");
   } else await runAdd(root, ["utils"], { system: "../ds" });
   expect(read("app/pottery.config.ts")).toContain("  rsc: true,\n");
 });

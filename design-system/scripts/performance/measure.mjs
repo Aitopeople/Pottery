@@ -148,54 +148,6 @@ async function board(page, count) {
   return { dragging, drop, after };
 }
 
-async function kanban(page, count) {
-  const cards = page.locator("[data-drag-item]");
-  assert.equal(await cards.count(), count);
-  const values = await page.evaluate(async () => {
-    const q = s => document.querySelector(s);
-    const card = '[data-drag-item="T-1"]';
-    const total = () => document.querySelectorAll("[data-drag-item]").length;
-    const type = text => window.measure(() => {
-      const input = q("input[type=search]");
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, text);
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    const select = await window.measure(() => q(card + " [data-slot=checkbox]").click());
-    const checked = q(card + " article").hasAttribute("data-selected");
-    // The first letter keeps every card on screen: the cost of typing alone.
-    const key = await type("T");
-    const kept = total();
-    const filter = await type("실험실");
-    const filtered = total();
-    const restore = await type("");
-    const button = q(card + " [aria-keyshortcuts]");
-    button.focus();
-    const move = await window.measure(() => button.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", shiftKey: true, bubbles: true, cancelable: true })));
-    const moved = !!q('[data-drop-zone="doing"] ' + card);
-    return { select, checked, key, kept, filter, filtered, restore, restored: total(), move, moved };
-  });
-  assert.equal(values.checked, true);
-  assert.equal(values.kept, count);
-  assert.equal(values.filtered, Math.ceil(count / 4));
-  assert.equal(values.restored, count);
-  assert.equal(values.moved, true);
-  await page.evaluate(() => scrollTo(0, 0));
-  const order = () => cards.evaluateAll(items => items.map(i => i.dataset.dragItem));
-  const original = await order();
-  const src = await page.locator("[data-drop-zone=todo] [data-drag-item] [data-drag-handle]").first().boundingBox();
-  const dest = await page.locator("[data-drop-zone=done]").boundingBox();
-  await page.evaluate(() => { window.endDrag = window.watchDrag(); });
-  await page.mouse.move(src.x + src.width / 2, src.y + src.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(dest.x + dest.width / 2, src.y + 120, { steps: 6 });
-  const dragging = await page.evaluate(() => window.endDrag());
-  assert.equal(await page.locator("[data-slot=drag-overlay]").count(), 1);
-  await page.keyboard.press("Escape");
-  await page.mouse.up();
-  assert.deepEqual(await order(), original);
-  return { ...values, dragging };
-}
-
 async function sample(browser, dir, name, count) {
   const root = join(dir, name, "dist");
   const manifest = read(join(root, ".vite/manifest.json"));
@@ -227,7 +179,7 @@ async function sample(browser, dir, name, count) {
     assert.ok(before.overflow <= 1);
     await cdp.send("HeapProfiler.collectGarbage");
     before.heapMB = (await cdp.send("Runtime.getHeapUsage")).usedSize / 2 ** 20;
-    const tests = await { table, board, kanban }[name](page, count);
+    const tests = await { table, board }[name](page, count);
     await settle(page);
     const stats = await page.evaluate(() => window.stats);
     assert.deepEqual(errors, []);
@@ -271,7 +223,7 @@ async function main([a, b, output, n = "1", ...only]) {
   const runs = [];
   const report = { browser: browser.version(), prev, next, viewport, runs };
   try {
-    for (const [name, counts] of [["table",[20, 200, 2000]], ["board",[30, 300]], ["kanban",[30, 300]]]) {
+    for (const [name, counts] of [["table",[20, 200, 2000]], ["board",[30, 300]]]) {
       if (only.length && !only.includes(name)) continue;
       assert.equal(prev.fixtures[name].source, next.fixtures[name].source);
       for (const count of counts) {

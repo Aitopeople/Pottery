@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, renameSync, symlinkSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
-import { removeTemp, temp, write } from "../../test/template-system.js";
+import { removeTemp, temp, write } from "../../test/system.js";
 import * as util from "../util.js";
 import { commitRecoverable, installRecovery, restoreInstall } from "./recovery.js";
 
