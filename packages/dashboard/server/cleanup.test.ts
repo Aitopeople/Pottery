@@ -92,6 +92,7 @@ it("previews without writes, rejects stale cleanup, and restores archives and re
     const lock = JSON.stringify({ registry: { source: "ds", version: "1" }, components: { chip: { version: "1", implementation: "base-ui", files } } });
     write("pottery.lock", lock);
     const chip = async () => (await (await api("components/review")).json() as ComponentReport).parts.find(p => p.file === source)!;
+    expect(await chip()).toMatchObject({ usage: "examples", unusedInstalled: false, orphan: false });
     const remove = (await chip()).archive!;
     expect(remove).toBeTruthy();
     write(story, "// edited");

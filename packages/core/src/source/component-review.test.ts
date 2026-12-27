@@ -241,3 +241,38 @@ it("distinguishes shared classes from structure and expires stale keep decisions
   expect(second.similarity?.[b]).toEqual(["structure"]);
   expect(second.revision).not.toBe(first.revision);
 });
+
+it.each([
+  ["vite.config.ts", 'export default defineConfig({resolve:{alias:{kit:fileURLToPath(new URL("./src/components",import.meta.url))}}})', "kit/Card"],
+  ["vite.config.mjs", 'export default {resolve:{alias:{kit:path.resolve(__dirname,"src/components")}}}', "kit/Card"],
+  ["tsconfig.json", '{"compilerOptions":{"baseUrl":"./src"}}', "components/Card"],
+])("traces local bare paths in %s without executing configuration", (file, config, specifier) => {
+  const { write, scan } = project();
+  const id = scan().report.parts[0].archive!;
+  write(file, config);
+  write("src/pages/stories/News.tsx", 'import {Card} from "' + specifier + '"; export const News = () => <Card/>');
+  const result = scan();
+  expect(result.report.parts[0]).toMatchObject({ usage: "used", pages: ["src/pages/stories/News.tsx"] });
+  expect(result.edits.has(id)).toBe(false);
+});
+
+it("holds archive and merge for computed Vite aliases", () => {
+  const { write, scan } = project();
+  write("vite.config.js", 'export default {resolve:{alias:getPaths()}}');
+  write("src/components/Tile.tsx", code.replace("Card", "Tile"));
+  expect(scan().report.uncertain).toContain("vite.config.js");
+  expect(scan().edits.size).toBe(0);
+});
+
+it("renews review when the requested export changes in the same caller", () => {
+  const { write, scan } = project();
+  write(card, code + "\n" + code.replace("Card", "Tile"));
+  const read = (name: string) => {
+    write("src/main.tsx", 'import {' + name + '} from "./components/Card"');
+    return scan().report.parts[0];
+  };
+  const first = read("Card"), next = read("Tile");
+  expect(first.unusedExports).toEqual(["Tile"]);
+  expect(next.unusedExports).toEqual(["Card"]);
+  expect(next.revision).not.toBe(first.revision);
+});
