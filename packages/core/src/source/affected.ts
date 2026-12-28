@@ -1,6 +1,7 @@
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, isAbsolute, posix, relative, resolve } from "node:path";
 import { moduleReference, parseModule, walk } from "../registry/analysis.js";
+import { htmlEntry } from "./html-entry.js";
 import { toPosix } from "../util.js";
 
 export interface AffectedSources {
@@ -103,9 +104,13 @@ export function sourceGraph(
       // Only the component inventory opts MDX into this crawl. Parse standalone ESM
       // lines, never Markdown as code. Ambiguous imports suspend cleanup writes.
       const mdx = file.endsWith(".mdx") && inventory.has(file);
-      if (!mdx && !extensions.some(ext => file.endsWith(ext))) continue;
+      // A framework template can reference modules outside its script blocks.
+      if (inventory.has(file) && /\.(astro|vue|svelte)$/.test(file)) { hold("dynamic"); continue; }
+      const html = /\.html?$/.test(file) && inventory.has(file);
+      if (!mdx && !html && !extensions.some(ext => file.endsWith(ext))) continue;
       const source = readFileSync(path, "utf8");
-      const esm = mdx ? source.split(/\r?\n/).filter(line => /^\s*(?:import|export)\b/.test(line)).join("\n") : source;
+      const esm = html ? htmlEntry(source) : mdx ? source.split(/\r?\n/).filter(line => /^\s*(?:import|export)\b/.test(line)).join("\n") : source;
+      if (esm === undefined) { hold("dynamic"); continue; }
       if (mdx && /\b(?:import\s*[.(]|require\s*\()/.test(source)) hold("dynamic");
       const program = parseModule(file, esm);
       if (!program) {

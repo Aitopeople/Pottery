@@ -387,6 +387,9 @@ importers:
       culori:
         specifier: ^4.0.2
         version: 4.0.2
+      parse5:
+        specifier: ^8.1.1
+        version: 8.1.1
       postcss:
         specifier: ^8.5.34
         version: 8.5.34

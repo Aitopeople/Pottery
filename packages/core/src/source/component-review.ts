@@ -272,7 +272,7 @@ function runtimeUsage() {
   const imported = new Set<string>();
   const requested = new Map<string, Set<string>>();
   const index = (file: string, program: Node) => {
-    if (!file.endsWith(".mdx")) bindings.set(file, moduleBindings(program));
+    if (!/\.(mdx|html?)$/.test(file)) bindings.set(file, moduleBindings(program));
     const names = new Set<string>();
     for (const n of program.body) {
       if (n.exportKind === "type") continue;
@@ -390,7 +390,7 @@ export function reviewComponents(config: ResolvedConfig) {
   const lock = readLock(root);
   const installed = Object.values(lock?.components ?? {});
   const managed = new Set(installed.flatMap(c => Object.keys(c.files)));
-  const files = globSync("**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs,mdx}", {
+  const files = globSync("**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs,mdx,htm,html,astro,vue,svelte}", {
     cwd: root, exclude: p => ignored.has(basename(p)) || basename(p).startsWith("."),
   }).map(toPosix).filter(f => !f.endsWith(".d.ts")).sort();
   // Preview decorators are real consumers, even when their config directory is hidden.
@@ -432,7 +432,7 @@ export function reviewComponents(config: ResolvedConfig) {
       samples.add(file);
       return;
     }
-    if (file.endsWith(".mdx") || page(file) || /^(?:src\/)?(?:main|index|app|entry(?:[.-](?:client|server))?)\.[cm]?[jt]sx?$/i.test(file)) {
+    if (/\.(mdx|html?)$/.test(file) || page(file) || /^(?:src\/)?(?:main|index|app|entry(?:[.-](?:client|server))?)\.[cm]?[jt]sx?$/i.test(file)) {
       roots.add(file);
       return;
     }
