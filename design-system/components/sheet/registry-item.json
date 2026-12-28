@@ -28,6 +28,65 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "sheet.edge",
+          "exports": ["Sheet", "SheetTrigger", "SheetContent", "SheetTitle", "SheetDescription", "SheetFooter", "SheetClose"],
+          "mode": "built-in",
+          "summary": "Place a dismissible surface at a chosen edge",
+          "caller": "Choose the anchored edge, task, trigger and dismissal rules."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "sheet.unit",
+          "capabilities": ["sheet.edge"],
+          "given": "Sheet in the sheet.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Opens with Enter, keeps Tab inside, and closes with Escape back to the trigger",
+          "evidence": {
+            "kind": "unit",
+            "file": "sheet.test.tsx",
+            "test": "opens with Enter, keeps Tab inside, and closes with Escape back to the trigger"
+          }
+        },
+        {
+          "id": "sheet.keyboard",
+          "capabilities": ["sheet.edge"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["sheet.stories.tsx::Right"]
+          }
+        },
+        {
+          "id": "sheet.review-edge",
+          "capabilities": ["sheet.edge"],
+          "given": "Place a dismissible surface at a chosen edge",
+          "action": "Open and dismiss the sheet in each placement",
+          "expected": "The sheet appears at the configured edge and releases focus on close",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["sheet.stories.tsx::Left", "sheet.stories.tsx::Open"]
+          },
+          "checks": [
+            {
+              "id": "sheet.review-edge.auto",
+              "method": "interaction",
+              "validator": "case-probe",
+              "conditions": ["baseline"],
+              "expected": "The sheet appears at the configured edge and releases focus on close",
+              "targets": ["sheet.stories.tsx::Open"]
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

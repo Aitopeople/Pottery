@@ -44,7 +44,7 @@ view timeline: no script, no listener, nothing hidden in the element's own style
 ## When not to use
 
 - On the first screen's heading, lead or main action: they are what the page says before anyone scrolls.
-- On app screens (dashboards, forms, tables, settings), and on rows people scan many times a day (M1).
+- When a reveal delays scanning repeated rows.
 - Together with a `transition` on `opacity` or `translate` of the same element, or an `opacity-0` class:
   that hides the block where the timeline does not run.
 - Inside a wrapper with `overflow: hidden` that does not scroll: `view()` attaches to the nearest scroll

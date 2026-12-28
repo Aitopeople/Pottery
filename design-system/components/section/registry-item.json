@@ -23,6 +23,42 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "section.spacing",
+          "exports": ["Section"],
+          "mode": "built-in",
+          "summary": "Group content with configurable section spacing",
+          "caller": "Choose the heading level, subject and actions."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "section.review-spacing",
+          "capabilities": ["section.spacing"],
+          "given": "Group content with configurable section spacing",
+          "action": "Change parent spacing and inspect adjacent sections",
+          "expected": "Parent gaps and section padding remain independently controllable",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["section.stories.tsx::Default", "section.stories.tsx::ParentSpacing"]
+          },
+          "checks": [
+            {
+              "id": "section.review-spacing.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline"],
+              "expected": "Parent gaps and section padding remain independently controllable",
+              "targets": ["section.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

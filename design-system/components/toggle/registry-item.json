@@ -27,6 +27,83 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "toggle.pressed",
+          "exports": ["Toggle"],
+          "mode": "built-in",
+          "summary": "Toggle a persistent pressed state",
+          "caller": "Choose the persistent pressed state and a stable name."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "toggle.unit",
+          "capabilities": ["toggle.pressed"],
+          "given": "Toggle in the toggle.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Takes focus with Tab and flips aria-pressed with Enter and Space",
+          "evidence": {
+            "kind": "unit",
+            "file": "toggle.test.tsx",
+            "test": "takes focus with Tab and flips aria-pressed with Enter and Space"
+          }
+        },
+        {
+          "id": "toggle.keyboard",
+          "capabilities": ["toggle.pressed"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["toggle.stories.tsx::Default"]
+          }
+        },
+        {
+          "id": "toggle.review-pressed",
+          "capabilities": ["toggle.pressed"],
+          "given": "Toggle a persistent pressed state",
+          "action": "Activate twice by keyboard",
+          "expected": "The named control announces each pressed state",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["toggle.stories.tsx::IconOnly", "toggle.stories.tsx::Pressed", "toggle.stories.tsx::Disabled", "toggle.stories.tsx::FocusVisible"]
+          },
+          "checks": [
+            {
+              "id": "toggle.review-pressed.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "takes focus with Tab and flips aria-pressed with Enter and Space",
+              "targets": [],
+              "file": "toggle.test.tsx",
+              "test": "takes focus with Tab and flips aria-pressed with Enter and Space"
+            },
+            {
+              "id": "toggle.review-pressed.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "keeps a square icon and a stable accessible name when pressed",
+              "targets": [],
+              "file": "toggle.test.tsx",
+              "test": "keeps a square icon and a stable accessible name when pressed"
+            },
+            {
+              "id": "toggle.review-pressed.review",
+              "method": "human",
+              "validator": "contextual-review",
+              "expected": "A screen reader announces both the pressed and released states.",
+              "targets": [],
+              "when": "Speech is required and state communication or supported assistive technology changes"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

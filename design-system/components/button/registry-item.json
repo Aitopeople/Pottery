@@ -10,6 +10,115 @@
     { "path": "button.stories.tsx", "target": "button.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "button.activation",
+          "exports": ["Button"],
+          "mode": "built-in",
+          "summary": "Activate with pointer, Enter or Space and prevent duplicate activation while loading."
+        },
+        {
+          "id": "button.outcome",
+          "exports": ["Button"],
+          "mode": "caller-owned",
+          "summary": "Choose the operation, retry policy and status copy."
+        },
+        {
+          "id": "button.appearance",
+          "exports": ["Button"],
+          "mode": "extensible",
+          "summary": "Use local styling while preserving focus cues."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "button.busy",
+          "capabilities": ["button.activation"],
+          "given": "Focus is on the button.",
+          "action": "Start a pending action and activate again.",
+          "expected": "Focus remains and a second request is blocked.",
+          "evidence": {
+            "kind": "unit",
+            "file": "button.test.tsx",
+            "test": "retains keyboard focus during loading and blocks repeated activation"
+          }
+        },
+        {
+          "id": "button.retry",
+          "capabilities": ["button.activation", "button.outcome"],
+          "given": "Saving failed.",
+          "action": "Use the keyboard to retry.",
+          "expected": "Focus reaches the retry control.",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["button.stories.tsx::SaveRetried"]
+          }
+        },
+        {
+          "id": "button.controls",
+          "capabilities": ["button.activation", "button.appearance"],
+          "given": "Text or icon actions.",
+          "action": "Inspect narrow, keyboard and disabled states.",
+          "expected": "The action is identifiable and disabled controls do not fire.",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["button.stories.tsx::Primary", "button.stories.tsx::Secondary", "button.stories.tsx::Ghost", "button.stories.tsx::Flush", "button.stories.tsx::Danger", "button.stories.tsx::Disabled", "button.stories.tsx::Sizes", "button.stories.tsx::IconOnly", "button.stories.tsx::FocusVisible", "button.stories.tsx::Loading", "button.stories.tsx::StateMatrix"]
+          },
+          "checks": [
+            {
+              "id": "button.controls.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The action is identifiable and disabled controls do not fire.",
+              "targets": ["button.stories.tsx::StateMatrix"]
+            },
+            {
+              "id": "button.controls.review",
+              "method": "agent",
+              "validator": "contextual-review",
+              "expected": "The action is recognizable.",
+              "targets": ["button.stories.tsx::StateMatrix"],
+              "when": "The icon or label changes"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "button.example-fast-save",
+          "capabilities": ["button.outcome"],
+          "summary": "A local save flow with simulated timing and feedback.",
+          "target": "button.stories.tsx::FastSave"
+        },
+        {
+          "id": "button.example-slow-save",
+          "capabilities": ["button.outcome"],
+          "summary": "A local save flow with simulated timing and feedback.",
+          "target": "button.stories.tsx::SlowSave"
+        },
+        {
+          "id": "button.example-failed-save",
+          "capabilities": ["button.outcome"],
+          "summary": "A local save flow with simulated timing and feedback.",
+          "target": "button.stories.tsx::FailedSave"
+        },
+        {
+          "id": "button.example-save-retried",
+          "capabilities": ["button.outcome"],
+          "summary": "A local save flow with simulated timing and feedback.",
+          "target": "button.stories.tsx::SaveRetried"
+        },
+        {
+          "id": "button.example-print-mark",
+          "capabilities": ["button.appearance"],
+          "summary": "Custom artwork with local focus styling.",
+          "target": "button.stories.tsx::PrintMark"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": { "base-ui": "beta" },
     "roles": [

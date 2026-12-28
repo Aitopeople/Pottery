@@ -28,6 +28,54 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "meter.measurement",
+          "exports": ["Meter"],
+          "mode": "built-in",
+          "summary": "Display a bounded measurement and optional value label",
+          "caller": "Set a bounded value, meaningful range and unit."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "meter.unit",
+          "capabilities": ["meter.measurement"],
+          "given": "Meter in the meter.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Is named by its visible label, or by aria-label without one",
+          "evidence": {
+            "kind": "unit",
+            "file": "meter.test.tsx",
+            "test": "is named by its visible label, or by aria-label without one"
+          }
+        },
+        {
+          "id": "meter.review-measurement",
+          "capabilities": ["meter.measurement"],
+          "given": "Display a bounded measurement and optional value label",
+          "action": "Compare ordinary values and values beyond the limit",
+          "expected": "The bar stays bounded and supplied labels remain readable",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["meter.stories.tsx::Default", "meter.stories.tsx::BarOnly", "meter.stories.tsx::ValueLabel", "meter.stories.tsx::NearLimit", "meter.stories.tsx::OverLimit"]
+          },
+          "checks": [
+            {
+              "id": "meter.review-measurement.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline"],
+              "expected": "The bar stays bounded and supplied labels remain readable",
+              "targets": ["meter.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

@@ -27,6 +27,81 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "motion-base.preference",
+          "exports": ["useReducedMotionPreference", "readReducedMotion", "usePlayback", "useFinePointerPosition", "PauseToggle", "pauseLabels", "spring", "instant", "springFor", "useSpring"],
+          "mode": "built-in",
+          "summary": "Resolve motion preferences and coordinate playback, pointer tracking and spring timing"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "motion-base.verify-preference",
+          "capabilities": ["motion-base.preference"],
+          "given": "Resolve motion preferences and coordinate playback, pointer tracking and spring timing",
+          "action": "Enable reduced motion at system level",
+          "expected": "reads the system setting",
+          "evidence": {
+            "kind": "unit",
+            "file": "motion.test.tsx",
+            "test": "reads the system setting"
+          }
+        },
+        {
+          "id": "motion-base.playback",
+          "capabilities": ["motion-base.preference"],
+          "given": "An animated consumer provides a pause control",
+          "action": "Pause and resume, then request reduced motion",
+          "expected": "Playback respects pause and motion preferences and transitions can settle immediately",
+          "evidence": {
+            "kind": "checks",
+            "targets": []
+          },
+          "checks": [
+            {
+              "id": "motion-base.playback.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "stops under reduced motion",
+              "targets": [],
+              "file": "motion.test.tsx",
+              "test": "stops under reduced motion"
+            },
+            {
+              "id": "motion-base.playback.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "stops while the user has paused",
+              "targets": [],
+              "file": "motion.test.tsx",
+              "test": "stops while the user has paused"
+            },
+            {
+              "id": "motion-base.playback.auto-3",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "respects a host's pause choice on return, even after visibility and motion changes",
+              "targets": [],
+              "file": "motion.test.tsx",
+              "test": "respects a host's pause choice on return, even after visibility and motion changes"
+            },
+            {
+              "id": "motion-base.playback.auto-4",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "are instant under reduced motion",
+              "targets": [],
+              "file": "motion.test.tsx",
+              "test": "are instant under reduced motion"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

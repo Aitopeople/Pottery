@@ -14,6 +14,74 @@
     { "path": "edge-glint.stories.tsx", "target": "recipes/edge-glint.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "edge-glint.motion",
+          "exports": ["EdgeGlint"],
+          "mode": "composable",
+          "summary": "A single sweep of light along a surface on hover, focus or explicit activation"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "edge-glint.unit",
+          "capabilities": ["edge-glint.motion"],
+          "given": "EdgeGlint in the edge-glint.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Does not change the action's name, focus or activation",
+          "evidence": {
+            "kind": "unit",
+            "file": "edge-glint.test.tsx",
+            "test": "does not change the action's name, focus or activation"
+          }
+        },
+        {
+          "id": "edge-glint.reduced",
+          "capabilities": ["edge-glint.motion"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["edge-glint.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "edge-glint.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["edge-glint.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "edge-glint.review-motion",
+          "capabilities": ["edge-glint.motion"],
+          "given": "A single sweep of light along a surface on hover, focus or explicit activation",
+          "action": "Exercise the trigger, inspect the final content and repeat at a narrow width",
+          "expected": "The configured state remains reachable and the content can still be read and operated",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["edge-glint.stories.tsx::Default", "edge-glint.stories.tsx::Controlled"]
+          },
+          "checks": [
+            {
+              "id": "edge-glint.review-motion.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The link remains keyboard reachable after pointer interaction.",
+              "targets": ["edge-glint.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "recipe": { "surface": "marketing", "weight": "light", "loops": false, "needs": [] }

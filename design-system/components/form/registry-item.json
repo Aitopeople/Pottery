@@ -25,6 +25,54 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "form.submission",
+          "exports": ["Form"],
+          "mode": "built-in",
+          "summary": "Coordinate field validation and submission",
+          "caller": "Define fields, validation rules, submit effects and server error mapping."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "form.keyboard",
+          "capabilities": ["form.submission"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["form.stories.tsx::Default"]
+          }
+        },
+        {
+          "id": "form.review-submission",
+          "capabilities": ["form.submission"],
+          "given": "Coordinate field validation and submission",
+          "action": "Submit invalid data then correct the affected field",
+          "expected": "Invalid fields receive feedback and correction permits submission",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["form.stories.tsx::Invalid"]
+          },
+          "checks": [
+            {
+              "id": "form.review-submission.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "blocks invalid submission then submits corrected data once",
+              "targets": [],
+              "file": "form.test.tsx",
+              "test": "blocks invalid submission then submits corrected data once"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

@@ -17,7 +17,7 @@ export type SheetStep = { source: string } | { name: string; reset: boolean; fal
 export interface ProductSheet {
   /** Theme variables the product's entry stylesheet registers on top of Pottery's. */
   names: Set<string>;
-  /** Tailwind's default names the page themes' sheet brings back, for marketing pages. Never one of `names`. */
+  /** Tailwind's default names the page themes' sheet brings back. Never one of `names`. */
   pageNames: Set<string>;
   /** Classes, utilities and variants defined in the project's stylesheets and the packages its entry imports. */
   defined: Set<string>;

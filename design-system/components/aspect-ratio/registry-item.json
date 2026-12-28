@@ -19,6 +19,42 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "aspect-ratio.proportions",
+          "exports": ["AspectRatio"],
+          "mode": "built-in",
+          "summary": "Reserve a proportional area for arbitrary content",
+          "caller": "Pick a ratio, crop policy and media alternative."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "aspect-ratio.review-proportions",
+          "capabilities": ["aspect-ratio.proportions"],
+          "given": "Reserve a proportional area for arbitrary content",
+          "action": "Resize the containing block",
+          "expected": "The reserved height tracks the configured width ratio",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["aspect-ratio.stories.tsx::Wide"]
+          },
+          "checks": [
+            {
+              "id": "aspect-ratio.review-proportions.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The reserved height tracks the configured width ratio",
+              "targets": ["aspect-ratio.stories.tsx::Wide"]
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

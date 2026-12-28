@@ -39,14 +39,8 @@ A pill.
 { "Pill": { "padding": "spacing.xs" } }
 \`\`\`
 `;
-const SPEC_KO = SPEC_EN.replace("## Usage", "## 사용")
-  .replace("## Variants", "## 변형")
-  .replace("## States", "## 상태")
-  .replace("## Accessibility", "## 접근성")
-  .replace("## Spacing", "## 간격");
-
 /** A design system with the real tokens and one component, `pill`, built from the given parts. */
-function system(parts: { maturity?: string; spec?: string; specKo?: string | null; stories?: string; source?: string; tokens?: string[]; test?: string; reviews?: unknown }) {
+function system(parts: { unit?: string; maturity?: string; spec?: string; stories?: string; source?: string; tokens?: string[]; test?: string; reviews?: unknown }) {
   const root = mkdtempSync(join(tmpdir(), "pottery-gates-"));
   dirs.push(root);
   cpSync(join(realSystem, "tokens"), join(root, "tokens"), { recursive: true });
@@ -64,6 +58,9 @@ function system(parts: { maturity?: string; spec?: string; specKo?: string | nul
         { path: "pill.stories.tsx", target: "pill.stories.tsx", type: "registry:example" },
       ],
       meta: { owner: "@ds", maturity: { "base-ui": parts.maturity ?? "beta" }, exports: ["Pill"],
+        ...(parts.unit && { contract: { version: 1, capabilities: [], examples: [], verificationCases: [
+          { id: "pill.logic", evidence: { kind: "unit", file: "pill.test.tsx", test: parts.unit } },
+        ] } }),
         tokens: parts.tokens ?? ["spacing.xs"],
         ...(parts.reviews === undefined ? {} : { reviews: parts.reviews }),
       },
@@ -72,7 +69,6 @@ function system(parts: { maturity?: string; spec?: string; specKo?: string | nul
   writeFileSync(join(dir, "pill.tsx"), parts.source ?? `export const Pill = () => <span className="p-xs" />;\n`);
   writeFileSync(join(dir, "pill.stories.tsx"), parts.stories ?? "export default {};\nexport const Solid = {};\nexport const Sizes = {};\n");
   writeFileSync(join(dir, "spec.md"), parts.spec ?? SPEC_EN);
-  if (parts.specKo !== null) writeFileSync(join(dir, "spec.ko.md"), parts.specKo ?? SPEC_KO);
   if (parts.test) writeFileSync(join(dir, "pill.test.tsx"), parts.test);
   return root;
 }
@@ -114,23 +110,36 @@ describe("checkMaturity", () => {
     expect(report.summary.blocking).toBe(0);
   });
 
+  it("allows an English-only component spec", async () => {
+    const { report } = await failing(system({ }));
+    expect(report.summary.blocking).toBe(0);
+  });
+
   it("blocks a beta component with missing sections, stories and tokens", async () => {
-    const root = system({ spec: SPEC_EN.replace(/## Accessibility[\s\S]*?## Spacing/, "## Spacing"), specKo: null, stories: "export default {};\nexport const Solid = {};\n", tokens: [] });
+    const root = system({ spec: SPEC_EN.replace(/## Accessibility[\s\S]*?## Spacing/, "## Spacing"), stories: "export default {};\nexport const Solid = {};\n", tokens: [] });
     const { pill, report, problems } = await failing(root);
     expect(pill.blocking).toBe(true);
     expect(report.summary.blocking).toBe(1);
     expect(problems).toEqual([
       "meta: registry-item.json: meta.tokens does not list tokens the source uses: spacing.xs",
       'spec: spec.md: no "## Accessibility" section',
-      "spec: spec.ko.md is missing",
       "stories: no story Sizes for `sm`",
     ]);
   });
 
-  it("does not block an experimental component, and flags languages that list different states", async () => {
-    const { pill, problems } = await failing(system({ maturity: "experimental", specKo: SPEC_KO.replace("- `default` → `Solid`", "- `default` → `Solid`\n- `disabled`") }));
+  it("allows explicitly nonvisual states to point to a named test, never to a comment or missing assertion", async () => {
+    const spec = SPEC_EN.replace("- `default` → `Solid`", "- `pending` → `unit:pill.logic`");
+    expect(spec).toContain("unit:pill.logic");
+    const valid = await failing(system({ spec, unit: "keeps state", test: 'it("keeps state", () => { expect(true).toBe(true); });' }));
+    expect(valid.problems).toEqual([]);
+    const missing = await failing(system({ spec, unit: "keeps state", test: "// keeps state" }));
+    expect(missing.problems.join(" ")).toContain("pill.logic");
+  });
+
+  it("reports a missing section without blocking an experimental component", async () => {
+    const { pill, problems } = await failing(system({ maturity: "experimental", spec: SPEC_EN.replace("## Usage", "## Other") }));
     expect(pill.blocking).toBe(false);
-    expect(problems).toEqual(["spec: spec.md and spec.ko.md list different states: [default] vs [default, disabled]"]);
+    expect(problems.join(" ")).toContain("Usage");
   });
 
   it("accepts an empty token list only when the source uses no tokens, and rejects unknown tokens", async () => {

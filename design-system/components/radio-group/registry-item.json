@@ -28,6 +28,66 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "radio-group.choice",
+          "exports": ["RadioGroup", "RadioGroupItem"],
+          "mode": "built-in",
+          "summary": "Select one value from a named group",
+          "caller": "Name the question and define exclusive options and the initial value."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "radio-group.unit",
+          "capabilities": ["radio-group.choice"],
+          "given": "RadioGroup in the radio-group.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Tabs to the checked radio and selects with the arrow keys, skipping disabled ones",
+          "evidence": {
+            "kind": "unit",
+            "file": "radio-group.test.tsx",
+            "test": "tabs to the checked radio and selects with the arrow keys, skipping disabled ones"
+          }
+        },
+        {
+          "id": "radio-group.keyboard",
+          "capabilities": ["radio-group.choice"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["radio-group.stories.tsx::Default"]
+          }
+        },
+        {
+          "id": "radio-group.review-choice",
+          "capabilities": ["radio-group.choice"],
+          "given": "Select one value from a named group",
+          "action": "Move between enabled options with arrow keys",
+          "expected": "The selected value is unique and disabled choices are skipped",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["radio-group.stories.tsx::Disabled", "radio-group.stories.tsx::FocusVisible", "radio-group.stories.tsx::Invalid"]
+          },
+          "checks": [
+            {
+              "id": "radio-group.review-choice.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "tabs to the checked radio and selects with the arrow keys, skipping disabled ones",
+              "targets": [],
+              "file": "radio-group.test.tsx",
+              "test": "tabs to the checked radio and selects with the arrow keys, skipping disabled ones"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

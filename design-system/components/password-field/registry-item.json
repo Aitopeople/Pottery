@@ -27,6 +27,103 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "password-field.visibility",
+          "exports": ["PasswordField"],
+          "mode": "built-in",
+          "summary": "Enter a password with optional visibility control and rule feedback",
+          "caller": "Define credential purpose, autocomplete hints and validation."
+        },
+        {
+          "id": "password-field.caret",
+          "exports": ["PasswordField"],
+          "mode": "built-in",
+          "summary": "Preserve editing position while revealing a value",
+          "uses": ["password-field.visibility"]
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "password-field.unit",
+          "capabilities": ["password-field.visibility"],
+          "given": "PasswordField in the password-field.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Hides the password when reveal is revoked and keeps it hidden when allowed again",
+          "evidence": {
+            "kind": "unit",
+            "file": "password-field.test.tsx",
+            "test": "hides the password when reveal is revoked and keeps it hidden when allowed again"
+          }
+        },
+        {
+          "id": "password-field.keyboard",
+          "capabilities": ["password-field.visibility"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["password-field.stories.tsx::Filled"]
+          }
+        },
+        {
+          "id": "password-field.review-visibility",
+          "capabilities": ["password-field.visibility"],
+          "given": "Enter a password with optional visibility control and rule feedback",
+          "action": "Toggle visibility where enabled and inspect the same value",
+          "expected": "Visibility changes preserve the value without enabling disabled inputs",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["password-field.stories.tsx::Default", "password-field.stories.tsx::Revealed", "password-field.stories.tsx::CapsLock", "password-field.stories.tsx::Rules", "password-field.stories.tsx::RulesSomeMet", "password-field.stories.tsx::RulesAllMet", "password-field.stories.tsx::WithoutReveal", "password-field.stories.tsx::Invalid", "password-field.stories.tsx::Disabled", "password-field.stories.tsx::FocusVisible"]
+          },
+          "checks": [
+            {
+              "id": "password-field.review-visibility.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "reaches the reveal button with Tab after the input, and Enter and Space flip aria-pressed without moving focus",
+              "targets": [],
+              "file": "password-field.test.tsx",
+              "test": "reaches the reveal button with Tab after the input, and Enter and Space flip aria-pressed without moving focus"
+            },
+            {
+              "id": "password-field.review-visibility.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "keeps focus and the caret in the input when the button is pressed with the pointer",
+              "targets": [],
+              "file": "password-field.test.tsx",
+              "test": "keeps focus and the caret in the input when the button is pressed with the pointer"
+            },
+            {
+              "id": "password-field.review-visibility.auto-3",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "turns the input and the button off when disabled, by its own prop or its Field's",
+              "targets": [],
+              "file": "password-field.test.tsx",
+              "test": "turns the input and the button off when disabled, by its own prop or its Field's"
+            }
+          ]
+        },
+        {
+          "id": "password-field.verify-caret",
+          "capabilities": ["password-field.caret"],
+          "given": "Enter a password with optional visibility control and rule feedback",
+          "action": "Place the caret inside the value then activate reveal with the pointer",
+          "expected": "Keeps focus and the caret in the input when the button is pressed with the pointer",
+          "evidence": {
+            "kind": "unit",
+            "file": "password-field.test.tsx",
+            "test": "keeps focus and the caret in the input when the button is pressed with the pointer"
+          }
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

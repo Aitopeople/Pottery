@@ -9,6 +9,71 @@
     { "path": "pagination.stories.tsx", "target": "pagination.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "pagination.pages",
+          "exports": ["Pagination", "PaginationLinks"],
+          "mode": "built-in",
+          "summary": "Navigate a bounded set of pages",
+          "caller": "Choose page size, navigation labels and the source of page state."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "pagination.unit",
+          "capabilities": ["pagination.pages"],
+          "given": "Pagination in the pagination.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Moves with Tab from Previous through the page numbers to Next",
+          "evidence": {
+            "kind": "unit",
+            "file": "pagination.test.tsx",
+            "test": "moves with Tab from Previous through the page numbers to Next"
+          }
+        },
+        {
+          "id": "pagination.review-pages",
+          "capabilities": ["pagination.pages"],
+          "given": "Navigate a bounded set of pages",
+          "action": "Visit first and last pages then inspect an empty result",
+          "expected": "Unavailable pages cannot be selected and the active page is identifiable",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["pagination.stories.tsx::Default", "pagination.stories.tsx::FewPages", "pagination.stories.tsx::FirstPage", "pagination.stories.tsx::LastPage", "pagination.stories.tsx::NoPages", "pagination.stories.tsx::Pending", "pagination.stories.tsx::Summary"]
+          },
+          "checks": [
+            {
+              "id": "pagination.review-pages.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "changes page with Enter and Space and marks the new page current",
+              "targets": [],
+              "file": "pagination.test.tsx",
+              "test": "changes page with Enter and Space and marks the new page current"
+            },
+            {
+              "id": "pagination.review-pages.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "keeps focus on Next when it moves onto the last page, and Previous stays reachable but inert on page 1",
+              "targets": [],
+              "file": "pagination.test.tsx",
+              "test": "keeps focus on Next when it moves onto the last page, and Previous stays reachable but inert on page 1"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "pagination.example-links",
+          "capabilities": ["pagination.pages"],
+          "summary": "Links",
+          "target": "pagination.stories.tsx::Links"
+        }
+      ]
+    },
     "owner": "@design-system", "maturity": { "base-ui": "beta" },
     "roles": [
       {

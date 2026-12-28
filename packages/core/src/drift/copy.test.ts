@@ -87,6 +87,16 @@ describe("hardcoded-josa", () => {
 });
 
 describe("locale-free-format", () => {
+  it("keeps an explicit Korean number format observable without prescribing a currency layout", () => {
+    const code = 'const fmt = new Intl.NumberFormat("ko-KR"); const won = n => `${fmt.format(n)}원`; const view = <p>{n.toLocaleString("ko")}원</p>';
+    expect(found(code, "locale-free-format").map(f => f.designReview)).toEqual([true, true]);
+    const team = resolveRules({ severity: { "locale-free-format": "error" } });
+    expect(found(code, "locale-free-format", { rules: team }).every(f => f.severity === "error" && !f.designReview)).toBe(true);
+    for (const unsafe of [code.replace('"ko-KR"', 'undefined'), code.replace('n =>', '(n, fmt) =>'), code.replace('Intl.NumberFormat', 'Custom')]) {
+      expect(found(unsafe, "locale-free-format")[0].designReview).toBeUndefined();
+    }
+  });
+
   it("flags locale-less toLocale*String, money written by hand and dates put together from parts", () => {
     const code = `
       const a = total.toLocaleString();
@@ -103,6 +113,8 @@ describe("locale-free-format", () => {
 it("leaves editorial register to review unless the project chooses one", () => {
   const code = '<p>시작합니다</p>';
   expect(found(code, "copy-terms")[0]?.designReview).toBe(true);
+  const team = resolveRules({ severity: { "copy-terms": "warn" } });
+  expect(found(code, "copy-terms", { rules: team })[0]?.designReview).toBeUndefined();
   const chosen = resolveCopy(undefined, { ko: { register: "haeyo" } });
   expect(found(code, "copy-terms", { copy: chosen })[0]?.designReview).toBeUndefined();
   expect(found('<p>변경하실 수 있어요</p>', "copy-terms")[0]?.designReview).toBeUndefined();

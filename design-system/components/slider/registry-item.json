@@ -28,6 +28,94 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "slider.bounds",
+          "exports": ["Slider"],
+          "mode": "built-in",
+          "summary": "Adjust one or multiple bounded values",
+          "caller": "Set bounds, step, unit and the accessible value."
+        },
+        {
+          "id": "slider.thumbs",
+          "exports": ["Slider"],
+          "mode": "built-in",
+          "summary": "Operate named endpoints independently in a range",
+          "uses": ["slider.bounds"]
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "slider.unit",
+          "capabilities": ["slider.bounds"],
+          "given": "Slider in the slider.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Moves by step with arrows, by largeStep with Shift and Page keys, and to the ends with Home and End",
+          "evidence": {
+            "kind": "unit",
+            "file": "slider.test.tsx",
+            "test": "moves by step with arrows, by largeStep with Shift and Page keys, and to the ends with Home and End"
+          }
+        },
+        {
+          "id": "slider.keyboard",
+          "capabilities": ["slider.bounds"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["slider.stories.tsx::Default"]
+          }
+        },
+        {
+          "id": "slider.review-bounds",
+          "capabilities": ["slider.bounds"],
+          "given": "Adjust one or multiple bounded values",
+          "action": "Move each enabled thumb with arrow keys to a boundary",
+          "expected": "Values remain within their bounds and expose the current reading",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["slider.stories.tsx::Disabled", "slider.stories.tsx::FocusVisible", "slider.stories.tsx::Vertical", "slider.stories.tsx::Range"]
+          },
+          "checks": [
+            {
+              "id": "slider.review-bounds.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "moves by step with arrows, by largeStep with Shift and Page keys, and to the ends with Home and End",
+              "targets": [],
+              "file": "slider.test.tsx",
+              "test": "moves by step with arrows, by largeStep with Shift and Page keys, and to the ends with Home and End"
+            },
+            {
+              "id": "slider.review-bounds.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "draws one named thumb per value for a range, each moving on its own",
+              "targets": [],
+              "file": "slider.test.tsx",
+              "test": "draws one named thumb per value for a range, each moving on its own"
+            }
+          ]
+        },
+        {
+          "id": "slider.verify-thumbs",
+          "capabilities": ["slider.thumbs"],
+          "given": "Adjust one or multiple bounded values",
+          "action": "Adjust each endpoint in turn",
+          "expected": "Draws one named thumb per value for a range, each moving on its own",
+          "evidence": {
+            "kind": "unit",
+            "file": "slider.test.tsx",
+            "test": "draws one named thumb per value for a range, each moving on its own"
+          }
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

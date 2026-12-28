@@ -14,6 +14,117 @@
     { "path": "starfield.stories.tsx", "target": "effects/starfield.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "starfield.layer",
+          "exports": ["starfield", "Starfield"],
+          "mode": "composable",
+          "summary": "Layers of stars drifting at different depths"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "starfield.unit",
+          "capabilities": ["starfield.layer"],
+          "given": "starfield in the starfield.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Compiles with the real standard chunks into one full-resolution T1 pass",
+          "evidence": {
+            "kind": "unit",
+            "file": "starfield.test.ts",
+            "test": "compiles with the real standard chunks into one full-resolution T1 pass"
+          }
+        },
+        {
+          "id": "starfield.reduced",
+          "capabilities": ["starfield.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["starfield.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "starfield.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["starfield.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "starfield.review-layer",
+          "capabilities": ["starfield.layer"],
+          "given": "Layers of stars drifting at different depths",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["starfield.stories.tsx::Default"]
+          },
+          "checks": [
+            {
+              "id": "starfield.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["starfield.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "starfield.example-dense",
+          "capabilities": ["starfield.layer"],
+          "summary": "Dense",
+          "target": "starfield.stories.tsx::Dense"
+        },
+        {
+          "id": "starfield.example-large",
+          "capabilities": ["starfield.layer"],
+          "summary": "Large",
+          "target": "starfield.stories.tsx::Large"
+        },
+        {
+          "id": "starfield.example-one-layer",
+          "capabilities": ["starfield.layer"],
+          "summary": "One Layer",
+          "target": "starfield.stories.tsx::OneLayer"
+        },
+        {
+          "id": "starfield.example-warp",
+          "capabilities": ["starfield.layer"],
+          "summary": "Warp",
+          "target": "starfield.stories.tsx::Warp"
+        },
+        {
+          "id": "starfield.example-scroll-rush",
+          "capabilities": ["starfield.layer"],
+          "summary": "Scroll Rush",
+          "target": "starfield.stories.tsx::ScrollRush"
+        },
+        {
+          "id": "starfield.example-fill-on-intro",
+          "capabilities": ["starfield.layer"],
+          "summary": "Fill On Intro",
+          "target": "starfield.stories.tsx::FillOnIntro"
+        },
+        {
+          "id": "starfield.example-deep-parallax",
+          "capabilities": ["starfield.layer"],
+          "summary": "Deep Parallax",
+          "target": "starfield.stories.tsx::DeepParallax"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "effect": {

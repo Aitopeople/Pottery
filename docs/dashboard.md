@@ -29,6 +29,14 @@ The dashboard and CLI speak English and Korean. The dashboard follows the browse
 
 ## Inspect a component
 
+Open **Components** and start with the behavior you need.
+
+- **Capabilities** shows what the part supplies and what the caller chooses. The English source is shared across locales.
+- **Verification cases** shows what to exercise and what to expect. A preview link opens the installed file. Unit references identify a test to run. Keyboard records show the date, target, condition, errors and reuse from the last matching verification. The dashboard hides a record when the installed files, version or case change. A missing record is unverified. Review a modified implementation again.
+- **Examples** contains optional compositions. Some parts have none. Choosing an example opens it without changing its classification.
+
+Use the catalog even when previews are omitted. Old links to a specific preview still open its props. The same source ID can appear in several cases and examples. A local file with a matching title does not inherit another file's keyboard evidence.
+
 **Props** changes the selected preview. **Style** starts with the component's geometry, shared visual roles and density. Regular and Compact affect the whole theme. **States** switches stories while keeping the theme draft. **Usage** lists direct imports found in project files and locally changed source files. **Spec** shows the component guidance. **Tokens** includes searchable shared and indirect references. Arrow keys, Home and End switch tabs. Each tab has its own link.
 
 Open **Value source** below a control to trace its saved definition. Fixing a component dimension keeps its current pixel value when its source changes. **Restore definition** reconnects the original expression for the active density. **Undo change** returns to the saved project value. Editing a color in one mode keeps the other mode's reference. Layer order and breakpoints are read-only.
@@ -83,7 +91,7 @@ In Data Table → Default change `rowCount` (0, 1, 3), `longText`, loading and s
 A `content-bounds` finding identifies content crossing a container's inner horizontal edges, even when the page fits. Cards, metrics, traces, timeline items and masked values are checked automatically. Set `data-pottery-contain` on a custom story container to check its padding. An inner scroll area must fit, but its scrollable content can extend beyond its viewport. Check chart labels, rounded corners and intentional overlays visually.
 
 1. In Components, open **Card → Comparison**. Choose **Check layout** and set the preview to 820 × 575, Korean, left to right and 100% text. Compare **Independent**, **FooterAligned** and **Stress** at the same width. The height and width are CSS pixels inside the preview. Zooming the canvas only changes the displayed scale.
-2. Turn on **Guides**. Blue lines mark corresponding slots and table columns. Dashed outlines locate scroll regions. Change the width until a column drops, then try **Text 200%**, **Long text**, **Right to left** and **Compact**. Compact is unavailable while editing a theme draft.
+2. Turn on **Guides**. Blue lines mark corresponding slots and table columns. Dashed outlines locate scroll regions. Change the width until a column drops, then try **Root font 200%**, **Long text**, **Right to left** and **Compact**. Compact is unavailable while editing a theme draft.
 3. Use **Previous finding**, **Next finding** and **Show location**. Compare both panes when working with two stories or modes. If measurement fails or is still in progress, wait for a usable report before drawing conclusions. A review warning about a truncated table cell needs a keyboard and touch check of the full value.
 4. **Copy conditions** records the active example, dimensions, text scale, sample language, direction, density and theme mode on this local server. Reopen it in the same project. Reproduce edits, data and interactions separately. Drafts, form values, selection, open menus and comparison panes are excluded.
 
@@ -93,7 +101,11 @@ Before starting a batch, run `pnpm exec pottery verify --changed --plan` in the 
 
 On narrow or short screens, open **Preview tools** to change dimensions, motion or layout checks. When full screen is unavailable, the expanded view keeps its controls in the window. Escape closes a dialog in the preview first. Press it again to return from the expanded view to its trigger.
 
-Try **Search Panel → Searched** at 320 × 640 with Korean text at 200%. Check both end digits and the picker on the native date fields, and read the Search and Reset labels. A narrow date warning asks for a visual check because a browser can clip its own internal controls without reporting overflow. In **Tags Input → AtLimit**, verify that the pending tag and feedback remain together after earlier rows wrap. To check scrolling in the editor, change several tokens, reach the final change and verify that Apply remains reachable.
+In **Drift → Browser accessibility and stress observations**, open the most recent results for Chromium zoom, 320px reflow or optional stress checks. Run `pottery verify --stress` to collect root font observations. The panel shows when each selection finished, its size and any reused runs. Search by screen, condition, engine or rule. Reload results after a new run. The three snapshots in `.pottery/cache/verification` update independently. A smaller selection replaces that check's previous scope. A missing result means no saved evidence.
+
+A link opens the current example. Stress links set the example size, language and root font. They cannot switch browser engines or replay previous actions. For browser zoom use the browser controls. Check access to content and functionality before deciding to adjust the design.
+
+For an optional root font observation, try **Search Panel → Searched** at 320 × 640 with Korean text and a 200% root font. Check both end digits and the picker on the native date fields, and read the Search and Reset labels. A narrow date warning asks for a visual check because a browser can clip its own internal controls without reporting overflow. In **Tags Input → AtLimit**, verify that the pending tag and feedback remain together after earlier rows wrap. To check scrolling in the editor, change several tokens, reach the final change and verify that Apply remains reachable.
 
 ## Edit props in a story
 
@@ -102,6 +114,8 @@ Open **Components → Button → Primary**. Change **size** to **lg**. The origi
 Story authors can supply `argTypes` on the component or the story. Set `options` to a list of choices, `control: { type: "number", min: 1, max: 10, step: 1 }` for bounds, or `control: false` to hide a field. Keep callbacks and complex values inside the story. For example, a choice of number formats can map to different Intl options in `render`.
 
 ## Review Drift findings
+
+Open **All style uses** to group local literals by property and value. If two pages keep a gap and a third copies it, the group shows three uses, two kept and one new. **Keep local** leaves the source untouched. The bulk token preview skips kept sites. Use **Review again** to reopen a decision. Changes to a kept value or an ambiguous match can move it to **Needs another look**. A file edit invalidates a pending write even when a rescan recognizes the same use. See [observation and path labels](drift.md#observation-and-path-labels).
 
 Filter by severity or open the review and exception lists. Search by file path and group active findings by file, rule or element. The header keeps the original totals while the result count follows the filters. Review a replacement, cancel to return to its button, or apply it and check the new count. Filters never change the CLI report or baseline.
 

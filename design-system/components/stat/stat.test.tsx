@@ -32,6 +32,8 @@ describe("statChange", () => {
     expect(statChange(null, 10)).toBeNull();
     expect(statChange(10, null)).toBeNull();
     expect(statChange(10, undefined)).toBeNull();
+    expect(statChange(10, 0)?.direction).toBe("up");
+    expect(statChange(-4, -2)?.direction).toBe("down");
   });
 
   it("writes a rise with a plus and a fall with a minus sign, in the Stat's format", () => {

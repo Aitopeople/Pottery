@@ -14,6 +14,105 @@
     { "path": "metaballs.stories.tsx", "target": "effects/metaballs.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "metaballs.layer",
+          "exports": ["metaballPaths", "metaballs", "Metaballs"],
+          "mode": "composable",
+          "summary": "Soft blobs that drift and melt into each other"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "metaballs.unit",
+          "capabilities": ["metaballs.layer"],
+          "given": "metaballPaths in the metaballs.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Compiles with the real standard chunks into one full-resolution T1 pass",
+          "evidence": {
+            "kind": "unit",
+            "file": "metaballs.test.ts",
+            "test": "compiles with the real standard chunks into one full-resolution T1 pass"
+          }
+        },
+        {
+          "id": "metaballs.reduced",
+          "capabilities": ["metaballs.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["metaballs.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "metaballs.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["metaballs.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "metaballs.review-layer",
+          "capabilities": ["metaballs.layer"],
+          "given": "Soft blobs that drift and melt into each other",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["metaballs.stories.tsx::Default", "metaballs.stories.tsx::ScrollBound"]
+          },
+          "checks": [
+            {
+              "id": "metaballs.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["metaballs.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "metaballs.example-gooey",
+          "capabilities": ["metaballs.layer"],
+          "summary": "Gooey",
+          "target": "metaballs.stories.tsx::Gooey"
+        },
+        {
+          "id": "metaballs.example-firm",
+          "capabilities": ["metaballs.layer"],
+          "summary": "Firm",
+          "target": "metaballs.stories.tsx::Firm"
+        },
+        {
+          "id": "metaballs.example-few-large",
+          "capabilities": ["metaballs.layer"],
+          "summary": "Few Large",
+          "target": "metaballs.stories.tsx::FewLarge"
+        },
+        {
+          "id": "metaballs.example-one-color",
+          "capabilities": ["metaballs.layer"],
+          "summary": "One Color",
+          "target": "metaballs.stories.tsx::OneColor"
+        },
+        {
+          "id": "metaballs.example-grow-on-intro",
+          "capabilities": ["metaballs.layer"],
+          "summary": "Grow On Intro",
+          "target": "metaballs.stories.tsx::GrowOnIntro"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "effect": {

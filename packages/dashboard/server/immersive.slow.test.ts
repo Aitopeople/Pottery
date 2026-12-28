@@ -200,15 +200,13 @@ describe.runIf(chromiumInstalled())("immersive stories in a browser", () => {
     const plain = "src/plain.stories.tsx::Default";
     const report = await runVerify({ root: fixture, targets: [story("Good"), plain] });
     expect(report.onlyFor).toEqual({
-      immersive: ["gpu:none", "cpu:slow", "motion:attr", "deviceScale:2"], reflow: ["viewport:360 input:touch textScale:2 lang:ko"],
-      narrow: ["viewport:320 height:640 input:touch textScale:2 lang:ko"],
-      short: ["viewport:360 height:280 input:touch textScale:2 lang:ko"],
+      immersive: ["gpu:none", "cpu:slow", "motion:attr", "deviceScale:2"],
       "keyboard-flow": ["input:keyboard"], "density-aware": ["density:compact"],
       "data-loading": ["network:slow"], page: ["lang:page"],
     });
     expect(report.notChecked).toContain("input:keyboard (2/2 without keyboard-flow)");
     const good = report.runs.filter((r) => r.target === story("Good"));
-    expect(good.map((r) => r.condition)).toEqual([...report.conditions.slice(0, 6), "gpu:none", "cpu:slow", "motion:attr", ...report.conditions.slice(6), "deviceScale:2"]);
+    expect(good.map((r) => r.condition)).toEqual([...report.conditions.slice(0, 5), "gpu:none", "cpu:slow", "motion:attr", ...report.conditions.slice(5), "deviceScale:2"]);
     // An untagged story runs the regular matrix only.
     expect(report.runs.filter((r) => r.target === plain).map((r) => r.condition)).toEqual(report.conditions);
     for (const run of report.runs) expect(run.findings, `${run.target} ${run.condition}`).toEqual([]);

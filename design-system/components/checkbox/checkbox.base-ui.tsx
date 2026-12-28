@@ -5,18 +5,19 @@ import { cn } from "@/lib/utils";
 export interface CheckboxProps extends Omit<React.ComponentProps<typeof BaseCheckbox.Root>, "className"> {
   size?: "sm" | "md" | "lg";
   unstyled?: boolean;
+  renderIndicator?: (state: { indeterminate: boolean }) => React.ReactNode;
   classNames?: Partial<Record<"root" | "indicator" | "icon", string>>;
   className?: string;
 }
 
-export function Checkbox({ size = "md", unstyled, classNames, className, ...props }: CheckboxProps) {
+export function Checkbox({ size = "md", unstyled, renderIndicator, classNames, className, ...props }: CheckboxProps) {
   return (
     <BaseCheckbox.Root data-slot="checkbox" data-size={size} className={cn(!unstyled && "cn-root", classNames?.root, className)} {...props}>
       <BaseCheckbox.Indicator
         className={cn(!unstyled && "cn-indicator", classNames?.indicator)}
         render={(indicatorProps, state) => (
-          <span {...indicatorProps}>
-            {state.indeterminate ? (
+          <span {...indicatorProps} aria-hidden>
+            {renderIndicator ? renderIndicator({ indeterminate: state.indeterminate }) : state.indeterminate ? (
               <svg viewBox="0 0 12 12" aria-hidden className={cn(!unstyled && "cn-icon", classNames?.icon)}>
                 <path d="M2.5 6h7" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
               </svg>

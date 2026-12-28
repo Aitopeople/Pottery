@@ -24,6 +24,99 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "shape-circle.layer",
+          "exports": ["shapeCircle", "ShapeCircle"],
+          "mode": "composable",
+          "summary": "A circle as a signed distance: a mask, a material's outline, or a disc"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "shape-circle.unit",
+          "capabilities": ["shape-circle.layer"],
+          "given": "shapeCircle in the shape-circle.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Compiles with the real standard chunks into one static T1 pass, alone or as a mask",
+          "evidence": {
+            "kind": "unit",
+            "file": "shape-circle.test.ts",
+            "test": "compiles with the real standard chunks into one static T1 pass, alone or as a mask"
+          }
+        },
+        {
+          "id": "shape-circle.reduced",
+          "capabilities": ["shape-circle.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["shape-circle.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "shape-circle.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["shape-circle.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "shape-circle.review-layer",
+          "capabilities": ["shape-circle.layer"],
+          "given": "A circle as a signed distance: a mask, a material's outline, or a disc",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["shape-circle.stories.tsx::Default", "shape-circle.stories.tsx::ScrollBound"]
+          },
+          "checks": [
+            {
+              "id": "shape-circle.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["shape-circle.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "shape-circle.example-cutout",
+          "capabilities": ["shape-circle.layer"],
+          "summary": "Cutout",
+          "target": "shape-circle.stories.tsx::Cutout"
+        },
+        {
+          "id": "shape-circle.example-smooth-union",
+          "capabilities": ["shape-circle.layer"],
+          "summary": "Smooth Union",
+          "target": "shape-circle.stories.tsx::SmoothUnion"
+        },
+        {
+          "id": "shape-circle.example-subtract",
+          "capabilities": ["shape-circle.layer"],
+          "summary": "Subtract",
+          "target": "shape-circle.stories.tsx::Subtract"
+        },
+        {
+          "id": "shape-circle.example-anchored",
+          "capabilities": ["shape-circle.layer"],
+          "summary": "Anchored",
+          "target": "shape-circle.stories.tsx::Anchored"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

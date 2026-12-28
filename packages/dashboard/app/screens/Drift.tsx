@@ -1,3 +1,4 @@
+import { VerificationPanel } from "../VerificationPanel.tsx";
 import { useEffect, useRef, useState } from "react";
 import { Select } from "../controls.tsx";
 import { api, type Candidate, type CheckReport, type DiffLine, type Finding } from "../api.ts";
@@ -44,11 +45,13 @@ export function filterDrift(report: CheckReport, kind: string, rule: string, que
   const local = new Set<Finding>();
   const secondary = new Map<Finding, Finding>();
   const notes = new Map<string, Finding>();
+  const countedKeeps = new Set<string>();
   for (const f of report.findings) {
-    if (f.styleKept || !f.designReview || !f.text || f.grouped || f.baseline || f.exception) continue;
+    if (!f.designReview || !f.text || f.grouped || f.baseline || f.exception) continue;
     if (f.rule === "layout-only-classname") notes.set(location(f), f);
     if (f.rule !== "arbitrary-value" && f.rule !== "hardcoded") continue;
     literals.add(location(f));
+    if (f.styleKept) continue;
     const key = styleGroup(f);
     if (!occurrences.has(key)) occurrences.set(key, new Set());
     occurrences.get(key)!.add(f.file);
@@ -61,29 +64,35 @@ export function filterDrift(report: CheckReport, kind: string, rule: string, que
   for (const f of report.findings) {
     // A grouped finding is already named in the first of its rule.
     if (f.grouped || (f.baseline && !f.exception?.valid)) continue;
-    if (f.styleKept) {
-      if (kind === "kept" && (!rule || f.rule === rule) && matches(f.file) &&
-        !active.some(item => item.styleRevision === f.styleRevision)) active.push(f);
-      if (kind) continue;
+    if (f.styleKept && kind && kind !== "uses") {
+      rules.add(f.rule);
+      if (rule && f.rule !== rule) continue;
+      const id = f.styleRevision ?? location(f);
+      if (countedKeeps.has(id)) continue;
+      countedKeeps.add(id);
+      total++;
+      if (kind === "kept" && matches(f.file)) active.push(f);
+      continue;
     }
     rules.add(f.rule);
     if (f.designReview && !f.exception) {
       const key = location(f);
       const overlap = f.rule === "layout-only-classname" && literals.has(key);
-      if (!overlap) designCount++;
+      if (!overlap && !f.styleKept) designCount++;
       if (overlap && !rule) continue;
       if (!rule && literals.has(key) && notes.has(key)) secondary.set(f, notes.get(key)!);
       if (f.text && (f.rule === "arbitrary-value" || f.rule === "hardcoded")) {
         const group = styleGroup(f);
-        if ((occurrences.get(group)?.size ?? 0) > 1) repeated.add(f);
-        else if ((sites.get(group)?.size ?? 0) >= 3) local.add(f);
+        if (!f.styleKept && (occurrences.get(group)?.size ?? 0) > 1) repeated.add(f);
+        else if (!f.styleKept && (sites.get(group)?.size ?? 0) >= 3) local.add(f);
       }
     }
     total++;
     if (!matches(f.file) || (rule && f.rule !== rule)) continue;
     if (f.exception?.valid) {
       if (!kind || kind === "exceptions") exceptions.push(f);
-    } else if (!kind || (kind === "priority" && (!f.designReview || f.severity === "error" || rule || local.has(f) || repeated.has(f))) ||
+    } else if (!kind || (kind === "uses" && f.designReview && !!f.text && !f.exception && ["hardcoded", "arbitrary-value"].includes(f.rule)) ||
+        (kind === "revisit" && f.styleRevisit) || (kind === "priority" && (f.styleRevisit || !f.designReview || f.severity === "error" || rule || local.has(f) || repeated.has(f))) ||
         (kind === "local" && local.has(f)) || (kind === "repeated" && repeated.has(f)) || kind === (f.designReview ? "design" : f.severity)) active.push(f);
   }
   const review = !rule && (!kind || kind === "priority" || kind === "review") ? report.review.filter(r => matches(r.file)) : [];
@@ -94,6 +103,12 @@ export function styleGroup(f: Pick<Finding, "text" | "property" | "category" | "
   const literal = f.candidates?.[0]?.from ?? /-\[([^\]]+)\]$/.exec(f.text)?.[1] ??
     f.text.replace(/^[\w-]+:\s*/, "").replace(/^["']|["'];?$/g, "");
   return [f.property ?? f.category, literal].filter(Boolean).join(" · ");
+}
+
+export function usageCounts(items: Finding[]) {
+  const kept = items.filter(f => f.styleKept).length;
+  const revisit = items.filter(f => f.styleRevisit).length;
+  return { total: items.length, kept, fresh: items.length - kept - revisit, revisit };
 }
 
 export function styleClusters(active: Finding[]) {
@@ -207,7 +222,7 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
   const shared = styleClusters(active);
   const groups = new Map<string, Finding[]>();
   for (const f of active) {
-    const key = group === "rule" ? ruleLabel(f.rule) : group === "component" ? f.element || t.other : f.file;
+    const key = kind === "uses" ? styleGroup(f) : group === "rule" ? ruleLabel(f.rule) : group === "component" ? f.element || t.other : f.file;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(f);
   }
@@ -228,12 +243,14 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
         </div>
       </header>
 
+      <VerificationPanel />
+
       <fieldset disabled={busy || !!pending} className="drift-filters" aria-label={t.filters}>
         <div className="drift-kinds">
-          {[["priority", t.priority], ["", t.all], ["error", t.errors], ["warn", t.warnings], ["design", t.design + " " + designCount], ["repeated", t.recurring + " " + recurring.size], ["local", t.localRepeat + " " + local.size], ["review", t.review], ["kept", t.keptStyles + " " + new Set(report.findings.filter(f => f.styleKept).map(f => f.styleRevision)).size], ["exceptions", t.exceptions]].map(([id, label]) =>
+          {[["priority", t.priority], ["", t.all], ["error", t.errors], ["warn", t.warnings], ["design", t.design + " " + designCount], ["uses", t.uses], ["revisit", t.changedStyles], ["repeated", t.recurring + " " + recurring.size], ["local", t.localRepeat + " " + local.size], ["review", t.review], ["kept", t.keptStyles + " " + new Set(report.findings.filter(f => f.styleKept).map(f => f.styleRevision)).size], ["exceptions", t.exceptions]].map(([id, label]) =>
             <button key={id} type="button" aria-pressed={kind === id} onClick={() => {
               setKind(id);
-              if (["review", "repeated", "priority", "local", "kept"].includes(id)) setRule("");
+              if (["review", "repeated", "priority", "local", "kept", "uses", "revisit"].includes(id)) setRule("");
             }}>{label}</button>)}
         </div>
         <input ref={search} type="search" className="search" aria-label={t.search} placeholder={t.search}
@@ -332,18 +349,22 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
       {[...groups].map(([file, findings]) => (
         <section key={file} className="file-block">
           <h3 className="mono">{file}</h3>
+          {kind === "uses" && <p>{t.usageCounts(usageCounts(findings))}</p>}
           <ul className="findings">
             {findings.map((f, i) => (
               <li key={i} className={`finding sev-${f.severity}`}>
                 <div className="finding-head">
                   {f.designReview ? <span className="pill">{t.design}</span> :
                     <span className={f.severity === "error" ? "pill pill-error" : "pill pill-warn"}>{f.severity === "error" ? t.errors : t.warnings}</span>}
+                  {f.styleKept ? <span className="pill">{t.keptStyles}</span> :
+                    f.styleRevisit ? <span className="pill">{t.changedStyles}</span> :
+                    kind === "uses" && <span className="pill">{t.fresh}</span>}
                   <strong>{ruleLabel(f.rule)}</strong>
                   {secondary.has(f) && <span className="pill">{ruleLabel(secondary.get(f)!.rule)}</span>}
-                  {f.designReview && (f.rule === "hardcoded" || f.rule === "arbitrary-value") &&
+                  {kind !== "uses" && !f.styleKept && f.designReview && (f.rule === "hardcoded" || f.rule === "arbitrary-value") &&
                     <span className="muted">{recurring.has(f) ? t.recurring : local.has(f) ? t.localRepeat : t.localStyle}</span>}
                   <a className="mono" href={editorLink(root, f.file, f.line)}>
-                    {group !== "file" && f.file + ":"}{f.line}:{f.column}
+                    {(kind === "uses" || group !== "file") && f.file + ":"}{f.line}:{f.column}
                   </a>
                   {f.element && <span className="muted">&lt;{f.element}&gt;</span>}
                 </div>

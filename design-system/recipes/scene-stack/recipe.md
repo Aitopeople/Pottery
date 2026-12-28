@@ -41,6 +41,6 @@ over it. The first card is on the stage from the start.
 
 ## When not to use
 
-- On app screens, or for content the reader compares across cards: only one card is readable at a time.
+- When multiple items need to be read side by side.
 - For more than five or six cards: the scene grows a viewport per card. Use a grid.
 - For cards with forms or long text: a card behind the next is dimmed and scaled while still in the page.

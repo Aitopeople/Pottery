@@ -1,3 +1,7 @@
+import { caseSource, evidenceStamp } from "./case-links.js";
+import { checkViews, readChecks, readReviews, reviewUpdate } from "./check-history.js";
+import type { ReviewDecision } from "./check-view.js";
+import { readKeyboardRecords, readVerification } from "./verification-view.js";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { existsSync, lstatSync, globSync, readFileSync, statSync, watch, type FSWatcher } from "node:fs";
 import { basename, dirname, extname, join, normalize, relative, resolve, sep } from "node:path";
@@ -40,6 +44,7 @@ import {
   parseJson,
   type SeedsPatch,
   readLock,
+  readContract, registryGuide,
   readRegistryIndex,
   readRegistryItem,
   PROJECT_THEME,
@@ -55,6 +60,7 @@ import {
   TOKEN_FILES,
   type ResolvedConfig,
 } from "@ptry/core";
+import { parseReview, reviewStyles } from "./style-review.js";
 import { compactDiff, lineDiff } from "./diff.js";
 import { ChangeHistory, type ChangeDetail } from "./history.js";
 import { isUnder, pathKey, samePath, workingChanges, workingContents } from "./working.js";
@@ -283,6 +289,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
   };
   const keptFile = join(config.root, ".pottery/component-review.json");
   const styleFile = join(config.root, ".pottery/style-review.json");
+  const reviewFile = join(config.root, ".pottery/case-review.json");
   const decisions = (file = keptFile) => {
     if (!localPath(file)) throw new HttpError(409, t().staleCleanup);
     const before = existsSync(file) ? readFileSync(file, "utf8") : undefined;
@@ -351,6 +358,8 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
   const seedsFile = () => join(config.systemDir, TOKEN_FILES.seeds);
   const tokenHash = () => usesProjectTheme(config) ? projectThemeHash(config)
     : sha256([fileHash(seedsFile()), fileHash(overridesFile())].join("|"));
+  const reviewTheme = (source = readProjectTokens(config.systemDir, config)) =>
+    sha256(JSON.stringify([source, projectThemeHash(config)]));
   const sourceFiles = (edits: Edits, seeds: SeedsPatch | undefined, draft: ReturnType<typeof validatedDraft>) => {
     const edit = (name: string, value: unknown) => {
       const abs = join(config.systemDir, name);
@@ -388,29 +397,25 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
   // the analysis of files that did not change, instead of re-reading and re-parsing the whole project.
   const checks = new CheckSession();
   const drift = async (only?: string[]) => runCheckWith(await checks.environment(config), only, checks);
-  const reviewedDrift = async () => {
+  const styleReview = async () => {
     const report = await drift();
-    const kept = new Set(decisions(styleFile).kept);
-    const hashes = new Map<string, string>();
-    const findings = report.findings.map(f => {
-      if (!f.designReview || f.severity !== "warn" || f.baseline || f.grouped || f.exception ||
-        !["hardcoded", "arbitrary-value", "layout-only-classname"].includes(f.rule)) return f;
-      if (!hashes.has(f.file)) {
-        const abs = join(config.root, f.file);
-        if (!localPath(abs) || !existsSync(abs)) return f;
-        hashes.set(f.file, sha256(readFileSync(abs, "utf8")));
-      }
-      const styleRevision = sha256(JSON.stringify([f.file, hashes.get(f.file), f.line, f.column, f.text]));
-      return { ...f, styleRevision, styleKept: kept.has(styleRevision) };
+    if (!localPath(styleFile)) throw new HttpError(409, t().staleCleanup);
+    const before = existsSync(styleFile) ? readFileSync(styleFile, "utf8") : undefined;
+    const saved = parseReview(before);
+    if (!saved) throw new HttpError(409, t().staleCleanup);
+    const { rows, sites, update } = reviewStyles(report.findings, saved, file => {
+      const abs = join(config.root, file);
+      if (localPath(abs) && existsSync(abs)) return readFileSync(abs, "utf8");
     });
-    return { ...report, findings };
+    return { report: { ...report, findings: rows }, before, sites, update };
   };
+  const reviewedDrift = async () => (await styleReview()).report;
 
-  // The catalog reads ~90 registry files and specs; rebuild it only when one of them changes.
+  // The catalog reads the registry and guides; rebuild it only when one of them changes.
   let catalogCache: { key: string; value: ReturnType<typeof readCatalog> } | undefined;
   const catalog = () => {
     const registry = config.components.registry;
-    const specs = globSync("components/*/spec*.md", { cwd: config.systemDir }).sort();
+    const specs = globSync(["components/*/spec.md", "recipes/*/recipe*.md", "effects/*/effect*.md"], { cwd: config.systemDir }).sort();
     const registryFiles = globSync("**/*.json", { cwd: registry }).sort();
     const key = [
       getLocale(),
@@ -431,13 +436,11 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
   const readCatalog = () => {
     try {
       const index = readRegistryIndex(config.components.registry);
-      return index.items.map((item) => {
+      return [...index.items, ...index.recipes ?? [], ...index.effects ?? []].map((item) => {
         const impl = item.implementations[config.components.primitives] ? config.components.primitives : Object.keys(item.implementations)[0];
         const built = readRegistryItem(config.components.registry, index.version, impl, item.name);
-        // A translated spec sits next to the English one: spec.ko.md beside spec.md.
-        const specDir = join(config.systemDir, "components", item.name);
-        const localSpec = join(specDir, `spec.${getLocale()}.md`);
-        const specFile = getLocale() !== "en" && existsSync(localSpec) ? localSpec : join(specDir, "spec.md");
+        const contract = readContract(built.meta.pottery.contract);
+        const guide = registryGuide(config.systemDir, item.name, "kind" in item ? item.kind : "component", getLocale());
         return {
           name: item.name,
           title: item.title,
@@ -445,8 +448,10 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
           maturity: item.implementations[impl],
           exports: item.exports,
           tokens: built.meta.pottery.tokens,
+          contract,
+          specLocale: guide.locale,
           designReview: built.meta.pottery.reviews?.design,
-          spec: existsSync(specFile) ? readFileSync(specFile, "utf8") : undefined,
+          spec: guide.source,
         };
       });
     } catch {
@@ -471,8 +476,26 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
     const source = readProjectTokens(config.systemDir, config);
     const set = generateTokens(source);
     const lock = readLock(config.root);
+    const history = readKeyboardRecords(config.root);
+    const checks = readChecks(config.root);
+    const reviews = localPath(reviewFile) ? readReviews(existsSync(reviewFile) ? readFileSync(reviewFile, "utf8") : undefined) : undefined;
+    const stamp = checks.records.length || Object.keys(history).length ? evidenceStamp(config) : undefined;
+    const theme = reviewTheme(source);
     return {
-      catalog: catalog(),
+      catalog: catalog().map(item => {
+        const previews = Object.keys(lock?.components[item.name]?.files ?? {}).filter(path => /\.stories\.[jt]sx?$/.test(path));
+        const keyboard = Object.fromEntries((item.contract?.verificationCases ?? []).flatMap(c => {
+          const record = history[c.id];
+          if (c.evidence.kind !== "keyboard" || record?.expected !== c.expected || !record.source || !stamp ||
+            caseSource(config.root, lock?.components[item.name], c, stamp) !== record.source) return [];
+          const targets = c.evidence.targets;
+          const runs = record.runs.filter(row => previews.includes(row.target.split("::")[0]) &&
+            targets.some(target => row.target === target || row.target.endsWith("/" + target)));
+          return runs.length ? [[c.id, { ...record, runs }]] : [];
+        }));
+        const views = checkViews(config.root, lock?.components[item.name], item.contract?.verificationCases ?? [], stamp, checks, reviews, theme);
+        return { ...item, previews, keyboard, checks: views };
+      }),
       ...await usage(),
       project: { root: config.root, name: config.root.split(/[\\/]/).pop() },
       system: { dir: config.systemDir },
@@ -553,19 +576,26 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       return { files: [...files.map(f => f.name), ...outputs.map(f => f.display)], overridesHash: tokenHash() };
     },
 
+    "GET /api/verification": async () => readVerification(config.root),
+    "POST /api/verification/review": async req => {
+      const request = await readBody<ReviewDecision>(req);
+      if (configProblem || !localPath(reviewFile) || typeof request?.id !== "string") throw new HttpError(409, t().staleCleanup);
+      const item = catalog().find(item => item.name === request.id.split(".")[0]);
+      const entry = item && readLock(config.root)?.components[item.name];
+      const before = existsSync(reviewFile) ? readFileSync(reviewFile, "utf8") : undefined;
+      const view = checkViews(config.root, entry, item?.contract?.verificationCases ?? [], undefined, readChecks(config.root), readReviews(before), reviewTheme())[request.id];
+      const after = reviewUpdate(before, request, view);
+      if (!after) throw new HttpError(409, t().staleCleanup);
+      commitFileChanges([{ abs: reviewFile, before, after }]);
+      return { ok: true };
+    },
     "GET /api/drift": reviewedDrift,
     "POST /api/drift/keep": async req => {
       const { ids, keep } = await readBody<{ ids: string[]; keep: boolean }>(req);
-      const valid = new Set((await reviewedDrift()).findings.map(f => f.styleRevision).filter(Boolean));
+      const { before, sites: valid, update } = await styleReview();
       if (configProblem || typeof keep !== "boolean" || !Array.isArray(ids) || !ids.length || ids.length > 100 ||
         ids.some(id => typeof id !== "string" || !valid.has(id))) throw new HttpError(409, t().staleCleanup);
-      const { before, kept } = decisions(styleFile);
-      const next = new Set(kept);
-      for (const id of ids) {
-        if (keep) next.add(id);
-        else next.delete(id);
-      }
-      commitFileChanges([{ abs: styleFile, before, after: JSON.stringify([...next].sort(), null, 2) + "\n" }]);
+      commitFileChanges([{ abs: styleFile, before, after: update(ids, keep) }]);
       return { ok: true };
     },
 

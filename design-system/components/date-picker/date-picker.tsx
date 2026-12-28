@@ -31,6 +31,7 @@ export interface DatePickerProps {
   defaultOpen?: boolean;
   autoFocus?: boolean;
   className?: string;
+  classNames?: Partial<Record<"trigger" | "popup" | "calendar", string>>;
   "aria-label"?: string;
   /** Language of the calendar and of the date shown in the trigger, from `react-day-picker/locale`. The PotteryProvider's or the page's by default. */
   locale?: CalendarProps["locale"];
@@ -54,7 +55,7 @@ export function DatePicker(props: DatePickerProps) {
 }
 
 function DatePickerControl({ ids, ...props }: DatePickerProps & { ids: FieldIds }) {
-  const { value, defaultValue, onChange, locale, name, required, labels, disabled, invalid, defaultOpen = false, autoFocus, className, startMonth, endMonth, captionLayout = "dropdown" } = props;
+  const { value, defaultValue, onChange, locale, name, required, labels, disabled, invalid, defaultOpen = false, autoFocus, className, classNames, startMonth, endMonth, captionLayout = "dropdown" } = props;
   const controlled = "value" in props;
   const [open, setOpen] = React.useState(defaultOpen);
   const [inner, setInner] = React.useState<Date | undefined>(defaultValue);
@@ -102,7 +103,7 @@ function DatePickerControl({ ids, ...props }: DatePickerProps & { ids: FieldIds 
         data-invalid={invalid ? "" : undefined}
         aria-label={named}
         aria-labelledby={labelledBy}
-        className={cn("min-h-control-md w-full min-w-0 rounded-md border border-line-strong bg-surface px-sm text-body-sm transition-colors placeholder:text-fg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg in-data-invalid:border-danger-fg flex items-center justify-between text-left", date ? "text-fg" : "text-fg-subtle", className)}
+        className={cn("min-h-control-md w-full min-w-0 rounded-md border border-line-strong bg-surface px-sm text-body-sm transition-colors placeholder:text-fg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg in-data-invalid:border-danger-fg flex items-center justify-between text-left", date ? "text-fg" : "text-fg-subtle", className, classNames?.trigger)}
       >
         <span id={valueId} className="min-w-0 wrap-anywhere">{shown}</span>
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden className="shrink-0 text-fg-subtle">
@@ -115,9 +116,10 @@ function DatePickerControl({ ids, ...props }: DatePickerProps & { ids: FieldIds 
         align="start"
         aria-label={ariaLabel ?? (labelId ? undefined : placeholder)}
         aria-labelledby={ariaLabel ? undefined : labelId}
-        className="flex flex-col gap-sm"
+        className={cn("flex flex-col gap-sm", classNames?.popup)}
       >
         <Calendar
+          className={classNames?.calendar}
           mode="single"
           required
           locale={locale}

@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { api, ApiError, type CatalogItem, type DashboardState, type PreviewResult, type ResolvedToken } from "./api.ts";
-import { catalogFor, impactStories, matchesToken, relatedFiles, tokenGroups, tokenUsage } from "./catalog.ts";
+import { previewOwner, catalogFor, impactStories, matchesToken, relatedFiles, tokenGroups, tokenUsage } from "./catalog.ts";
 import { useTokenEditor } from "./screens/TokenEditor.tsx";
 
 const token = (path: string) => ({ path, namespace: path.split(".")[0] }) as ResolvedToken;
@@ -167,4 +167,13 @@ it("counts direct and indirect use once, following draft references without cros
   expect(usage().direct).toEqual([button]);
   expect(usage().indirect).toEqual([table]);
   expect(usage().all).toHaveLength(2);
+});
+
+it("looks up installed previews by path and keeps execution records off a local namesake", () => {
+  const source = { name: "card", title: "Card", previews: ["ui/card.stories.tsx"], contract: { version: 1 }, keyboard: {} } as CatalogItem;
+  const story = { file: "ui/card.stories.tsx", title: "Editorial", name: "Default", id: "ui/card.stories.tsx::Default" };
+  expect(previewOwner([source], story)).toBe(source);
+  const local = previewOwner([source], { ...story, file: "local/card.stories.tsx", title: "Card" });
+  expect(local?.contract).toBeUndefined();
+  expect(local?.keyboard).toBeUndefined();
 });

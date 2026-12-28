@@ -14,6 +14,111 @@
     { "path": "aurora-volume.stories.tsx", "target": "effects/aurora-volume.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "aurora-volume.layer",
+          "exports": ["auroraVolume", "AuroraVolume"],
+          "mode": "composable",
+          "summary": "Folded curtains of light that stand in depth across a night sky"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "aurora-volume.unit",
+          "capabilities": ["aurora-volume.layer"],
+          "given": "auroraVolume in the aurora-volume.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Compiles with the real standard chunks as a half-resolution T2 field",
+          "evidence": {
+            "kind": "unit",
+            "file": "aurora-volume.test.ts",
+            "test": "compiles with the real standard chunks as a half-resolution T2 field"
+          }
+        },
+        {
+          "id": "aurora-volume.reduced",
+          "capabilities": ["aurora-volume.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["aurora-volume.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "aurora-volume.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["aurora-volume.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "aurora-volume.review-layer",
+          "capabilities": ["aurora-volume.layer"],
+          "given": "Folded curtains of light that stand in depth across a night sky",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["aurora-volume.stories.tsx::Default", "aurora-volume.stories.tsx::ScrollBound"]
+          },
+          "checks": [
+            {
+              "id": "aurora-volume.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["aurora-volume.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "aurora-volume.example-deep-folds",
+          "capabilities": ["aurora-volume.layer"],
+          "summary": "Deep Folds",
+          "target": "aurora-volume.stories.tsx::DeepFolds"
+        },
+        {
+          "id": "aurora-volume.example-smooth-veils",
+          "capabilities": ["aurora-volume.layer"],
+          "summary": "Smooth Veils",
+          "target": "aurora-volume.stories.tsx::SmoothVeils"
+        },
+        {
+          "id": "aurora-volume.example-low-band",
+          "capabilities": ["aurora-volume.layer"],
+          "summary": "Low Band",
+          "target": "aurora-volume.stories.tsx::LowBand"
+        },
+        {
+          "id": "aurora-volume.example-hazy",
+          "capabilities": ["aurora-volume.layer"],
+          "summary": "Hazy",
+          "target": "aurora-volume.stories.tsx::Hazy"
+        },
+        {
+          "id": "aurora-volume.example-brand-colors",
+          "capabilities": ["aurora-volume.layer"],
+          "summary": "Brand Colors",
+          "target": "aurora-volume.stories.tsx::BrandColors"
+        },
+        {
+          "id": "aurora-volume.example-rise-on-intro",
+          "capabilities": ["aurora-volume.layer"],
+          "summary": "Rise On Intro",
+          "target": "aurora-volume.stories.tsx::RiseOnIntro"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "effect": {

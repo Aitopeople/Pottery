@@ -19,6 +19,42 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "flex.distribution",
+          "exports": ["Flex"],
+          "mode": "built-in",
+          "summary": "Arrange children along a flexible axis",
+          "caller": "Choose axis, distribution, alignment and wrapping."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "flex.review-distribution",
+          "capabilities": ["flex.distribution"],
+          "given": "Arrange children along a flexible axis",
+          "action": "Vary the width between children",
+          "expected": "Remaining space follows the chosen distribution",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["flex.stories.tsx::Between"]
+          },
+          "checks": [
+            {
+              "id": "flex.review-distribution.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "Remaining space follows the chosen distribution",
+              "targets": ["flex.stories.tsx::Between"]
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

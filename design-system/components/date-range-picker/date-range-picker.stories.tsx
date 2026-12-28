@@ -136,3 +136,11 @@ export const TypedError = {
 
 /** A long Korean period and a narrow field: the full period wraps onto another line. */
 export const Narrow = { args: { className: "max-w-[11rem]", defaultValue: { from: new Date(2025, 0, 1), to: new Date(2026, 11, 31) } } };
+
+export const CustomSlots = {
+  args: {
+    defaultOpen: true,
+    "aria-label": sample({ en: "Exhibition dates", ko: "전시 일정" }),
+    classNames: { trigger: "rounded-none border-b-2 font-mono", popup: "rounded-none border-2", calendar: "font-mono" },
+  },
+};

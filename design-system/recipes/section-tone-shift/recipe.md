@@ -44,7 +44,7 @@ gets a `scroll` binding over the same range, to mix one palette into the other.
 
 ## When not to use
 
-- On app screens: a scheme change is a page-level statement.
+- When a palette change obscures persistent controls.
 - With text straight on the backdrop: during the crossfade the backdrop is between the two tones, and text in
   either scheme loses contrast. Put each section's text on a surface of its own (the stories do).
 - To switch the whole page's theme: use the color scheme setting. This changes one section.

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { InputOTP } from "@/components/ui/input-otp";
 import { Field } from "@/components/ui/field";
 
-function Code(props: { onValueComplete?: (value: string) => void }) {
+function Code(props: { onValueComplete?: (value: string) => void; onValueChange?: (value: string) => void }) {
   return (
     <>
       <label htmlFor="code">Code</label>
@@ -50,10 +50,17 @@ describe("InputOTP keyboard", () => {
 
   it("fills the slots from the focused one on paste", async () => {
     const user = userEvent.setup();
-    render(<Code />);
+    const complete = vi.fn(), change = vi.fn();
+    render(<Code onValueComplete={complete} onValueChange={change} />);
     await user.tab();
     await user.paste("4829");
     expect(typed()).toBe("4829");
+    expect(complete.mock.calls.at(-1)?.[0]).toBe("4829");
+    await user.click(slots()[3]);
+    await user.keyboard("5");
+    expect(typed()).toBe("4825");
+    // Replacing a digit in a complete code changes the value without completing it again.
+    expect(change.mock.calls.at(-1)?.[0]).toBe("4825");
   });
 
   it("is one Tab stop", async () => {

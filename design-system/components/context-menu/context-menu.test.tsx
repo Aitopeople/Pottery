@@ -42,7 +42,8 @@ describe("ContextMenu keyboard", () => {
 
   it("closes with Escape", async () => {
     const user = userEvent.setup();
-    render(<Example />);
+    const onCopy = vi.fn();
+    render(<Example onCopy={onCopy} />);
     await user.pointer({ keys: "[MouseRight]", target: screen.getByText("Right-click here") });
     await screen.findByRole("menu");
     // The empty guards Base UI traps Tab with stay hidden from screen readers.
@@ -51,5 +52,6 @@ describe("ContextMenu keyboard", () => {
     for (const guard of guards) expect(guard.matches('[tabindex="0"][aria-hidden="true"]')).toBe(true);
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    expect(onCopy).not.toHaveBeenCalled();
   });
 });

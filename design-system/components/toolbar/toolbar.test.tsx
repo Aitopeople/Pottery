@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Toolbar, ToolbarButton, ToolbarGroup, ToolbarSeparator } from "@/components/ui/toolbar";
@@ -24,6 +24,17 @@ function Bulk({ onExport = () => {}, onStatus = () => {} }: { onExport?: () => v
 const button = (name: string) => screen.getByRole("button", { name });
 
 describe("Toolbar keyboard", () => {
+  it("moves from an initially focused tool on the first arrow press", async () => {
+    const user = userEvent.setup();
+    render(<Toolbar aria-label="Tools">
+      <ToolbarButton autoFocus>Print</ToolbarButton>
+      <ToolbarButton>Share</ToolbarButton>
+    </Toolbar>);
+    await waitFor(() => expect(document.activeElement).toBe(button("Print")));
+    await user.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(button("Share"));
+  });
+
   it("is one tab stop; arrow keys move between tools and wrap at the ends", async () => {
     const user = userEvent.setup();
     render(<Bulk />);

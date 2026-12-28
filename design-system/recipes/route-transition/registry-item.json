@@ -14,6 +14,92 @@
     { "path": "route-transition.stories.tsx", "target": "recipes/route-transition.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "route-transition.motion",
+          "exports": ["RouteTransition", "routeTransition"],
+          "mode": "composable",
+          "summary": "Pages cross-fade and the new one rises a little on navigation, with React 19.3's <ViewTransition> (routeTransition() for older React), and focus moves to the new page's heading. Cross-fade only under reduced motion"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "route-transition.unit",
+          "capabilities": ["route-transition.motion"],
+          "given": "RouteTransition in the route-transition.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Renders the page in a frame keyed by the route, with the transition's CSS",
+          "evidence": {
+            "kind": "unit",
+            "file": "route-transition.test.tsx",
+            "test": "renders the page in a frame keyed by the route, with the transition's CSS"
+          }
+        },
+        {
+          "id": "route-transition.keyboard",
+          "capabilities": ["route-transition.motion"],
+          "given": "The preview has a keyboard task",
+          "action": "Run the declared key sequence",
+          "expected": "Each declared focus and state assertion holds",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["route-transition.stories.tsx::Keyboard"]
+          }
+        },
+        {
+          "id": "route-transition.reduced",
+          "capabilities": ["route-transition.motion"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["route-transition.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "route-transition.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["route-transition.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "route-transition.review-motion",
+          "capabilities": ["route-transition.motion"],
+          "given": "Pages cross-fade and the new one rises a little on navigation, with React 19.3's <ViewTransition> (routeTransition() for older React), and focus moves to the new page's heading. Cross-fade only under reduced motion",
+          "action": "Exercise the trigger, inspect the final content and repeat at a narrow width",
+          "expected": "The configured state remains reachable and the content can still be read and operated",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["route-transition.stories.tsx::Default", "route-transition.stories.tsx::Navigate"]
+          },
+          "checks": [
+            {
+              "id": "route-transition.review-motion.auto",
+              "method": "interaction",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "Navigation changes the content, current route and focus destination.",
+              "targets": ["route-transition.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "route-transition.example-helper",
+          "capabilities": ["route-transition.motion"],
+          "summary": "Helper",
+          "target": "route-transition.stories.tsx::Helper"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "recipe": {

@@ -14,6 +14,17 @@ const options = [
 ];
 
 describe("NativeSelect keyboard", () => {
+  it("submits the displayed option value after selection", async () => {
+    const user = userEvent.setup();
+    render(<form><NativeSelect name="ship">{options}</NativeSelect></form>);
+    const select = screen.getByRole<HTMLSelectElement>("combobox");
+    await user.selectOptions(select, "hj");
+    await user.tab();
+    expect(document.activeElement).not.toBe(select);
+    expect(select.selectedOptions[0].textContent).toBe("Hanjin");
+    expect(new FormData(select.form!).get("ship")).toBe("hj");
+  });
+
   it("takes focus with Tab on the native select", async () => {
     const user = userEvent.setup();
     render(<NativeSelect aria-label="Carrier">{options}</NativeSelect>);

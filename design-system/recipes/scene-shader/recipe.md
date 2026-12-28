@@ -41,7 +41,7 @@ moves on its own.
 
 ## When not to use
 
-- On app screens.
+- When losing the graphics context hides essential content.
 - When the effect's change carries meaning (a chart, a state): the shader is decorative and reduced motion
   shows only its end.
 - To drive colors or compile-time choices by scroll: only number and vector props can be bound.

@@ -9,6 +9,108 @@
     { "path": "data-table.stories.tsx", "target": "data-table.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "data-table.rows",
+          "exports": ["DataTable", "nextSort"],
+          "mode": "built-in",
+          "summary": "Show rows with selection, disclosure, sorting, loading and empty states."
+        },
+        {
+          "id": "data-table.remote",
+          "exports": ["DataTable", "nextSort"],
+          "mode": "caller-owned",
+          "summary": "Control sort and supply rows in server order. The table emits the next request and preserves the supplied order.",
+          "props": ["DataTable.rows", "DataTable.sort", "DataTable.onSortChange"],
+          "caller": "Keep the current rows during a request and apply only the latest response. Built-in sorting cycles through both directions and none. For two directions only, handle null explicitly."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "data-table.sort-request",
+          "capabilities": ["data-table.remote"],
+          "given": "The caller controls sort.",
+          "action": "Request a different sort order.",
+          "expected": "The callback receives the next sort and rows retain the supplied order.",
+          "evidence": {
+            "kind": "unit",
+            "file": "data-table.test.tsx",
+            "test": "in server mode reports the next sort and shows the rows in the order given"
+          }
+        },
+        {
+          "id": "data-table.select",
+          "capabilities": ["data-table.rows"],
+          "given": "Selection is enabled.",
+          "action": "Tab to row controls.",
+          "expected": "Keyboard focus reaches the intended checkboxes.",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["data-table.stories.tsx::Selectable"]
+          }
+        },
+        {
+          "id": "data-table.pending",
+          "capabilities": ["data-table.remote"],
+          "given": "A request is in flight.",
+          "action": "Observe the displayed rows.",
+          "expected": "Pending feedback does not misrepresent the server order.",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["data-table.stories.tsx::ServerSortPending", "data-table.stories.tsx::Server"]
+          },
+          "checks": [
+            {
+              "id": "data-table.pending.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline"],
+              "expected": "While server sorting is pending, rows retain the previous order until the response arrives.",
+              "targets": ["data-table.stories.tsx::Server"]
+            }
+          ]
+        },
+        {
+          "id": "data-table.columns",
+          "capabilities": ["data-table.rows"],
+          "given": "Different column layouts and row states.",
+          "action": "Resize and inspect the header, data and available actions.",
+          "expected": "Each visible cell retains a clear association with its column.",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["data-table.stories.tsx::Default", "data-table.stories.tsx::Empty", "data-table.stories.tsx::AllSelected", "data-table.stories.tsx::Sortable", "data-table.stories.tsx::Sorted", "data-table.stories.tsx::SortByTotal", "data-table.stories.tsx::Loading", "data-table.stories.tsx::LoadingFirstPage", "data-table.stories.tsx::Adjustable", "data-table.stories.tsx::Fixed"]
+          },
+          "checks": [
+            {
+              "id": "data-table.columns.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "Headers and cells stay aligned and controls remain reachable.",
+              "targets": ["data-table.stories.tsx::Adjustable"]
+            },
+            {
+              "id": "data-table.columns.review",
+              "method": "agent",
+              "validator": "contextual-review",
+              "expected": "Each value still reads under the intended heading.",
+              "targets": ["data-table.stories.tsx::Adjustable"],
+              "when": "Pinned or merged columns change"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "data-table.example-server",
+          "capabilities": ["data-table.remote"],
+          "summary": "Supply data sorted by an external source.",
+          "target": "data-table.stories.tsx::Server"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": { "base-ui": "beta" },
     "roles": [

@@ -100,14 +100,6 @@ describe("the look table", () => {
     for (const m of row.cells[1].matchAll(/`([a-z][a-z0-9-]*)`/g)) expect(byName.has(m[1]) || recipeNames.has(m[1]), `\`${m[1]}\` is in the catalog now: move "${row.look}" to the Looks table`).toBe(false);
   });
 
-  it("has the same rows in Korean", () => {
-    const names = (rows: Look[]) => rows.map((r) => r.layers.map((l) => `${l.name}${JSON.stringify(l.props)}`).join(" > "));
-    const numbers = (rows: Look[]) => rows.map((r) => r.cells.slice(2, 5).join(" "));
-    const ko = looks("references/looks.ko.md", "룩", 1);
-    expect(names(ko)).toEqual(names(made));
-    expect(numbers(ko)).toEqual(numbers(made));
-    expect(names(looks("references/looks.ko.md", "카탈로그로 아직 만들지 못하는 룩", 2))).toEqual(names(missing));
-  });
 });
 
 // --- The skill's own text -------------------------------------------------------------------------
@@ -115,7 +107,7 @@ describe("the look table", () => {
 /** Components in the skill's examples that are not effects: the runtime's and the scroll scene's. */
 const NOT_LAYERS = new Set(["EffectCanvas", "ScrollScene", "SceneStage", "SceneLayer", "SceneSteps", "SceneStep"]);
 
-describe.each(["SKILL.md", "SKILL.ko.md"])("%s", (file) => {
+describe.each(["SKILL.md"])("%s", (file) => {
   const text = read(file);
 
   it("uses only catalog layers, with props they have, in its examples", () => {

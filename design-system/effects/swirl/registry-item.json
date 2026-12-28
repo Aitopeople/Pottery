@@ -14,6 +14,99 @@
     { "path": "swirl.stories.tsx", "target": "effects/swirl.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "swirl.layer",
+          "exports": ["swirl", "Swirl"],
+          "mode": "composable",
+          "summary": "Twists the layers below around a center, or wraps them into polar coordinates"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "swirl.unit",
+          "capabilities": ["swirl.layer"],
+          "given": "swirl in the swirl.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Compiles alone into 1 pass, tier T1, without warnings",
+          "evidence": {
+            "kind": "unit",
+            "file": "swirl.test.ts",
+            "test": "compiles alone into 1 pass, tier T1, without warnings"
+          }
+        },
+        {
+          "id": "swirl.reduced",
+          "capabilities": ["swirl.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["swirl.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "swirl.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["swirl.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "swirl.review-layer",
+          "capabilities": ["swirl.layer"],
+          "given": "Twists the layers below around a center, or wraps them into polar coordinates",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["swirl.stories.tsx::Default"]
+          },
+          "checks": [
+            {
+              "id": "swirl.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["swirl.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "swirl.example-polar",
+          "capabilities": ["swirl.layer"],
+          "summary": "Polar",
+          "target": "swirl.stories.tsx::Polar"
+        },
+        {
+          "id": "swirl.example-wide",
+          "capabilities": ["swirl.layer"],
+          "summary": "Wide",
+          "target": "swirl.stories.tsx::Wide"
+        },
+        {
+          "id": "swirl.example-spinning",
+          "capabilities": ["swirl.layer"],
+          "summary": "Spinning",
+          "target": "swirl.stories.tsx::Spinning"
+        },
+        {
+          "id": "swirl.example-scroll-twist",
+          "capabilities": ["swirl.layer"],
+          "summary": "Scroll Twist",
+          "target": "swirl.stories.tsx::ScrollTwist"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

@@ -26,6 +26,93 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "neon.layer",
+          "exports": ["neon", "Neon"],
+          "mode": "composable",
+          "summary": "A neon tube along a shape's outline: white-hot core, colored halo, optional flicker"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "neon.unit",
+          "capabilities": ["neon.layer"],
+          "given": "neon in the neon.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Compiles with the real standard chunks into one T1 pass with the shape it follows",
+          "evidence": {
+            "kind": "unit",
+            "file": "neon.test.ts",
+            "test": "compiles with the real standard chunks into one T1 pass with the shape it follows"
+          }
+        },
+        {
+          "id": "neon.reduced",
+          "capabilities": ["neon.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["neon.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "neon.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["neon.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "neon.review-layer",
+          "capabilities": ["neon.layer"],
+          "given": "A neon tube along a shape's outline: white-hot core, colored halo, optional flicker",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["neon.stories.tsx::Default"]
+          },
+          "checks": [
+            {
+              "id": "neon.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["neon.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "neon.example-filled",
+          "capabilities": ["neon.layer"],
+          "summary": "Filled",
+          "target": "neon.stories.tsx::Filled"
+        },
+        {
+          "id": "neon.example-framed",
+          "capabilities": ["neon.layer"],
+          "summary": "Framed",
+          "target": "neon.stories.tsx::Framed"
+        },
+        {
+          "id": "neon.example-intro",
+          "capabilities": ["neon.layer"],
+          "summary": "Intro",
+          "target": "neon.stories.tsx::Intro"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

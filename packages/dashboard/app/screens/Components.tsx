@@ -1,20 +1,24 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { StoryArg, StoryInfo } from "../api.ts";
-import { catalogFor, groupStories, reviewPending } from "../catalog.ts";
+import { previewOwner, groupStories, reviewPending } from "../catalog.ts";
 import { PreviewFrame } from "../PreviewFrame.tsx";
 import { moveEditorTab, NumberInput, Select, Switch } from "../controls.tsx";
 import { ChevronIcon, ResetIcon } from "../icons.tsx";
-import { useT } from "../i18n.tsx";
+import { useLocale, useT } from "../i18n.tsx";
+import { previewName } from "../contractCopy.ts";
 import { idFromHash, useInspect, usePreviewLink } from "../useInspect.ts";
 import { ComponentTokens } from "./ComponentTokens.tsx";
 import { TokenFooter, useTokenEditor, type TokenEditorProps } from "./TokenEditor.tsx";
 import { SelectionPanel } from "./Inspect.tsx";
 
-const tabs = ["props", "style", "states", "usage", "spec", "tokens"] as const;
+import { ContractPanel } from "../ContractPanel.tsx";
+import { LatestChecks } from "../CheckEvidence.tsx";
+
+const tabs = ["capabilities", "cases", "examples", "props", "style", "states", "usage", "spec", "tokens"] as const;
 type Tab = typeof tabs[number];
 const linkedTab = () => {
   const tab = new URLSearchParams(location.hash.split("?")[1]).get("tab");
-  return tabs.find(id => id === tab) ?? "props";
+  return tabs.find(id => id === tab) ?? (idFromHash() && !idFromHash().startsWith("item:") ? "props" : "capabilities");
 };
 const componentLink = (story: string, tab: Tab) =>
   `#components/${encodeURIComponent(story)}${tab === "props" ? "" : "?tab=" + tab}`;
@@ -60,27 +64,45 @@ function Spec({ text }: { text: string }) {
 export function ComponentsScreen(props: TokenEditorProps) {
   const { state: all } = props;
   const editor = useTokenEditor(props);
-  const t = useT();
+  const { t, locale } = useLocale();
   // Page files have their own screen; this one lists component examples only.
   const state = useMemo(() => ({ ...all, stories: all.stories.filter((s) => !s.id.startsWith("page:")) }), [all]);
   // `t` is a dependency: groupStories names the fallback section in the current language.
   const sections = useMemo(() => groupStories(state.stories), [state.stories, t]);
   const groups = useMemo(() => [...sections.values()].flat(), [sections]);
+  // Keep metadata reachable without installing the preview files.
+  const extra = useMemo(() => {
+    const represented = new Set(state.stories.map(s => {
+      const owner = previewOwner(state.catalog, s);
+      return !owner?.previews || owner.previews.includes(s.file) ? owner?.name : undefined;
+    }));
+    return state.catalog.filter(i => !represented.has(i.name)).map(i => ({ id: "item:" + i.name, item: i }));
+  }, [state.stories, state.catalog]);
   const [story, setStory] = useState(() => {
     const fromHash = idFromHash();
-    return state.stories.some((s) => s.id === fromHash) ? fromHash : (state.stories[0]?.id ?? "");
+    return [...state.stories, ...extra].some(s => s.id === fromHash) ? fromHash : (state.stories[0]?.id ?? extra[0]?.id ?? "");
   });
   const [effectsPanel, setEffectsPanel] = useState<HTMLDivElement | null>(null);
   const [info, setInfo] = useState<StoryInfo | undefined>();
   const [args, setArgs] = useState<Record<string, unknown>>({});
   const entry = state.stories.find((s) => s.id === story);
-  const item = entry ? catalogFor(state.catalog, entry.title) : undefined;
+  const item = entry ? previewOwner(state.catalog, entry) : extra.find(x => x.id === story)?.item;
   const [filters, setFilters] = useState({ name: "", query: "", onlyEdits: false });
   useEffect(() => {
     if (!editor.changeCount) setFilters(f => f.onlyEdits ? { ...f, onlyEdits: false } : f);
   }, [editor.changeCount]);
   const [requestedTab, setTab] = useState<Tab>(() => item ? linkedTab() : "props");
   const tab = item ? requestedTab : "props";
+  const body = useRef<HTMLDivElement>(null);
+  // When the previous tab was scrolled, start the next one below the sticky tabs.
+  // Selecting a different preview of the same component keeps the reading position.
+  useLayoutEffect(() => {
+    const el = body.current;
+    if (!el?.scrollTop) return;
+    const panel = el.querySelector<HTMLElement>('[role="tabpanel"]');
+    const tabs = el.querySelector<HTMLElement>('[role="tablist"]');
+    if (panel && tabs) el.scrollTop += Math.min(0, panel.getBoundingClientRect().top - tabs.getBoundingClientRect().bottom);
+  }, [tab, item?.name]);
   // Keep the editor mounted while borrowing just the canvas for another story.
   const [impact, setImpact] = useState<{ path: string; id: string; trigger: HTMLButtonElement }>();
   const back = useRef<HTMLButtonElement>(null);
@@ -114,7 +136,7 @@ export function ComponentsScreen(props: TokenEditorProps) {
   });
 
   const select = (id: string, nextTab = tab) => {
-    if (editor.changeCount && !group?.stories.some((s) => s.id === id)) {
+    if (id !== story && editor.changeCount && !group?.stories.some((s) => s.id === id)) {
       if (editor.busy || !window.confirm(t.components.leaveEdits)) {
         history.replaceState(null, "", componentLink(story, tab));
         return;
@@ -123,7 +145,7 @@ export function ComponentsScreen(props: TokenEditorProps) {
     }
     const target = state.stories.find((s) => s.id === id);
     setImpact(undefined);
-    const active = target && catalogFor(state.catalog, target.title) ? nextTab : "props";
+    const active = target ? (previewOwner(state.catalog, target) ? nextTab : "props") : nextTab === "props" || nextTab === "states" ? "capabilities" : nextTab;
     setTab(active);
     history.replaceState(null, "", componentLink(id, active));
     if (id === story) return;
@@ -132,7 +154,7 @@ export function ComponentsScreen(props: TokenEditorProps) {
     setInfo(undefined);
     reset();
   };
-  usePreviewLink(state.stories, (id) => select(id, linkedTab()));
+  usePreviewLink([...state.stories, ...extra], (id) => select(id, linkedTab()));
   // Info for a story the user already left (a slow import finishing late) is ignored.
   const storyRef = useRef(story);
   storyRef.current = story;
@@ -148,9 +170,10 @@ export function ComponentsScreen(props: TokenEditorProps) {
           {!selection && (
             <Select
               label={t.components.component}
-              value={group?.stories[0].id ?? ""}
+              value={group?.stories[0].id ?? story}
               onChange={select}
-              groups={[...sections].map(([section, gs]) => ({ label: section, options: gs.map((g) => ({ label: g.title, value: g.stories[0].id })) }))}
+              groups={[...[...sections].map(([section, gs]) => ({ label: section, options: gs.map(g => ({ label: g.title, value: g.stories[0].id })) })),
+                ...(extra.length ? [{ label: t.components.noPreview, options: extra.map(x => ({ label: x.item.title, value: x.id })) }] : [])]}
             />
           )}
         </header>
@@ -159,9 +182,10 @@ export function ComponentsScreen(props: TokenEditorProps) {
             <SelectionPanel key={selection.src} selection={selection} onClose={closeSelection} onLive={setOverride} />
           </div>
         ) : (
-          <div className="editor-body">
+          <div className="editor-body" ref={body}>
             {inspecting && <p className="notice confirm">{t.components.inspectHint}</p>}
             {inspectError && <p className="notice error">{inspectError}</p>}
+            <LatestChecks state={state} />
             {omitted.length > 0 && <details className="token-files" open={!entry}>
               <summary>{t.components.noStory} · {omitted.length}</summary>
               <p>{t.components.omitted}</p>
@@ -172,7 +196,10 @@ export function ComponentsScreen(props: TokenEditorProps) {
                 <p className="ed-note">
                   {item.description}
                   <span className="meta-line">
-                    <span className={`pill maturity-${item.maturity}`}>{item.maturity}</span>
+                    <span className={`pill maturity-${item.maturity}`}>
+                      {Object.hasOwn(t.components.maturity, item.maturity)
+                        ? t.components.maturity[item.maturity as keyof typeof t.components.maturity] : item.maturity}
+                    </span>
                     {reviewPending(item.maturity, item) && (
                       <span className="pill" title={t.components.reviewPendingHint}>
                         {t.components.reviewPending}
@@ -186,7 +213,7 @@ export function ComponentsScreen(props: TokenEditorProps) {
                 <div className="story-picker" role="group" aria-label={t.components.stories}>
                   <span>{t.components.stories}</span>
                   <Select label={t.components.stories} value={story} onChange={select}
-                    options={examples.map((s) => ({ label: s.name, value: s.id }))} />
+                    options={examples.map((s) => ({ label: item?.contract ? previewName(s.name, locale) : s.name, value: s.id }))} />
                   <span className="story-position">{position + 1} / {examples.length}</span>
                   <button className="icon-button" aria-label={t.components.previousStory} title={t.components.previousStory}
                     onClick={() => select(examples[(position + examples.length - 1) % examples.length].id)}>
@@ -203,13 +230,15 @@ export function ComponentsScreen(props: TokenEditorProps) {
             <nav className="editor-tabs inner" role="tablist" aria-label={t.components.title} onKeyDown={moveEditorTab}>
               {tabs.map(id => (
                 <button key={id} id={`component-tab-${id}`} role="tab" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1}
-                  aria-controls="component-panel" disabled={id !== "props" && !item} onClick={() => select(story, id)}>
+                  aria-controls="component-panel" disabled={(id !== "props" && !item) || (!entry && (id === "props" || id === "states"))} onClick={() => select(story, id)}>
                   {t.components.tabs[id]}{id === "tokens" && editor.changeCount > 0 && <span className="badge-dot">{editor.changeCount}</span>}
                 </button>
               ))}
             </nav>
 
             <div id="component-panel" role="tabpanel" aria-labelledby={`component-tab-${tab}`} tabIndex={0}>
+            {item && (tab === "capabilities" || tab === "cases" || tab === "examples") &&
+              <ContractPanel item={item} tab={tab} previews={state.stories.filter(s => item.previews?.includes(s.file) ?? examples.includes(s))} current={story} select={select} onSaved={props.onApplied} />}
             {tab === "props" && (
               <section className="ed-section">
                 {editable.length > 0 && <p className="ed-note">{t.components.previewOnly}</p>}
@@ -226,7 +255,7 @@ export function ComponentsScreen(props: TokenEditorProps) {
                       <>{" "}<button className="link" onClick={() => {
                         select(alternative.id);
                         editor.panel.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
-                      }}>{t.components.editExample(alternative.name)}</button></>
+                      }}>{t.components.editExample(item?.contract ? previewName(alternative.name, locale) : alternative.name)}</button></>
                     )}
                   </p>
                 ) : (
@@ -257,7 +286,7 @@ export function ComponentsScreen(props: TokenEditorProps) {
             {tab === "states" && (
               <section className="ed-section">
                 <div className="state-list" role="group" aria-label={t.components.stories}>
-                  {examples.map(s => <button key={s.id} type="button" aria-pressed={s.id === story} onClick={() => select(s.id)}>{s.name}</button>)}
+                  {examples.map(s => <button key={s.id} type="button" title={s.name} aria-pressed={s.id === story} onClick={() => select(s.id)}>{item?.contract ? previewName(s.name, locale) : s.name}</button>)}
                 </div>
                 {!!info?.flowSteps && <p className="ed-note">{t.components.flowNote(info.flowSteps)}</p>}
                 <p className="ed-note">{t.components.previewOnly}</p>
@@ -278,7 +307,7 @@ export function ComponentsScreen(props: TokenEditorProps) {
             )}
             {tab === "spec" && item?.spec && (
               <section className="ed-section">
-                <Spec text={item.spec} />
+                <div lang={item.specLocale}><Spec text={item.spec} /></div>
               </section>
             )}
             {(tab === "tokens" || tab === "style") && item && <ComponentTokens
@@ -297,11 +326,11 @@ export function ComponentsScreen(props: TokenEditorProps) {
       <section className="canvas">
         {target && (
           <div className="impact-bar">
-            <button ref={back} className="secondary small" type="button" onClick={returnToEditor}>{t.components.backTo(group?.title ?? story)}</button>
+            <button ref={back} className="secondary small" type="button" onClick={returnToEditor}>{t.components.backTo(group?.title ?? item?.title ?? story)}</button>
             <strong>{target.title.split("/").pop()} · {target.name}</strong>
           </div>
         )}
-        <PreviewFrame
+        {!entry && item && !target ? <p className="ed-note">{item.title} · {t.components.noPreview}</p> : <PreviewFrame
           previewUrl={state.previewUrl}
           effectsPanel={effectsPanel}
           stories={state.stories}
@@ -317,7 +346,7 @@ export function ComponentsScreen(props: TokenEditorProps) {
           onSelectionProps={onSelectionProps}
           override={override}
           onInspectError={setInspectError}
-        />
+        />}
       </section>
     </div>
   );

@@ -19,6 +19,7 @@ export {
 export * from "./tokens/build.js";
 
 export * from "./drift/types.js";
+export { styleContext } from "./drift/style-context.js";
 export * from "./drift/rules.js";
 export * from "./drift/theme.js";
 export * from "./drift/classes.js";
@@ -31,6 +32,7 @@ export * from "./drift/format.js";
 export * from "./drift/usage.js";
 
 export * from "./registry/build.js";
+export * from "./registry/contract.js";
 export * from "./registry/lock.js";
 export { installRecovery, restoreInstall, type InstallRecovery } from "./registry/recovery.js";
 export {
@@ -44,7 +46,7 @@ export * from "./registry/copy.js";
 export * from "./source/jsx.js";
 export * from "./source/affected.js";
 export * from "./source/component-review.js";
-export { storyConditionHints } from "./source/story-conditions.js";
+export { storyConditionHints, isolatedStoryEdits } from "./source/story-conditions.js";
 export * from "./maturity/gates.js";
 
 export * from "./find/catalog.js";

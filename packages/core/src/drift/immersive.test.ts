@@ -401,6 +401,18 @@ describe("split-without-sr-text", () => {
 });
 
 describe("canvas-unlabeled", () => {
+  it("recognizes named, described keyboard maps while leaving incomplete maps actionable", () => {
+    const map = '<canvas tabIndex={0} aria-label="Island" aria-describedby="keys" onKeyDown={pan} />';
+    expect(found(map, "canvas-unlabeled")).toEqual([]);
+    expect(found(map.replace("<canvas", '<canvas role="region"'), "canvas-unlabeled")).toEqual([]);
+    for (const token of ['tabIndex={0}', 'aria-label="Island"', 'aria-describedby="keys"', "onKeyDown={pan}"]) {
+      expect(found(map.replace(token, ""), "canvas-unlabeled")).toMatchObject([{ severity: "error" }]);
+    }
+    expect(found(map.replace("{pan}", "{null}"), "canvas-unlabeled")).toHaveLength(1);
+    expect(found(map.replace("{0}", "{-1}"), "canvas-unlabeled")).toHaveLength(1);
+    expect(found('<canvas aria-label="Ambiguous image" />', "canvas-unlabeled")).toHaveLength(1);
+  });
+
   it("flags a canvas with no name and no aria-hidden", () => {
     const code = `const a = <canvas ref={ref} />; const b = <canvas role="img" />; const c = <canvas role="img" aria-label="" />;`;
     expect(found(code, "canvas-unlabeled")).toHaveLength(3);
@@ -759,7 +771,7 @@ describe("drift: immersive rules in a product", () => {
   afterEach(() => {
     for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
   });
-  async function check(files: Record<string, string>, drift: { appPaths?: string[] } = {}) {
+  async function check(files: Record<string, string>, drift: { appPaths?: string[]; observation?: "legacy" } = {}) {
     const root = mkdtempSync(join(tmpdir(), "pottery-immersive-"));
     dirs.push(root);
     for (const [rel, text] of Object.entries(files)) {
@@ -783,7 +795,7 @@ describe("drift: immersive rules in a product", () => {
 
   it("treats drift.appPaths as app screens for scene-in-app", async () => {
     const page = `import { ScrollScene } from "@/components/ui/recipes/scroll-scene";\nexport const P = () => <ScrollScene id="x" length="200vh" />;\n`;
-    expect(rulesOf(await check({ "src/admin/report.tsx": page, "src/pages/launch.tsx": page }, { appPaths: ["src/admin/**"] }))).toEqual(["src/admin/report.tsx scene-in-app"]);
+    expect(rulesOf(await check({ "src/admin/report.tsx": page, "src/pages/launch.tsx": page }, { appPaths: ["src/admin/**"], observation: "legacy" }))).toEqual(["src/admin/report.tsx scene-in-app"]);
   });
 
   it("honours a pottery-ignore comment with a reason", async () => {
@@ -800,6 +812,9 @@ it("keeps decorative reveals and labelled pointer surfaces in review while prote
   expect(found(code, "scroll-hidden-base")).toMatchObject([{ severity: "warn", designReview: true }, { severity: "error" }]);
   const pointer = '<div role="application" aria-label="Sketch" onPointerMove={move} className="cursor-none"/>';
   expect(found(pointer, "cursor-hidden")).toMatchObject([{ severity: "warn", designReview: true }]);
+  const rules = resolveRules({ severity: { "cursor-hidden": "error", "scroll-hidden-base": "error" } });
+  expect(found(pointer, "cursor-hidden", { rules })[0].severity).toBe("error");
+  expect(found(code, "scroll-hidden-base", { rules }).map(f => f.severity)).toEqual(["error", "error"]);
   expect(found(pointer.replace("onPointerMove", "data-test"), "cursor-hidden")[0].severity).toBe("error");
 });
 

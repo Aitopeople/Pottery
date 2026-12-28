@@ -14,6 +14,93 @@
     { "path": "spotlight-card.stories.tsx", "target": "recipes/spotlight-card.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "spotlight-card.motion",
+          "exports": ["SpotlightCard"],
+          "mode": "composable",
+          "summary": "A card whose surface and border light up under a mouse or pen. Static on touch, listeners removed with one AbortController, the light hidden from assistive technology"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "spotlight-card.unit",
+          "capabilities": ["spotlight-card.motion"],
+          "given": "SpotlightCard in the spotlight-card.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Keeps its content and hides the light from assistive technology",
+          "evidence": {
+            "kind": "unit",
+            "file": "spotlight-card.test.tsx",
+            "test": "keeps its content and hides the light from assistive technology"
+          }
+        },
+        {
+          "id": "spotlight-card.keyboard",
+          "capabilities": ["spotlight-card.motion"],
+          "given": "The preview has a keyboard task",
+          "action": "Run the declared key sequence",
+          "expected": "Each declared focus and state assertion holds",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["spotlight-card.stories.tsx::Keyboard"]
+          }
+        },
+        {
+          "id": "spotlight-card.reduced",
+          "capabilities": ["spotlight-card.motion"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["spotlight-card.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "spotlight-card.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["spotlight-card.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "spotlight-card.review-motion",
+          "capabilities": ["spotlight-card.motion"],
+          "given": "A card whose surface and border light up under a mouse or pen. Static on touch, listeners removed with one AbortController, the light hidden from assistive technology",
+          "action": "Exercise the trigger, inspect the final content and repeat at a narrow width",
+          "expected": "The configured state remains reachable and the content can still be read and operated",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["spotlight-card.stories.tsx::Default", "spotlight-card.stories.tsx::Pointer"]
+          },
+          "checks": [
+            {
+              "id": "spotlight-card.review-motion.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "Pointer emphasis clears on exit and leaves the action reachable.",
+              "targets": ["spotlight-card.stories.tsx::Default"]
+            },
+            {
+              "id": "spotlight-card.review-motion.review",
+              "method": "agent",
+              "validator": "contextual-review",
+              "expected": "Text and focus cues remain distinguishable.",
+              "targets": ["spotlight-card.stories.tsx::Default"],
+              "when": "The bright area changes"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "recipe": {

@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import type { CheckReport } from "./api.ts";
-import { DriftScreen, filterDrift, styleClusters, styleGroup } from "./screens/Drift.tsx";
+import { DriftScreen, filterDrift, styleClusters, styleGroup, usageCounts } from "./screens/Drift.tsx";
 
 it("counts a finding that another one already sums up only once", () => {
   const report = {
@@ -43,7 +43,7 @@ it("says which files were checked as marketing pages", async () => {
   const box = document.createElement("div");
   const root = createRoot(box);
   await act(async () => root.render(createElement(DriftScreen, { root: "/p", onChanged: () => undefined })));
-  expect(box.querySelector("details summary")?.textContent).toContain("1 file checked as marketing pages");
+  expect(box.querySelector("details summary")?.textContent).toContain("1 file with a marketing path label");
   expect(box.querySelector("details li")?.textContent).toBe("src/pages/launch/page.tsx");
   act(() => root.unmount());
   vi.unstubAllGlobals();
@@ -126,4 +126,23 @@ it("groups local occurrences, de-duplicates source positions and only offers una
   expect(conflict.token).toBeFalsy();
   expect(conflict.reason).toBe("sameLine");
   expect(styleClusters(rows.map(r => ({ ...r, candidates: undefined })))[0].token).toBeFalsy();
+});
+
+it("tracks propagation separately from the queue for bulk changes", () => {
+  const report = {
+    findings: ["a", "b", "c"].map((file, i) => ({
+      file, line: 1, column: 2, rule: "arbitrary-value", text: "gap-[16px]", property: "gap",
+      designReview: true, severity: "warn", styleRevision: file, styleKept: i < 2,
+    })), review: [],
+  } as unknown as CheckReport;
+  const uses = () => filterDrift(report, "uses", "", "").active;
+  expect(usageCounts(uses())).toEqual({ total: 3, kept: 2, fresh: 1, revisit: 0 });
+  expect(styleClusters(uses())).toEqual([]);
+  expect(filterDrift(report, "kept", "", "")).toMatchObject({ count: 2, total: 3 });
+  for (const tab of ["uses", "repeated", "priority"]) expect(filterDrift(report, tab, "", "").repeated.size).toBe(0);
+  expect(filterDrift(report, "uses", "", "c").active).toEqual([report.findings[2]]);
+  report.findings[2].styleRevisit = true;
+  expect(usageCounts(uses())).toMatchObject({ fresh: 0, revisit: 1 });
+  expect(filterDrift(report, "priority", "", "").active).toEqual([report.findings[2]]);
+  expect(filterDrift(report, "revisit", "", "").active).toEqual([report.findings[2]]);
 });

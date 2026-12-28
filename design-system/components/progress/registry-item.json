@@ -28,6 +28,55 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "progress.completion",
+          "exports": ["Progress"],
+          "mode": "built-in",
+          "summary": "Represent determinate or indeterminate progress",
+          "caller": "Choose the task name and whether completion is known."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "progress.unit",
+          "capabilities": ["progress.completion"],
+          "given": "Progress in the progress.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Is named by its visible label, or by aria-label without one",
+          "evidence": {
+            "kind": "unit",
+            "file": "progress.test.tsx",
+            "test": "is named by its visible label, or by aria-label without one"
+          }
+        },
+        {
+          "id": "progress.review-completion",
+          "capabilities": ["progress.completion"],
+          "given": "Represent determinate or indeterminate progress",
+          "action": "Compare unknown, partial and complete work",
+          "expected": "Unknown progress does not announce a fabricated percentage",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["progress.stories.tsx::Default", "progress.stories.tsx::Indeterminate", "progress.stories.tsx::Complete", "progress.stories.tsx::BarOnly"]
+          },
+          "checks": [
+            {
+              "id": "progress.review-completion.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "marks an indeterminate bar so it does not look like 0%",
+              "targets": [],
+              "file": "progress.test.tsx",
+              "test": "marks an indeterminate bar so it does not look like 0%"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

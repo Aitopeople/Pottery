@@ -19,6 +19,61 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "bubble.alignment",
+          "exports": ["Bubble"],
+          "mode": "built-in",
+          "summary": "Align and style a content bubble independently of its author",
+          "caller": "Supply the message and speaker context."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "bubble.review-alignment",
+          "capabilities": ["bubble.alignment"],
+          "given": "Align and style a content bubble independently of its author",
+          "action": "Try long links in a narrow parent",
+          "expected": "Content wraps within the selected alignment",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["bubble.stories.tsx::LongLink", "bubble.stories.tsx::Align", "bubble.stories.tsx::Tone"]
+          },
+          "checks": [
+            {
+              "id": "bubble.review-alignment.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "Content wraps within the selected alignment",
+              "targets": ["bubble.stories.tsx::LongLink"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "bubble.example-margin-note",
+          "capabilities": ["bubble.alignment"],
+          "summary": "Margin Note",
+          "target": "bubble.stories.tsx::MarginNote"
+        },
+        {
+          "id": "bubble.example-user",
+          "capabilities": ["bubble.alignment"],
+          "summary": "User",
+          "target": "bubble.stories.tsx::User"
+        },
+        {
+          "id": "bubble.example-assistant",
+          "capabilities": ["bubble.alignment"],
+          "summary": "Assistant",
+          "target": "bubble.stories.tsx::Assistant"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

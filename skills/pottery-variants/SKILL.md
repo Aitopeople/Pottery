@@ -20,7 +20,7 @@ Open question, audience, device and request or approved brief.
 - **V2** Preserve settled decisions. Show only viable alternatives and skip settled choices.
 - **V3** State when each wins and what it sacrifices.
 - **V4** Follow `pottery` P3 for local exploration. Escalate only `pottery-build` B6 decisions.
-- **V5** Share normal and stress fixtures without shortening content.
+- **V5** Share relevant fixtures without shortening content. For long state previews use Compare states and Match page scroll as needed, keeping each state's inputs independent.
 - **V6** For refinements run `pottery verify src/variants/<task>` once across options. Compare the same task and fix errors.
 - **V7** Show the options and recommendation. Wait when the user requested a choice or B6 requires a decision. Otherwise choose and continue.
 - **V8** Remove only unchosen drafts created here. Show a requested mix again and revisit the question after two unresolved rounds.
@@ -29,7 +29,7 @@ Open question, audience, device and request or approved brief.
 
 ## Steps
 
-1. Use V10 for direction. Otherwise record the axis in [variants.md](references/variants-template.md) and isolate views and stories in `src/variants/<task>/`.
+1. Use V10 for direction. Otherwise record the axis in [variants.md](references/variants-template.md) and isolate views and previews in `src/variants/<task>/`.
 2. Compare desktop and 360px. Apply V7 and record the decision with `status: chosen`.
 
 ## Done when

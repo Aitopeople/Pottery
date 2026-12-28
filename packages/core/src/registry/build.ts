@@ -1,3 +1,4 @@
+import { capabilityTerms, validateContract, type ComponentContract } from "./contract.js";
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { classifyDependencies, type DependencyRoles } from "./dependencies.js";
@@ -86,6 +87,7 @@ export interface ComponentSource {
     /** Export name → parts it requires (DialogContent requires DialogTitle). Drift's complete-composition checks it. */
     composition?: Record<string, CompositionRule>;
     roles?: ComponentRole[];
+    contract?: ComponentContract;
   };
 }
 
@@ -115,6 +117,7 @@ export interface RegistryItem {
       classNameAccepts?: ClassNameAccepts;
       composition?: Record<string, CompositionRule>;
       roles?: ComponentRole[];
+      contract?: ComponentContract;
       /** Catalog effects only (design-system/effects). */
       effect?: EffectMeta;
       /** Recipes only (design-system/recipes). */
@@ -125,6 +128,7 @@ export interface RegistryItem {
 
 /** An effect or a recipe in the registry index: what find, info and the skill read without the sources. */
 interface RegistryCatalogEntry {
+  capabilityTerms?: string;
   name: string;
   title: string;
   description: string;
@@ -169,6 +173,7 @@ export interface RegistryIndex {
     classNameAccepts?: ClassNameAccepts;
     composition?: Record<string, CompositionRule>;
     roles?: ComponentRole[];
+    capabilityTerms?: string;
   }[];
   /** Catalog effects, apart from `items`. Absent in a registry built before effects. */
   effects?: RegistryEffectEntry[];
@@ -221,6 +226,7 @@ function buildCatalogItems<K extends CatalogItemKind>(
   for (const { dir, src } of sources) {
     const files = src.files.map((f) => ({ path: f.target, type: f.type, target: f.target, content: readFileSync(join(dir, f.path), "utf8").replace(/\r\n/g, "\n") }));
     const exports = src.meta.exports ?? [...new Set(files.filter((f) => f.type === "registry:ui").flatMap((f) => exportedNames(f.content)))];
+    validateContract(src.name, dir, exports, files, src.meta.contract);
     const own = kind === "effect" ? { effect: normalizeEffectMeta(src.meta.effect!) } : { recipe: normalizeRecipeMeta(src.meta.recipe!) };
     for (const impl of Object.keys(src.meta.maturity)) {
       const item: RegistryItem = {
@@ -238,6 +244,7 @@ function buildCatalogItems<K extends CatalogItemKind>(
             implementation: impl,
             maturity: src.meta.maturity[impl],
             owner: src.meta.owner,
+            ...(src.meta.contract && { contract: src.meta.contract }),
             exports,
             tokens: [],
             client: src.meta.client ?? false,
@@ -255,6 +262,7 @@ function buildCatalogItems<K extends CatalogItemKind>(
       description: src.description,
       ...(src.i18n ? { i18n: src.i18n } : {}),
       implementations: { ...src.meta.maturity },
+      ...(src.meta.contract && { capabilityTerms: capabilityTerms(src.meta.contract) }),
       registryDependencies: src.registryDependencies ?? [],
       exports,
       ...own,
@@ -448,6 +456,7 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
             implementation: impl,
             maturity: src.meta.maturity[impl],
             owner: src.meta.owner,
+            ...(src.meta.contract && { contract: src.meta.contract }),
             exports: src.meta.exports,
             tokens: src.meta.tokens ?? [],
             client: src.meta.client ?? false,
@@ -460,6 +469,7 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
         },
       };
       items.push(item);
+      validateContract(src.name, dir, src.meta.exports, files, src.meta.contract);
       implVersions[impl] = src.meta.maturity[impl];
     }
     index.items.push({
@@ -468,6 +478,7 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
       description: src.description,
       ...(src.i18n ? { i18n: src.i18n } : {}),
       implementations: implVersions,
+      ...(src.meta.contract && { capabilityTerms: capabilityTerms(src.meta.contract) }),
       exports: src.meta.exports,
       ...(modules ? { modules } : {}),
       ...(src.meta.reviews ? { reviews: src.meta.reviews } : {}),

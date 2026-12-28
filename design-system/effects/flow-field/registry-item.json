@@ -24,6 +24,99 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "flow-field.layer",
+          "exports": ["flowField", "FlowField"],
+          "mode": "composable",
+          "summary": "Ink-like folds of color that flow and curl"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "flow-field.unit",
+          "capabilities": ["flow-field.layer"],
+          "given": "flowField in the flow-field.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Recompiles when the level count changes",
+          "evidence": {
+            "kind": "unit",
+            "file": "flow-field.test.ts",
+            "test": "recompiles when the level count changes"
+          }
+        },
+        {
+          "id": "flow-field.reduced",
+          "capabilities": ["flow-field.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["flow-field.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "flow-field.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["flow-field.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "flow-field.review-layer",
+          "capabilities": ["flow-field.layer"],
+          "given": "Ink-like folds of color that flow and curl",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["flow-field.stories.tsx::Default", "flow-field.stories.tsx::ScrollBound"]
+          },
+          "checks": [
+            {
+              "id": "flow-field.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["flow-field.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "flow-field.example-one-level",
+          "capabilities": ["flow-field.layer"],
+          "summary": "One Level",
+          "target": "flow-field.stories.tsx::OneLevel"
+        },
+        {
+          "id": "flow-field.example-vivid-hero",
+          "capabilities": ["flow-field.layer"],
+          "summary": "Vivid Hero",
+          "target": "flow-field.stories.tsx::VividHero"
+        },
+        {
+          "id": "flow-field.example-deep-ink",
+          "capabilities": ["flow-field.layer"],
+          "summary": "Deep Ink",
+          "target": "flow-field.stories.tsx::DeepInk"
+        },
+        {
+          "id": "flow-field.example-marble",
+          "capabilities": ["flow-field.layer"],
+          "summary": "Marble",
+          "target": "flow-field.stories.tsx::Marble"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

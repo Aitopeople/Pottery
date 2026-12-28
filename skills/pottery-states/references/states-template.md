@@ -2,7 +2,9 @@
 
 Brief: `.pottery/work/<task>/brief.md` (if there is one)
 
-| State | When it happens | What the person sees and can do | Component | Story export | verify |
+Keep only relevant rows, or add states specific to the experience. A case may use a unit test, a local preview or a consumer flow.
+
+| State | When it happens | What the person sees and can do | Component | Case or preview | verify |
 | --- | --- | --- | --- | --- | --- |
 | Default | <normal data> | <…> | <…> | `Default` | <clean / findings> |
 | Empty, first use | <no data yet> | <what this is, and the first action> | Empty | `EmptyFirstUse` | |

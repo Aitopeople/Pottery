@@ -9,6 +9,61 @@
     { "path": "container.stories.tsx", "target": "container.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "container.width",
+          "exports": ["Container"],
+          "mode": "built-in",
+          "summary": "Bound content width and adjust gutters within a parent",
+          "caller": "Set a readable width and outer gutters."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "container.review-width",
+          "capabilities": ["container.width"],
+          "given": "Bound content width and adjust gutters within a parent",
+          "action": "Narrow the parent across width presets",
+          "expected": "Content stays inside the parent up to its configured maximum",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["container.stories.tsx::Sizes", "container.stories.tsx::ReadingWidth"]
+          },
+          "checks": [
+            {
+              "id": "container.review-width.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "Content stays inside the parent up to its configured maximum",
+              "targets": ["container.stories.tsx::Sizes"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "container.example-page",
+          "capabilities": ["container.width"],
+          "summary": "Page",
+          "target": "container.stories.tsx::Page"
+        },
+        {
+          "id": "container.example-form",
+          "capabilities": ["container.width"],
+          "summary": "Form",
+          "target": "container.stories.tsx::Form"
+        },
+        {
+          "id": "container.example-local-frame",
+          "capabilities": ["container.width"],
+          "summary": "Local Frame",
+          "target": "container.stories.tsx::LocalFrame"
+        }
+      ]
+    },
     "owner": "@design-system", "maturity": { "base-ui": "beta" },
     "roles": [
       {

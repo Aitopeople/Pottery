@@ -119,3 +119,13 @@ export function groupStories(stories: StoryEntry[]): Map<string, StoryGroup[]> {
   }
   return sections;
 }
+
+/** The lock identifies installed examples even when a local author changes a story title. */
+export function previewOwner(catalog: CatalogItem[], story: StoryEntry) {
+  const owner = catalog.find(item => item.previews?.includes(story.file));
+  if (owner) return owner;
+  const guess = catalogFor(catalog, story.title);
+  // Preserve token/prop tools for local stories without assigning registry verification records.
+  if (!guess?.previews) return guess;
+  return { ...guess, contract: undefined, keyboard: undefined, checks: undefined };
+}

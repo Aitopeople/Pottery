@@ -23,6 +23,64 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "pottery-provider.locale",
+          "exports": ["PotteryProvider", "useFormat", "useLabels", "useLocale", "useTimeZone"],
+          "mode": "built-in",
+          "summary": "Provide consistent language and time zone to descendants",
+          "caller": "Decide the reader's language and the zone moments are shown in: the product's, or the reader's from their account."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "pottery-provider.unit",
+          "capabilities": ["pottery-provider.locale"],
+          "given": "PotteryProvider in the pottery-provider.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Writes the same money, time and labels on the server and in the browser",
+          "evidence": {
+            "kind": "unit",
+            "file": "pottery-provider.test.tsx",
+            "test": "writes the same money, time and labels on the server and in the browser"
+          }
+        },
+        {
+          "id": "pottery-provider.review-locale",
+          "capabilities": ["pottery-provider.locale"],
+          "given": "Provide consistent language and time zone to descendants",
+          "action": "Format the same timestamp in both provider contexts",
+          "expected": "The locale and local date follow the nearest provider",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["pottery-provider.stories.tsx::Seoul", "pottery-provider.stories.tsx::NewYork"]
+          },
+          "checks": [
+            {
+              "id": "pottery-provider.review-locale.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "writes the same money, time and labels on the server and in the browser",
+              "targets": [],
+              "file": "pottery-provider.test.tsx",
+              "test": "writes the same money, time and labels on the server and in the browser"
+            },
+            {
+              "id": "pottery-provider.review-locale.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "changes only what a nested provider is given, and lets a prop win",
+              "targets": [],
+              "file": "pottery-provider.test.tsx",
+              "test": "changes only what a nested provider is given, and lets a prop win"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

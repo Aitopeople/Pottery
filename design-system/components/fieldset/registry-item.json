@@ -24,6 +24,43 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "fieldset.group",
+          "exports": ["Fieldset", "FieldsetLegend"],
+          "mode": "built-in",
+          "summary": "Name and optionally disable a set of fields",
+          "caller": "Provide the group question and related controls."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "fieldset.review-group",
+          "capabilities": ["fieldset.group"],
+          "given": "Name and optionally disable a set of fields",
+          "action": "Navigate enabled and disabled groups",
+          "expected": "The group retains its legend and disabled controls reject edits",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["fieldset.stories.tsx::Default", "fieldset.stories.tsx::Disabled", "fieldset.stories.tsx::Plain"]
+          },
+          "checks": [
+            {
+              "id": "fieldset.review-group.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "names the group and prevents editing a disabled child",
+              "targets": [],
+              "file": "fieldset.test.tsx",
+              "test": "names the group and prevents editing a disabled child"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

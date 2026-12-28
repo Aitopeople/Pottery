@@ -27,6 +27,64 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "avatar.fallback",
+          "exports": ["Avatar"],
+          "mode": "built-in",
+          "summary": "Represent identity with an image or fallback",
+          "caller": "Provide the identity, image alternative and fallback."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "avatar.unit",
+          "capabilities": ["avatar.fallback"],
+          "given": "Avatar in the avatar.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Is read as the full name, not the initials",
+          "evidence": {
+            "kind": "unit",
+            "file": "avatar.test.tsx",
+            "test": "is read as the full name, not the initials"
+          }
+        },
+        {
+          "id": "avatar.review-fallback",
+          "capabilities": ["avatar.fallback"],
+          "given": "Represent identity with an image or fallback",
+          "action": "Compare image failure, initials and decorative use",
+          "expected": "Meaningful identities retain a name and decorative images stay silent",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["avatar.stories.tsx::Initials", "avatar.stories.tsx::FailedImage", "avatar.stories.tsx::Sizes", "avatar.stories.tsx::WithImage", "avatar.stories.tsx::Decorative"]
+          },
+          "checks": [
+            {
+              "id": "avatar.review-fallback.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "is read as the full name, not the initials",
+              "targets": [],
+              "file": "avatar.test.tsx",
+              "test": "is read as the full name, not the initials"
+            },
+            {
+              "id": "avatar.review-fallback.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "is hidden from screen readers when decorative",
+              "targets": [],
+              "file": "avatar.test.tsx",
+              "test": "is hidden from screen readers when decorative"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

@@ -12,6 +12,7 @@
     "build:consumer": "node tests/consumer/install.mjs",
     "clean:temp": "node scripts/test-temp.mjs",
     "test": "vitest run --project packages --project design-system",
+    "test:cases": "node design-system/scripts/verification-cases.mjs",
     "test:changed": "vitest run --changed --project packages --project design-system",
     "test:slow": "vitest run --project slow",
     "test:all": "vitest run",

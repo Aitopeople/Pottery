@@ -1,6 +1,6 @@
 # Design review checklist
 
-Use [Elevation, typography and interaction](FOUNDATIONS.md) to check visual depth and portal order separately. Compare press, busy and returning focus with matched data. Include 360px touch with double text size.
+Use [Elevation, typography and interaction](FOUNDATIONS.md) to check visual depth and portal order separately. Compare press, busy and returning focus with matched data. Check 360px touch, 320 CSS px reflow and browser zoom through 200% separately. Use root font stress results for observation in Drift.
 
 The experimental → beta gate in [MATURITY.md](MATURITY.md) ends with a human step: the implementation matches the spec. The machine gates have already checked that the spec has its sections, that each listed variant and state has a story, and that axe and the keyboard test pass. The reviewer checks what a machine cannot: that what renders is what the spec describes.
 
@@ -23,7 +23,7 @@ Each beta or stable component without a recorded review is marked `design review
    ```
 
    If the component changed since the example installed it, reinstall it first: `pnpm pottery add <name> --overwrite`.
-2. Open the **Components** screen and pick the component. Its spec is in the **Spec** tab beside the preview. Keep `spec.md` (or `spec.ko.md`) open too.
+2. Open the **Components** screen and pick the component. Its spec is in the **Spec** tab beside the preview. Keep `spec.md` open too.
 
 ## Check
 
@@ -54,7 +54,7 @@ When the implementation matches the spec, or once the fixes the review asked for
 ```
 
 - `by`: your handle. `date`: the day of the review, `YYYY-MM-DD`. `notes`: optional, but write down what you let pass and why, so the next reviewer does not have to find it again.
-- When the spec is what was wrong, fix the spec (both languages) in the same pull request.
+- When the spec is what was wrong, fix the spec in the same pull request.
 - Run `node ../packages/cli/dist/index.js registry build` and `maturity` again. The component drops out of the pending count, and the dashboard stops showing "Review pending".
 
 If the implementation does not match and the fix is not small, leave the record out and open an issue with what you found. The component stays beta and pending.

@@ -281,6 +281,18 @@ describe("PreviewFrame light and dark comparison", () => {
     expect(messages).toContainEqual({ type: "pottery:css", css });
     expect(messages).not.toContainEqual(expect.objectContaining({ type: "pottery:args" }));
     expect(second.title).toContain("Loading");
+    click("Match page scroll");
+    expect(view.posted).toContainEqual({ type: "pottery:read-position", id: stories[0].id, request: 1 });
+    const reply = (request: number, origin = new URL(PREVIEW).origin) => act(() =>
+      window.dispatchEvent(new MessageEvent("message", { origin, source: view.frame.contentWindow,
+        data: { type: "pottery:position", id: stories[0].id, request, progress: 0.45, args: { email: "private" } } })));
+    const count = messages.length;
+    reply(0);
+    reply(1, "https://invalid.example");
+    expect(messages).toHaveLength(count);
+    reply(1);
+    reply(1);
+    expect(messages.slice(count)).toEqual([{ type: "pottery:apply-position", id: b.id, progress: 0.45 }]);
     act(() => button.click());
     expect(container.querySelector("iframe")).toBe(view.frame);
     expect(container.querySelectorAll("iframe")).toHaveLength(1);

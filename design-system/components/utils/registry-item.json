@@ -41,6 +41,196 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "utils.layout",
+          "exports": ["cn", "layoutClass", "trackGap"],
+          "mode": "built-in",
+          "summary": "Merge utility classes and resolve layout tokens"
+        },
+        {
+          "id": "utils.sample",
+          "exports": ["sample", "sampleLocale", "expansion", "pseudoText"],
+          "mode": "built-in",
+          "summary": "Localize and expand preview copy"
+        },
+        {
+          "id": "utils.format",
+          "exports": ["formatLocale", "languageOf", "calendarDay", "formatNumber", "createFormat", "formatMoney", "formatCompact", "formatDate", "formatDateTime", "formatRelative", "formatRange", "formatCount", "josa"],
+          "mode": "built-in",
+          "summary": "Format dates, quantities, money and Korean particles for a locale"
+        },
+        {
+          "id": "utils.query",
+          "exports": ["useTableQuery", "parseTableQuery", "serializeTableQuery", "mergeTableQuery"],
+          "mode": "built-in",
+          "summary": "Parse, serialize and update tabular URL state"
+        },
+        {
+          "id": "utils.portal",
+          "exports": ["RegionPortal"],
+          "mode": "built-in",
+          "summary": "Place overlays in a local theme region or on the page"
+        },
+        {
+          "id": "utils.image",
+          "exports": ["useThemeImage"],
+          "mode": "built-in",
+          "summary": "Choose an image for the active scheme"
+        },
+        {
+          "id": "utils.ime",
+          "exports": ["isComposing"],
+          "mode": "built-in",
+          "summary": "Detect text composition"
+        },
+        {
+          "id": "utils.focus",
+          "exports": ["revealPanelFocus"],
+          "mode": "built-in",
+          "summary": "Keep panel focus in view"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "utils.verify-layout",
+          "capabilities": ["utils.layout"],
+          "given": "Merge utility classes and resolve layout tokens",
+          "action": "Vary spacing, alignment and width independently",
+          "expected": "keeps semantic space, width limits and horizontal text position independent",
+          "evidence": {
+            "kind": "unit",
+            "file": "layout.test.ts",
+            "test": "keeps semantic space, width limits and horizontal text position independent"
+          }
+        },
+        {
+          "id": "utils.verify-sample",
+          "capabilities": ["utils.sample"],
+          "given": "Localize and expand preview copy",
+          "action": "Switch preview languages then clear the preference",
+          "expected": "picks the preview's language, English when unset",
+          "evidence": {
+            "kind": "unit",
+            "file": "sample.test.tsx",
+            "test": "picks the preview's language, English when unset"
+          }
+        },
+        {
+          "id": "utils.verify-format",
+          "capabilities": ["utils.format"],
+          "given": "Format dates, quantities, money and Korean particles for a locale",
+          "action": "Format the same won amount in both locales",
+          "expected": "writes won after the number in Korean, and the symbol in English",
+          "evidence": {
+            "kind": "unit",
+            "file": "format.test.tsx",
+            "test": "writes won after the number in Korean, and the symbol in English"
+          }
+        },
+        {
+          "id": "utils.verify-query",
+          "capabilities": ["utils.query"],
+          "given": "Parse, serialize and update tabular URL state",
+          "action": "Read a populated query string",
+          "expected": "reads page, size, sort, tab and declared filters, lists as lists",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-query.test.tsx",
+            "test": "reads page, size, sort, tab and declared filters, lists as lists"
+          }
+        },
+        {
+          "id": "utils.verify-portal",
+          "capabilities": ["utils.portal"],
+          "given": "Place overlays in a local theme region or on the page",
+          "action": "Open a popup outside a section",
+          "expected": "leaves the popup to the page outside a section",
+          "evidence": {
+            "kind": "unit",
+            "file": "region-portal.test.tsx",
+            "test": "leaves the popup to the page outside a section"
+          }
+        },
+        {
+          "id": "utils.verify-image",
+          "capabilities": ["utils.image"],
+          "given": "Choose an image for the active scheme",
+          "action": "Switch between light and dark schemes",
+          "expected": "The selected asset follows the scheme",
+          "evidence": {
+            "kind": "checks",
+            "targets": []
+          },
+          "checks": [
+            {
+              "id": "utils.verify-image.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "follows local image schemes and falls back after a load error",
+              "targets": [],
+              "file": "utils.test.tsx",
+              "test": "follows local image schemes and falls back after a load error"
+            }
+          ]
+        },
+        {
+          "id": "utils.verify-ime",
+          "capabilities": ["utils.ime"],
+          "given": "Detect text composition",
+          "action": "Press Enter while composing Korean text",
+          "expected": "Composition can be distinguished from final submission",
+          "evidence": {
+            "kind": "checks",
+            "targets": []
+          },
+          "checks": [
+            {
+              "id": "utils.verify-ime.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "distinguishes composing and commit keys from a subsequent Enter",
+              "targets": [],
+              "file": "utils.test.tsx",
+              "test": "distinguishes composing and commit keys from a subsequent Enter"
+            },
+            {
+              "id": "utils.verify-ime.review",
+              "method": "human",
+              "validator": "contextual-review",
+              "expected": "A real Korean input method commits text without a duplicate submission.",
+              "targets": [],
+              "when": "Composition handling or supported input environments change"
+            }
+          ]
+        },
+        {
+          "id": "utils.verify-focus",
+          "capabilities": ["utils.focus"],
+          "given": "Keep panel focus in view",
+          "action": "Move focus to an obscured panel control",
+          "expected": "The focused control becomes visible",
+          "evidence": {
+            "kind": "checks",
+            "targets": []
+          },
+          "checks": [
+            {
+              "id": "utils.verify-focus.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "centers a focused control obscured below a panel",
+              "targets": [],
+              "file": "utils.test.tsx",
+              "test": "centers a focused control obscured below a panel"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "stable"

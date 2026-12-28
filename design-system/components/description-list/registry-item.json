@@ -24,6 +24,54 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "description-list.terms",
+          "exports": ["DescriptionList", "DescriptionItem"],
+          "mode": "built-in",
+          "summary": "Pair terms and values in configurable tracks",
+          "caller": "Define terms, values, their order and missing-value wording."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "description-list.unit",
+          "capabilities": ["description-list.terms"],
+          "given": "DescriptionList in the description-list.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Pairs each term with its value in a <dl>",
+          "evidence": {
+            "kind": "unit",
+            "file": "description-list.test.tsx",
+            "test": "pairs each term with its value in a <dl>"
+          }
+        },
+        {
+          "id": "description-list.review-terms",
+          "capabilities": ["description-list.terms"],
+          "given": "Pair terms and values in configurable tracks",
+          "action": "Inspect missing, spanning and long values",
+          "expected": "Each value retains its term and wraps within its track",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["description-list.stories.tsx::Default", "description-list.stories.tsx::OneColumn", "description-list.stories.tsx::FullSpan", "description-list.stories.tsx::EmptyValue", "description-list.stories.tsx::LongValues", "description-list.stories.tsx::CustomTracks"]
+          },
+          "checks": [
+            {
+              "id": "description-list.review-terms.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "Each value retains its term and wraps within its track",
+              "targets": ["description-list.stories.tsx::LongValues"]
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

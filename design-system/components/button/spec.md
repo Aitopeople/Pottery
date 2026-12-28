@@ -1,5 +1,7 @@
 # Button
 
+In `PrintMark`, `unstyled` clears the variant and sizing classes. The caller draws focus and press cues. The button keeps its disabled and loading behavior.
+
 Starts an action on the current screen: save, submit, open a dialog.
 
 ## Usage
@@ -47,6 +49,7 @@ Let long action names wrap and keep the full target inside the row. Compare its 
 ## Accessibility
 
 - Role: native `<button>` (Base UI Button). Use `render` for another element; Base UI keeps the button role and keyboard handling.
+- The ref callback receives `HTMLElement | null` because the rendered element can vary. Narrow its type before accessing button-specific properties.
 - Keyboard: `Enter` and `Space` activate it. `Tab` moves focus to it unless it is disabled.
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only.
 - Name: the visible label. Give icon-only buttons an `aria-label` or `aria-labelledby` and hide the decorative icon with `aria-hidden`.

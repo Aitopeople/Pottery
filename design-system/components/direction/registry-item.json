@@ -24,6 +24,42 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "direction.reading-order",
+          "exports": ["Direction"],
+          "mode": "built-in",
+          "summary": "Set reading direction for nested controls",
+          "caller": "Set direction for the relevant subtree, independently of the content language."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "direction.review-reading-order",
+          "capabilities": ["direction.reading-order"],
+          "given": "Set reading direction for nested controls",
+          "action": "Compare the same controls in RTL and LTR",
+          "expected": "Logical start and end follow the selected direction",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["direction.stories.tsx::RightToLeft", "direction.stories.tsx::LeftToRight"]
+          },
+          "checks": [
+            {
+              "id": "direction.review-reading-order.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline"],
+              "expected": "Logical start and end follow the selected direction",
+              "targets": ["direction.stories.tsx::RightToLeft"]
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

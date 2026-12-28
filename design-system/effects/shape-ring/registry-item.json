@@ -24,6 +24,93 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "shape-ring.layer",
+          "exports": ["shapeRing", "ShapeRing"],
+          "mode": "composable",
+          "summary": "A ring or an arc with round caps as a signed distance: progress rings, orbits, outlines"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "shape-ring.unit",
+          "capabilities": ["shape-ring.layer"],
+          "given": "shapeRing in the shape-ring.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Compiles with the real standard chunks into one static T1 pass, alone or as a mask",
+          "evidence": {
+            "kind": "unit",
+            "file": "shape-ring.test.ts",
+            "test": "compiles with the real standard chunks into one static T1 pass, alone or as a mask"
+          }
+        },
+        {
+          "id": "shape-ring.reduced",
+          "capabilities": ["shape-ring.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["shape-ring.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "shape-ring.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["shape-ring.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "shape-ring.review-layer",
+          "capabilities": ["shape-ring.layer"],
+          "given": "A ring or an arc with round caps as a signed distance: progress rings, orbits, outlines",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["shape-ring.stories.tsx::Default"]
+          },
+          "checks": [
+            {
+              "id": "shape-ring.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["shape-ring.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "shape-ring.example-arc",
+          "capabilities": ["shape-ring.layer"],
+          "summary": "Arc",
+          "target": "shape-ring.stories.tsx::Arc"
+        },
+        {
+          "id": "shape-ring.example-scroll-progress",
+          "capabilities": ["shape-ring.layer"],
+          "summary": "Scroll Progress",
+          "target": "shape-ring.stories.tsx::ScrollProgress"
+        },
+        {
+          "id": "shape-ring.example-orbit",
+          "capabilities": ["shape-ring.layer"],
+          "summary": "Orbit",
+          "target": "shape-ring.stories.tsx::Orbit"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

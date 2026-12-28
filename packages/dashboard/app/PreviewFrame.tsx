@@ -185,6 +185,8 @@ export const PreviewFrame = memo(function PreviewFrame({
   const t = useT().preview;
   const frame = useRef<HTMLIFrameElement>(null);
   const darkFrame = useRef<HTMLIFrameElement>(null);
+  const positionRequest = useRef(0);
+  const pendingPosition = useRef<number | null>(null);
   const [comparison, setComparison] = useState<"modes" | "themes" | "states" | "effects">();
   const [otherId, setOtherId] = useState("");
   const canCompare = !inspecting && !selectedSrc;
@@ -367,6 +369,12 @@ export const PreviewFrame = memo(function PreviewFrame({
       }
       if (e.source && e.source !== frame.current?.contentWindow) return;
       if (e.source && data?.id === story) {
+        if (data.type === "pottery:position" && comparingStates && pendingPosition.current !== null &&
+            e.data.request === pendingPosition.current && Number.isFinite(e.data.progress)) {
+          pendingPosition.current = null;
+          other?.postMessage({ type: "pottery:apply-position", id: secondStory,
+            progress: Math.min(1, Math.max(0, e.data.progress)) }, previewOrigin);
+        }
         if (data.type === "pottery:effects") setEffectsStory(e.data.active ? story : undefined);
         if (data.type === "pottery:effect-layers" && Array.isArray(e.data.layers) && Array.isArray(e.data.tokens)) {
           setEffectLayers({ layers: e.data.layers, tokens: e.data.tokens });
@@ -403,8 +411,11 @@ export const PreviewFrame = memo(function PreviewFrame({
       }
     };
     window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, [previewOrigin, story, secondStory]);
+    return () => {
+      pendingPosition.current = null;
+      window.removeEventListener("message", onMessage);
+    };
+  }, [previewOrigin, story, secondStory, comparingStates]);
 
   useLayoutEffect(() => {
     const el = wrap.current;
@@ -745,6 +756,11 @@ export const PreviewFrame = memo(function PreviewFrame({
             <button type="button" className="tool-button state-compare" aria-pressed={comparingStates}
               onClick={() => setComparison(comparingStates ? undefined : "states")}>{t.compareStates}</button>
           )}
+          {comparingStates && <button type="button" className="tool-button state-compare" disabled={!ready || !darkReady || darkUnavailable}
+            aria-label={t.alignPosition} onClick={() => {
+              pendingPosition.current = ++positionRequest.current;
+              frame.current?.contentWindow?.postMessage({ type: "pottery:read-position", id: story, request: pendingPosition.current }, previewOrigin);
+            }}>{t.alignPosition}</button>}
           {canCompare && hasEdits && compareThemes && (
             <button type="button" className="tool-button theme-compare" aria-pressed={themes}
               onClick={() => setComparison(themes ? undefined : "themes")}>{t.compareThemes}</button>

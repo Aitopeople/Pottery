@@ -14,6 +14,93 @@
     { "path": "vignette.stories.tsx", "target": "effects/vignette.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "vignette.layer",
+          "exports": ["vignette", "Vignette"],
+          "mode": "composable",
+          "summary": "Darkens, fades or tints the layers below toward the corners"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "vignette.unit",
+          "capabilities": ["vignette.layer"],
+          "given": "vignette in the vignette.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Compiles alone into 1 pass, tier T0, without warnings",
+          "evidence": {
+            "kind": "unit",
+            "file": "vignette.test.ts",
+            "test": "compiles alone into 1 pass, tier T0, without warnings"
+          }
+        },
+        {
+          "id": "vignette.reduced",
+          "capabilities": ["vignette.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["vignette.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "vignette.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["vignette.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "vignette.review-layer",
+          "capabilities": ["vignette.layer"],
+          "given": "Darkens, fades or tints the layers below toward the corners",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["vignette.stories.tsx::Default"]
+          },
+          "checks": [
+            {
+              "id": "vignette.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["vignette.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "vignette.example-fade",
+          "capabilities": ["vignette.layer"],
+          "summary": "Fade",
+          "target": "vignette.stories.tsx::Fade"
+        },
+        {
+          "id": "vignette.example-tint",
+          "capabilities": ["vignette.layer"],
+          "summary": "Tint",
+          "target": "vignette.stories.tsx::Tint"
+        },
+        {
+          "id": "vignette.example-off-center",
+          "capabilities": ["vignette.layer"],
+          "summary": "Off Center",
+          "target": "vignette.stories.tsx::OffCenter"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

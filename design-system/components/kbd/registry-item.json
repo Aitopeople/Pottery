@@ -23,6 +23,43 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "kbd.keys",
+          "exports": ["Kbd"],
+          "mode": "built-in",
+          "summary": "Mark keyboard input inline",
+          "caller": "Supply the actual key sequence for the platform."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "kbd.review-keys",
+          "capabilities": ["kbd.keys"],
+          "given": "Mark keyboard input inline",
+          "action": "Read the shortcut in document order",
+          "expected": "The key sequence stays understandable without a focus stop",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["kbd.stories.tsx::Shortcut"]
+          },
+          "checks": [
+            {
+              "id": "kbd.review-keys.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "keeps key order without adding tab stops",
+              "targets": [],
+              "file": "kbd.test.tsx",
+              "test": "keeps key order without adding tab stops"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

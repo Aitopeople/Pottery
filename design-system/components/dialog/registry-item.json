@@ -25,6 +25,70 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "dialog.focus",
+          "exports": ["Dialog", "DialogTrigger", "DialogContent", "DialogTitle", "DialogDescription", "DialogFooter", "DialogClose"],
+          "mode": "built-in",
+          "summary": "Open a labelled modal, contain focus and return it when dismissed."
+        },
+        {
+          "id": "dialog.contents",
+          "exports": ["Dialog", "DialogTrigger", "DialogContent", "DialogTitle", "DialogDescription", "DialogFooter", "DialogClose"],
+          "mode": "composable",
+          "summary": "Compose the trigger, title, optional description, body and actions."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "dialog.escape",
+          "capabilities": ["dialog.focus"],
+          "given": "An open dialog has a trigger.",
+          "action": "Tab through the dialog and press Escape.",
+          "expected": "Focus stays inside until dismissal and returns to the trigger.",
+          "evidence": {
+            "kind": "unit",
+            "file": "dialog.test.tsx",
+            "test": "keeps Tab inside the dialog and returns focus to the trigger on Escape"
+          }
+        },
+        {
+          "id": "dialog.open",
+          "capabilities": ["dialog.focus"],
+          "given": "The trigger is available.",
+          "action": "Open with the keyboard.",
+          "expected": "Focus reaches the dialog.",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["dialog.stories.tsx::Default"]
+          }
+        },
+        {
+          "id": "dialog.layout",
+          "capabilities": ["dialog.contents"],
+          "given": "A dialog is open.",
+          "action": "Inspect title, controls and focus after zoom.",
+          "expected": "Content and last action remain reachable.",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["dialog.stories.tsx::Open", "dialog.stories.tsx::Flush", "dialog.stories.tsx::Still"]
+          },
+          "checks": [
+            {
+              "id": "dialog.layout.auto",
+              "method": "interaction",
+              "validator": "case-probe",
+              "conditions": ["browserZoom:2"],
+              "expected": "The last control can receive visible focus and dismissal restores focus.",
+              "targets": ["dialog.stories.tsx::Open"]
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

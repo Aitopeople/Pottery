@@ -34,3 +34,12 @@ export const Invalid = {
     </Field>
   ),
 };
+
+export const CustomSlots = {
+  args: {
+    defaultOpen: true,
+    "aria-label": sample({ en: "Exhibition date", ko: "전시일" }),
+    placeholder: sample({ en: "Pick a date", ko: "날짜 선택" }),
+    classNames: { trigger: "rounded-none border-b-2 font-mono", popup: "rounded-none border-2", calendar: "font-mono" },
+  },
+};

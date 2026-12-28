@@ -29,6 +29,103 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "combobox.selection",
+          "exports": ["Combobox"],
+          "mode": "built-in",
+          "summary": "Filter options and select one or several values",
+          "caller": "Define the allowed values, label identity and single or multiple selection."
+        },
+        {
+          "id": "combobox.composition",
+          "exports": ["Combobox"],
+          "mode": "built-in",
+          "summary": "Allow IME composition without accidental selection",
+          "uses": ["combobox.selection"]
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "combobox.unit",
+          "capabilities": ["combobox.selection"],
+          "given": "Combobox in the combobox.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Opens with ArrowDown, moves the highlight while focus stays in the input, and picks with Enter",
+          "evidence": {
+            "kind": "unit",
+            "file": "combobox.test.tsx",
+            "test": "opens with ArrowDown, moves the highlight while focus stays in the input, and picks with Enter"
+          }
+        },
+        {
+          "id": "combobox.keyboard",
+          "capabilities": ["combobox.selection"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["combobox.stories.tsx::Default"]
+          }
+        },
+        {
+          "id": "combobox.review-selection",
+          "capabilities": ["combobox.selection"],
+          "given": "Filter options and select one or several values",
+          "action": "Filter the options and confirm a choice by keyboard",
+          "expected": "The selected value is reflected in the control",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["combobox.stories.tsx::WithValue", "combobox.stories.tsx::Open", "combobox.stories.tsx::Empty", "combobox.stories.tsx::FocusVisible", "combobox.stories.tsx::Disabled", "combobox.stories.tsx::Invalid", "combobox.stories.tsx::Multiple", "combobox.stories.tsx::MultipleWithValue"]
+          },
+          "checks": [
+            {
+              "id": "combobox.review-selection.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "opens with ArrowDown, moves the highlight while focus stays in the input, and picks with Enter",
+              "targets": [],
+              "file": "combobox.test.tsx",
+              "test": "opens with ArrowDown, moves the highlight while focus stays in the input, and picks with Enter"
+            },
+            {
+              "id": "combobox.review-selection.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "filters as you type, shows the empty text, and closes with Escape",
+              "targets": [],
+              "file": "combobox.test.tsx",
+              "test": "filters as you type, shows the empty text, and closes with Escape"
+            },
+            {
+              "id": "combobox.review-selection.auto-3",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "submits the chosen value, or each of them with multiple",
+              "targets": [],
+              "file": "combobox.test.tsx",
+              "test": "submits the chosen value, or each of them with multiple"
+            }
+          ]
+        },
+        {
+          "id": "combobox.verify-composition",
+          "capabilities": ["combobox.composition"],
+          "given": "Filter options and select one or several values",
+          "action": "Press Enter while committing a composed syllable",
+          "expected": "Does not pick the highlighted option with the Enter that commits a composition",
+          "evidence": {
+            "kind": "unit",
+            "file": "combobox.test.tsx",
+            "test": "does not pick the highlighted option with the Enter that commits a composition"
+          }
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

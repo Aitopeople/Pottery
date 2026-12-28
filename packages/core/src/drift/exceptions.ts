@@ -6,6 +6,8 @@ export interface IgnoreComment {
   until?: string;
   reason: string;
   used: boolean;
+  /** Bound a CSS comment to its embedded sheet, even when sibling elements share a line. */
+  sheet?: { first: number; start: number; last: number; end: number };
 }
 
 const IGNORE = /pottery-ignore\s+drift(?:\s+([a-z-]+))?(?:\s+until=(\d{4}-\d{2}-\d{2}))?\s*(?::\s*((?:(?!\*\/).)*?))?\s*(?:\*\/|$)/;
@@ -23,7 +25,12 @@ export function parseIgnore(text: string, line: number): IgnoreComment | undefin
  */
 export function applyIgnores(findings: Finding[], ignores: IgnoreComment[], today = new Date().toISOString().slice(0, 10)): void {
   for (const f of findings) {
-    const ignore = ignores.find((i) => (i.line === f.line || i.line === f.line - 1) && (!i.rule || i.rule === f.rule));
+    const ignore = ignores.find(i => {
+      if (i.line !== f.line && i.line !== f.line - 1 || i.rule && i.rule !== f.rule) return false;
+      const sheet = i.sheet;
+      return !sheet || ((f.line > sheet.first || f.line === sheet.first && f.column >= sheet.start) &&
+        (f.line < sheet.last || f.line === sheet.last && f.column < sheet.end));
+    });
     if (!ignore) continue;
     ignore.used = true;
     const expired = ignore.until !== undefined && ignore.until < today;

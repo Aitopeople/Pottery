@@ -1,5 +1,7 @@
 # Date Range Picker
 
+`CustomSlots` styles the trigger, portal popup and calendar via `classNames.trigger`, `classNames.popup` and `classNames.calendar`. `className` stays on the root. With `basis` the root is the wrapper. The trigger slot still targets the period button. Presets respect both month bounds and date order.
+
 A form field showing a period, with a popover to pick it from presets, by typing two dates, or on a calendar that moves by month and year.
 
 ## Caller decisions
@@ -56,7 +58,7 @@ Keep both endpoints distinguishable when they wrap. Traverse the month boundary,
 - The trigger has a minimum height of `spacing.control-md`, horizontal padding `spacing.sm`, radius `radius.md`, `spacing.xs` between the text and the calendar icon. The placeholder wraps when it needs more space. The basis list sits `spacing.2xs` before it; the trigger keeps at least 13rem beside it, or wraps under it `spacing.2xs` below.
 - Popover: `spacing.sm` padding (Popover `fit`), `spacing.sm` between the presets and the rest and between the inputs, the message and the calendar.
 - Presets: `spacing.control-sm` tall ghost buttons, `spacing.2xs` apart, in a column beside the calendar from the `md` breakpoint (48rem) and wrapping in a row above it below that.
-- The inputs are `spacing.control-md` tall with `spacing.2xs` on either side of the dash. Below 15rem of available content width they stack without the dash. The popover stays within the viewport. All seven calendar columns fit the available width.
+- The inputs are `spacing.control-md` tall with `spacing.2xs` on either side of the dash. Below 17rem of available content width they stack without the dash. The popover stays within the viewport. All seven calendar columns fit the available width.
 
 ```pottery-rules
 {

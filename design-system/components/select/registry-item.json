@@ -10,6 +10,84 @@
     { "path": "select.stories.tsx", "target": "select.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "select.option",
+          "exports": ["Select"],
+          "mode": "built-in",
+          "summary": "Choose a value from a popup of options",
+          "caller": "Provide option labels, values, ordering, availability and initial selection."
+        },
+        {
+          "id": "select.navigation",
+          "exports": ["Select"],
+          "mode": "built-in",
+          "summary": "Navigate by arrow keys and confirm with Enter",
+          "uses": ["select.option"]
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "select.unit",
+          "capabilities": ["select.option"],
+          "given": "Select in the composition.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Retains native and composite behavior without default visual classes",
+          "evidence": {
+            "kind": "unit",
+            "file": "composition.test.tsx",
+            "test": "retains native and composite behavior without default visual classes"
+          }
+        },
+        {
+          "id": "select.keyboard",
+          "capabilities": ["select.option"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["select.stories.tsx::WithValue"]
+          }
+        },
+        {
+          "id": "select.review-option",
+          "capabilities": ["select.option"],
+          "given": "Choose a value from a popup of options",
+          "action": "Open with the keyboard, select an option and reopen",
+          "expected": "The chosen option remains selected and focus is visible",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["select.stories.tsx::Default", "select.stories.tsx::Disabled", "select.stories.tsx::Open", "select.stories.tsx::FocusVisible", "select.stories.tsx::Invalid", "select.stories.tsx::Described", "select.stories.tsx::CustomMarks"]
+          },
+          "checks": [
+            {
+              "id": "select.review-option.auto",
+              "method": "interaction",
+              "validator": "case-probe",
+              "conditions": ["baseline"],
+              "expected": "The chosen option remains selected and focus is visible",
+              "targets": ["select.stories.tsx::Default"]
+            }
+          ]
+        },
+        {
+          "id": "select.verify-navigation",
+          "capabilities": ["select.navigation"],
+          "given": "Choose a value from a popup of options",
+          "action": "Try to select a disabled option before choosing an enabled one",
+          "expected": "Moves through options with the arrow keys and picks with Enter, but not a disabled option",
+          "evidence": {
+            "kind": "unit",
+            "file": "select.test.tsx",
+            "test": "moves through options with the arrow keys and picks with Enter, but not a disabled option"
+          }
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system", "maturity": { "base-ui": "beta" },
     "roles": [
       {

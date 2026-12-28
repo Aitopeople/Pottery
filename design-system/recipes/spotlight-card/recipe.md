@@ -36,7 +36,7 @@ then. While hovered, `useFinePointerPosition` reads the card and writes its loca
 
 ## When not to use
 
-- On app screens: cards people work in every day do not need a light show.
+- When tracking the pointer competes with important state cues.
 - To mark the selected or recommended card: the light is gone on touch and when the pointer leaves. Say it
   in text, a badge or a border token.
 - On cards packed so densely that the light jumps between them.

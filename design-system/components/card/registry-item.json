@@ -24,6 +24,189 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "card.surface",
+          "exports": ["Card", "CardHeader", "CardTitle", "CardDescription", "CardContent", "CardFooter"],
+          "mode": "built-in",
+          "summary": "Group related content with optional regions and independently aligned actions.",
+          "props": ["Card.actions", "Card.textAlign", "Card.heightMode", "CardTitle.headingLevel"]
+        },
+        {
+          "id": "card.slot-styles",
+          "exports": ["Card", "CardHeader", "CardContent", "CardFooter"],
+          "mode": "extensible",
+          "summary": "Style the frame and individual slots independently, including image backgrounds and overlays.",
+          "props": ["Card.classNames"],
+          "caller": "Choose the picture, crop, text contrast and fallback."
+        },
+        {
+          "id": "card.comparison",
+          "exports": ["CardGroup", "Card"],
+          "mode": "composable",
+          "summary": "Align corresponding regions or footers across cards in a responsive group.",
+          "props": ["CardGroup.align"],
+          "uses": ["card.surface"]
+        },
+        {
+          "id": "card.actions",
+          "exports": ["CardFooter"],
+          "mode": "caller-owned",
+          "summary": "Supply links or buttons and decide availability, price, stock and destination.",
+          "uses": ["card.surface"]
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "card.slot-precedence",
+          "capabilities": ["card.slot-styles"],
+          "given": "A card sets a content class.",
+          "action": "Set a conflicting class on CardContent.",
+          "expected": "The local content class wins.",
+          "evidence": {
+            "kind": "unit",
+            "file": "card.test.tsx",
+            "test": "lets callers style the frame and direct slots independently"
+          }
+        },
+        {
+          "id": "card.preserve-input",
+          "capabilities": ["card.slot-styles"],
+          "given": "An uncontrolled field has focus and a value.",
+          "action": "Switch visual modes.",
+          "expected": "Focus and input survive.",
+          "evidence": {
+            "kind": "unit",
+            "file": "card.test.tsx",
+            "test": "preserves focus and uncontrolled state when switching visual modes through a wrapper"
+          }
+        },
+        {
+          "id": "card.frame",
+          "capabilities": ["card.surface"],
+          "given": "A region may be absent.",
+          "action": "Change appearance, height and alignment.",
+          "expected": "Remaining content is readable and actions can wrap.",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["card.stories.tsx::Default", "card.stories.tsx::Flat", "card.stories.tsx::Filled", "card.stories.tsx::Outlined", "card.stories.tsx::Elevated", "card.stories.tsx::PanelHeight", "card.stories.tsx::Centered"]
+          },
+          "checks": [
+            {
+              "id": "card.frame.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The panel keeps content and actions within reach without unintended clipping.",
+              "targets": ["card.stories.tsx::PanelHeight"]
+            },
+            {
+              "id": "card.frame.review",
+              "method": "agent",
+              "validator": "contextual-review",
+              "expected": "Required content remains readable against the new background.",
+              "targets": ["card.stories.tsx::PanelHeight"],
+              "when": "A background or intentional overlap changes"
+            }
+          ]
+        },
+        {
+          "id": "card.focus",
+          "capabilities": ["card.comparison", "card.actions"],
+          "given": "Two different metric titles.",
+          "action": "Tab through both actions.",
+          "expected": "Each button receives focus under its own accessible name.",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["card.stories.tsx::Comparison"]
+          }
+        },
+        {
+          "id": "card.rows",
+          "capabilities": ["card.comparison"],
+          "given": "Ordered, missing or custom regions in adjacent cards.",
+          "action": "Vary available width.",
+          "expected": "Comparable rows align. Custom regions and single columns retain their natural flow.",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["card.stories.tsx::Comparison", "card.stories.tsx::Independent", "card.stories.tsx::FooterAligned", "card.stories.tsx::Stress", "card.stories.tsx::OptionalHeader", "card.stories.tsx::MixedSurfaces", "card.stories.tsx::LocalRhythm", "card.stories.tsx::MixedRegions"]
+          },
+          "checks": [
+            {
+              "id": "card.rows.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "Corresponding rows align in adjacent comparison cards.",
+              "targets": ["card.stories.tsx::Comparison"]
+            }
+          ]
+        },
+        {
+          "id": "card.action-owner",
+          "capabilities": ["card.actions", "card.slot-styles"],
+          "given": "A consumer provides two distinct actions.",
+          "action": "Activate each by keyboard and pointer over light and dark imagery.",
+          "expected": "Only the chosen action runs and focus remains visible.",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["card.stories.tsx::Profile"]
+          },
+          "checks": [
+            {
+              "id": "card.action-owner.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "colorScheme:dark"],
+              "expected": "Keyboard and pointer dispatch one click to the chosen control and keyboard focus is visible.",
+              "targets": ["card.stories.tsx::Profile"]
+            },
+            {
+              "id": "card.action-owner.review",
+              "method": "agent",
+              "validator": "contextual-review",
+              "expected": "Focus is distinguishable over both light and dark areas of the image.",
+              "targets": ["card.stories.tsx::Profile"],
+              "when": "Background imagery or focus styling changes"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "card.example-profile",
+          "capabilities": ["card.slot-styles"],
+          "summary": "Center a profile header and separate two actions.",
+          "target": "card.stories.tsx::Profile"
+        },
+        {
+          "id": "card.example-horizontal",
+          "capabilities": ["card.slot-styles"],
+          "summary": "Wrap artwork and copy side by side.",
+          "target": "card.stories.tsx::Horizontal"
+        },
+        {
+          "id": "card.example-media",
+          "capabilities": ["card.slot-styles"],
+          "summary": "Omit the footer and use a picture.",
+          "target": "card.stories.tsx::Media"
+        },
+        {
+          "id": "card.example-split",
+          "capabilities": ["card.slot-styles"],
+          "summary": "Place a number opposite its label.",
+          "target": "card.stories.tsx::Split"
+        },
+        {
+          "id": "card.example-asymmetric",
+          "capabilities": ["card.slot-styles"],
+          "summary": "Use an unstyled editorial grid.",
+          "target": "card.stories.tsx::Asymmetric"
+        }
+      ]
+    },
     "client": true,
     "owner": "@design-system",
     "maturity": {

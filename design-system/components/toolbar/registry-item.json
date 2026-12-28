@@ -27,6 +27,65 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "toolbar.controls",
+          "exports": ["Toolbar", "ToolbarButton", "ToolbarGroup", "ToolbarSeparator"],
+          "mode": "built-in",
+          "summary": "Coordinate keyboard movement between related controls",
+          "caller": "Define the command order, groups and enabled actions."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "toolbar.unit",
+          "capabilities": ["toolbar.controls"],
+          "given": "Toolbar in the toolbar.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Is one tab stop; arrow keys move between tools and wrap at the ends",
+          "evidence": {
+            "kind": "unit",
+            "file": "toolbar.test.tsx",
+            "test": "is one tab stop; arrow keys move between tools and wrap at the ends"
+          }
+        },
+        {
+          "id": "toolbar.keyboard",
+          "capabilities": ["toolbar.controls"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["toolbar.stories.tsx::Default"]
+          }
+        },
+        {
+          "id": "toolbar.review-controls",
+          "capabilities": ["toolbar.controls"],
+          "given": "Coordinate keyboard movement between related controls",
+          "action": "Move along the configured axis and activate a control",
+          "expected": "Focus remains visible and disabled controls do not activate",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["toolbar.stories.tsx::Disabled", "toolbar.stories.tsx::FocusVisible", "toolbar.stories.tsx::Vertical"]
+          },
+          "checks": [
+            {
+              "id": "toolbar.review-controls.auto",
+              "method": "interaction",
+              "validator": "case-probe",
+              "conditions": ["baseline"],
+              "expected": "Focus remains visible and disabled controls do not activate",
+              "targets": ["toolbar.stories.tsx::Disabled", "toolbar.stories.tsx::FocusVisible"]
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

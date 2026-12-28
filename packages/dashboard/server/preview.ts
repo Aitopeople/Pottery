@@ -501,6 +501,7 @@ function previewPlugin(config: ResolvedConfig, parentOrigins: string[]): Plugin 
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
     <title>Pottery preview</title>
     <script>window.__POTTERY_PARENTS__ = ${JSON.stringify(parentOrigins)};${previewLanguage(lang)}${DEVTOOLS_HOOK}</script>
   </head>

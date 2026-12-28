@@ -23,6 +23,75 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "accordion.panels",
+          "exports": ["Accordion", "AccordionItem", "AccordionTrigger", "AccordionContent"],
+          "mode": "built-in",
+          "summary": "Expand one or multiple named panels",
+          "caller": "Name each section and decide whether several may stay open."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "accordion.unit",
+          "capabilities": ["accordion.panels"],
+          "given": "Accordion in the accordion.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Moves between triggers with Tab and toggles with Enter and Space",
+          "evidence": {
+            "kind": "unit",
+            "file": "accordion.test.tsx",
+            "test": "moves between triggers with Tab and toggles with Enter and Space"
+          }
+        },
+        {
+          "id": "accordion.keyboard",
+          "capabilities": ["accordion.panels"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["accordion.stories.tsx::Default"]
+          }
+        },
+        {
+          "id": "accordion.review-panels",
+          "capabilities": ["accordion.panels"],
+          "given": "Expand one or multiple named panels",
+          "action": "Activate an enabled header twice and inspect its associated panel",
+          "expected": "Expanded state and visible content agree with the selected policy",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["accordion.stories.tsx::Multiple", "accordion.stories.tsx::Closed", "accordion.stories.tsx::Disabled", "accordion.stories.tsx::FocusVisible"]
+          },
+          "checks": [
+            {
+              "id": "accordion.review-panels.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "moves between triggers with Tab and toggles with Enter and Space",
+              "targets": [],
+              "file": "accordion.test.tsx",
+              "test": "moves between triggers with Tab and toggles with Enter and Space"
+            },
+            {
+              "id": "accordion.review-panels.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "closes the open item when another opens, unless multiple is set",
+              "targets": [],
+              "file": "accordion.test.tsx",
+              "test": "closes the open item when another opens, unless multiple is set"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

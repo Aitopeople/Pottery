@@ -33,14 +33,14 @@ const read = (root: string, file: string) => readFileSync(join(root, file), "utf
 describe("installSkills", () => {
   it("copies every shipped skill into .claude/skills, records hashes and keeps a base copy", () => {
     const root = temp();
-    const v1 = source("0.2.0", { "pottery/SKILL.md": "one", "pottery/SKILL.ko.md": "하나", "pottery-motion/SKILL.md": "motion" });
+    const v1 = source("0.2.0", { "pottery/SKILL.md": "one", "pottery/references/usage.md": "하나", "pottery-motion/SKILL.md": "motion" });
     const result = installSkills(root, v1);
     expect(result.installed.map((i) => i.name)).toEqual(["pottery", "pottery-motion"]);
     expect(read(root, ".claude/skills/pottery/SKILL.md")).toBe("one");
     expect(read(root, ".pottery/base/.claude/skills/pottery/SKILL.md")).toBe("one");
     const lock = readLock(root)!;
     expect(Object.keys(lock.skills!)).toEqual(["pottery", "pottery-motion"]);
-    expect(lock.skills!.pottery).toMatchObject({ version: "0.2.0", files: { ".claude/skills/pottery/SKILL.md": expect.any(String), ".claude/skills/pottery/SKILL.ko.md": expect.any(String) } });
+    expect(lock.skills!.pottery).toMatchObject({ version: "0.2.0", files: { ".claude/skills/pottery/SKILL.md": expect.any(String), ".claude/skills/pottery/references/usage.md": expect.any(String) } });
     // A lock written for skills alone still has the components shape the rest of Pottery reads.
     expect(lock.components).toEqual({});
   });

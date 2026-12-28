@@ -14,7 +14,7 @@ export const ko: CoreMessages = {
     deprecatedToken: (path, replacement) => `폐기 예정 토큰 ${path}${replacement ? ` (대체: ${replacement})` : ""}`,
     offThemeUtility: (cls) => `${cls}: 검사한 테마에서 일치하는 토큰을 찾지 못했다. 이름을 확인하거나 제품의 @theme에 선언한다`,
     noCss: (cls, variable) => `${cls}: 검사한 테마에 ${josa(variable, "이/가")} 없어 CSS가 만들어지지 않는다. 테마에 있는 이름을 쓰거나 제품의 @theme에 선언한다`,
-    pageOnly: (cls) => `${cls}: 표현 화면에서만 쓰는 Tailwind 기본값이다. 여기서는 토큰을 쓰고, 브랜드를 보여 주는 화면이면 surfaces.marketing에 적는다`,
+    pageOnly: (cls) => `${cls}: 이 Tailwind 기본값은 기존 경로 정책 범위를 벗어납니다. 설치된 CSS와 drift.observation 설정을 확인하세요`,
     primitiveVar: (subject) => `${subject}: Primitive 변수를 직접 참조한다. Semantic 토큰을 쓴다`,
     unknownVar: (subject) => `${subject}: 토큰 원본에 없는 변수다`,
     deprecatedVar: (subject) => `${subject}: 폐기 예정 토큰이다`,
@@ -51,6 +51,8 @@ export const ko: CoreMessages = {
         : `${josa(`"${text}"`, "은/는")} 해요체로 끝난다. 이 디자인 시스템은 합니다체로 쓴다 (copy.json ko.register)`,
     hardcodedJosa: (particle, pair) =>
       `넣은 값 뒤에 ${josa(`"${particle}"`, "을/를")} 직접 붙였다. 맞는 조사는 값의 끝소리에 달려 있다. @/lib/format의 josa(값, "${pair}")를 쓴다`,
+    currencyPlacement: () => "지역에 맞춘 금액과 원 단위의 배치가 의도한 대로인지 확인한다",
+    dynamicSheet: "스타일시트를 정적으로 확인할 수 없다. 렌더링 결과를 확인한다",
     localeFreeMoney: () => "값 뒤에 금액 단위를 직접 붙였다. @/lib/format의 formatMoney()를 쓴다",
     localeFreeDate: () => "날짜를 부분에서 직접 조립했다. @/lib/format의 formatDate()나 formatDateTime()을 쓴다",
     localeFreeCall: (name) => `로캘 없는 ${josa(`${name}()`, "은/는")} 화면이 아니라 브라우저 언어를 따른다. 로캘을 넘기거나 @/lib/format을 쓴다`,
@@ -83,8 +85,7 @@ export const ko: CoreMessages = {
       `${event} ${why === "passive" ? "리스너가 passive: false다" : "핸들러가 preventDefault()를 부른다"}. 키보드, 터치, 보조기술이 기대는 기본 스크롤을 붙잡거나 막는다. passive로 듣고 스크롤은 막지 않는다`,
     splitWithoutSrText: (element) =>
       `<${element}>: 글자를 aria-hidden 조각으로 나눴는데 옆에 sr-only 원문이 없어 스크린 리더가 아무것도 읽지 않는다. 조각 옆에 <span className="sr-only">전체 문장</span>을 둔다`,
-    canvasUnlabeled: () =>
-      `<canvas>에 aria-hidden도, role="img"와 레이블도 없어 보조기술에 이름 없는 그래픽으로 보인다. 장식이면 aria-hidden을, 의미가 있으면 role="img"와 aria-label을 준다(EffectCanvas는 label로 이렇게 한다)`,
+    canvasUnlabeled: () => "장식용 캔버스는 보조 기술에서 숨기고 그림에는 img 역할과 이름을 준다. 조작용 캔버스에는 이름, 연결된 설명, 키보드 포커스와 조작을 제공한다",
     cursorHidden: (text) => `${josa(text, "이/가")} 시스템 커서를 숨긴다. 사용자가 포인터를 잃고, 화면 확대기도 커서를 따라간다. 커서는 두고 필요하면 효과를 그 옆에 그린다`,
     globalSideEffect: (target, kind) =>
       kind === "handler"
@@ -97,7 +98,7 @@ export const ko: CoreMessages = {
     effectBudgetT2: (element) => `${josa(`<${element}>`, "은/는")} 한 EffectCanvas의 두 번째 T2 레이어다. 뷰포트 하나에 T2는 하나다. 여기는 T1 효과를 쓰거나 페이지 아래쪽 다른 캔버스로 옮긴다`,
     effectBudgetT3: (element) => `${josa(`<${element}>`, "은/는")} 이 파일의 두 번째 T3 레이어다. 페이지에 T3는 하나다`,
     sceneInApp: (what, why) =>
-      `${josa(what, "은/는")} 마케팅 화면(랜딩, 제품, 캠페인 페이지)용인데 여기는 앱 화면이다(${why}). 앱 화면에는 상태 변화 모션만 쓴다`,
+      `${what}(${why})에서 반복 조작, 스크롤과 동작 줄이기를 확인하세요. 사용에 문제가 없으면 효과를 유지하세요`,
     appPathReason: "drift.appPaths 아래",
     scrollStyleRead: (fn, where) =>
       `${where === "raf" ? "requestAnimationFrame 콜백" : "스크롤 핸들러"} 안의 ${josa(`${fn}()`, "이/가")} 매 프레임 레이아웃을 강제한다. 크기는 ResizeObserver나 IntersectionObserver로 바뀔 때만 재고, 프레임마다는 scrollY만 읽는다`,
@@ -121,7 +122,7 @@ export const ko: CoreMessages = {
     changesTo: (from, to) => `, 적용하면 ${from} → ${to}`,
     invalidException: (until) => `예외 주석이 무효다: ${until !== undefined ? `만료됨(${until})` : "사유가 없다"}`,
     ruleOverrides: "pottery.config.ts에서 바꾼 규칙 단계",
-    marketing: (files) => `${files}개 파일은 표현 화면으로 검사했다: 크기, 여백, 모서리, 그림자, 시간은 화면이 정하고, 직접 쓴 색은 경고다. drift.rules에서 단계를 정한 규칙은 그 단계를 따른다`,
+    marketing: (files) => `${files}개 파일에 마케팅 경로가 지정되어 있습니다. drift.rules에서 정한 단계가 우선합니다.`,
     summary: (s) => `${s.files}개 파일 검사 · error ${s.errors} · warn ${s.warnings} · 기존(기준선) ${s.baseline} · 예외 ${s.exceptions} · 검토 후보 ${s.review}`,
   },
   source: {
@@ -148,7 +149,6 @@ export const ko: CoreMessages = {
     missingRulesBlock: (file) => `${file}: 간격 절에 \`\`\`pottery-rules 블록이 없다`,
     badRulesBlock: (file, error) => `${file}: pottery-rules 블록이 JSON 객체가 아니다 (${error})`,
     noListedStates: (file) => `${file}: 상태 절에 적힌 상태가 없다 (\`이름\`으로 시작하는 항목)`,
-    languagesDisagree: (kind, en, ko) => `spec.md와 spec.ko.md의 ${kind} 목록이 다르다: [${en}] / [${ko}]`,
     missingStories: "스토리 파일이 없다",
     missingStory: (story, item) => `\`${item}\`의 스토리 ${josa(story, "이/가")} 없다`,
     missingKeyboardTest: (file) => `상호작용 컴포넌트인데 ${josa(file, "이/가")} 없다 (키보드 상호작용 테스트 필요)`,

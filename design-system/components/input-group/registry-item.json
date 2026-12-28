@@ -26,6 +26,55 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "input-group.affixes",
+          "exports": ["InputGroup", "InputGroupAddon", "InputGroupInput"],
+          "mode": "composable",
+          "summary": "Combine an input with adjacent content or actions",
+          "caller": "Choose which prefix, suffix or adjacent action belongs to one field."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "input-group.unit",
+          "capabilities": ["input-group.affixes"],
+          "given": "InputGroup in the input-group.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Tabs past the addons to the input and accepts typing",
+          "evidence": {
+            "kind": "unit",
+            "file": "input-group.test.tsx",
+            "test": "tabs past the addons to the input and accepts typing"
+          }
+        },
+        {
+          "id": "input-group.review-affixes",
+          "capabilities": ["input-group.affixes"],
+          "given": "Combine an input with adjacent content or actions",
+          "action": "Focus the field and activate an adjacent button where present",
+          "expected": "The input keeps its name and the button has its own focus stop",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["input-group.stories.tsx::Default", "input-group.stories.tsx::WithButton", "input-group.stories.tsx::FocusVisible", "input-group.stories.tsx::Disabled", "input-group.stories.tsx::Invalid"]
+          },
+          "checks": [
+            {
+              "id": "input-group.review-affixes.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "reaches a button placed in an addon after the input",
+              "targets": [],
+              "file": "input-group.test.tsx",
+              "test": "reaches a button placed in an addon after the input"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

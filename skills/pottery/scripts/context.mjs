@@ -12,7 +12,7 @@ if (schema !== 1 || !info.brief) {
   console.log(JSON.stringify({
     schema, pottery, config, copy,
     skills: skills?.filter(attention),
-    rules: { verify: rules.verify, rawHtml: rules.rawHtml },
+    rules: { verify: rules.verify, verification: rules.verification, rawHtml: rules.rawHtml },
     components: {
       installed: [...installed],
       attention: components.installed.filter(attention),

@@ -38,6 +38,8 @@ export interface CheckContext {
   appScreen?: boolean;
   /** The file is a marketing page (surface.ts). `rules` then hold the marketing levels (`marketingRules`). */
   marketing?: boolean;
+  /** Observe custom token colors on all product routes. */
+  observeColors?: boolean;
 }
 
 export interface CheckOutput {

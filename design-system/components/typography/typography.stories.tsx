@@ -77,3 +77,16 @@ export const Roles = {
     </div>
   ),
 };
+
+export const Verse = {
+  render: () => (
+    <article className="space-y-sm">
+      <Heading level={5} unstyled className="font-mono text-[15px]">{sample({ en: "V. Tide", ko: "다섯. 밀물" })}</Heading>
+      <Heading level={6} size="sm">{sample({ en: "Before dawn", ko: "동트기 전" })}</Heading>
+      <Text unstyled className="text-body-lg">
+        {sample({ en: "The shore writes", ko: "물가가 쓴다" })}<br />
+        <span className="text-body-sm italic">{sample({ en: "a line in salt.", ko: "소금 한 줄을." })}</span>
+      </Text>
+    </article>
+  ),
+};

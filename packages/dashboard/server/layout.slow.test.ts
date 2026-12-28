@@ -296,6 +296,49 @@ describe.runIf(existsSync(chromium.executablePath()))("rendered layout contracts
     }
   });
 
+  it("suggests only matched transition pairs, with measured parent sizes and no automatic sweep", async ({ onTestFinished }) => {
+    const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
+    onTestFinished(() => page.close());
+    await page.setContent(`<!doctype html><style>
+      body{margin:0} section {container: feature / inline-size; padding:0 20px}
+      @media(min-width:40rem){.visible{display:flex}}
+      @media(max-width:550px){.unused{color:red}}
+      @container feature (width >= 480px){.visible{color:green}}
+    </style><main id="root"><section><div class="visible">sample</div></section></main>`);
+    await page.addScriptTag({ type:"module", content: source + `
+      window.samples = [];
+      window.ask = setupLayoutLab(r => window.samples.push(r), () => "active");
+      window.ask({ type:"pottery:lab", id:"active", revision:"1" });
+    ` });
+    await page.waitForFunction("window.samples?.length");
+    expect(await page.evaluate("window.samples.at(-1).boundaries")).toBeUndefined();
+    await page.evaluate("window.ask({type:'pottery:lab', id:'active', revision:'2', boundaries:true})");
+    await page.waitForFunction("window.samples.at(-1).revision === '2'");
+    expect(await page.evaluate("window.samples.at(-1).boundaries.items")).toEqual([
+      {container:false, measured:800, boundary:640, before:639},
+      {container:true, measured:760, boundary:480, before:519},
+    ]);
+    expect(await page.evaluate("innerWidth")).toBe(800);
+    await page.evaluate("document.querySelector('section').style.padding='0 40px'");
+    await page.waitForFunction("window.samples.at(-1).boundaries.items.some(i => i.container && i.measured === 720)");
+    await page.evaluate("window.ask({type:'pottery:lab'})");
+  });
+
+  it("matches relative page position on demand without copying fields or starting a lab session", async () => {
+    await page.setContent('<!doctype html><body style="margin:0;height:1280px"><input value="draft"></body>');
+    const result = await page.evaluate(`${browserModule(source)}.then(({ setupLayoutLab }) => {
+      const replies = [];
+      const handle = setupLayoutLab(r => replies.push(r), () => 'a');
+      scrollTo(0, 500);
+      handle({type:'pottery:read-position', id:'a', request:1});
+      document.body.style.height = '2280px';
+      handle({type:'pottery:apply-position', id:'a', progress:replies[0].progress});
+      handle({type:'pottery:apply-position', id:'b', progress:0});
+      return [replies, scrollY, document.querySelector('input').value];
+    })`);
+    expect(result).toEqual([[{ type: "pottery:position", id: "a", request: 1, progress: 0.5 }], 1000, "draft"]);
+  });
+
   it("reports actual slots and scroll owners, restores existing settings and never changes hit testing", async () => {
     await page.setContent(`<!doctype html><html dir="auto" style="font-size:90%"><body>
       <div id="root"><div data-slot="card-content"><button>private-name</button></div>

@@ -13,7 +13,7 @@ export const en = {
     deprecatedToken: (path: string, replacement?: string) => `Deprecated token ${path}${replacement ? ` (use ${replacement})` : ""}`,
     offThemeUtility: (cls: string) => `${cls}: no matching token in the checked theme. Check the name, or declare it in the product's @theme`,
     noCss: (cls: string, variable: string) => `${cls}: makes no CSS, because the checked theme has no ${variable}. Use a name the theme has, or declare it in the product's @theme`,
-    pageOnly: (cls: string) => `${cls}: one of Tailwind's default values, which only marketing pages use. Use a token here, or list the file under surfaces.marketing if it shows the brand`,
+    pageOnly: (cls: string) => `${cls}: this Tailwind default is outside the legacy path policy. Check the installed CSS and drift.observation`,
     primitiveVar: (subject: string) => `${subject}: references a Primitive variable directly. Use a Semantic token`,
     unknownVar: (subject: string) => `${subject}: variable is not in the token source`,
     deprecatedVar: (subject: string) => `${subject}: deprecated token`,
@@ -53,6 +53,8 @@ export const en = {
         : `"${text}" ends in 해요체; this design system writes 합니다체 (copy.json ko.register)`,
     hardcodedJosa: (particle: string, pair: string) =>
       `"${particle}" is glued to an inserted value, but the right particle depends on the value's last sound. Use josa(value, "${pair}") from @/lib/format`,
+    currencyPlacement: () => "Check that the placement of 원 matches the intended localized amount",
+    dynamicSheet: "Check the rendered stylesheet. Its source could not be resolved statically",
     localeFreeMoney: () => "Money written by hand after a value: use formatMoney() from @/lib/format",
     localeFreeDate: () => "A date put together from its parts: use formatDate() or formatDateTime() from @/lib/format",
     localeFreeCall: (name: string) => `${name}() without a locale follows the browser's language, not the screen's: pass the locale, or use @/lib/format`,
@@ -85,8 +87,7 @@ export const en = {
       `${event} ${why === "passive" ? "listener with passive: false" : "handler calls preventDefault()"}: it holds up or cancels native scrolling, which keyboard, touch and assistive tech rely on. Listen passively and never cancel scroll`,
     splitWithoutSrText: (element: string) =>
       `<${element}> splits text into aria-hidden pieces with no sr-only original next to them: screen readers read nothing. Add <span className="sr-only">the whole text</span> beside the pieces`,
-    canvasUnlabeled: () =>
-      `<canvas> with neither aria-hidden nor role="img" and a label: assistive tech meets an unnamed graphic. Add aria-hidden when it is decoration, or role="img" with aria-label (EffectCanvas does this from label)`,
+    canvasUnlabeled: () => "Hide decorative canvases or give a static image role=img and a name. For interactive canvases provide a name, linked instructions, focus and keyboard controls",
     cursorHidden: (text: string) => `${text} hides the system cursor: people lose the pointer, and screen magnifiers follow it. Keep the cursor; draw an effect beside it if needed`,
     globalSideEffect: (target: string, kind: "handler" | "style") =>
       kind === "handler"
@@ -100,7 +101,7 @@ export const en = {
     effectBudgetT2: (element: string) => `<${element}> is a second T2 layer in one EffectCanvas: a viewport allows one. Use a T1 effect here, or a canvas further down the page`,
     effectBudgetT3: (element: string) => `<${element}> is a second T3 layer in this file: a page allows one`,
     sceneInApp: (what: string, why: string) =>
-      `${what} is for marketing surfaces (landing, product, campaign pages), and this is an app screen (${why}). App screens use state-change motion only`,
+      `${what} (${why}): check repeated input, scrolling and reduced motion. Keep the effect when it works here`,
     appPathReason: "under drift.appPaths",
     scrollStyleRead: (fn: string, where: "raf" | "scroll") =>
       `${fn}() in a ${where === "raf" ? "requestAnimationFrame callback" : "scroll handler"} forces a layout on every frame. Measure on resize with ResizeObserver or IntersectionObserver, and read only scrollY per frame`,
@@ -123,7 +124,7 @@ export const en = {
     changesTo: (from: string, to: string) => `, applying changes ${from} → ${to}`,
     invalidException: (until?: string) => `Invalid exception comment: ${until !== undefined ? `expired (${until})` : "no reason given"}`,
     ruleOverrides: "Rule levels changed in pottery.config.ts",
-    marketing: (files: number) => `${files} ${files === 1 ? "file" : "files"} checked as marketing pages: sizes, spacing, corners, shadows and timing are theirs to set and a raw color is a warning, except where drift.rules sets a level`,
+    marketing: (files: number) => `${files} ${files === 1 ? "file" : "files"} with a marketing path label. Explicit drift.rules still apply.`,
     summary: (s: { files: number; errors: number; warnings: number; baseline: number; exceptions: number; review: number }) =>
       `${s.files} ${s.files === 1 ? "file" : "files"} checked · error ${s.errors} · warn ${s.warnings} · baseline ${s.baseline} · exceptions ${s.exceptions} · needs review ${s.review}`,
   },
@@ -152,7 +153,6 @@ export const en = {
     missingRulesBlock: (file: string) => `${file}: the spacing section has no \`\`\`pottery-rules block`,
     badRulesBlock: (file: string, error: string) => `${file}: the pottery-rules block is not a JSON object (${error})`,
     noListedStates: (file: string) => `${file}: the states section lists no state (bullets that start with \`name\`)`,
-    languagesDisagree: (kind: string, en: string, ko: string) => `spec.md and spec.ko.md list different ${kind}: [${en}] vs [${ko}]`,
     missingStories: "no stories file",
     missingStory: (story: string, item: string) => `no story ${story} for \`${item}\``,
     missingKeyboardTest: (file: string) => `interactive, but ${file} is missing (needs a keyboard interaction test)`,

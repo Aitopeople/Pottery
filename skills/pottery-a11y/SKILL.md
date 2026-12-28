@@ -20,18 +20,18 @@ It limits no layout. How a component meets it is in its spec.
 | Names on controls, dialog titles | Drift (`pottery check`) |
 | Contrast of token pairs | `pottery tokens build` in the design system |
 | Contrast on screen, labels, roles, ARIA | axe in `pottery verify` |
-| Reflow at 360px and 200% text, clipped text | `pottery verify`; you check where the full text can be read |
+| Chromium page zoom through 200%, separate 320 CSS px reflow | `pottery verify` checks layout, you check access to content and actions |
 | Reduced motion | `pottery verify` under `motion:reduce` |
 | Keyboard order, focus return, announcements | `pottery verify --set full` replays each `keyboardFlow`; check the rest by hand |
 | Flashing, autoplaying media | You |
 
 ## Rules
 
-- **A1** Every control has a name: its visible label, or `aria-label` when it shows only an icon (Drift `icon-button-label`), in every language the screen ships in. Dialogs, sheets and drawers keep their Title (Drift `complete-composition`). A picture that carries content has a text alternative; a decorative one is hidden.
-- **A2** Prefer semantic controls per `pottery` P6. Preserve valid roles, avoid clickable divs and use one main, one h1, ordered headings and named regions.
+- **A1** Prefer native control text, keeping the full visible label including numbers and subtitles in order in each locale (`icon-button-label`). Keep a Title in dialogs, sheets and drawers (`complete-composition`). Describe informative images and hide decoration from assistive technology.
+- **A2** Use semantic controls per `pottery` P6 and respect the host’s main, h1 and heading order. Name regions and icon-only controls. Put descriptions on meaningful elements that support naming, avoiding `aria-label` on generic wrappers.
 - **A3** Provide keyboard equivalents, visible focus in reading order, no positive `tabIndex` and focus return after overlays. For focus or language order changes run `pottery verify <targets> --set full`.
-- **A4** Check token pairs and actual contrast in both themes with `pottery verify`. Inspect gradients, images, SVG and canvas manually per A16.
-- **A5** Check 320px and 360px, then 200% text in a narrow window: read the last word and operate the last control. Only content that needs two dimensions, such as a comparison table, scrolls sideways, inside its own named region.
+- **A4** Check token pairs and actual contrast in both themes with `pottery verify` and changed media per A16. Reuse per `pottery` P10. Confirm required speech and IME behavior on the actual platform, beyond synthetic events.
+- **A5** Check content and actions through 200% browser zoom and separately at 320 CSS px, allowing reflow and changes of composition. Let parents shrink (`min-width: 0`) to prevent unintended page overflow. When tables or artwork need more width, use a named, focusable local scroller (`overflow-x: auto`) with keyboard exit.
 - **A6** Touch targets are at least 24×24 CSS pixels with space around them; on a screen used mostly by touch aim for 44×44.
 - **A7** People who ask for reduced motion see no movement they did not start.
 - **A8** Color is never the only signal: a status, an error or a link in text also has words, a named icon or an underline.
@@ -41,8 +41,9 @@ It limits no layout. How a component meets it is in its spec.
 - **A12** Media does not start making sound on its own, and sound longer than three seconds has pause and volume.
 - **A13** Wrap text before cutting it, with `wrap-anywhere` for a long word. Text cut short keeps its full text within reach of a keyboard, a touch screen and a screen reader; a `title` attribute does not count.
 - **A14** At 360px by touch, measure the real hit area of primary actions, and use 16px for text entry.
-- **A15** In a panel or a scroll region, reach the first heading and the last action in a short window (360×280, 200% text) by keyboard and by touch. The focused control stays visible between sticky bars; Escape closes one layer and returns focus. [Manual checks](references/manual-checks.md) has the cases.
+- **A15** Reach a panel’s first heading and last action by keyboard and touch in a short window. Keep focus visible between sticky bars and return it after Escape closes one layer. See [manual checks](references/manual-checks.md).
 - **A16** Text and focus over media pass on the poster and on the brightest frame, in both themes and forced colors. Split or masked text is read once, and an action that cannot work on a poster is hidden or disabled.
+- **A17** Use `pottery verify --stress` for optional root font observations in Drift. Confirm loss of content or functionality in actual use before requiring a design change.
 
 ## Before you finish
 

@@ -27,6 +27,75 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "error-summary.errors",
+          "exports": ["ErrorSummary"],
+          "mode": "built-in",
+          "summary": "Navigate from a summary to individual field errors",
+          "caller": "Collect current issues in reading order and supply the affected field targets."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "error-summary.unit",
+          "capabilities": ["error-summary.errors"],
+          "given": "ErrorSummary in the error-summary.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Renders nothing without errors",
+          "evidence": {
+            "kind": "unit",
+            "file": "error-summary.test.tsx",
+            "test": "renders nothing without errors"
+          }
+        },
+        {
+          "id": "error-summary.keyboard",
+          "capabilities": ["error-summary.errors"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["error-summary.stories.tsx::Default"]
+          }
+        },
+        {
+          "id": "error-summary.review-errors",
+          "capabilities": ["error-summary.errors"],
+          "given": "Navigate from a summary to individual field errors",
+          "action": "Follow an error link after submission",
+          "expected": "Focus reaches the corresponding invalid field",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["error-summary.stories.tsx::SingleError", "error-summary.stories.tsx::LongMessages", "error-summary.stories.tsx::AfterSubmit", "error-summary.stories.tsx::FieldFocused"]
+          },
+          "checks": [
+            {
+              "id": "error-summary.review-errors.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "links each message to its field by id",
+              "targets": [],
+              "file": "error-summary.test.tsx",
+              "test": "links each message to its field by id"
+            },
+            {
+              "id": "error-summary.review-errors.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "tabs from the summary to its links, and Enter moves focus to the field",
+              "targets": [],
+              "file": "error-summary.test.tsx",
+              "test": "tabs from the summary to its links, and Enter moves focus to the field"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

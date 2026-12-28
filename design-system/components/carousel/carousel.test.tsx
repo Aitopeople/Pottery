@@ -77,7 +77,8 @@ describe("Carousel keyboard", () => {
 
   it("keeps focus on the next button when the last slide disables it", async () => {
     const user = userEvent.setup();
-    render(<Notices />);
+    const { rerender } = render(<Notices />);
+    expect(embla.options).toMatchObject({ loop: false });
     await user.tab();
     await user.tab();
     expect(document.activeElement).toBe(button("Next slide"));
@@ -89,9 +90,21 @@ describe("Carousel keyboard", () => {
     expect(document.activeElement).toBe(button("Next slide"));
     expect(button("Next slide").getAttribute("aria-disabled")).toBe("true");
     expect(button("Previous slide").getAttribute("aria-disabled")).not.toBe("true");
+    await user.keyboard("{Enter}");
+    expect(embla.scrollNext).not.toHaveBeenCalled();
     await user.tab({ shift: true });
     await user.keyboard("{Enter}");
     expect(embla.scrollPrev).toHaveBeenCalledTimes(1);
+
+    embla.next = true;
+    rerender(<Carousel aria-label="Notices" loop>
+      <CarouselItem>First</CarouselItem><CarouselItem>Last</CarouselItem>
+    </Carousel>);
+    expect(embla.options).toMatchObject({ loop: true });
+    button("Next slide").focus();
+    await user.keyboard("{Enter}");
+    expect(embla.scrollNext).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(button("Next slide"));
   });
 
   it("makes slides out of view inert, so Tab skips their links", async () => {

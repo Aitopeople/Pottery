@@ -24,6 +24,88 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "stepper.steps",
+          "exports": ["Stepper"],
+          "mode": "built-in",
+          "summary": "Represent progress, errors and optional step navigation",
+          "caller": "Choose step names, order, completion criteria and whether earlier steps can be revisited."
+        },
+        {
+          "id": "stepper.error-copy",
+          "exports": ["Stepper"],
+          "mode": "extensible",
+          "summary": "Customize the wording of a step error",
+          "uses": ["stepper.steps"]
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "stepper.unit",
+          "capabilities": ["stepper.steps"],
+          "given": "Stepper in the stepper.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Reads a completed step as a word, not a check glyph",
+          "evidence": {
+            "kind": "unit",
+            "file": "stepper.test.tsx",
+            "test": "reads a completed step as a word, not a check glyph"
+          }
+        },
+        {
+          "id": "stepper.review-steps",
+          "capabilities": ["stepper.steps"],
+          "given": "Represent progress, errors and optional step navigation",
+          "action": "Compare current, failed and completed steps then select an enabled step",
+          "expected": "Status remains distinguishable and only selectable steps request navigation",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["stepper.stories.tsx::Default", "stepper.stories.tsx::First", "stepper.stories.tsx::AllComplete", "stepper.stories.tsx::StepError", "stepper.stories.tsx::Selectable", "stepper.stories.tsx::SelectableWithError"]
+          },
+          "checks": [
+            {
+              "id": "stepper.review-steps.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline"],
+              "expected": "Status remains distinguishable and only selectable steps request navigation",
+              "targets": ["stepper.stories.tsx::SelectableWithError"]
+            },
+            {
+              "id": "stepper.review-steps.review",
+              "method": "agent",
+              "validator": "contextual-review",
+              "expected": "Errors and completed steps can be distinguished.",
+              "targets": ["stepper.stories.tsx::SelectableWithError"],
+              "when": "Error or completion indicators change"
+            }
+          ]
+        },
+        {
+          "id": "stepper.verify-error-copy",
+          "capabilities": ["stepper.error-copy"],
+          "given": "Represent progress, errors and optional step navigation",
+          "action": "Supply a local error label",
+          "expected": "Takes the words from labels.error",
+          "evidence": {
+            "kind": "unit",
+            "file": "stepper.test.tsx",
+            "test": "takes the words from labels.error"
+          }
+        }
+      ],
+      "examples": [
+        {
+          "id": "stepper.example-vertical-rail",
+          "capabilities": ["stepper.steps"],
+          "summary": "Vertical Rail",
+          "target": "stepper.stories.tsx::VerticalRail"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

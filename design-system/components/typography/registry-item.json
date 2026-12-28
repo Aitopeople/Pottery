@@ -23,6 +23,63 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "typography.text",
+          "exports": ["Heading", "Text", "Code"],
+          "mode": "built-in",
+          "summary": "Choose type scale and tone independently from document semantics",
+          "caller": "Choose semantic level independently of type size."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "typography.review-text",
+          "capabilities": ["typography.text"],
+          "given": "Choose type scale and tone independently from document semantics",
+          "action": "Inspect text roles and line breaks at narrow widths",
+          "expected": "Requested semantics survive size changes and words remain readable",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["typography.stories.tsx::Body", "typography.stories.tsx::Scale", "typography.stories.tsx::TextSizes", "typography.stories.tsx::Tones", "typography.stories.tsx::KoreanLineBreaking", "typography.stories.tsx::Roles"]
+          },
+          "checks": [
+            {
+              "id": "typography.review-text.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "Requested semantics survive size changes and words remain readable",
+              "targets": ["typography.stories.tsx::KoreanLineBreaking"]
+            },
+            {
+              "id": "typography.review-text.review",
+              "method": "agent",
+              "validator": "contextual-review",
+              "expected": "The intended hierarchy and words remain legible.",
+              "targets": ["typography.stories.tsx::KoreanLineBreaking"],
+              "when": "The typeface or typesetting changes"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "typography.example-verse",
+          "capabilities": ["typography.text"],
+          "summary": "Verse",
+          "target": "typography.stories.tsx::Verse"
+        },
+        {
+          "id": "typography.example-landing-scale",
+          "capabilities": ["typography.text"],
+          "summary": "Landing Scale",
+          "target": "typography.stories.tsx::LandingScale"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

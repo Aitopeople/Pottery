@@ -1,4 +1,5 @@
-// Device matrix for `pottery verify` (later release). Values are axis defaults; they are never multiplied.
+// Device matrix for `pottery verify`. Pottery adds real Chromium zoom and 320px reflow.
+// textScale overrides the root font for optional --stress observations.
 // The run picks one baseline combination, then changes one axis at a time (see the design doc, 사용성 검증).
 export default {
   baseline: { viewport: 1280, input: "mouse", colorScheme: "light", contrast: "regular", density: "regular", textScale: 1, engine: "chromium", network: "normal" },
@@ -23,7 +24,7 @@ export default {
     { colorScheme: "dark", contrast: "high" },
   ],
   // Viewports and engines may follow team analytics; these conditions may not be removed.
-  locked: ["contrast:high", "textScale:2", "input:keyboard"],
+  locked: ["contrast:high", "browserZoom:2", "viewport:320", "input:keyboard"],
   sets: {
     pr: { engines: ["chromium"], scope: "affected" },
     full: { engines: ["chromium", "webkit", "firefox"], scope: "all" },

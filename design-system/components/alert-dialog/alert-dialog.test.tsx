@@ -22,7 +22,8 @@ function Example({ onConfirm = () => {} }: { onConfirm?: () => void }) {
 describe("AlertDialog keyboard", () => {
   it("opens with Enter, focuses the first button, keeps Tab inside and closes with Escape back to the trigger", async () => {
     const user = userEvent.setup();
-    render(<Example />);
+    const onConfirm = vi.fn();
+    render(<Example onConfirm={onConfirm} />);
     await user.tab();
     const trigger = screen.getByRole("button", { name: "Cancel order" });
     expect(document.activeElement).toBe(trigger);
@@ -45,6 +46,7 @@ describe("AlertDialog keyboard", () => {
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(document.activeElement).toBe(trigger);
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 
   it("runs the confirm action with Space and closes", async () => {

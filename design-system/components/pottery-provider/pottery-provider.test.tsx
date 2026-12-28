@@ -1,7 +1,6 @@
-import { act } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { PotteryProvider, useFormat, useLabels } from "@/components/ui/pottery-provider";

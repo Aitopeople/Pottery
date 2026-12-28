@@ -69,7 +69,7 @@ Open the Card stories `Independent`, `FooterAligned` and `Comparison` at the sam
 </CardGroup>
 ```
 
-Resize the container through three, two and one columns. Keep each `GridItem` within the track count at every breakpoint. Mix optional hints, Korean text at 200%, long values, RTL, wrapping actions and compact density. Reuse outer insets, known headings, units and action space while loading. Leave room for unknown values to grow. Preserve descriptions and allow titles to wrap.
+Resize the container through three, two and one columns. Keep each `GridItem` within the track count at every breakpoint. Mix optional hints, Korean text at 200% browser zoom, long values, RTL, wrapping actions and compact density. Reuse outer insets, known headings, units and action space while loading. Leave room for unknown values to grow. Preserve descriptions and allow titles to wrap.
 
 ## Scrolling and focus
 
@@ -80,7 +80,7 @@ Resize the container through three, two and one columns. Keep each `GridItem` wi
 
 ## Input and states
 
-Size control groups from the space they occupy. Allow long labels to wrap while reserving room for input. Stack actions when short labels break at every letter. Native dates can lose their last digit without reporting overflow. Double text size, allow room for classic scrollbars and check the full date, picker and focus after additions or removals.
+Size control groups from the space they occupy. Allow long labels to wrap while reserving room for input. Stack actions when short labels break at every letter. Native dates can lose their last digit without reporting overflow. Use 200% browser zoom, allow room for classic scrollbars and check the full date, picker and focus after additions or removals.
 
 1. At default zoom on coarse pointers, target spacing.touch (44px) for primary actions and month navigation, text.entry (16px) for entry. Set viewport and pointer independently. Measure constrained seven-column date cells separately. Keep desktop compact density independent.
 2. Inspect selected, pending and disabled controls in Button → StateMatrix. Preserve press feedback without motion through primary fill or an inset ring. Block repeated submission while preserving focus and legibility. Pair selection and errors with words or symbols.

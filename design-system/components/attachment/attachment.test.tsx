@@ -4,6 +4,14 @@ import { describe, expect, it, vi } from "vitest";
 import { Attachment } from "@/components/ui/attachment";
 
 describe("Attachment keyboard", () => {
+  it("removes only the chosen extensionless attachment with a repeated name", async () => {
+    const user = userEvent.setup();
+    const remove = vi.fn();
+    render(<>{[10, 11].map(id => <Attachment key={id} name="Notes" onRemove={() => remove(id)} />)}</>);
+    await user.click(screen.getAllByRole("button", { name: "Remove Notes" })[1]);
+    expect(remove).toHaveBeenCalledExactlyOnceWith(11);
+  });
+
   it("reaches the remove button with Tab and removes with Enter and Space", async () => {
     const user = userEvent.setup();
     const onRemove = vi.fn();

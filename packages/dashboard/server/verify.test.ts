@@ -1,7 +1,7 @@
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { StoryEntry } from "./preview.js";
-import { changedScope, coverageFor, evidenceNames, DEFAULT_MATRIX, describeStep, effectTargets, pool, type FlowStep, loadMatrix, planConditions, type PwLocator, runFlow, selectTargets, validKeyboardFlow } from "./verify.js";
+import { classifyFindings, changedScope, coverageFor, evidenceNames, DEFAULT_MATRIX, describeStep, effectTargets, pool, type FlowStep, loadMatrix, planConditions, type PwLocator, runFlow, selectTargets, validKeyboardFlow } from "./verify.js";
 
 // The browser test that renders a story is in verify.slow.test.ts.
 const repo = resolve(import.meta.dirname, "../../..");
@@ -188,18 +188,15 @@ describe("planConditions", () => {
       "colorScheme:dark",
       "contrast:high",
       "density:compact",
-      "textScale:2",
       "input:keyboard",
       "network:slow",
       "gpu:none",
       "cpu:slow",
       "motion:attr",
+      "browserZoom:2", "viewport:320",
       "lang:ko",
       "lang:pseudo",
       "motion:reduce",
-      "viewport:360 input:touch textScale:2 lang:ko",
-      "viewport:320 height:640 input:touch textScale:2 lang:ko",
-      "viewport:360 height:280 input:touch textScale:2 lang:ko",
       "deviceScale:2",
       "lang:page",
     ]);
@@ -210,9 +207,6 @@ describe("planConditions", () => {
       ["density:compact", "density-aware"], ["input:keyboard", "keyboard-flow"],
       ["network:slow", "data-loading"],
       ["gpu:none", "immersive"], ["cpu:slow", "immersive"], ["motion:attr", "immersive"],
-      ["viewport:360 input:touch textScale:2 lang:ko", "reflow"],
-      ["viewport:320 height:640 input:touch textScale:2 lang:ko", "narrow"],
-      ["viewport:360 height:280 input:touch textScale:2 lang:ko", "short"],
       ["deviceScale:2", "immersive"],
       ["lang:page", "page"],
     ]);
@@ -225,18 +219,20 @@ describe("planConditions", () => {
 
   it("limits the combined Korean touch and text zoom check to reflow stories", () => {
     for (const set of ["pr", "full"] as const) {
-      const { conditions } = planConditions(DEFAULT_MATRIX, set);
+      const { conditions } = planConditions(DEFAULT_MATRIX, set, false, ["viewport:360 input:touch textScale:2 lang:ko"]);
       expect(conditions.filter(c => c.only === "reflow")).toEqual([
         expect.objectContaining({ viewport: 360, input: "touch", textScale: 2, lang: "ko" }),
       ]);
-      if (set === "pr") expect(conditions.filter(c => !c.only)).toHaveLength(9);
+      if (set === "pr") expect(conditions.filter(c => !c.only)).toHaveLength(10);
     }
   });
 
   it("can exercise layout on untagged targets without fabricating keyboard, motion or network coverage", async () => {
     const matrix = await loadMatrix(join(repo, "design-system"));
     for (const set of ["pr", "full"] as const) {
-      const normal = planConditions(matrix, set);
+      const base = planConditions(matrix, set);
+      expect(base.conditions.every(c => c.textScale === 1)).toBe(true);
+      const normal = planConditions(matrix, set, false, planConditions(matrix, set, true).conditions.map(c => c.label));
       const stress = planConditions(matrix, set, true);
       expect(stress.conditions.map(c => c.label)).toEqual(normal.conditions.map(c => c.label));
       const byTag = (tag: string) => stress.conditions.filter((_, i) => normal.conditions[i].only === tag);
@@ -263,11 +259,11 @@ describe("planConditions", () => {
   });
 
   it("adds overlaps and the other engines' baselines for the full set", () => {
-    const { conditions } = planConditions(DEFAULT_MATRIX, "full");
+    const { conditions } = planConditions(DEFAULT_MATRIX, "full", true);
     const labels = conditions.map((c) => c.label);
     expect(labels).toContain("viewport:360 input:touch textScale:2");
     expect(labels).toContain("colorScheme:dark contrast:high");
-    expect(conditions.filter(c => c.only === "short").map(c => [c.engine, c.height])).toEqual([
+    expect(conditions.filter(c => c.height === 280).map(c => [c.engine, c.height])).toEqual([
       ["chromium", 280], ["webkit", 280], ["firefox", 280],
     ]);
     expect(conditions.find((c) => c.label === "engine:webkit")).toMatchObject({ engine: "webkit", viewport: 1280 });
@@ -303,6 +299,14 @@ describe("planConditions", () => {
     const none = planConditions({ baseline, oneAxis: [] }, "full", true);
     expect(none.conditions.some(c => c.input === "keyboard")).toBe(false);
   });
+});
+
+it("keeps stress findings visible without hiding broken renders or changing ordinary failures", () => {
+  const overflow = { kind: "overflow", severity: "error", message: "too wide" } as const;
+  const broken = { kind: "render", severity: "error", message: "no page" } as const;
+  const thrown = { ...broken, kind: "exception" } as const;
+  expect(classifyFindings({ textScale: 2 }, [overflow, broken, thrown])).toEqual({ observations: [overflow], findings: [broken, thrown] });
+  expect(classifyFindings({ textScale: 1 }, [overflow])).toEqual({ findings: [overflow] });
 });
 
 describe("pool", () => {

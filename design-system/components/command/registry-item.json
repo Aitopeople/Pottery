@@ -24,6 +24,107 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "command.commands",
+          "exports": ["Command", "CommandInput", "CommandList", "CommandEmpty", "CommandGroup", "CommandItem", "CommandSeparator", "CommandDialog"],
+          "mode": "built-in",
+          "summary": "Search a set of named actions",
+          "caller": "Choose allowed actions, keywords, shortcuts and destinations."
+        },
+        {
+          "id": "command.modal",
+          "exports": ["Command", "CommandInput", "CommandList", "CommandEmpty", "CommandGroup", "CommandItem", "CommandSeparator", "CommandDialog"],
+          "mode": "composable",
+          "summary": "Present commands in a dialog and restore focus on dismissal",
+          "uses": ["command.commands"]
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "command.unit",
+          "capabilities": ["command.commands"],
+          "given": "Command in the command.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Keeps focus in the input and moves the selection with the arrow keys, skipping disabled items",
+          "evidence": {
+            "kind": "unit",
+            "file": "command.test.tsx",
+            "test": "keeps focus in the input and moves the selection with the arrow keys, skipping disabled items"
+          }
+        },
+        {
+          "id": "command.keyboard",
+          "capabilities": ["command.commands"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["command.stories.tsx::Default"]
+          }
+        },
+        {
+          "id": "command.review-commands",
+          "capabilities": ["command.commands"],
+          "given": "Search a set of named actions",
+          "action": "Search, navigate matches and choose an enabled command",
+          "expected": "Only the selected enabled command runs",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["command.stories.tsx::Empty", "command.stories.tsx::Disabled", "command.stories.tsx::FocusVisible"]
+          },
+          "checks": [
+            {
+              "id": "command.review-commands.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "keeps focus in the input and moves the selection with the arrow keys, skipping disabled items",
+              "targets": [],
+              "file": "command.test.tsx",
+              "test": "keeps focus in the input and moves the selection with the arrow keys, skipping disabled items"
+            },
+            {
+              "id": "command.review-commands.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "runs the selected item with Enter and filters as you type",
+              "targets": [],
+              "file": "command.test.tsx",
+              "test": "runs the selected item with Enter and filters as you type"
+            }
+          ]
+        },
+        {
+          "id": "command.verify-modal",
+          "capabilities": ["command.modal"],
+          "given": "Search a set of named actions",
+          "action": "Open the command dialog and press Escape",
+          "expected": "CommandDialog focuses the input on open, closes with Escape and returns focus",
+          "evidence": {
+            "kind": "unit",
+            "file": "command.test.tsx",
+            "test": "CommandDialog focuses the input on open, closes with Escape and returns focus"
+          }
+        }
+      ],
+      "examples": [
+        {
+          "id": "command.example-dialog",
+          "capabilities": ["command.commands"],
+          "summary": "Dialog",
+          "target": "command.stories.tsx::Dialog"
+        },
+        {
+          "id": "command.example-shortcut",
+          "capabilities": ["command.commands"],
+          "summary": "Shortcut",
+          "target": "command.stories.tsx::Shortcut"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

@@ -26,6 +26,91 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "masked-value.disclosure",
+          "exports": ["MaskedValue"],
+          "mode": "built-in",
+          "summary": "Request disclosure and represent pending, refused and failed states",
+          "caller": "Provide the masked form and server authorization."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "masked-value.unit",
+          "capabilities": ["masked-value.disclosure"],
+          "given": "MaskedValue in the masked-value.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Asks again after changing a revealed value or replacing a record with an equal value",
+          "evidence": {
+            "kind": "unit",
+            "file": "masked-value.test.tsx",
+            "test": "asks again after changing a revealed value or replacing a record with an equal value"
+          }
+        },
+        {
+          "id": "masked-value.keyboard",
+          "capabilities": ["masked-value.disclosure"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["masked-value.stories.tsx::Revealed"]
+          }
+        },
+        {
+          "id": "masked-value.review-disclosure",
+          "capabilities": ["masked-value.disclosure"],
+          "given": "Request disclosure and represent pending, refused and failed states",
+          "action": "Request a value and simulate refusal or failure",
+          "expected": "The protected value stays hidden until the caller supplies it",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["masked-value.stories.tsx::Default", "masked-value.stories.tsx::Checking", "masked-value.stories.tsx::Refused", "masked-value.stories.tsx::Failed"]
+          },
+          "checks": [
+            {
+              "id": "masked-value.review-disclosure.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "says a refused reveal and keeps the value hidden",
+              "targets": [],
+              "file": "masked-value.test.tsx",
+              "test": "says a refused reveal and keeps the value hidden"
+            },
+            {
+              "id": "masked-value.review-disclosure.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "shows a failed check that can be tried again",
+              "targets": [],
+              "file": "masked-value.test.tsx",
+              "test": "shows a failed check that can be tried again"
+            },
+            {
+              "id": "masked-value.review-disclosure.auto-3",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "keeps focus on the button while checking, and ignores a second press",
+              "targets": [],
+              "file": "masked-value.test.tsx",
+              "test": "keeps focus on the button while checking, and ignores a second press"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "masked-value.example-in-description-list",
+          "capabilities": ["masked-value.disclosure"],
+          "summary": "In Description List",
+          "target": "masked-value.stories.tsx::InDescriptionList"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

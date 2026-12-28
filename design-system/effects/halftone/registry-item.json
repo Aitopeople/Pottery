@@ -14,6 +14,93 @@
     { "path": "halftone.stories.tsx", "target": "effects/halftone.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "halftone.layer",
+          "exports": ["halftone", "Halftone"],
+          "mode": "composable",
+          "summary": "A printed dot screen over the layers below: ink on paper, the colors below, or CMYK"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "halftone.unit",
+          "capabilities": ["halftone.layer"],
+          "given": "halftone in the halftone.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Compiles alone into 1 pass, tier T1, without warnings",
+          "evidence": {
+            "kind": "unit",
+            "file": "halftone.test.ts",
+            "test": "compiles alone into 1 pass, tier T1, without warnings"
+          }
+        },
+        {
+          "id": "halftone.reduced",
+          "capabilities": ["halftone.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["halftone.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "halftone.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["halftone.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "halftone.review-layer",
+          "capabilities": ["halftone.layer"],
+          "given": "A printed dot screen over the layers below: ink on paper, the colors below, or CMYK",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["halftone.stories.tsx::Default", "halftone.stories.tsx::ScrollBound"]
+          },
+          "checks": [
+            {
+              "id": "halftone.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["halftone.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "halftone.example-color-dots",
+          "capabilities": ["halftone.layer"],
+          "summary": "Color Dots",
+          "target": "halftone.stories.tsx::ColorDots"
+        },
+        {
+          "id": "halftone.example-cmyk",
+          "capabilities": ["halftone.layer"],
+          "summary": "Cmyk",
+          "target": "halftone.stories.tsx::Cmyk"
+        },
+        {
+          "id": "halftone.example-coarse",
+          "capabilities": ["halftone.layer"],
+          "summary": "Coarse",
+          "target": "halftone.stories.tsx::Coarse"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

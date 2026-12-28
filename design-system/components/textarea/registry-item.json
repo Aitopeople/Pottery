@@ -26,6 +26,65 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "textarea.multiline",
+          "exports": ["Textarea"],
+          "mode": "built-in",
+          "summary": "Edit multiline text with optional growth",
+          "caller": "Choose the prompt, length limits and persistence of drafts."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "textarea.unit",
+          "capabilities": ["textarea.multiline"],
+          "given": "Textarea in the textarea.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Takes focus with Tab and inserts a line break on Enter",
+          "evidence": {
+            "kind": "unit",
+            "file": "textarea.test.tsx",
+            "test": "takes focus with Tab and inserts a line break on Enter"
+          }
+        },
+        {
+          "id": "textarea.keyboard",
+          "capabilities": ["textarea.multiline"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["textarea.stories.tsx::Default"]
+          }
+        },
+        {
+          "id": "textarea.review-multiline",
+          "capabilities": ["textarea.multiline"],
+          "given": "Edit multiline text with optional growth",
+          "action": "Enter additional lines then revisit the field",
+          "expected": "The caret remains reachable and line breaks are preserved",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["textarea.stories.tsx::LongHint", "textarea.stories.tsx::AutoGrow", "textarea.stories.tsx::ReadOnly", "textarea.stories.tsx::Disabled", "textarea.stories.tsx::Invalid", "textarea.stories.tsx::FocusVisible"]
+          },
+          "checks": [
+            {
+              "id": "textarea.review-multiline.auto",
+              "method": "interaction",
+              "validator": "case-probe",
+              "conditions": ["baseline"],
+              "expected": "The caret remains reachable and line breaks are preserved",
+              "targets": ["textarea.stories.tsx::LongHint"]
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

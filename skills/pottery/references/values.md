@@ -16,8 +16,8 @@ Columns, widths, heights, ratios, position, and space that is a share of the win
 
 `text-display-xl` and `text-display-lg` grow with the window, for what leads a page. `py-section` sets apart the sections of a long page, and `duration-reveal` is for content appearing on it. Use the scale that makes the reading order clear.
 
-## Marketing pages
+## Local expression
 
-Use `surfaces.marketing` for brand pages. Local styling also works on app screens. Consider `!` only for a remaining CSS conflict.
+`surfaces.marketing` is an optional path label. Keep local choices on any route and review them in Drift. Consider `!` only for a remaining CSS conflict.
 
 Choose its sizes, space and widths for its own headline, pictures and content, and let sections differ. The display sizes, `py-section` and the width of Container are there if they fit, not a place to begin. With rebuilt system tokens, every page can also use Tailwind defaults such as `text-7xl`, `py-24`, `font-black`, `rounded-3xl`, `bg-amber-400`, `sm:`. A name the tokens also have keeps the token's value, such as `shadow-md`. In `w-` those are spacing (`w-xs` is 0.5rem), so write a width as `max-w-xs` or `w-[20rem]`. Keep the page's main colors in the theme, which checks their contrast.

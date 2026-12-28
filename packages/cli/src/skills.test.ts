@@ -35,7 +35,8 @@ it("reports a machine-readable plan and a matching install without changing hook
   try {
     const before = result(true);
     expect(before).toMatchObject({ action: "add", dryRun: true, hook: "added" });
-    expect(before.installed[0].files).toContain(".agents/skills/pottery/SKILL.ko.md");
+    expect(before.installed[0].files).toContain(".agents/skills/pottery/SKILL.md");
+    expect(before.installed.flatMap((item: { files: string[] }) => item.files).filter((file: string) => file.endsWith(".ko.md"))).toEqual([]);
     expect(readdirSync(root)).toEqual([]);
     expect(result(false)).toEqual({ ...before, dryRun: false });
     expect(existsSync(join(root, SETTINGS_FILE))).toBe(true);

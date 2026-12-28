@@ -14,6 +14,85 @@
     { "path": "scroll-reveal.stories.tsx", "target": "recipes/scroll-reveal.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "scroll-reveal.motion",
+          "exports": ["ScrollReveal"],
+          "mode": "composable",
+          "summary": "Blocks fade and lift into place as they scroll into view, on a CSS view timeline. Fully revealed once fully in view, and always visible without support or under reduced motion"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "scroll-reveal.unit",
+          "capabilities": ["scroll-reveal.motion"],
+          "given": "ScrollReveal in the scroll-reveal.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Renders its content visible: no hidden state in the element's own style",
+          "evidence": {
+            "kind": "unit",
+            "file": "scroll-reveal.test.tsx",
+            "test": "renders its content visible: no hidden state in the element's own style"
+          }
+        },
+        {
+          "id": "scroll-reveal.keyboard",
+          "capabilities": ["scroll-reveal.motion"],
+          "given": "The preview has a keyboard task",
+          "action": "Run the declared key sequence",
+          "expected": "Each declared focus and state assertion holds",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["scroll-reveal.stories.tsx::Keyboard"]
+          }
+        },
+        {
+          "id": "scroll-reveal.reduced",
+          "capabilities": ["scroll-reveal.motion"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["scroll-reveal.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "scroll-reveal.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["scroll-reveal.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "scroll-reveal.review-motion",
+          "capabilities": ["scroll-reveal.motion"],
+          "given": "Blocks fade and lift into place as they scroll into view, on a CSS view timeline. Fully revealed once fully in view, and always visible without support or under reduced motion",
+          "action": "Exercise the trigger, inspect the final content and repeat at a narrow width",
+          "expected": "The configured state remains reachable and the content can still be read and operated",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["scroll-reveal.stories.tsx::Default", "scroll-reveal.stories.tsx::Scroll"]
+          },
+          "checks": [
+            {
+              "id": "scroll-reveal.review-motion.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The reveal is visible after scrolling.",
+              "targets": ["scroll-reveal.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "recipe": {

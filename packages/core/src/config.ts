@@ -38,18 +38,13 @@ export interface PotteryConfig {
     registry?: string;
   };
   styles?: { global?: string };
-  /**
-   * `marketing`: globs for the pages that show the brand, such as a landing or a campaign. Drift leaves their sizes,
-   * spacing, corners, shadows and timing to the page, and reports a raw color as a warning. Every other file is an
-   * app screen.
-   */
+  /** Optional route labels. Only legacy observation limits suggestions by route. */
   surfaces?: { marketing?: string[] };
   /**
-   * `appPaths`: globs for the project's app screens (dashboards, admin, settings). Drift's `scene-in-app`
-   * warns when a scroll scene or a marketing recipe is used there.
+   * `appPaths` scopes explicit scene-in-app policy. Use `observation: "legacy"` for the previous route-specific defaults.
    * `rules`: this product's level for a rule, with the reason reports show: `{ "raw-html": { severity: "off", reason: "…" } }`.
    */
-  drift?: { include?: string[]; exclude?: string[]; appPaths?: string[]; rules?: RuleOverrides };
+  drift?: { include?: string[]; exclude?: string[]; appPaths?: string[]; observation?: "all" | "legacy"; rules?: RuleOverrides };
   /**
    * `pages`: globs for page files the dashboard renders directly, no story needed. Their exported
    * components render without props, wrapped in the preview setup's decorators (routers, providers).
@@ -69,7 +64,7 @@ export interface ResolvedConfig {
   components: { dir: string; alias: string; primitives: Primitives; registry: string };
   styles: { global: string };
   surfaces: { marketing: string[] };
-  drift: { include: string[]; exclude: string[]; appPaths: string[]; rules: RuleOverrides };
+  drift: { include: string[]; exclude: string[]; appPaths: string[]; observation?: "all" | "legacy"; rules: RuleOverrides };
   preview: { setup?: string; viteConfig?: string; pages: string[] };
   inspect: { url?: string };
   rsc: boolean;
@@ -122,6 +117,7 @@ export function isNextProject(root: string): boolean {
 
 
 export function resolveConfig(root: string, raw: PotteryConfig, configFile?: string): ResolvedConfig {
+  if (raw.drift?.observation !== undefined && !["all", "legacy"].includes(raw.drift.observation)) throw new Error("drift.observation must be all or legacy");
   if (raw.effectOrigins !== undefined && (!Array.isArray(raw.effectOrigins) || raw.effectOrigins.some(value => {
     if (typeof value !== "string" || !/^https?:\/\//.test(value)) return true;
     try { return new URL(value).origin !== value; } catch { return true; }
@@ -167,6 +163,7 @@ export function resolveConfig(root: string, raw: PotteryConfig, configFile?: str
     drift: {
       include: raw.drift?.include ?? DEFAULT_DRIFT_INCLUDE,
       exclude: [...DEFAULT_DRIFT_EXCLUDE, ...(raw.drift?.exclude ?? [])],
+      observation: raw.drift?.observation,
       appPaths: (raw.drift?.appPaths ?? []).map(projectGlob),
       rules: parseRuleOverrides(raw.drift?.rules),
     },

@@ -50,3 +50,21 @@ describe("Checkbox states", () => {
     expect(box.className).toContain("data-invalid:border-danger-fg");
   });
 });
+
+it("retains mixed and checked semantics with a caller-drawn mark", async () => {
+  const user = userEvent.setup();
+  const onCheckedChange = vi.fn();
+  const props = { "aria-label": "Print", onCheckedChange, unstyled: true, renderIndicator: ({ indeterminate }: { indeterminate: boolean }) => indeterminate ? "mixed" : "yes" };
+  const { rerender } = render(<Checkbox {...props} indeterminate />);
+  const box = screen.getByRole("checkbox", { name: "Print" });
+  expect(box.textContent).toBe("mixed");
+  expect(box.getAttribute("aria-checked")).toBe("mixed");
+  rerender(<Checkbox {...props} />);
+  expect(box.getAttribute("aria-checked")).toBe("false");
+  await user.tab();
+  expect(document.activeElement).toBe(box);
+  await user.keyboard(" ");
+  expect(box.textContent).toBe("yes");
+  expect(box.getAttribute("aria-checked")).toBe("true");
+  expect(onCheckedChange.mock.calls.map(([checked]) => checked)).toEqual([true]);
+});

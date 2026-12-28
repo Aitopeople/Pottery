@@ -1,8 +1,33 @@
 import type { ComponentReport, CheckReport, ContrastResult, PrimitiveToken, ResolvedToken, ReviewRecord, Seeds } from "@ptry/core";
 import { currentLocale } from "./i18n.tsx";
+import type { CheckView, ReviewDecision } from "../server/check-view.ts";
 
 export type { CheckReport, ContrastResult, Finding, Candidate, ResolvedToken, JsxAttribute, PropSchema, PropValue } from "@ptry/core";
 import type { Finding, JsxAttribute, PropSchema, PropValue } from "@ptry/core";
+
+export interface VerificationIssue {
+  change?: "new" | "regression" | "existing" | "unknown";
+  comparedAt?: string;
+  target: string;
+  condition: string;
+  engine: string;
+  lang: string;
+  width: number;
+  height?: number;
+  scale: number;
+  scheme: "light" | "dark";
+  kind: string;
+  rule?: string;
+  severity: "error" | "warn";
+  observation: boolean;
+  message: string;
+  nodes?: string[];
+}
+
+export type VerificationView = Record<"zoom" | "reflow" | "stress" | "standard", {
+  caseId?: string;
+  at: string; targets: number; runs: number; reused: number; issues: VerificationIssue[];
+} | null>;
 
 export interface DiffLine {
   type: " " | "+" | "-";
@@ -28,6 +53,11 @@ export interface ComponentState {
 }
 
 export interface CatalogItem {
+  previews?: string[];
+  contract?: import("@ptry/core").ComponentContract;
+  checks?: Record<string, CheckView>;
+  keyboard?: Record<string, { at: string; runs: { target: string; condition: string; errors: number; reused: boolean }[] }>;
+  specLocale?: string;
   name: string;
   title: string;
   description: string;
@@ -179,6 +209,8 @@ export const api = {
   state: () => call<DashboardState>("GET", "/api/state"),
   previewTokens: (edits: Edits, seeds: SeedsPatch, signal?: AbortSignal) => call<PreviewResult>("POST", "/api/tokens/preview", { edits, seeds }, signal),
   applyTokens: (edits: Edits, seeds: SeedsPatch, hash?: string) => call<{ files: string[]; overridesHash?: string }>("POST", "/api/tokens/apply", { edits, seeds, hash }),
+  verification: () => call<VerificationView>("GET", "/api/verification"),
+  recordReview: (decision: ReviewDecision) => call<{ ok: true }>("POST", "/api/verification/review", decision),
   drift: () => call<CheckReport>("GET", "/api/drift"),
   keepStyles: (ids: string[], keep: boolean) => call<{ ok: boolean }>("POST", "/api/drift/keep", { ids, keep }),
   reuseToken: (token: string, locations: string[], revision?: string) =>

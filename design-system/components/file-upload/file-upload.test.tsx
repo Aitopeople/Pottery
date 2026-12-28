@@ -40,11 +40,16 @@ describe.each(["pick", "drop"])("FileUpload %s", (method) => {
     const photo = new File(["b"], "photo.jpg", { type: "image/jpeg" });
     const pdf = new File(["c"], "scan.pdf", { type: "application/pdf" });
     const bad = new File(["d"], "scan.pdf", { type: "text/plain" });
-    render(<FileUpload accept="image/*, APPLICATION/PDF, .CSV" onFilesChange={onFilesChange} />);
+    render(<FileUpload accept="image/*, APPLICATION/PDF, .CSV" maxSizeMB={1} onFilesChange={onFilesChange} />);
     submit([old]);
     submit([bad, photo, pdf]);
     expect(onFilesChange).toHaveBeenLastCalledWith([old, photo, pdf]);
     expect(screen.getByRole("alert").textContent).toContain("scan.pdf");
+    const large = new File([new Uint8Array(1024 * 1024 + 1)], "large.csv");
+    const next = new File(["e"], "next.csv");
+    submit([large, next]);
+    expect(onFilesChange).toHaveBeenLastCalledWith([old, photo, pdf, next]);
+    expect(screen.getByRole("alert").textContent).toContain("large.csv");
   });
 });
 

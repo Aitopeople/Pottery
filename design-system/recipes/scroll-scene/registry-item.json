@@ -14,6 +14,85 @@
     { "path": "scroll-scene.stories.tsx", "target": "recipes/scroll-scene.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "scroll-scene.motion",
+          "exports": ["SceneStyles", "supportsScrollTimelines", "sceneTimelineName", "currentStepIndex", "sceneLayerVars", "sceneSpan", "useScene", "ScrollScene", "scrollToSceneProgress", "isKeyboardFocus", "SceneStage", "SceneLayer", "SceneSteps", "SceneStep"],
+          "mode": "composable",
+          "summary": "A pinned stage whose layers, steps and effects follow scroll progress, on CSS view timelines and the effects runtime"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "scroll-scene.unit",
+          "capabilities": ["scroll-scene.motion"],
+          "given": "SceneStyles in the scroll-scene.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Is the last step whose center has crossed the stage's center, the first before any has",
+          "evidence": {
+            "kind": "unit",
+            "file": "scroll-scene.test.tsx",
+            "test": "is the last step whose center has crossed the stage's center, the first before any has"
+          }
+        },
+        {
+          "id": "scroll-scene.keyboard",
+          "capabilities": ["scroll-scene.motion"],
+          "given": "The preview has a keyboard task",
+          "action": "Run the declared key sequence",
+          "expected": "Each declared focus and state assertion holds",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["scroll-scene.stories.tsx::Keyboard"]
+          }
+        },
+        {
+          "id": "scroll-scene.reduced",
+          "capabilities": ["scroll-scene.motion"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["scroll-scene.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "scroll-scene.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["scroll-scene.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "scroll-scene.review-motion",
+          "capabilities": ["scroll-scene.motion"],
+          "given": "A pinned stage whose layers, steps and effects follow scroll progress, on CSS view timelines and the effects runtime",
+          "action": "Exercise the trigger, inspect the final content and repeat at a narrow width",
+          "expected": "The configured state remains reachable and the content can still be read and operated",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["scroll-scene.stories.tsx::Default", "scroll-scene.stories.tsx::Scrolled", "scroll-scene.stories.tsx::Wheel"]
+          },
+          "checks": [
+            {
+              "id": "scroll-scene.review-motion.auto",
+              "method": "interaction",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "Keyboard and wheel input can advance through and leave the final step.",
+              "targets": ["scroll-scene.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "recipe": {

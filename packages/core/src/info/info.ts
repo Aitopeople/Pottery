@@ -105,6 +105,7 @@ export interface PotteryInfo {
     rawHtml: string[];
     /** Commands to run before finishing work. */
     verify: string[];
+    verification: { edit: string; finish: string; reuse: string };
   };
   /**
    * The design system's voice with the product's overrides: Korean speech level and spelling choices, and
@@ -330,6 +331,11 @@ export async function collectInfo(context: PotteryContext, options: InfoOptions)
       severity: rules.severity,
       ...(rules.overrides.length ? { overrides: rules.overrides } : {}),
       rawHtml: [...rules.rawHtml],
+      verification: {
+        edit: "Start with affected tests. For UI, plan the changed scope and use --quick on affected previews while editing.",
+        finish: "Run rules.verify once at completion. Cover affected UI without --quick, widening only for relevant risks.",
+        reuse: "Share evidence across build and review. Use --reuse <key> only for deterministic inputs. Run fresh for releases.",
+      },
       verify: context.inSystem ? ["pottery tokens build", "pottery registry build", "pottery maturity"] : ["pottery check", ...(readPageThemes(context.root).length ? ["pottery tokens check"] : [])],
     },
     copy: {

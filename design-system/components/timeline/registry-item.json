@@ -24,6 +24,73 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "timeline.events",
+          "exports": ["Timeline", "TimelineItem"],
+          "mode": "built-in",
+          "summary": "Present ordered events with optional actor and time",
+          "caller": "Decide event order, timestamps, actor names and detail access."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "timeline.unit",
+          "capabilities": ["timeline.events"],
+          "given": "Timeline in the timeline.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Keeps undated events after dated ones without inventing a time",
+          "evidence": {
+            "kind": "unit",
+            "file": "timeline.test.tsx",
+            "test": "keeps undated events after dated ones without inventing a time"
+          }
+        },
+        {
+          "id": "timeline.review-events",
+          "capabilities": ["timeline.events"],
+          "given": "Present ordered events with optional actor and time",
+          "action": "Remove actor data and inspect ordering with long descriptions",
+          "expected": "Events keep their supplied or selected chronological order",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["timeline.stories.tsx::Default", "timeline.stories.tsx::SortedByTime", "timeline.stories.tsx::NoActor", "timeline.stories.tsx::LongContent", "timeline.stories.tsx::Empty"]
+          },
+          "checks": [
+            {
+              "id": "timeline.review-events.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "keeps undated events after dated ones without inventing a time",
+              "targets": [],
+              "file": "timeline.test.tsx",
+              "test": "keeps undated events after dated ones without inventing a time"
+            },
+            {
+              "id": "timeline.review-events.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "is a named list, newest first whatever the order given, same times keeping theirs",
+              "targets": [],
+              "file": "timeline.test.tsx",
+              "test": "is a named list, newest first whatever the order given, same times keeping theirs"
+            },
+            {
+              "id": "timeline.review-events.auto-3",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "leaves the actor out when there is none",
+              "targets": [],
+              "file": "timeline.test.tsx",
+              "test": "leaves the actor out when there is none"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

@@ -25,6 +25,75 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "input-otp.digits",
+          "exports": ["InputOTP"],
+          "mode": "built-in",
+          "summary": "Collect a code in a configured number of slots",
+          "caller": "Set code length, allowed characters, verification and expiry handling."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "input-otp.unit",
+          "capabilities": ["input-otp.digits"],
+          "given": "InputOTP in the input-otp.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Tabs to the first slot and moves forward as digits are typed",
+          "evidence": {
+            "kind": "unit",
+            "file": "input-otp.test.tsx",
+            "test": "tabs to the first slot and moves forward as digits are typed"
+          }
+        },
+        {
+          "id": "input-otp.keyboard",
+          "capabilities": ["input-otp.digits"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["input-otp.stories.tsx::Default"]
+          }
+        },
+        {
+          "id": "input-otp.review-digits",
+          "capabilities": ["input-otp.digits"],
+          "given": "Collect a code in a configured number of slots",
+          "action": "Paste a code and correct a digit",
+          "expected": "The visible slots match the permitted value and length",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["input-otp.stories.tsx::FourDigits", "input-otp.stories.tsx::Filled", "input-otp.stories.tsx::Masked", "input-otp.stories.tsx::FocusVisible", "input-otp.stories.tsx::Disabled", "input-otp.stories.tsx::Invalid"]
+          },
+          "checks": [
+            {
+              "id": "input-otp.review-digits.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "moves between slots with the arrow keys, Home and End, and goes back on Backspace",
+              "targets": [],
+              "file": "input-otp.test.tsx",
+              "test": "moves between slots with the arrow keys, Home and End, and goes back on Backspace"
+            },
+            {
+              "id": "input-otp.review-digits.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "fills the slots from the focused one on paste",
+              "targets": [],
+              "file": "input-otp.test.tsx",
+              "test": "fills the slots from the focused one on paste"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

@@ -327,6 +327,23 @@ describe.runIf(chromiumInstalled())("view transitions", () => {
 });
 
 describe.runIf(chromiumInstalled())("runVerify in a browser", () => {
+  it("shares clean development conditions across scopes while running only the missing conditions", { timeout: 90000 }, async () => {
+    const copy = testRun("system");
+    const id = "src/components/ui/card.stories.tsx::Comparison";
+    const options = { root: example, targets: [id], reuse: "development-v1" };
+    try {
+      const initial = await verifyInto({ ...options, conditions: ["baseline"] }, copy.dir);
+      expect(initial.reuse).toEqual({ rendered: 1, reused: 0 });
+      expect(initial.runs[0].caseResults).toMatchObject([{ checkId: "card.rows.auto", status: "passed" }]);
+      const review = await verifyInto({ ...options, conditions: ["baseline", "viewport:360 input:touch"] }, copy.dir);
+      expect(review.reuse).toEqual({ rendered: 1, reused: 1 });
+      const repeated = await verifyInto({ ...options, conditions: ["baseline", "viewport:360 input:touch"] }, copy.dir);
+      expect(repeated.reuse).toEqual({ rendered: 0, reused: 2 });
+      expect(repeated.runs.map(r => r.caseResults?.[0].status)).toEqual(["passed", "passed"]);
+    } finally {
+      copy.close();
+    }
+  });
   it("resumes a cancelled checkpoint without rendering the same clean evidence again", { timeout: 90000 }, async () => {
     const copy = testRun("system");
     const id = "src/components/ui/button.stories.tsx::Primary";
@@ -346,10 +363,28 @@ describe.runIf(chromiumInstalled())("runVerify in a browser", () => {
     } finally { copy.close(); }
   });
 
+  it("distinguishes an intermediate zoom failure from a root font observation", { timeout: 120_000 }, async () => {
+    const root = resolve(import.meta.dirname, "../test/fixtures/immersive");
+    const targets = ["Intermediate", "RootOnly", "Default"].map(name => "src/plain.stories.tsx::" + name);
+    const report = await runVerify({ root, targets, stress: true, conditions: ["browserZoom:2", "textScale:2"] });
+    expect(report.summary).toMatchObject({ errors: 1, observations: 1, runs: 6 });
+    expect(report.runs.filter(r => r.findings.length)).toMatchObject([{
+      target: targets[0], condition: "browserZoom:2", findings: [{ kind: "overflow", message: expect.stringContaining("175%") }],
+    }]);
+    expect(report.runs.filter(r => r.observations?.length)).toMatchObject([{
+      target: targets[1], condition: "textScale:2", findings: [], observations: [{ kind: "overflow" }],
+    }]);
+  });
+
   it("renders a story under every condition, with a screenshot each, and reports what it found", { timeout: 180_000 }, async () => {
     const id = "src/components/ui/button.stories.tsx::Primary";
     const report = await runVerify({ root: example, targets: [id] });
     expect(report.targets).toEqual([id]);
+    const zoomed = report.runs.find(r => r.condition === "browserZoom:2")!;
+    expect(zoomed.zoom?.map(z => z.percent)).toEqual([100, 110, 125, 150, 175, 200]);
+    expect(zoomed.zoom?.at(-1)).toMatchObject({ width: 640, height: 450, dpr: 2 });
+    expect(readFileSync(join(report.root, zoomed.screenshot)).readUInt32BE(16)).toBe(1280);
+    expect(report.runs.some(r => r.observations)).toBe(false);
     // Primary also opts into compact density, outside the untagged matrix.
     expect(report.runs.map(r => r.condition).sort()).toEqual([...report.conditions, "density:compact"].sort());
     for (const run of report.runs) {
@@ -371,6 +406,7 @@ describe.runIf(chromiumInstalled())("runVerify in a browser", () => {
       },
     });
     expect(rendered).toEqual([tagged]);
+    expect(report.runs[0].observations).toEqual([]);
     expect(report.runs.map((r) => [r.target, r.condition])).toEqual([[tagged, condition]]);
     expect(report.coverage).toMatchObject({
       selected: 2, untested: [portal], conditions: [

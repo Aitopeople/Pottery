@@ -20,6 +20,54 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "code-block.code",
+          "exports": ["CodeBlock"],
+          "mode": "built-in",
+          "summary": "Preserve code formatting in a local reading area",
+          "caller": "Supply the source, language and any copy behavior."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "code-block.unit",
+          "capabilities": ["code-block.code"],
+          "given": "CodeBlock in the code-block.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Reaches the copy button with Tab and copies with Enter",
+          "evidence": {
+            "kind": "unit",
+            "file": "code-block.test.tsx",
+            "test": "reaches the copy button with Tab and copies with Enter"
+          }
+        },
+        {
+          "id": "code-block.review-code",
+          "capabilities": ["code-block.code"],
+          "given": "Preserve code formatting in a local reading area",
+          "action": "Navigate a line wider than the parent",
+          "expected": "The entire line is reachable without widening the page",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["code-block.stories.tsx::Default", "code-block.stories.tsx::FocusVisible", "code-block.stories.tsx::LongLine"]
+          },
+          "checks": [
+            {
+              "id": "code-block.review-code.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The entire line is reachable without widening the page",
+              "targets": ["code-block.stories.tsx::LongLine"]
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

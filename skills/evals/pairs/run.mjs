@@ -13,8 +13,8 @@ export const batch = (keys, runs) => Array.from({ length: runs }, (_, i) =>
   keys.flatMap((key, j) => ((i + j) % 2 ? ["B", "A"] : ["A", "B"]).map(side => ({ key, run: i + 1, side })))).flat();
 
 // Include the same sections, including any added rules. Do not choose rules based on outcomes.
-export function readRules(dir, names = ["pottery", "pottery-build", "pottery-states", "pottery-a11y", "pottery-copy", "pottery-motion"], lang = "en") {
-  const [file, section] = lang === "ko" ? ["SKILL.ko.md", "규칙"] : ["SKILL.md", "Rules"];
+export function readRules(dir, names = ["pottery", "pottery-build", "pottery-states", "pottery-a11y", "pottery-copy", "pottery-motion"]) {
+  const [file, section] = ["SKILL.md", "Rules"];
   return names.map(name => {
     const source = readFileSync(join(dir, name, file), "utf8").replaceAll("\r", "");
     const body = source.split("\n## " + section + "\n")[1]?.split("\n## ")[0];

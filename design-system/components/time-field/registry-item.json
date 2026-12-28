@@ -31,6 +31,75 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "time-field.time",
+          "exports": ["TimeField"],
+          "mode": "built-in",
+          "summary": "Enter time with configurable hour format and minute increments",
+          "caller": "Choose clock format, permitted times, time zone meaning and precision."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "time-field.unit",
+          "capabilities": ["time-field.time"],
+          "given": "TimeField in the time-field.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Types a time part by part on a 12-hour clock, moving on by itself, and reports it as HH:mm",
+          "evidence": {
+            "kind": "unit",
+            "file": "time-field.test.tsx",
+            "test": "types a time part by part on a 12-hour clock, moving on by itself, and reports it as HH:mm"
+          }
+        },
+        {
+          "id": "time-field.keyboard",
+          "capabilities": ["time-field.time"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["time-field.stories.tsx::WithValue"]
+          }
+        },
+        {
+          "id": "time-field.review-time",
+          "capabilities": ["time-field.time"],
+          "given": "Enter time with configurable hour format and minute increments",
+          "action": "Adjust minutes and compare the available clock formats",
+          "expected": "Displayed time and selected value agree",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["time-field.stories.tsx::Default", "time-field.stories.tsx::PickerOpen", "time-field.stories.tsx::Hour24", "time-field.stories.tsx::MinuteStep", "time-field.stories.tsx::FocusVisible", "time-field.stories.tsx::Disabled", "time-field.stories.tsx::Invalid"]
+          },
+          "checks": [
+            {
+              "id": "time-field.review-time.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "types a time part by part on a 12-hour clock, moving on by itself, and reports it as HH:mm",
+              "targets": [],
+              "file": "time-field.test.tsx",
+              "test": "types a time part by part on a 12-hour clock, moving on by itself, and reports it as HH:mm"
+            },
+            {
+              "id": "time-field.review-time.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "steps with the arrow keys, wrapping round, and moves minutes by minuteStep",
+              "targets": [],
+              "file": "time-field.test.tsx",
+              "test": "steps with the arrow keys, wrapping round, and moves minutes by minuteStep"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

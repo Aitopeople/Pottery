@@ -1,6 +1,8 @@
 # Typography
 
-Text styles for headings, body and inline code. Pick font sizes only by text token name.
+In `Verse`, `Heading` and `Text` keep their HTML roles with `unstyled`. The caller supplies size, weight and color. An inline `span` uses `text-body-sm` inside the paragraph.
+
+Text styles for headings, body and inline code. Size props name tokens. Local classes can set a different size.
 
 ## Caller decisions
 
@@ -10,10 +12,10 @@ Choose semantic level independently of type size. Use Label for a form control a
 
 - Use `Heading` for section titles, `Text` for paragraphs and supporting copy, and `Code` for identifiers inline in text (an order number, a token name).
 - Heading level (`level`) and size (`size`) are set separately: `level` for document structure, `size` for visual size. A small heading can still be an `h2`.
-- `display-xl` and `display-lg` grow with the window and balance their lines. Use them on any page for what leads it: the title of a landing page, an article or an album, or the one answer on a screen people work in. Text that repeats or sits beside controls stays at `display` and below.
+- `display-xl` and `display-lg` grow with the window and balance their lines. Use them on any page for what leads it: the title of a landing page, an article or an album, or the one answer on a screen people work in. When text repeats or sits beside controls, check wrapping and access to those controls at large text sizes.
 - The three display sizes read `font.display`, `tracking.display` and `font-weight.title`. The first two have no value by default, so titles keep the product's own `h1` font and spacing, or those around them. A font class in `className` wins over the theme. The weight is semibold. Set it to the typeface's own when it has only one. Set them in the product's theme, or in a page theme for one landing page.
 - Use CodeBlock for multi-line code, Kbd for keys, and Label for form field labels.
-- Don't set sizes with arbitrary classes (`text-[15px]`): pick the nearest text token.
+- Use a token when its meaning fits. Preserve intentional sizes such as `text-[15px]`. For inline text use a `span` with the desired classes.
 
 ## Variants
 
@@ -24,7 +26,7 @@ Choose semantic level independently of type size. Use Label for a form control a
 
 ## Narrow screens
 
-Test a long Korean heading, an unbroken string and twice the normal text size. Let line height grow with the font.
+Test a long Korean heading, an unbroken string and 200% browser zoom. Let line height grow with the font.
 
 ## States
 
@@ -33,7 +35,7 @@ Test a long Korean heading, an unbroken string and twice the normal text size. L
 
 ## Accessibility
 
-- Role: `Heading` renders `h1`–`h4` from `level` (default `h2`); `Text` renders `<p>`; `Code` renders `<code>`.
+- Role: `Heading` renders `h1`–`h6` from `level` (default `h2`); `Text` renders `<p>`; `Code` renders `<code>`.
 - Keyboard: none; text is not focusable.
 - Focus: none.
 - Name: headings name the sections they start, and screen-reader users navigate by them. Choose `level` by the page outline (don't skip levels), never by how big it should look.

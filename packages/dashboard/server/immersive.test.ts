@@ -103,10 +103,10 @@ describe("compileWarningFindings", () => {
   });
 });
 
-it("keeps the default budgets aligned and points both skill copies to project settings", () => {
+it("keeps the default budgets aligned and points the English skill to project settings", () => {
   const read = (name: string) => readFileSync(join(import.meta.dirname, "../../../skills/pottery-immersive", name), "utf8").split("\n").find((l) => l.startsWith("- **I4**"))!;
   expect([CANVAS_BUDGET, BUDGET.canvasCost, BUDGET.cost, BUDGET.contexts, BUDGET.passes]).toEqual([6, 6, 8, 2, 3]);
-  for (const name of ["SKILL.md", "SKILL.ko.md"]) {
+  for (const name of ["SKILL.md"]) {
     expect(read(name)).toContain("effectBudget");
     expect(read(name)).toContain("effect-page-budget");
   }

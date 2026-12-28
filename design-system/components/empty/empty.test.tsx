@@ -1,6 +1,17 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Empty } from "@/components/ui/empty";
+import userEvent from "@testing-library/user-event";
+
+it("adds a tab stop only for a provided action", async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(<Empty title="No messages" />);
+  await user.tab();
+  expect(document.activeElement).toBe(document.body);
+  rerender(<Empty title="No messages" action={<button>Write</button>} />);
+  await user.tab();
+  expect(document.activeElement).toBe(screen.getByRole("button"));
+});
 
 describe("Empty semantics", () => {
   it("renders the title as a heading and hides the icon from screen readers", () => {

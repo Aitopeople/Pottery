@@ -14,6 +14,100 @@
     { "path": "scene-shader.stories.tsx", "target": "recipes/scene-shader.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "scene-shader.motion",
+          "exports": ["sceneBinding", "ShaderScene"],
+          "mode": "composable",
+          "summary": "A pinned stage whose shader props follow scroll progress directly"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "scene-shader.unit",
+          "capabilities": ["scene-shader.motion"],
+          "given": "sceneBinding in the scene-shader.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Binds effect props to its scene's progress",
+          "evidence": {
+            "kind": "unit",
+            "file": "scene-shader.test.tsx",
+            "test": "binds effect props to its scene's progress"
+          }
+        },
+        {
+          "id": "scene-shader.keyboard",
+          "capabilities": ["scene-shader.motion"],
+          "given": "The preview has a keyboard task",
+          "action": "Run the declared key sequence",
+          "expected": "Each declared focus and state assertion holds",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["scene-shader.stories.tsx::Keyboard"]
+          }
+        },
+        {
+          "id": "scene-shader.reduced",
+          "capabilities": ["scene-shader.motion"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["scene-shader.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "scene-shader.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["scene-shader.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "scene-shader.review-motion",
+          "capabilities": ["scene-shader.motion"],
+          "given": "A pinned stage whose shader props follow scroll progress directly",
+          "action": "Exercise the trigger, inspect the final content and repeat at a narrow width",
+          "expected": "The configured state remains reachable and the content can still be read and operated",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["scene-shader.stories.tsx::Default", "scene-shader.stories.tsx::Scrolled"]
+          },
+          "checks": [
+            {
+              "id": "scene-shader.review-motion.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The scene remains visible and reports no shader compilation error.",
+              "targets": ["scene-shader.stories.tsx::Default"]
+            },
+            {
+              "id": "scene-shader.review-motion.review",
+              "method": "agent",
+              "validator": "contextual-review",
+              "expected": "Each change corresponds to the intended step.",
+              "targets": ["scene-shader.stories.tsx::Default"],
+              "when": "The visual treatment changes"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "scene-shader.example-with-grain",
+          "capabilities": ["scene-shader.motion"],
+          "summary": "With Grain",
+          "target": "scene-shader.stories.tsx::WithGrain"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "recipe": {

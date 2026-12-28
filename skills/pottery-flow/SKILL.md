@@ -26,7 +26,7 @@ Goal, task name, starting base and work folder.
 - **F8** Give an independent reviewer the task, base, work folder and installed `pottery-review` path. If unavailable disclose self-review and leave required independent checks pending.
 - **F9** After two failed fixes or blocking rounds report attempts and remaining blockers.
 - **F10** Report per `pottery` P9. Commit only on request.
-- **F11** Track each risk once with consumer, input, action, expected and actual outcome and evidence.
+- **F11** Share one plan and evidence log across build and review. Track each risk once with consumer, input, action, expected and actual outcome, scope and evidence. Assign unresolved checks by method.
 
 ## Steps
 

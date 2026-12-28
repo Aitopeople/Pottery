@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -39,6 +39,11 @@ describe("Autocomplete keyboard", () => {
     await user.keyboard("{Escape}");
     expect(input.getAttribute("aria-expanded")).toBe("false");
     expect(input.value).toBe("sex");
+    // Wait for the old portal to unmount before testing keyboard navigation on reopen.
+    await waitFor(() => expect(screen.queryByText("No suggestions")).toBeNull());
+    await user.keyboard("{Backspace}{ArrowDown}");
+    expect(highlighted()?.textContent).toBe("Seoul");
+    expect(input.getAttribute("aria-activedescendant")).toBe(highlighted()?.id);
   });
 
   it("is skipped by Tab when disabled", async () => {

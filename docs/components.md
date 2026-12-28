@@ -3,6 +3,40 @@
 How the default design system's components expect to be used. These hold for every component that
 `pottery add` installs.
 
+## Reading a component contract
+
+Use `pottery info card --json --brief` to discover behavior. Request `--spec` for the full cases, examples and declarations. The same lookup accepts a recipe or effect name. A missing search term does not rule out a design. Check what the caller can supply, what can be composed or styled, and what needs local code.
+
+Each entry in `registry-item.json` has one `meta.contract` for all its public names. The registry builder carries it into `meta.pottery.contract` and the CLI exposes it as `contract`. Keep the English `spec.md` for reasoning and trade-offs. Localize search phrases, UI labels and sample data separately.
+
+For bundled components, keep Korean display copy in the dashboard's [contract messages](../packages/dashboard/app/messages/contract.ko.json) and [preview names](../packages/dashboard/app/messages/preview-names.ko.json). Match the English phrase exactly. Identifiers, source test names, commands and recorded results stay in their original form. Switching the dashboard language preserves verification history.
+
+| Field | What to put there |
+| --- | --- |
+| `capabilities` | Describe behavior and name the exports that provide it. Use `built-in`, `composable`, `extensible` or `caller-owned` for each responsibility. A component can have several. Use documented props for actual API calls. |
+| `verificationCases` | Identify the capability, initial conditions, action, observable expectation and evidence. A unit reference points at a file and test name. A keyboard reference requires a preview with a keyboard flow. In version 2, use `checks` to separate measurable expectations from conditional review. |
+| `examples` | Optional compositions with a description and preview target. A case and an example can reference the same target. An empty list is valid. |
+
+Use stable item-qualified IDs such as `card.slot-styles` for links only. They are metadata. Each `file.stories.tsx::Export` identifies a runnable preview. Keep file names and exports stable when changing its role. An installed example file can contain verification cases and optional compositions. `--minimal` omits that file while leaving the catalog readable.
+
+### Choosing a verification check
+
+Version 1 stays readable, including legacy `manual` references. In version 2 use `evidence.kind = "checks"` to delegate individual assertions to the case's `checks` list. Keep the parent case and its original preview references. Count an open review only when its condition applies. An unmeasured part of the parent's expectation remains unconfirmed.
+
+Give every check a unique ID prefixed by the case ID, an observable `expected` result and a `targets` array. Choose one of the following pairs.
+
+| Method | Validator | Required evidence |
+| --- | --- | --- |
+| `unit` | `named-test` | Local `file` and exact `test` name. Use empty targets, including for libraries without previews. |
+| `browser` or `interaction` | `case-probe` | Representative targets from the parent case, a registered assertion and the smallest set of supported `conditions` needed to observe it. |
+| `agent` or `human` | `contextual-review` | A `when` condition for opening a review and a record of the relevant decision or environment. |
+
+For example, `card.rows` uses `["baseline", "viewport:360 input:touch"]` and `aurora.reduced` uses `["motion:reduce"]`. Existing probes without conditions retain their previous schedule. A keyboard case uses its tagged flow. In an installed app use `pottery verify --case card.rows --plan` to inspect the selection and omit `--plan` to run it. This does not cover unit tests, contextual decisions or downstream consumers. Keep examples open to other content, layouts and uses.
+
+In this repository run `pnpm test:cases utils.verify-ime checkbox.review-selection` for specific checks, or `pnpm test:cases utils` for one item's source unit checks. Overlapping requests for the same file and test run once. Each selector must match at least one source test. This command verifies only the named source assertions. Browser observations and installed consumer results require their own evidence. A registry entry by itself never counts as a pass.
+
+For example, put a product photograph behind arbitrary content with `Card.classNames`. The caller chooses the crop, overlay, text contrast, inventory and destination. Test that the intended action remains usable when the image fails. A store-specific component is optional. If a behavior is missing, implement it locally and propose sharing it once the public behavior and its checks are clear. Obtain approval before changing shared behavior.
+
 ## Checking one component
 
 ```sh

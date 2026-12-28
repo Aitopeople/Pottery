@@ -24,6 +24,84 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "drag-drop.move",
+          "exports": ["DragDrop", "Draggable", "DragHandle", "Droppable", "Sortable", "DragOverlay", "DropIndicator"],
+          "mode": "built-in",
+          "summary": "Move items between targets using configured drag handles",
+          "caller": "Choose content, grouping, permissions (canDrop), order and persistence."
+        },
+        {
+          "id": "drag-drop.policy",
+          "exports": ["DragDrop", "Draggable", "DragHandle", "Droppable", "Sortable", "DragOverlay", "DropIndicator"],
+          "mode": "built-in",
+          "summary": "Apply caller permissions at drop time, including reordering within a zone",
+          "uses": ["drag-drop.move"]
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "drag-drop.unit",
+          "capabilities": ["drag-drop.move"],
+          "given": "DragDrop in the drag-drop.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Previews only the source, marks the insertion boundary and commits once on release",
+          "evidence": {
+            "kind": "unit",
+            "file": "drag-drop.test.tsx",
+            "test": "previews only the source, marks the insertion boundary and commits once on release"
+          }
+        },
+        {
+          "id": "drag-drop.keyboard",
+          "capabilities": ["drag-drop.move"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["drag-drop.stories.tsx::Sortable"]
+          }
+        },
+        {
+          "id": "drag-drop.review-move",
+          "capabilities": ["drag-drop.move"],
+          "given": "Move items between targets using configured drag handles",
+          "action": "Attempt a move from a handle and from a disabled item",
+          "expected": "The allowed move updates the intended target while the disabled item stays put",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["drag-drop.stories.tsx::Default", "drag-drop.stories.tsx::HandleOnly", "drag-drop.stories.tsx::Disabled"]
+          },
+          "checks": [
+            {
+              "id": "drag-drop.review-move.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline"],
+              "expected": "The allowed move updates the intended target while the disabled item stays put",
+              "targets": ["drag-drop.stories.tsx::Default"]
+            }
+          ]
+        },
+        {
+          "id": "drag-drop.verify-policy",
+          "capabilities": ["drag-drop.policy"],
+          "given": "Move items between targets using configured drag handles",
+          "action": "Change the acceptance rule between drag start and release",
+          "expected": "Rechecks the pointer and policy on release and permits same-zone reordering",
+          "evidence": {
+            "kind": "unit",
+            "file": "drag-drop.test.tsx",
+            "test": "rechecks the pointer and policy on release and permits same-zone reordering"
+          }
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

@@ -139,3 +139,11 @@ export const SaveRetried = {
     { expectFocus: { role: "button", name: retryLabel() } }, { press: "Enter" }, { expectFocus: start().click },
   ],
 };
+
+export const PrintMark = {
+  args: {
+    unstyled: true,
+    className: "min-h-control-lg rounded-full border-2 px-lg font-mono underline focus-visible:outline-2 focus-visible:outline-offset-2 active:opacity-80 disabled:opacity-50",
+    children: sample({ en: "Print this edition", ko: "이 판 인쇄" }),
+  },
+};

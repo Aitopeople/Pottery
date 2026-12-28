@@ -12,7 +12,7 @@ motion base, `ScrollScene` and the scene recipes. Change it only together with e
 
 Keep the heading and a skip destination in the document. A pinned stage that cannot fit its
 content switches to list layout (`data-unpinned="overflow"`). On resize it checks the stage again.
-Reduced motion unpins immediately. Test short viewports with text at 200%, RTL focus in both
+Reduced motion unpins immediately. Test short viewports, 200% browser zoom, RTL focus in both
 directions, and a return from another route. Tilt and spotlight release the pointer on cancellation,
 blur and reduced motion. Keep the actual links and buttons on the stationary surface.
 A scene id also identifies the canvas pause choice in the current tab.
@@ -24,9 +24,9 @@ A scene id also identifies the canvas pause choice in the current tab.
 | Content first | The server HTML is the final state. A reveal hides only what is below the fold after hydration, and only in a keyframe's `from` |
 | Never take the input | Native scroll only: no wheel or touch listener that is not passive, no JS snapping, no scroll-jacking library. Keyboard scrolling and Tab keep working |
 | Reduced motion is a layout, not a slower animation | Under reduced motion a scene unpins and lists its steps in their final state; loops stop |
-| Pause what moves on its own | Anything that moves by itself for more than 5 s shows a pause control by default (WCAG 2.2.2) |
+| Pause what moves on its own | Offer pause or skip for loops and automatic motion from two seconds (M9). The five-second metadata threshold describes sustained playback only. |
 | Read scroll once | Shaders read `scrollY` once per frame from the effects runtime. CSS scroll timelines drive only `transform`, `opacity` and `filter` of DOM layers. Nothing reads styles or layout in a frame loop |
-| Marketing surfaces | Scenes and decorative recipes are for landing, product, campaign, portfolio, sign-in and empty-state pages. App screens use state-change motion only |
+| Context | Any page may use a recipe. Surface metadata describes examples. Check reading, input, repeated use and measured cost in context. |
 
 ## Folder
 
@@ -128,10 +128,10 @@ renders under `data-motion="reduce"` (the maturity gate, `design-system/MATURITY
 ## The page's own picture
 
 `art-stage` hands a drawing a 2D or WebGL2 context and keeps the size, clock, pause, reduced motion, context loss and
-fallback. It is the one place for a canvas that is not a stack of effects; what it draws is the page's choice.
+fallback. Choose it when these behaviors fit. A custom renderer can own the same responsibilities and support direct input inside its canvas.
 
 Use `edge-glint` for one decorative sweep on focus, a fine hover or an explicit change of `active`. Keep the real focus indicator. A `marquee` containing actions uses one stationary list. Do not clone links. For a stack, only the card itself takes input. On a short viewport, let oversized steps scroll naturally and keep the actual focused control in view.
 
-`tilt-card` is allowed only on marketing surfaces, for a decorative picture: fine pointer only, off under
+`tilt-card` tilts a decorative picture: fine pointer only, off under
 reduced motion, at most `--motion-tilt` degrees, and only the picture (`TiltCardMedia`) tilts; the card, its
-text and its controls stay flat (`pottery-motion` M4 has the exception).
+text and its controls stay flat.

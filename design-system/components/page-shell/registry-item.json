@@ -33,6 +33,78 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "page-shell.regions",
+          "exports": ["AppSurface", "PageShell"],
+          "mode": "built-in",
+          "summary": "Provide a main landmark and optional heading, actions, filters and responsive navigation."
+        },
+        {
+          "id": "page-shell.layout",
+          "exports": ["AppSurface", "PageShell"],
+          "mode": "extensible",
+          "summary": "Choose local widths, gutters, spacing and the order of page content."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "page-shell.order",
+          "capabilities": ["page-shell.layout"],
+          "given": "The caller provides its own heading.",
+          "action": "Omit the optional slots.",
+          "expected": "Heading order and spacing follow the caller.",
+          "evidence": {
+            "kind": "unit",
+            "file": "page-shell.test.tsx",
+            "test": "keeps the caller’s heading and section order without reserving space for omitted slots"
+          }
+        },
+        {
+          "id": "page-shell.resize",
+          "capabilities": ["page-shell.regions", "page-shell.layout"],
+          "given": "A shell may be embedded or full width.",
+          "action": "Resize around the layout breakpoints.",
+          "expected": "The main content, heading and actions remain accessible.",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["page-shell.stories.tsx::Default", "page-shell.stories.tsx::CustomHeading", "page-shell.stories.tsx::WithSidebar", "page-shell.stories.tsx::WithFilters", "page-shell.stories.tsx::WidthDefault", "page-shell.stories.tsx::WidthMd", "page-shell.stories.tsx::WidthLg", "page-shell.stories.tsx::WidthWide", "page-shell.stories.tsx::WidthFull", "page-shell.stories.tsx::SpacingNone", "page-shell.stories.tsx::WidthNarrow", "page-shell.stories.tsx::LongTitle", "page-shell.stories.tsx::ManyActions", "page-shell.stories.tsx::EmbeddedWorkspace"]
+          },
+          "checks": [
+            {
+              "id": "page-shell.resize.auto",
+              "method": "interaction",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The main content, heading and actions remain accessible.",
+              "targets": ["page-shell.stories.tsx::ManyActions"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "page-shell.example-with-sidebar",
+          "capabilities": ["page-shell.regions", "page-shell.layout"],
+          "summary": "One arrangement of optional page regions.",
+          "target": "page-shell.stories.tsx::WithSidebar"
+        },
+        {
+          "id": "page-shell.example-with-filters",
+          "capabilities": ["page-shell.regions", "page-shell.layout"],
+          "summary": "One arrangement of optional page regions.",
+          "target": "page-shell.stories.tsx::WithFilters"
+        },
+        {
+          "id": "page-shell.example-embedded-workspace",
+          "capabilities": ["page-shell.regions", "page-shell.layout"],
+          "summary": "One arrangement of optional page regions.",
+          "target": "page-shell.stories.tsx::EmbeddedWorkspace"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

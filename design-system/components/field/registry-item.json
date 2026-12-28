@@ -28,6 +28,55 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "field.feedback",
+          "exports": ["Field", "FieldLabel", "FieldControl", "FieldDescription", "FieldError", "FormValue", "useFormReset"],
+          "mode": "built-in",
+          "summary": "Associate control, label, description and validity",
+          "caller": "Choose a persistent name, supporting text and validation timing."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "field.unit",
+          "capabilities": ["field.feedback"],
+          "given": "Field in the field.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Reaches the control with the keyboard and reads its label, help and error",
+          "evidence": {
+            "kind": "unit",
+            "file": "field.test.tsx",
+            "test": "reaches the control with the keyboard and reads its label, help and error"
+          }
+        },
+        {
+          "id": "field.review-feedback",
+          "capabilities": ["field.feedback"],
+          "given": "Associate control, label, description and validity",
+          "action": "Inspect the control with and without an error",
+          "expected": "The control exposes the relevant label and feedback",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["field.stories.tsx::Default", "field.stories.tsx::FocusVisible", "field.stories.tsx::Disabled", "field.stories.tsx::Invalid"]
+          },
+          "checks": [
+            {
+              "id": "field.review-feedback.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "reaches the control with the keyboard and reads its label, help and error",
+              "targets": [],
+              "file": "field.test.tsx",
+              "test": "reaches the control with the keyboard and reads its label, help and error"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

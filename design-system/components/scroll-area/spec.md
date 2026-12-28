@@ -19,7 +19,7 @@ None. ScrollArea draws no frame: give it a border, radius or background with `cl
 
 ## Narrow screens
 
-Use height or max-height on the root and allow its flex or grid parent to shrink. At 200% text move to the last item and back. A hidden root without a moving viewport loses content.
+Use height or max-height on the root and allow its flex or grid parent to shrink. At 200% browser zoom move to the last item and back. A hidden root without a moving viewport loses content.
 
 ## States
 

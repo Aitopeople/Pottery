@@ -20,7 +20,7 @@ A product acknowledges an experimental import with a reason: `// pottery-ignore 
 Machine-checkable (M) unless marked as human (H):
 
 - **M** `registry-item.json` is complete and accurate: owner, exports, a Korean description in `i18n.ko`, and a `tokens` list that names every token the component's source uses. An empty list is right for a component that uses none (`[]`).
-- **M** `spec.md` and `spec.ko.md` both have these sections: **Usage** (when to use it and when not), **Variants**, **States**, **Accessibility** (keyboard, role, focus), and **Spacing** with a `pottery-rules` block.
+- **M** `spec.md` has these sections: **Usage** (when to use it and when not), **Variants**, **States**, **Accessibility** (keyboard, role, focus), and **Spacing** with a `pottery-rules` block.
 - **M** The stories file has a story for each variant and each state listed in States, including disabled, focus-visible and error where they apply.
 - **M** Drift is clean on the component's own source: no hardcoded values or arbitrary classes.
 - **M** An automated accessibility check (axe) passes on every story in light and dark.
@@ -31,8 +31,8 @@ Machine-checkable (M) unless marked as human (H):
 
 `pottery maturity [names…]` (run in the design system) reports, per component, which machine gates fail. It exits 1 only when a component marked beta or stable fails, or an effect or recipe fails the gates of its own level ([below](#effects-and-recipes)), and CI runs it. Library items with no UI file (`utils`, `effects`, `motion-base`) are exempt.
 
-- **Spec sections** are `##` headings: `Usage`, `Variants`, `States`, `Accessibility`, `Spacing` in `spec.md`; `사용`, `변형`, `상태`, `접근성`, `간격` in `spec.ko.md`. The `pottery-rules` block sits in the spacing section.
-- **Listed variants and states** are bullets that start with a name in backticks: ``- `disabled` — …``. Each needs a story export named in PascalCase (`focus-visible` → `FocusVisible`), or the story the bullet points to with ``→ `Sizes` ``. Both languages must list the same names. Hover and pressed are pointer interactions a static story cannot show, so specs describe them in a prose line instead.
+- **Spec sections** are `##` headings: `Usage`, `Variants`, `States`, `Accessibility`, `Spacing` in `spec.md`. The `pottery-rules` block sits in the spacing section.
+- **Listed variants and states** are bullets that start with a name in backticks: ``- `disabled` — …``. Each needs a story export named in PascalCase (`focus-visible` → `FocusVisible`), or the story the bullet points to with ``→ `Sizes` ``. For a nonvisual state, use an explicit named test such as ``→ `unit:field.parse` `` in place of a preview. Keep rendered coverage for variants and visual or interactive states. Hover and pressed are pointer interactions a static story cannot show, so specs describe them in a prose line instead.
 - **Tokens**: every token Drift finds in the source must be in `meta.tokens`. An entry can be a token (`color.primary.default`), a group (`color.primary` covers `.default` and `.hover`) or a namespace (`spacing.*`, for layout primitives that take any spacing token as a prop). Every entry must exist in the token set. Classes built at runtime are invisible to Drift, so list their tokens by hand.
 - **Drift** runs on the component's source with class placeholders filled in, as `registry build` writes it. `raw-html` does not count inside a component.
 - **Interactive** means the source uses an interactive Base UI part, cmdk, embla, react-day-picker or react-resizable-panels, renders a native control or link, or imports an interactive design-system component. `meta.interactive` in `registry-item.json` overrides the guess. An interactive component needs `<name>.test.tsx` that drives it from the keyboard (`user.keyboard`, `user.tab`).
@@ -79,7 +79,7 @@ Catalog effects (`design-system/effects/<name>/`) and recipes (`design-system/re
 
 ### experimental → beta
 
-- **M** Both specs have a "when not to use" section: `## When not to use` (or `## When not to use it`) and `## 쓰지 않을 때` (or `사용하지 않을 때`, `쓰지 말아야 할 때`), not empty.
+- **M** Include guidance in `## When not to use` or `## When not to use it` about behavior mismatches and alternatives.
 - **M** Recipes that read scroll have a story whose `flow` has a `{ scroll: … }` step. A recipe reads scroll when its own source uses `ScrollScene` or `SceneLayer`, a scroll or view timeline (`animation-timeline`, `view-timeline`, `scroll-timeline`), Motion's `useScroll`, `useInView` or `whileInView`, a `scroll` event, `scrollY`, or an effect `scroll` binding. Imports from the motion base do not count: `usePlayback` only pauses.
 - **M** Effects declare a tier: `meta.effect.tier` in `registry-item.json` is one of `T0`–`T3`, and every `tier:` that `defineEffect` declares in the effect's source equals it. Whether the effect really fits that tier is measured by `pottery verify` (`effect-tier`), not here.
 - **H** Design review, recorded in `meta.reviews.design` as for components.

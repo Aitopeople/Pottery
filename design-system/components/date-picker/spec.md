@@ -1,5 +1,7 @@
 # Date Picker
 
+`CustomSlots` styles the trigger, portal popup and calendar via `classNames.trigger`, `classNames.popup` and `classNames.calendar`. `className` stays on the root.
+
 A form field showing a date, with a Calendar that opens in a popover when pressed.
 
 ## Caller decisions

@@ -168,3 +168,17 @@ it("exposes portal slots without requiring descendant selectors", async () => {
   expect(option.className).toBe("choice");
   expect(option.closest(".surface")).toBeTruthy();
 });
+
+it("lets the caller draw both icons without losing keyboard selection or the trigger name", async () => {
+  const user = userEvent.setup();
+  render(<Select aria-label="Ink" unstyled triggerIcon="+" itemIndicator="*" defaultValue="a"
+    options={[{ label: "Blue", value: "a" }, { label: "Red", value: "b" }]} />);
+  await user.tab();
+  const trigger = screen.getByRole("combobox", { name: "Ink" });
+  expect(document.activeElement).toBe(trigger);
+  expect(trigger.textContent).toContain("+");
+  await user.keyboard("{Enter}");
+  expect(await screen.findByText("*")).toBeTruthy();
+  await user.keyboard("{ArrowDown}{Enter}");
+  await waitFor(() => expect(trigger.textContent).toContain("Red"));
+});
