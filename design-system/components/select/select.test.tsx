@@ -179,6 +179,10 @@ it("lets the caller draw both icons without losing keyboard selection or the tri
   expect(trigger.textContent).toContain("+");
   await user.keyboard("{Enter}");
   expect(await screen.findByText("*")).toBeTruthy();
-  await user.keyboard("{ArrowDown}{Enter}");
+  // The option indicator mounts before the list receives keyboard focus.
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("option", { selected: true })));
+  await user.keyboard("{ArrowDown}");
+  expect(document.activeElement?.textContent).toContain("Red");
+  await user.keyboard("{Enter}");
   await waitFor(() => expect(trigger.textContent).toContain("Red"));
 });

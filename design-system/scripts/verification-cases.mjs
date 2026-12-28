@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmdirSync, unlinkSync } from "node:fs";
+import { mkdirSync, renameSync, writeFileSync, existsSync, mkdtempSync, readFileSync, rmdirSync, unlinkSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -51,6 +51,26 @@ export function missingResults(plan, report) {
   });
 }
 
+// Historical receipts describe this source checkout, never the consuming app.
+// Keep separate receipts per id so disjoint runs cannot overwrite one another.
+export function recordUnits(plan, report, root = system) {
+  const dir = join(root, ".pottery/cache/unit-results");
+  mkdirSync(dir, { recursive: true });
+  const at = new Date().toISOString();
+  for (const {path, test, ids} of plan) {
+    const matches = report.testResults.filter(file => resolve(file.name) === path)
+      .flatMap(file => file.assertionResults.filter(row => row.title === test));
+    const result = matches.some(row => row.status === "failed") ? "failed" :
+      matches.length && matches.every(row => row.status === "passed") ? "passed" : "missing";
+    for (const id of ids) {
+      if (!/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(id)) throw Error("Invalid source check ID");
+      const temp = join(dir, id + "." + process.pid + ".tmp");
+      writeFileSync(temp, JSON.stringify({ id, test, result, at }), { flag: "wx" });
+      renameSync(temp, join(dir, id + ".json"));
+    }
+  }
+}
+
 function main() {
   const plan = unitPlan(process.argv.slice(2));
   const files = [...new Set(plan.map(row => row.path))];
@@ -63,11 +83,13 @@ function main() {
       "--testNamePattern", "(?:^|\\s)(?:" + names.join("|") + ")$", "--reporter=default", "--reporter=json", "--outputFile.json", output],
       { cwd: repo, stdio: "inherit" });
     if (run.error) throw run.error;
+    const report = existsSync(output) ? JSON.parse(readFileSync(output, "utf8")) : { testResults: [] };
+    recordUnits(plan, report);
     if (run.status !== 0) {
       process.exitCode = run.status ?? 1;
       return;
     }
-    const missing = missingResults(plan, JSON.parse(readFileSync(output, "utf8")));
+    const missing = missingResults(plan, report);
     if (missing.length) throw Error("No passing result for " + missing.flatMap(row => [...row.ids]).join(", "));
   } finally {
     if (existsSync(output)) unlinkSync(output);

@@ -327,6 +327,17 @@ describe.runIf(chromiumInstalled())("view transitions", () => {
 });
 
 describe.runIf(chromiumInstalled())("runVerify in a browser", () => {
+  it.each([["grid.review-tracks", 10], ["stack.wrapping", 6]] as const)(
+    "runs the full %s story and condition matrix", { timeout: 120000 }, async (caseId, count) => {
+      const copy = testRun("system");
+      try {
+        const report = await verifyInto({ root: example, caseId }, copy.dir);
+        expect(report.runs).toHaveLength(count);
+        const failures = report.runs.filter(run => !run.caseResults?.some(result =>
+          result.checkId === caseId + ".auto" && result.status === "passed"));
+        expect(failures.map(({ target, condition, caseResults }) => ({ target, condition, caseResults }))).toEqual([]);
+      } finally { copy.close(); }
+    });
   it("shares clean development conditions across scopes while running only the missing conditions", { timeout: 90000 }, async () => {
     const copy = testRun("system");
     const id = "src/components/ui/card.stories.tsx::Comparison";

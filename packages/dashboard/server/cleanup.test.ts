@@ -255,6 +255,34 @@ it("previews without writes, rejects stale cleanup, and restores archives and re
     expect(read("src/b.tsx")).toContain("gap-md");
     expect(await undo()).toBe(200);
     expect(read("src/b.tsx")).toBe(styles);
+
+    mkdirSync(join(root, "src/styles"), { recursive: true });
+    const global = "src/styles/global.css";
+    const css = ".a{gap:6px}.b{gap: 6px}.c{gap:6px}";
+    write(global, "/* app */\n");
+    write("src/cards.css", css);
+    const stylesScan = await (await api("drift")).json() as CheckReport;
+    const cssHits = stylesScan.findings.filter(f => f.file === "src/cards.css" && f.property === "gap");
+    expect(cssHits).toHaveLength(3);
+    const promote = (revision?: string, name = "--project-panel") => fetch(server.url + "/api/drift/reuse", {
+      headers: { "x-pottery-token": token, "Content-Type": "application/json" }, method: "POST",
+      body: JSON.stringify({ revision, token: name, locations: [cssHits[0], cssHits[2]].map(f => JSON.stringify([f.file, f.line, f.column, f.text])) }),
+    });
+    expect((await promote(undefined, "--project-bad;")).status).toBe(409);
+    const stylePreview = await (await promote()).json() as { revision: string; diffs: unknown[] };
+    expect(stylePreview.diffs).toHaveLength(2);
+    expect(read("src/cards.css")).toBe(css);
+    write(global, ":root{--project-panel:20px}");
+    expect((await promote(stylePreview.revision)).status).toBe(409);
+    write(global, "/* changed */");
+    expect((await promote(stylePreview.revision)).status).toBe(409);
+    write(global, "/* app */\n");
+    expect((await promote(stylePreview.revision)).status).toBe(200);
+    expect(read("src/cards.css")).toBe(".a{gap:var(--project-panel)}.b{gap: 6px}.c{gap:var(--project-panel)}");
+    expect(read(global)).toContain("--project-panel: 6px");
+    expect(await undo()).toBe(200);
+    expect(read(global)).toBe("/* app */\n");
+    expect(read("src/cards.css")).toBe(css);
   } finally {
     await server.close();
     rmSync(root, { recursive: true, force: true });

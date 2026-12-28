@@ -37,7 +37,7 @@
               "validator": "case-probe",
               "conditions": ["baseline", "viewport:360 input:touch"],
               "expected": "The chosen axis and spacing hold without reordering content.",
-              "targets": ["stack.stories.tsx::Row"]
+              "targets": ["stack.stories.tsx::Column", "stack.stories.tsx::Row", "stack.stories.tsx::LocalAlignment"]
             }
           ]
         }

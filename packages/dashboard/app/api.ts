@@ -56,6 +56,7 @@ export interface CatalogItem {
   previews?: string[];
   contract?: import("@ptry/core").ComponentContract;
   checks?: Record<string, CheckView>;
+  sourceRuns?: Record<string, { at: string; result: "passed" | "failed" | "missing" }>;
   keyboard?: Record<string, { at: string; runs: { target: string; condition: string; errors: number; reused: boolean }[] }>;
   specLocale?: string;
   name: string;

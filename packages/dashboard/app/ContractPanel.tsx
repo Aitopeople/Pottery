@@ -15,6 +15,10 @@ export function ContractPanel({ item, tab, previews, current, select, onSaved }:
   const copy = (text: string) => contractCopy(text, locale);
   const data = item.contract;
   if (!data) return <p className="ed-note">{t.noCases}</p>;
+  const unitRecord = (id: string) => {
+    const run = item.sourceRuns?.[id];
+    return run && <p className="ed-note">{t.check.sourceRun} · {run.at.slice(0, 10)} · {t.check.status[run.result]}</p>;
+  };
   const previewId = (relative: string) => previews.find(p => p.id === relative || p.id.endsWith("/" + relative))?.id;
   const target = (relative: string) => {
     const id = previewId(relative);
@@ -42,13 +46,18 @@ export function ContractPanel({ item, tab, previews, current, select, onSaved }:
         <dl><dt>{t.contract.given}</dt><dd>{copy(c.given)}</dd>
           <dt>{t.contract.action}</dt><dd>{copy(c.action)}</dd></dl>
         {c.evidence.kind === "unit" && <>
-          <p className="ed-note">{t.check.linked}</p>
+          {unitRecord(c.id) ?? <p className="ed-note">{t.check.linked}</p>}
           <code>{c.evidence.file} · {c.evidence.test}</code>
         </>}
         {/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(c.id) && ((c.evidence.kind === "keyboard" && c.evidence.targets.some(previewId)) ||
           c.checks?.some(check => check.validator === "case-probe" && check.targets.some(previewId))) &&
           <p>{t.check.focused}<code>pottery verify --case {c.id}</code></p>}
       </details>
+      {c.checks?.filter(check => check.method === "unit" && item.sourceRuns?.[check.id]).map(check =>
+        <div key={check.id}><code>{check.id}</code>{unitRecord(check.id)}</div>)}
+      {c.evidence.kind !== "unit" && !c.evidence.targets.some(previewId) &&
+        (c.evidence.kind === "keyboard" || c.checks?.some(check => check.validator === "case-probe")) &&
+        <p>{t.check.reference}<code>pottery verify --case {c.id} --fixture</code></p>}
       {c.checks?.map(check => <CheckEvidence key={check.id} check={check} parentExpected={c.expected} view={item.checks?.[check.id]} onSaved={onSaved} />)}
       {c.evidence.kind === "keyboard" && (item.keyboard?.[c.id] ? (
         <details>

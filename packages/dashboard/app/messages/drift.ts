@@ -67,7 +67,8 @@ export const en = {
   usageCounts: ({ total, kept, fresh, revisit }: { total: number; kept: number; fresh: number; revisit: number }) =>
     [total + " total", kept + " kept", fresh + " new", revisit + " to review again"].join(" · "),
   keepStyles: "Keep local", keptStyles: "Kept locally", revisit: "Review again",
-  sameLine: "Several matches on one line. Review separately.", tooMany: "Narrow the selection to 100 or fewer occurrences.", noExact: "No exact shared token. Keep the local style or review individually.",
+  newProjectToken: "Create a project CSS variable", tokenName: "Variable name",
+  sameLine: "Overlapping matches. Review separately.", tooMany: "Narrow the selection to 100 or fewer occurrences.", noExact: "No exact shared token. Keep the local style or review individually.",
   recurring: "Across files", localStyle: "Local style", design: "Design suggestions", repeat: "Repeated styles to consider as shared tokens",
   errors: "Errors", warnings: "Warnings", review: "Review", exceptions: "Exceptions",
   group: "Group by", file: "File", rule: "Rule", component: "Element", other: "Other",
@@ -167,7 +168,8 @@ export const ko: typeof en = {
   usageCounts: ({ total, kept, fresh, revisit }) =>
     ["전체 " + total, "유지 " + kept, "신규 " + fresh, "재검토 " + revisit].join(" · "),
   keepStyles: "로컬 스타일 유지", keptStyles: "유지 중", revisit: "다시 검토",
-  sameLine: "한 줄에 여러 항목이 있어 개별 검토가 필요해요.", tooMany: "100개 이하로 범위를 좁혀 주세요.", noExact: "모두에 일치하는 토큰이 없어요. 로컬 스타일을 유지하거나 개별 검토하세요.",
+  newProjectToken: "프로젝트 CSS 변수 만들기", tokenName: "변수 이름",
+  sameLine: "위치가 겹치는 항목은 개별 검토가 필요해요.", tooMany: "100개 이하로 범위를 좁혀 주세요.", noExact: "모두에 일치하는 토큰이 없어요. 로컬 스타일을 유지하거나 개별 검토하세요.",
   recurring: "여러 파일에서 반복", localStyle: "파일 내 스타일", design: "디자인 제안", repeat: "공용 토큰으로 검토할 반복 스타일",
   errors: "오류", warnings: "경고", review: "검토", exceptions: "예외",
   group: "묶어 보기", file: "파일", rule: "규칙", component: "요소", other: "기타",

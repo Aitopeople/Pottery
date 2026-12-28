@@ -136,3 +136,23 @@ export function checkViews(root: string, entry: LockEntry | undefined, rows: Ver
   }
   return views;
 }
+
+/** A source run is historical context only. Never promote it to an app pass. */
+export function sourceRuns(system: string, rows: VerificationCase[]) {
+  const runs: Record<string, { at: string; result: "passed" | "failed" | "missing" }> = {};
+  for (const row of rows) {
+    const units = row.checks?.filter(c => c.method === "unit") ?? [];
+    const checks = row.evidence.kind === "unit" ? [{ id: row.id, test: row.evidence.test }, ...units] : units;
+    for (const { id, test } of checks) {
+      if (!/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(id)) continue;
+      const file = join(system, ".pottery/cache/unit-results", id + ".json");
+      try {
+        if (!existsSync(file)) continue;
+        const record = JSON.parse(readFileSync(file, "utf8"));
+        if (record.id === id && record.test === test && dated(record.at) && ["passed", "failed", "missing"].includes(record.result))
+          runs[id] = { at: new Date(record.at).toISOString(), result: record.result };
+      } catch { /* A missing or corrupt receipt cannot be evidence. */ }
+    }
+  }
+  return runs;
+}

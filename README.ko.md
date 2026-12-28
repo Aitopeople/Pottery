@@ -147,6 +147,10 @@ pnpm exec playwright install chromium
 pnpm pottery verify --changed
 ```
 
+최소 설치한 Vite 프로젝트에서 `pnpm pottery verify --case grid.review-tracks --fixture --plan`으로 원본 예시와 검사 조건을 확인해요. `--plan`을 빼면 프로젝트의 Vite, Tailwind 플러그인과 React 의존성을 사용해 검사하고 임시 파일과 스크린샷을 지워요. 프로젝트에서 수정한 화면은 별도로 검증하세요. 디자인 시스템 저장소에서 `pnpm test:cases grid`를 실행하면 대시보드에 원본 테스트 이력이 표시돼요.
+
+Drift에서 반복된 CSS 값의 사용 위치를 고르고 프로젝트 변수 이름을 입력하세요. 변경 내용을 미리 본 뒤 적용하면 전역 스타일시트에 변수가 추가돼요. 변경 이력에서 한 번에 되돌릴 수 있어요.
+
 `verify`는 스토리와 페이지를 Chromium에서 여러 조건으로 띄워요.
 
 - 디자인 시스템의 `devices.ts`에 있는 화면 폭, 색 모드, 고대비

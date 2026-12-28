@@ -1,3 +1,4 @@
+import { projectStyle } from "../../server/project-style.ts";
 import { VerificationPanel } from "../VerificationPanel.tsx";
 import { useEffect, useRef, useState } from "react";
 import { Select } from "../controls.tsx";
@@ -122,12 +123,38 @@ export function styleClusters(active: Finding[]) {
   }
   return [...repeated].map(([value, items]) => {
     const files = new Set(items.map(f => f.file));
-    const uniqueRows = new Set(items.map(f => JSON.stringify([f.file, f.line]))).size === items.length;
-    const token = uniqueRows && items.length <= 100 && items[0].candidates?.find(c => c.from === c.to && c.replacement &&
+    const distinct = items.every((f, i) => !items.slice(0, i).some(g => g.file === f.file && g.line === f.line &&
+      f.column < g.column + g.text.length && g.column < f.column + f.text.length));
+    const token = distinct && items.length <= 100 && items[0].candidates?.find(c => c.from === c.to && c.replacement &&
       items.every(f => f.candidates?.some(other => other.token === c.token && other.from === c.from && other.to === c.to && other.replacement)));
-    const reason = !uniqueRows ? "sameLine" : items.length > 100 ? "tooMany" : "noExact";
+    const reason = !distinct ? "sameLine" : items.length > 100 ? "tooMany" : "noExact";
     return { value, items, files, token, reason } as const;
   }).filter(g => g.files.size > 1 || g.items.length >= 3).sort((a, b) => b.files.size - a.files.size || b.items.length - a.items.length);
+}
+
+function ProjectToken({ items, busy, review }: {
+  items: Finding[]; busy: boolean; review: (name: string, selection: Finding[]) => void;
+}) {
+  const t = useT().drift;
+  const [name, setName] = useState("");
+  const [excluded, setExcluded] = useState<string[]>([]);
+  const one = projectStyle(items[0]);
+  if (!one || !items.every(f => projectStyle(f) === one && f.property === items[0].property)) return null;
+  const location = (f: Finding) => JSON.stringify([f.file, f.line, f.column]);
+  const selected = items.filter(f => !excluded.includes(location(f)));
+  return <details>
+    <summary>{t.newProjectToken}</summary>
+    <label>--project-<input aria-label={t.tokenName} value={name} placeholder="card-gap" maxLength={48}
+      onChange={event => setName(event.target.value)}/></label>
+    {items.map(f => {
+      const id = location(f);
+      return <div key={id}><label><input type="checkbox" checked={!excluded.includes(id)}
+        onChange={e => setExcluded(e.target.checked ? excluded.filter(x => x !== id) : [...excluded, id])}/>
+        {f.file}:{f.line}:{f.column}</label></div>;
+    })}
+    <button className="secondary small" disabled={busy || selected.length < 2 || selected.length > 100 || !/^[a-z][a-z0-9-]{0,47}$/.test(name)}
+      onClick={() => review("--project-" + name, selected)}>{t.reviewSwap} ({selected.length})</button>
+  </details>;
 }
 
 export function DriftScreen({ root, onChanged }: { root: string; onChanged: () => void }) {
@@ -332,7 +359,8 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
           <li key={value}><code>{value}</code> × {items.length} · {files.size === 1 ? t.localRepeat : t.recurring}
             <div>{items.map(f => <a className="mono" key={JSON.stringify([f.file, f.line, f.column])} href={editorLink(root, f.file, f.line)}>{f.file}:{f.line}:{f.column} </a>)}</div>
             {items.length <= 100 && items.every(f => f.styleRevision) && <button className="secondary small" disabled={busy} onClick={() => keepStyles(items, true)}>{t.keepStyles}</button>}
-            {!token && <span className="muted">{t[reason]}</span>}
+            <ProjectToken items={items} busy={busy} review={reviewReuse}/>
+            {!token && !projectStyle(items[0]) && <span className="muted">{t[reason]}</span>}
             {token && <button className="secondary small" disabled={busy} onClick={() => reviewReuse(token.token, items)}>{t.reviewSwap} · {token.token}</button>}
           </li>)}</ul>
       </details>}

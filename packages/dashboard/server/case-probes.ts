@@ -224,11 +224,53 @@ async function marquee({ page, target }: ProbeInput) {
 // These contracts use fixed fixtures. Never impose their alignment or proportions on arbitrary screens.
 async function layout({ page, target }: ProbeInput) {
   const name = target.split("/").at(-1)!.split(".stories.")[0];
+  const story = target.split("::")[1];
+  if ((name === "grid" && ["Container", "IndependentAxes", "CustomTracks", "FluidTracks"].includes(story)) ||
+      (name === "stack" && story === "LocalAlignment")) {
+    // Measure the fixture's own query boundary, independent of the page. Put
+    // the original inline style back before screenshots or other probes run.
+    const samples = await page.evaluate(({ name, story }) => {
+      const el = document.querySelector<HTMLElement>("[data-slot=" + name + "]");
+      const frame = el?.parentElement;
+      if (!el || !frame) return;
+      const before = frame.getAttribute("style");
+      try {
+        return [32, 48, 64].map(width => {
+          frame.style.setProperty("width", width + "rem", "important");
+          frame.style.setProperty("max-width", "none", "important");
+          frame.style.setProperty("flex", "none", "important");
+          const css = getComputedStyle(el);
+          const x = parseFloat(css.columnGap), y = parseFloat(css.rowGap);
+          const tracks = css.gridTemplateColumns.split(" ").map(parseFloat);
+          const md = width >= 42, lg = width >= 56;
+          let ok = x > 0 && y > 0;
+          if (name === "stack") {
+            ok &&= css.flexDirection === (md ? "row" : "column") && css.alignItems === (md ? "baseline" : "center") &&
+              css.justifyContent === "space-between" && x > y;
+          } else {
+            const count = story === "CustomTracks" ? 2 : lg ? (story === "Container" ? 12 : 3) : md ? 2 : 1;
+            ok &&= tracks.length === count && tracks.every(n => n > 0);
+            if (story === "IndependentAxes") ok &&= css.justifyItems === (lg ? "end" : md ? "center" : "stretch") && y > x;
+            if (story === "CustomTracks" || (story === "FluidTracks" && count === 2)) ok &&= Math.abs(tracks[0] - 2 * tracks[1]) <= 1;
+            if (story === "FluidTracks" && !md) ok &&= x === 16;
+          }
+          return { width, x, y, columns: tracks.length, direction: css.flexDirection, ok };
+        });
+      } finally {
+        if (before === null) frame.removeAttribute("style");
+        else frame.setAttribute("style", before);
+      }
+    }, { name, story });
+    fixture(samples, "Missing query boundary");
+    const actual = JSON.stringify(samples);
+    assertCase(samples.every(sample => sample.ok), actual);
+    return actual;
+  }
   if (name === "chart") {
     await page.locator("[data-slot=chart-group] button").click({ timeout: 1200 });
     await settle(page);
   }
-  const result = await page.evaluate(kind => {
+  const result = await page.evaluate(({kind, story}) => {
     const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)];
     const slot = (key: string) => all("[data-slot=" + key + "]");
     const nodes = kind === "typography" ? all("#root p, #root span").filter(el => /[가-힣]/.test(el.textContent || ""))
@@ -364,10 +406,11 @@ async function layout({ page, target }: ProbeInput) {
           const a = box(items[i - 1]), b = box(el);
           return b.top >= a.bottom - 1 ? b.top >= a.bottom + rowGap - 1 : b.left >= a.right + gap - 1;
         });
-        return report(gap > 0 && rowGap > 0 && items.length > 1 && items.every(within) && ordered, { gap, rowGap, items: items.length });
+        const axis = kind !== "stack" || style.flexDirection === (story === "Column" ? "column" : "row");
+        return report(axis && gap > 0 && rowGap > 0 && items.length > 1 && items.every(within) && ordered, { gap, rowGap, items: items.length });
       }
     }
-  }, name);
+  }, { kind: name, story });
   fixture(result, "No matching " + name + " fixture");
   const actual = JSON.stringify(result.values);
   assertCase(result.ok, actual);
