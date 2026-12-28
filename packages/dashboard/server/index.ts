@@ -762,7 +762,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       const lock = readLock(config.root);
       if (!lock || !Object.hasOwn(lock.components, name)) throw new HttpError(404, "Unknown installed item");
       const minimal = lock.components[name].examples === "omitted";
-      const plan = planInstall(config, [name], { minimal });
+      const plan = planInstall(config, [name], { minimal, examples: !minimal });
       // Reuse core decisions. Never send comparison bodies or stored originals here.
       return {
         version: plan.version, mode: plan.mode, revision: plan.revision,

@@ -15,12 +15,12 @@ metadata:
 
 Read only the active task and relevant reference. Edit locally here. For new layouts use `pottery-direction` then `pottery-build`. Add `pottery-states` for state changes or `pottery-flow` for coordinated decisions. Honor project rules and requested reviews.
 
-For one part run `pottery info <name> --json --brief --spec`. If project context is missing, pipe `pottery info --json --brief` to `pnpm exec node <this skill directory>/scripts/context.mjs`.
+Start with `pottery info <name> --api --json`. For detailed behavior or verification use `pottery info <name> --json --brief --spec`. If project context is missing, pipe `pottery info --json --brief` to `pnpm exec node <this skill directory>/scripts/context.mjs`.
 
 ## Rules
 
 - **P1** Reuse behavior when it fits. For discovery use `pottery find --kind component <purpose>`, then `pottery add <name>` if useful. Import installed parts via `config.components.alias`.
-- **P2** Read `contract` and the spec, using documented exports and props as APIs. Verification `checks` define evidence to collect and conditional reviews. Examples stay optional and unlisted needs remain open (`pottery-extend` E1).
+- **P2** Use public exports and props, consulting the full contract for affected checks. Verification `checks` define evidence to collect and conditional reviews. Examples stay optional and unlisted needs remain open (`pottery-extend` E1).
 - **P3** Choose the layout and appearance locally. Use props, classes, available slots or `unstyled` and preserve focus and state cues.
 - **P4** Choose sizes, color, rhythm and motion to suit the screen. For shared [values](references/values.md) try `pottery find --value 16px`.
 - **P5** Use tokens or scoped `dark:` styles and check contrast in both themes.
@@ -30,7 +30,7 @@ For one part run `pottery info <name> --json --brief --spec`. If project context
 - **P9** Review only per `pottery-review` R1 when asked to inspect. For edits plan with `pottery verify --changed --plan`, using `pottery verify --case <id>` or `pottery verify <targets> --quick` as needed. At completion run `rules.verify` once (including `pottery check` in apps), cover affected UI without filters for individual cases or quick mode including `pottery-a11y` A5 and changed languages, fix errors and report gaps.
 - **P10** Share evidence via `--reuse <key>` only for identical inputs, targets and conditions with fixed fixtures. Reserve `--resume <key>` for interrupted runs and renew keys on external changes. Report reuse separately and run fresh for releases.
 - **P11** Choose boundaries, depth and rhythm for the design. Keep controls, selection and focus legible even in forced colors.
-- **P12** Preview `pottery add <name> --dry-run`, preserve local edits and get consent before restore. See [updates](references/updating.md) for adoption or held files.
+- **P12** Add stories with `--examples` when needed. Preview `pottery add <name> --dry-run`, preserve local edits and get consent before restore. See [updates](references/updating.md) for adoption or held files.
 - **P13** Shared parts own semantics, keyboard, focus, states and defaults. Callers own content, fields, order, sorting and structure. Examples are optional.
 - **P14** For risky behavior test a failure witness and a similar valid control beyond types, Drift and axe.
 - **P15** Use size props when they fit. Tailwind `w-md` uses spacing. For a container use `max-w-(--container-sm)`.

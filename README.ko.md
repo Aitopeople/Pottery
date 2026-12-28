@@ -71,7 +71,7 @@ export default defineConfig({
 
 ```bash
 pnpm add -D @ptry/cli @ptry/design-system
-pnpm pottery init --package @ptry/design-system --components button,table
+pnpm pottery init --package @ptry/design-system --components button,table --examples
 pnpm add @base-ui/react
 ```
 
@@ -207,7 +207,7 @@ export const RowActions = {
 - 설정이 있는 프로젝트에서 `pnpm exec pottery add page-shell --minimal --dry-run --json`으로 호출부, 보류 이유와 후속 검사를 확인하세요. 반환된 revision을 `pnpm exec pottery add page-shell --minimal --expect <revision>`에 넣어 적용합니다. 계획이 달라지면 다시 검토하세요.
 - 앱에 이미 `src/lib/utils.ts`가 있다면 첫 설치 전에 `components.libDir`을 `"src/pottery/lib"`로 지정하고 `@/`를 `src/`에 연결하세요. 기존 파일은 이동하지 않습니다.
 - 신뢰하는 작업 폴더에서 `pnpm exec pottery recovery --json`으로 복구할 파일을 확인하세요. `pnpm exec pottery recovery --apply <id>`는 중단됐거나 마지막으로 완료된 컴포넌트 설치 또는 복사 한 건을 되돌립니다. 충돌이 하나라도 있으면 전체 복구를 보류합니다. `.pottery/cache/install`에는 변경 전 파일 내용이 있으므로 로컬에만 보관하세요. 패키지 매니저 작업과 스킬·테마 변경은 별도로 관리합니다.
-- 기본 설치에는 예시가 포함됩니다. 최소 설치 후에는 `pnpm exec pottery add page-shell --examples`로 예시를 추가합니다. 수정한 파일의 병합은 직접 결정하고 프로젝트 타입 검사를 실행하세요.
+- 기본 설치는 구현에 필요한 파일만 복사해요. `pottery info table --api --json`으로 API를 확인하고, 스토리가 필요할 때 `pnpm exec pottery add page-shell --examples`로 예시를 추가합니다. 수정한 파일의 병합은 직접 결정하고 프로젝트 타입 검사를 실행하세요.
 
 이미 복사한 컴포넌트는 패키지만 올려도 바뀌지 않아요. `pnpm pottery add card item`으로 다시 가져오세요. 직접 고친 구현을 유지할 때는 해당 컴포넌트의 스토리와 설치 기록도 함께 유지해요. 새 변형을 쓰기 전에 `.pottery/base`의 원본과 팀이 수정한 부분을 비교하고 필요한 변경을 병합하세요.
 

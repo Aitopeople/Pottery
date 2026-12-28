@@ -47,7 +47,7 @@ export function Installation({ components, snapshot }: { components: ComponentSt
           {plan.review.length > 0 && <p>{t.review} · {plan.review.map(site => site.file).join(", ")}</p>}
           {name && /^[a-z0-9-]+$/.test(name) && <>
             <p>{t.inspect}</p>
-            <code>pnpm exec pottery add {name}{plan.mode === "minimal" ? " --minimal" : ""} --dry-run --json</code>
+            <code>pnpm exec pottery add {name}{plan.mode === "minimal" ? " --minimal" : " --examples"} --dry-run --json</code>
           </>}
         </>}
         {operation && !op && <p>{t.none}</p>}

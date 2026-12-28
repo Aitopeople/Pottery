@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { expect, it } from "vitest";
 import { loadContext, readRegistryIndex, withLocale } from "@ptry/core";
-import { describeItem, itemInfo } from "./itemInfo.js";
+import { describeItem, itemInfo, itemApi } from "./itemInfo.js";
 
 const context = (await loadContext(resolve(import.meta.dirname, "../../../design-system")))!;
 
@@ -56,4 +56,11 @@ it("separates decisions from examples and identifies missing specs", () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+it("provides concise declarations without importing verification and example context", () => {
+  const api = itemApi(context, "grid");
+  expect(api.props.Grid.some(declaration => declaration.includes("columns?"))).toBe(true);
+  expect(api.capabilities?.length).toBeGreaterThan(0);
+  expect(JSON.stringify(api)).not.toMatch(/verificationCases|stories\.tsx|tokens|registryProps/);
 });

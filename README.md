@@ -69,7 +69,7 @@ and in `tsconfig.app.json`, under `compilerOptions`:
 
 ```bash
 pnpm add -D @ptry/cli @ptry/design-system
-pnpm pottery init --package @ptry/design-system --components button,table
+pnpm pottery init --package @ptry/design-system --components button,table --examples
 pnpm add @base-ui/react
 ```
 
@@ -190,7 +190,7 @@ In the 0.7.1 candidate, use `pnpm pottery info data-table --json --brief --spec`
 - In a configured project, run `pnpm exec pottery add page-shell --minimal --dry-run --json`. Review callers, blockers and checks. Use `pnpm exec pottery add page-shell --minimal --expect <revision>` with the returned revision. If it changes, review a fresh plan.
 - If your app already owns `src/lib/utils.ts`, set `components.libDir` to `"src/pottery/lib"` before the first install and map `@/` to `src/`. Existing files stay where they are.
 - In a trusted checkout, inspect `pnpm exec pottery recovery --json`. After reviewing file actions, use `pnpm exec pottery recovery --apply <id>` to undo a pending or last completed component install or copy. Conflicts block the entire restore. Keep `.pottery/cache/install` private and local. It contains previous file contents. Package manager operations, skills and theme edits are separate.
-- The default install includes examples. After a minimal install, use `pnpm exec pottery add page-shell --examples` to add them. Review merges of edited files yourself and typecheck the project.
+- New installs copy the implementation and its dependencies by default. Inspect the API with `pottery info table --api --json`. Use `pnpm exec pottery add page-shell --examples` to add them. Review merges of edited files yourself and typecheck the project.
 
 Upgrading the packages leaves previously copied components in place. Run `pnpm pottery add card item` to refresh them. When the installer keeps an edited implementation, it also keeps that component's stories and lock entry. Compare local edits with the original in `.pottery/base` and merge the changes you need before using new variants.
 
