@@ -125,24 +125,24 @@ export interface ComponentEdit {
 /** Track runtime requests separately from the conservative graph used to guard writes. */
 // Optional, read-only page evidence. Resolve only literal JSX inputs and simple
 // branch guards. Unknowns keep both paths, and this never governs deletion.
-type Inputs = Map<string, string>;
+// A missing map entry is unknown. A present undefined is a known missing path segment.
+type Inputs = Map<string, string | undefined>;
 function pageInputs(fn: Node | undefined, props: Inputs) {
   const env: Inputs = new Map();
   const params = fn?.params?.[0];
   if (params?.type !== "ObjectPattern") return env;
   for (const p of params.properties) {
     if (p.computed || p.value?.type !== "Identifier") continue;
-    const value = props.get(p.key.name);
-    if (value !== undefined) env.set(p.value.name, value);
+    if (props.has(p.key.name)) env.set(p.value.name, props.get(p.key.name));
   }
-  for (const statement of fn?.body?.body ?? []) {
+  for (const statement of fn?.body?.type === "BlockStatement" ? fn.body.body : []) {
     if (statement.type !== "VariableDeclaration" || statement.kind !== "const") continue;
     for (const { id, init } of statement.declarations) {
       if (id.type !== "ArrayPattern" || init?.type !== "CallExpression" || init.callee.computed ||
         init.callee.property?.name !== "split" || init.arguments.length !== 1 || init.arguments[0].type !== "StringLiteral") continue;
       const parts = env.get(init.callee.object.name)?.split(init.arguments[0].value);
       if (parts) id.elements.forEach((v: Node | null, i: number) => {
-        if (v?.type === "Identifier" && parts[i] !== undefined) env.set(v.name, parts[i]);
+        if (v?.type === "Identifier") env.set(v.name, parts[i]);
       });
     }
   }
@@ -172,7 +172,7 @@ function condition(n: Node, env: Inputs): boolean | undefined {
 // Follow local function bindings from the requested export. Keep eager initializers
 // live, and retain "*" whenever the value of a namespace escapes static analysis.
 function moduleBindings(program: Node) {
-  type Use = { name: string; member: string; props: Inputs; guards: [Node, boolean][] };
+  type Use = { name: string; member: string; props: Inputs; forwarded: Map<string, string>; guards: [Node, boolean][] };
   const functions = new Map<string, Node>();
   const refs = new Map<string, Use[]>();
   const aliases = new Map<string, string>();
@@ -220,21 +220,33 @@ function moduleBindings(program: Node) {
           }
           if (!refs.has(owner)) refs.set(owner, []);
           const props: Inputs = new Map();
+          const forwarded = new Map<string, string>();
           if (parent?.isJSXOpeningElement()) {
             for (const attr of parent.node.attributes) {
-              if (attr.type === "JSXSpreadAttribute") props.clear();
-              else if (attr.name.type === "JSXIdentifier" && attr.value?.type === "StringLiteral") props.set(attr.name.name, attr.value.value);
+              if (attr.type === "JSXSpreadAttribute") { props.clear(); forwarded.clear(); continue; }
+              if (attr.name.type !== "JSXIdentifier") continue;
+              const key = attr.name.name;
+              props.delete(key);
+              forwarded.delete(key);
+              const value = attr.value?.type === "JSXExpressionContainer" ? attr.value.expression : attr.value;
+              if (value?.type === "StringLiteral") props.set(key, value.value);
+              if (value?.type === "Identifier" && scope) {
+                const binding = parent.scope.getBinding(value.name);
+                if (binding?.constant && binding.scope === scope.scope) forwarded.set(key, value.name);
+              }
             }
           }
           const guards: [Node, boolean][] = [];
           for (let at = parent; at && at !== scope; at = at.parentPath) {
+            if (at.isLogicalExpression() && ref.node.start! >= at.node.right.start! && at.node.operator !== "??")
+              guards.push([at.node.left as Node, at.node.operator === "&&"]);
             if (at.isConditionalExpression()) {
               const { consequent, alternate, test } = at.node;
               const inside = (branch: typeof consequent) => branch.start! <= ref.node.start! && ref.node.end! <= branch.end!;
               if (inside(consequent) || inside(alternate)) guards.push([test as Node, inside(consequent)]);
             }
           }
-          refs.get(owner)!.push({ name, member, props, guards });
+          refs.get(owner)!.push({ name, member, props, forwarded, guards });
         }
       }
       path.stop();
@@ -255,9 +267,9 @@ function moduleBindings(program: Node) {
   const exported = new Set(aliases.values());
   const live = reach("*");
   const locals = [...components].flatMap(([name, info]) => {
-    if (exported.has(name)) return [];
+    const unused = !exported.has(name) && !live.has(name);
     const matches = [...components].filter(([peer, other]) => peer !== name && other.signature === info.signature).map(([peer]) => peer);
-    return !live.has(name) || matches.length ? [{ name, line: info.line, unused: !live.has(name), matches }] : [];
+    return unused || matches.length ? [{ name, line: info.line, unused, matches }] : [];
   });
   return { reach, locals, aliases, refs, functions };
 }
@@ -356,7 +368,7 @@ function runtimeUsage() {
     if (!entry || entry.aliases.size < 2) return;
     for (const [label, name] of entry.aliases) {
       if (!componentName(label) || !entry.functions.has(name)) continue;
-      const queue = [{ file, name, props: new Map<string, string>() }];
+      const queue: { file: string; name: string; props: Inputs }[] = [{ file, name, props: new Map() }];
       const seen = new Set<string>();
       for (const step of queue) {
         const key = JSON.stringify([step.file, step.name, [...step.props]]);
@@ -367,7 +379,9 @@ function runtimeUsage() {
         const env = pageInputs(module.functions.get(step.name), step.props);
         for (const ref of module.refs.get(step.name) ?? []) {
           if (ref.guards.some(([test, expected]) => condition(test, env) === !expected)) continue;
-          if (module.functions.has(ref.name)) queue.push({ file: step.file, name: ref.name, props: ref.props });
+          const props = new Map(ref.props);
+          for (const [key, local] of ref.forwarded) if (env.has(local)) props.set(key, env.get(local));
+          if (module.functions.has(ref.name)) queue.push({ file: step.file, name: ref.name, props });
           for (const edge of dependencies.get(step.file) ?? []) {
             if (edge.binding !== ref.name) continue;
             const target = edge.to;
@@ -375,7 +389,7 @@ function runtimeUsage() {
             pageExports.get(target)!.add(file + "::" + label);
             const symbol = edge.namespace ? ref.member : edge.imported;
             const next = bindings.get(target)?.aliases.get(symbol);
-            if (next) queue.push({ file: target, name: next, props: ref.props });
+            if (next) queue.push({ file: target, name: next, props });
           }
         }
       }

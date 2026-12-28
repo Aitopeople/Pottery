@@ -454,3 +454,33 @@ it.each([
   expect(scan().report.parts[0].usage).toBe("uncertain");
   expect(scan().edits.size).toBe(0);
 });
+
+it("traces split route segments through inline props and logical guards, preserving unknown branches", () => {
+  const { write, scan } = project();
+  write("src/pages/Routes.tsx", `
+    import {View} from "../View"
+    export const Index = () => <View path="work"/>
+    export const Another = () => <View path="work/other"/>
+    export const Detail = () => <View path={"work/detail"}/>
+    export const Dynamic = () => <View path="work/other" {...props}/>
+  `);
+  write("src/View.tsx", `
+    import {Card} from "./components/Card";
+    export function View({path}) { const [,id] = path.split("/"); return id && <Content slug={id}/> }
+    function Content({slug}) { return slug === "detail" ? <Card/> : null }
+  `);
+  const part = scan().report.parts.find(p => p.file === card)!;
+  expect(part.pageExports).toEqual(["src/pages/Routes.tsx::Detail", "src/pages/Routes.tsx::Dynamic"]);
+  expect(part.archive).toBeUndefined();
+});
+
+it("reports matching exported siblings independently of missing exports without redirecting a module", () => {
+  const { write, scan } = project();
+  write(card, code + "\n" + code.replace("Card", "Copy") + "\nexport const Other = () => <i/>");
+  write("src/main.tsx", 'import {Card,Copy} from "./components/Card"; render(<><Card/><Copy/></>)');
+  const { report, edits } = scan();
+  expect(report.parts[0]).toMatchObject({ unusedExports: ["Other"], locals: [
+    { name: "Card", matches: ["Copy"], unused: false }, { name: "Copy", matches: ["Card"], unused: false },
+  ] });
+  expect(edits.size).toBe(0);
+});
