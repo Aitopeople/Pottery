@@ -7,6 +7,10 @@ import { useAction } from "../useAction.ts";
 import { editorLink } from "./Drift.tsx";
 import "./cleanup.css";
 
+export const matchingCode = (p: Pick<ReviewPart, "duplicates" | "locals">) =>
+  !!p.duplicates.length || !!p.locals?.some(local => local.matches.length);
+export const cleanupLink = (root: string, reference: string) => editorLink(root, reference.split("::")[0], 1);
+
 const tabs = ["review", "uncertain", "published", "examples", "used", "imported", "orphan", "unusedInstalled", "duplicate", "similar", "kept", "all"] as const;
 type Tab = typeof tabs[number];
 type Preview = Awaited<ReturnType<typeof api.previewCleanup>> & { id: string | string[]; file: string; target?: string };
@@ -69,11 +73,11 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
     if (filter === "unusedInstalled") return p.unusedInstalled;
     if (filter === "similar") return !!p.similar.length;
     if (filter === "orphan") return p.orphan;
-    if (filter === "duplicate") return !!p.duplicates.length;
+    if (filter === "duplicate") return matchingCode(p);
     if (p.usage === "examples") return false;
     return p.usage === "imported" || p.usage === "uncertain" || !!p.locals?.length || !!p.unusedExports?.length || p.orphan || p.unusedInstalled || !!p.similar.length || !!p.duplicates.length;
   };
-  const link = (file: string) => <a className="mono" href={editorLink(root, file, 1)}>{file}</a>;
+  const link = (file: string) => <a className="mono" href={cleanupLink(root, file)}>{file}</a>;
   const related = (file: string) => {
     const peer = byFile.get(file);
     if (!peer) return link(file);
@@ -85,7 +89,7 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
   const list = (label: string, files: string[]) => <div><dt>{label}</dt><dd>{files.length ? files.map(f => <div key={f}>{link(f)}</div>) : t.none}</dd></div>;
   const term = query.trim().toLowerCase();
   const filtered = report?.parts.filter(p => !term || [
-    p.file, ...p.names, ...(p.dependencies ?? []), ...p.pages, ...p.publicEntries, ...p.consumers, ...p.examples,
+    p.file, ...p.names, ...p.pageExports ?? [], ...p.locals?.map(l => l.name) ?? [], ...(p.dependencies ?? []), ...p.pages, ...p.publicEntries, ...p.consumers, ...p.examples,
     ...[...p.duplicates, ...p.similar].flatMap(path => [path, ...byFile.get(path)?.names ?? []]),
   ].some(value => value.toLowerCase().includes(term))) ?? [];
   const parts = filtered.filter(p => matches(p, tab));
@@ -127,7 +131,7 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
               {p.unusedInstalled && <span className="pill pill-warn">{t.tabs.unusedInstalled}</span>}
               {!!p.similar.length && <span className="pill">{t.tabs.similar}</span>}
               {p.orphan && <span className="pill pill-warn">{t.tabs.orphan}</span>}
-              {!!p.duplicates.length && <span className="pill">{t.tabs.duplicate}</span>}
+              {matchingCode(p) && <span className="pill">{t.tabs.duplicate}</span>}
               {kept.includes(p.revision) && <span className="pill">{t.kept}</span>}
               <span>{t.consumers} {p.consumers.length}</span>
             </span>
@@ -135,7 +139,7 @@ export function CleanupScreen({ root, onChanged }: { root: string; onChanged: ()
           <div className="cleanup-body">
             {link(p.file)}
             {p.missingBase && <p className="muted">{t.missingBase}</p>}
-            {!!p.locals?.length || !!p.unusedExports?.length && <p>{t.unusedExports} <code>{p.unusedExports.join(", ")}</code></p>}
+            {!!p.unusedExports?.length && <p>{t.unusedExports} <code>{p.unusedExports.join(", ")}</code></p>}
             {!!p.typeConsumers?.length && <dl>{list(t.typeConsumers, p.typeConsumers)}</dl>}
             {p.locals?.map(l => <p key={l.name}><a href={editorLink(root, p.file, l.line)}>{l.name} · {l.line}</a> {l.unused && t.localUnused} {!!l.matches.length && <>{t.localMatch} {l.matches.join(", ")}</>}</p>)}
             {p.origin && <p>{t.origin} <code>{p.origin}</code></p>}
