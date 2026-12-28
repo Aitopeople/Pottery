@@ -41,7 +41,7 @@ Switch a crowded action row to a wrapped or vertical sequence while preserving t
 
 ## Spacing
 
-- `gap` accepts spacing steps and layout roles. Responsive values use `{ base, md, lg }`.
+- `gap` accepts spacing steps, layout roles and CSS lengths at each breakpoint. Responsive values use `{ base, md, lg }`.
 - The default gap is `spacing.md` for Stack, HStack and VStack.
 
 ```pottery-rules

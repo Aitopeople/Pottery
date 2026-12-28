@@ -5,9 +5,9 @@ export type { Space } from "@/lib/layout";
 
 export interface WrapProps extends React.ComponentProps<"div"> {
   respondTo?: Basis;
-  gap?: Responsive<Space> | string;
-  rowGap?: Responsive<Space> | string;
-  columnGap?: Responsive<Space> | string;
+  gap?: Responsive<Space | (string & {})>;
+  rowGap?: Responsive<Space | (string & {})>;
+  columnGap?: Responsive<Space | (string & {})>;
   align?: Responsive<Align>;
   direction?: Responsive<Direction>;
   justify?: Responsive<Justify>;

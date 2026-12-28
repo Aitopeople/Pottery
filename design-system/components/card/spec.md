@@ -71,4 +71,4 @@ CardGroup follows its container. A single column returns to natural spacing. Tes
 }
 ```
 
-Use layout="flow" to keep the surface and own slot layout. Compare follows rendered tracks including local CSS.
+Use layout="flow" to keep the surface and typography while owning slot layout. Explicit actions enable a wrapping footer. Use unstyled on a slot to clear its defaults. Compare follows rendered tracks including local CSS.

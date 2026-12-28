@@ -51,7 +51,7 @@
           "expected": "Tracks and gaps respond at the configured boundaries",
           "evidence": {
             "kind": "checks",
-            "targets": ["grid.stories.tsx::Default", "grid.stories.tsx::Container", "grid.stories.tsx::IndependentAxes", "grid.stories.tsx::CustomTracks"]
+            "targets": ["grid.stories.tsx::Default", "grid.stories.tsx::Container", "grid.stories.tsx::IndependentAxes", "grid.stories.tsx::CustomTracks", "grid.stories.tsx::FluidTracks"]
           },
           "checks": [
             {

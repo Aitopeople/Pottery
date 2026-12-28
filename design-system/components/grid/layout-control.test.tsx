@@ -110,10 +110,32 @@ it("keeps custom tracks and fluid lengths with the intended owner", () => {
   expect(frame.className).toContain("size-[240px] hidden min-[500px]:grid max-[320px]:hidden");
   expect(frame.style.marginBlockStart).toBe("10px");
   expect(grid.className).toContain("[&>div]:hidden");
-  expect(grid.className).not.toContain("grid-cols-");
-  expect(grid.style.gridTemplateColumns).toBe("2fr 3fr");
+  expect(grid.className).toContain("grid-cols-(--ptry-cols)");
+  expect(grid.style.gridTemplateColumns).toBe("");
+  expect(grid.style.getPropertyValue("--ptry-cols")).toBe("2fr 3fr");
   expect(grid.className).toContain("gap-y-md");
   expect(grid.style.getPropertyValue("--ptry-fluid-gap-x")).toBe("clamp(4px, 2vw, 20px)");
   expect(grid.innerHTML).toContain("--ptry-fluid-width");
   expect(grid.innerHTML).toContain("--ptry-fluid-gap");
+});
+
+it("mixes CSS and token axes with overrides scoped to the appropriate breakpoint", () => {
+  const { container } = render(<Grid container className="h-24 md:size-56 lg:grid-cols-1"
+    columns={{ base: "2fr 1fr", md: 3 }} gap={{ base: "8px 16px", md: "clamp(1px, 3vw, 40px)", lg: "sm" }} rowGap="lg">
+    <Box width={{ base: "fit", lg: "40vw" }} maxWidth="72ch" p="4px 10px" py="md"/>
+  </Grid>);
+  const frame = container.firstElementChild as HTMLElement;
+  expect(frame.className).toContain("h-24 md:size-56");
+  const grid = frame.firstElementChild as HTMLElement;
+  expect(grid.style.gridTemplateColumns).toBe("");
+  expect(grid.className).toContain("lg:grid-cols-1");
+  expect(grid.className).toContain("@min-[42rem]/ptry-grid:grid-cols-3");
+  expect(grid.style.getPropertyValue("--ptry-fluid-gap-x")).toBe("16px");
+  expect(grid.style.getPropertyValue("--ptry-fluid-gap-x-md")).toBe("clamp(1px, 3vw, 40px)");
+  expect(grid.className).toContain("@min-[56rem]:gap-x-sm");
+  expect(grid.className).toContain("gap-y-lg");
+  const box = grid.firstElementChild as HTMLElement;
+  expect(box.style.getPropertyValue("--ptry-fluid-px")).toBe("10px");
+  expect(box.style.getPropertyValue("--ptry-fluid-width-lg")).toBe("40vw");
+  expect(box.style.getPropertyValue("--ptry-fluid-limit")).toBe("72ch");
 });

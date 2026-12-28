@@ -2,7 +2,7 @@
 
 Both grid modes resolve containerSpan against the nearest Grid. Place self-alignment and visibility on the frame. Use containerClassName for custom selectors.
 
-Set rowGap and columnGap independently of gap. Use align for the cross axis and justifyItems for inline cell alignment. Responsive values accept { base, md, lg }.
+Columns can mix counts and CSS tracks across breakpoints. Local grid-cols utilities override matching scopes. Set rowGap and columnGap independently of gap. Use align for the cross axis and justifyItems for inline cell alignment. Responsive values accept { base, md, lg }.
 
 span sets a literal track count on the nearest Grid’s breakpoints. In container mode md and lg are 42rem and 56rem.
 
@@ -45,7 +45,7 @@ Use a responsive span such as `span={{ base: 1, md: 2 }}` with matching columns.
 
 ## Spacing
 
-- `gap` takes `spacing.*` token names or `{ base, md, lg }`; the default is `spacing.md`, used for both column and row gaps.
+- `gap` takes CSS lengths, two-axis CSS shorthand, `spacing.*` token names or `{ base, md, lg }`; the default is `spacing.md`, used for both column and row gaps.
 - GridItem has no spacing of its own.
 
 ```pottery-rules
