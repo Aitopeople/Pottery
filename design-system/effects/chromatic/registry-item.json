@@ -14,6 +14,99 @@
     { "path": "chromatic.stories.tsx", "target": "effects/chromatic.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "chromatic.layer",
+          "exports": ["chromatic", "Chromatic"],
+          "mode": "composable",
+          "summary": "Split red and blue toward the edges of a lens or along a chosen direction"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "chromatic.unit",
+          "capabilities": ["chromatic.layer"],
+          "given": "chromatic in the chromatic.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Compiles alone into 2 passes, tier T1, without warnings",
+          "evidence": {
+            "kind": "unit",
+            "file": "chromatic.test.ts",
+            "test": "compiles alone into 2 passes, tier T1, without warnings"
+          }
+        },
+        {
+          "id": "chromatic.reduced",
+          "capabilities": ["chromatic.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["chromatic.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "chromatic.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["chromatic.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "chromatic.review-layer",
+          "capabilities": ["chromatic.layer"],
+          "given": "Split red and blue toward the edges of a lens or along a chosen direction",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["chromatic.stories.tsx::Default"]
+          },
+          "checks": [
+            {
+              "id": "chromatic.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["chromatic.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "chromatic.example-strong",
+          "capabilities": ["chromatic.layer"],
+          "summary": "Strong",
+          "target": "chromatic.stories.tsx::Strong"
+        },
+        {
+          "id": "chromatic.example-directional",
+          "capabilities": ["chromatic.layer"],
+          "summary": "Directional",
+          "target": "chromatic.stories.tsx::Directional"
+        },
+        {
+          "id": "chromatic.example-uniform",
+          "capabilities": ["chromatic.layer"],
+          "summary": "Uniform",
+          "target": "chromatic.stories.tsx::Uniform"
+        },
+        {
+          "id": "chromatic.example-scroll-velocity",
+          "capabilities": ["chromatic.layer"],
+          "summary": "Scroll Velocity",
+          "target": "chromatic.stories.tsx::ScrollVelocity"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

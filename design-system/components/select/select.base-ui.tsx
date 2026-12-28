@@ -37,11 +37,13 @@ export interface SelectProps {
   "aria-invalid"?: React.AriaAttributes["aria-invalid"];
   renderOption?: (option: SelectOption) => React.ReactNode;
   unstyled?: boolean;
+  triggerIcon?: React.ReactNode;
+  itemIndicator?: React.ReactNode;
   classNames?: Partial<Record<"trigger" | "value" | "icon" | "positioner" | "popup" | "list" | "item" | "itemIndicator" | "itemText" | "itemIcon" | "description", string>>;
   className?: string;
 }
 
-export function Select({ options, placeholder: hint, unstyled, classNames, className, onValueChange, ...props }: SelectProps) {
+export function Select({ options, placeholder: hint, unstyled, triggerIcon, itemIndicator, classNames, className, onValueChange, ...props }: SelectProps) {
   const { placeholder } = useLabels(text, { placeholder: hint });
   return (
     <BaseSelect.Root
@@ -56,10 +58,10 @@ export function Select({ options, placeholder: hint, unstyled, classNames, class
     >
       <BaseSelect.Trigger id={props.id} aria-labelledby={props["aria-labelledby"]} aria-describedby={props["aria-describedby"]} aria-invalid={props["aria-invalid"]} data-slot="select" data-size={props.size ?? "md"} aria-label={props["aria-label"]} autoFocus={props.autoFocus} className={cn(!unstyled && "cn-trigger", classNames?.trigger, className)}>
         <BaseSelect.Value className={cn(!unstyled && "cn-value", classNames?.value)} placeholder={placeholder} />
-        <BaseSelect.Icon className={cn(!unstyled && "cn-icon", classNames?.icon)}>
-          <svg className={unstyled ? undefined : "size-icon-md shrink-0"} viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
+        <BaseSelect.Icon aria-hidden className={cn(!unstyled && "cn-icon", classNames?.icon)}>
+          {triggerIcon === undefined ? <svg className={unstyled ? undefined : "size-icon-md shrink-0"} viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="m5 6.5 3-3 3 3M5 9.5l3 3 3-3" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          </svg> : triggerIcon}
         </BaseSelect.Icon>
       </BaseSelect.Trigger>
       <RegionPortal of={BaseSelect.Portal}>
@@ -68,10 +70,10 @@ export function Select({ options, placeholder: hint, unstyled, classNames, class
             <BaseSelect.List className={cn(!unstyled && "cn-list", classNames?.list)}>
               {options.map((option) => (
                 <BaseSelect.Item key={option.value} value={option.value} label={option.label} disabled={option.disabled} className={cn(!unstyled && "cn-item", classNames?.item)}>
-                  <BaseSelect.ItemIndicator className={cn(!unstyled && "cn-item-indicator", classNames?.itemIndicator)}>
-                    <svg className={unstyled ? undefined : "size-icon-sm shrink-0"} viewBox="0 0 12 12" aria-hidden>
+                  <BaseSelect.ItemIndicator aria-hidden className={cn(!unstyled && "cn-item-indicator", classNames?.itemIndicator)}>
+                    {itemIndicator === undefined ? <svg className={unstyled ? undefined : "size-icon-sm shrink-0"} viewBox="0 0 12 12" aria-hidden>
                       <path d="M2.5 6.25 5 8.5l4.5-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-                    </svg>
+                    </svg> : itemIndicator}
                   </BaseSelect.ItemIndicator>
                   <span className={cn(!unstyled && "cn-item-text", classNames?.itemText)}>
                     {option.icon && <span aria-hidden="true" className={cn(!unstyled && "cn-item-icon", classNames?.itemIcon)}>{option.icon}</span>}

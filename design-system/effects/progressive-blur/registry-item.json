@@ -14,6 +14,87 @@
     { "path": "progressive-blur.stories.tsx", "target": "effects/progressive-blur.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "progressive-blur.layer",
+          "exports": ["progressiveBlur", "ProgressiveBlur"],
+          "mode": "composable",
+          "summary": "Soften one edge of the layers below and keep the rest in focus"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "progressive-blur.unit",
+          "capabilities": ["progressive-blur.layer"],
+          "given": "progressiveBlur in the progressive-blur.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Keeps the source at full resolution and builds its pyramid only once",
+          "evidence": {
+            "kind": "unit",
+            "file": "progressive-blur.test.ts",
+            "test": "keeps the source at full resolution and builds its pyramid only once"
+          }
+        },
+        {
+          "id": "progressive-blur.reduced",
+          "capabilities": ["progressive-blur.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["progressive-blur.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "progressive-blur.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["progressive-blur.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "progressive-blur.review-layer",
+          "capabilities": ["progressive-blur.layer"],
+          "given": "Soften one edge of the layers below and keep the rest in focus",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["progressive-blur.stories.tsx::Default"]
+          },
+          "checks": [
+            {
+              "id": "progressive-blur.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["progressive-blur.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "progressive-blur.example-from-right",
+          "capabilities": ["progressive-blur.layer"],
+          "summary": "From Right",
+          "target": "progressive-blur.stories.tsx::FromRight"
+        },
+        {
+          "id": "progressive-blur.example-on-intro",
+          "capabilities": ["progressive-blur.layer"],
+          "summary": "On Intro",
+          "target": "progressive-blur.stories.tsx::OnIntro"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "effect": {

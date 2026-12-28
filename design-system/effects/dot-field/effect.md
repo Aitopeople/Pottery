@@ -55,7 +55,7 @@ one; the accent is the primary color in both.
 
 ## Accessibility
 
-Keep an opaque surface behind the copy so moving dots cannot lower contrast. Reduced motion holds the still and disables pointer displacement. Check the heading at 360 px and double text size in both themes.
+Keep an opaque surface behind the copy so moving dots cannot lower contrast. Reduced motion holds the still and disables pointer displacement. Check the heading at 360 px and separately at 200% browser zoom in both themes.
 
 ## Use it
 

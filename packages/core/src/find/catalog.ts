@@ -1,3 +1,4 @@
+import { capabilityTerms } from "../registry/contract.js";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { findConfigFile, loadConfig, type ResolvedConfig } from "../config.js";
@@ -62,6 +63,7 @@ export function readRegistryIndexIfBuilt(registryDir: string): RegistryIndex | u
 }
 
 export interface CatalogComponent {
+  capabilityTerms?: string;
   name: string;
   title: string;
   /** English; other languages in `i18n`. */
@@ -75,12 +77,13 @@ export interface CatalogComponent {
   maturity?: string;
   /** Whether the product installed it; undefined inside a design-system repository, which installs nothing. */
   installed?: boolean;
-  /** Headings and first paragraphs of spec.md and spec.ko.md (empty when there is no spec). */
+  /** Headings and first paragraphs of the English spec.md (empty when there is no spec). */
   spec: { en: string; ko: string };
 }
 
 /** A catalog effect or a recipe, as find and info read it. */
 interface CatalogItemBase {
+  capabilityTerms?: string;
   name: string;
   title: string;
   /** English; other languages in `i18n`. */
@@ -174,7 +177,7 @@ function readSpec(systemDir: string, name: string, folder = "components", spec =
     const path = join(systemDir, folder, name, file);
     return existsSync(path) ? specSummary(readFileSync(path, "utf8")) : "";
   };
-  return { en: read(`${spec}.md`), ko: read(`${spec}.ko.md`) };
+  return { en: read(`${spec}.md`), ko: folder === "components" ? "" : read(`${spec}.ko.md`) };
 }
 
 /**
@@ -196,6 +199,7 @@ function registryCatalogItems(systemDir: string, registryDir: string, kind: Cata
       description: src.description,
       ...(src.i18n ? { i18n: src.i18n } : {}),
       implementations: src.meta.maturity,
+      capabilityTerms: capabilityTerms(src.meta.contract),
       registryDependencies: src.registryDependencies ?? [],
       exports,
     };
@@ -217,7 +221,7 @@ function registryItems(systemDir: string, registryDir: string): RegistryIndex["i
       const src = readJson<ComponentSource>(join(dir, d.name, "registry-item.json"));
       const lib = src.files.filter((f) => f.type === "registry:lib" && existsSync(join(dir, d.name, f.path)));
       const modules = libModules(lib.map((f) => ({ target: f.target, type: f.type, content: readFileSync(join(dir, d.name, f.path), "utf8") })), src.meta.exports);
-      return { name: src.name, title: src.title, description: src.description, i18n: src.i18n, implementations: src.meta.maturity, exports: src.meta.exports, ...(src.meta.roles ? { roles: src.meta.roles } : {}), ...(modules ? { modules } : {}) };
+      return { name: src.name, title: src.title, description: src.description, i18n: src.i18n, implementations: src.meta.maturity, exports: src.meta.exports, capabilityTerms: capabilityTerms(src.meta.contract), ...(src.meta.roles ? { roles: src.meta.roles } : {}), ...(modules ? { modules } : {}) };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -247,6 +251,7 @@ export function loadCatalog(context: PotteryContext, tokens: TokenSet = generate
     description: item.description,
     ...(item.i18n ? { i18n: item.i18n } : {}),
     exports: item.exports,
+    capabilityTerms: item.capabilityTerms,
     ...(item.roles ? { roles: item.roles } : {}),
     ...(item.modules ? { modules: lib ? Object.fromEntries(Object.entries(item.modules).map(([path, names]) =>
       [path.replace(/^@\/lib\//, "@" + lib.slice(3) + "/"), names])) : item.modules } : {}),
@@ -260,6 +265,7 @@ export function loadCatalog(context: PotteryContext, tokens: TokenSet = generate
     description: entry.description,
     ...(entry.i18n ? { i18n: entry.i18n } : {}),
     exports: entry.exports,
+    capabilityTerms: entry.capabilityTerms,
     maturity: entry.implementations[context.implementation],
     ...(context.config ? { installed: installed.has(entry.name) } : {}),
     registryDependencies: entry.registryDependencies,

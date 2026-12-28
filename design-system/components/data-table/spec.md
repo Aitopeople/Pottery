@@ -35,7 +35,7 @@ The caller owns the schema, column names, order, alignment, visible fields, filt
 
 In auto layout check that short badges and identifiers stay readable. Set a minimum width in that column’s `className` as in the example. In fixed layout use `minWidth`.
 
-For a dedicated button column use `control: true` and `align: "center"` to remove horizontal insets from header and cells. Budget for the complete touch target at double text size.
+For a dedicated button column use `control: true` and `align: "center"` to remove horizontal insets from header and cells. Budget for the complete touch target at 200% browser zoom.
 
 Choose width and density independently. The default surface is `plain`. Use `surface="quiet"` for a subdued header, `outlined` for a standalone frame and `inset` to inherit a flush parent’s corners. Static rows have no hover. Opt into visual tracking with `highlightOnHover` on a body TableRow or DataTable. Provide any action separately.
 

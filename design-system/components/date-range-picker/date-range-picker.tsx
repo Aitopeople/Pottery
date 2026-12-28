@@ -113,6 +113,7 @@ export interface DateRangePickerProps {
   /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<DateRangePickerLabels>;
   className?: string;
+  classNames?: Partial<Record<"trigger" | "popup" | "calendar", string>>;
   "aria-label"?: string;
 }
 
@@ -182,6 +183,7 @@ function DateRangePickerControl({ ids, ...props }: DateRangePickerProps & { ids:
     autoFocus,
     labels,
     className,
+    classNames,
   } = props;
   const controlled = "value" in props;
   const lang: FormatLocale = useLocale(locale && languageOf(locale.code));
@@ -222,7 +224,14 @@ function DateRangePickerControl({ ids, ...props }: DateRangePickerProps & { ids:
     setPreviousRange(range);
     if (controlled && open) showRange(range);
   }
+  const outside = (d: Date | undefined) => !!d && (
+    !Number.isFinite(d.getTime()) ||
+    (!!startMonth && d < new Date(startMonth.getFullYear(), startMonth.getMonth(), 1)) ||
+    (!!endMonth && d >= new Date(endMonth.getFullYear(), endMonth.getMonth() + 1, 1))
+  );
+  const selectable = ({ from, to }: DateRangeValue) => !outside(from) && !outside(to) && from <= to;
   const commit = (r: DateRangeValue | null, close: boolean) => {
+    if (r && !selectable(r)) return;
     if (!controlled) setInner(r);
     showRange(r);
     onChange?.(r);
@@ -239,8 +248,6 @@ function DateRangePickerControl({ ids, ...props }: DateRangePickerProps & { ids:
       setError({ field: from === null ? "from" : "to", message: l.invalid });
       return null;
     }
-    const outside = (d: Date | undefined) =>
-      !!d && ((!!startMonth && d < new Date(startMonth.getFullYear(), startMonth.getMonth(), 1)) || (!!endMonth && d >= new Date(endMonth.getFullYear(), endMonth.getMonth() + 1, 1)));
     if (outside(from) || outside(to)) {
       setError({ field: outside(from) ? "from" : "to", message: l.outOfRange });
       return null;
@@ -317,6 +324,7 @@ function DateRangePickerControl({ ids, ...props }: DateRangePickerProps & { ids:
         // Beside the basis list it keeps room for a period: below 13rem it wraps under the list, full width.
         basis ? "grow basis-[13rem]" : "w-full",
         !basis && className,
+        classNames?.trigger,
       )}
     >
       <span id={valueId} className="min-w-0 wrap-anywhere">
@@ -339,7 +347,7 @@ function DateRangePickerControl({ ids, ...props }: DateRangePickerProps & { ids:
         align="start"
         aria-label={ariaLabel ?? (labelId ? undefined : l.placeholder)}
         aria-labelledby={ariaLabel ? undefined : labelId}
-        className="max-h-(--available-height) max-w-(--available-width) overflow-auto"
+        className={cn("max-h-(--available-height) max-w-(--available-width) overflow-auto", classNames?.popup)}
       >
         {/* Use the calendar width for the column, letting presets wrap above it on a phone. */}
         <div className="flex w-min max-w-full flex-col gap-sm md:flex-row">
@@ -348,7 +356,7 @@ function DateRangePickerControl({ ids, ...props }: DateRangePickerProps & { ids:
               {presetList.map((preset) => {
                 const r = preset.range(today);
                 return (
-                  <Button key={preset.label} variant="ghost" size="sm" aria-pressed={sameRange(range, r)} onClick={() => commit(r, true)}>
+                  <Button key={preset.label} disabled={!selectable(r)} variant="ghost" size="sm" aria-pressed={sameRange(range, r)} onClick={() => commit(r, true)}>
                     {/* Left-aligned in the column: the label fills the button instead of overriding its centring. */}
                     <span className="w-full text-start">{preset.label}</span>
                   </Button>
@@ -357,7 +365,7 @@ function DateRangePickerControl({ ids, ...props }: DateRangePickerProps & { ids:
             </div>
           )}
           <div className="@container flex w-[calc(7*var(--spacing-control-md))] max-w-full min-w-0 flex-col gap-sm">
-            <div className="grid grid-cols-1 @min-[15rem]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2xs">
+            <div className="grid grid-cols-1 @min-[17rem]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2xs">
               <Input
                 ref={fromInput}
                 aria-label={l.from}
@@ -371,7 +379,7 @@ function DateRangePickerControl({ ids, ...props }: DateRangePickerProps & { ids:
                 onBlur={() => readTyped(false, false)}
                 onKeyDown={onInputKeyDown}
               />
-              <span aria-hidden className="hidden text-body-sm text-fg-subtle @min-[15rem]:inline">
+              <span aria-hidden className="hidden text-body-sm text-fg-subtle @min-[17rem]:inline">
                 –
               </span>
               <Input
@@ -393,6 +401,7 @@ function DateRangePickerControl({ ids, ...props }: DateRangePickerProps & { ids:
             </p>
             <div className="min-w-0">
               <Calendar
+                className={classNames?.calendar}
                 mode="range"
                 locale={locale}
                 today={today}

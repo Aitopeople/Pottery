@@ -24,6 +24,83 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "carousel.slides",
+          "exports": ["Carousel", "CarouselItem"],
+          "mode": "built-in",
+          "summary": "Navigate an ordered sequence with optional looping",
+          "caller": "Choose slides, order, labels and navigation."
+        },
+        {
+          "id": "carousel.inactive-slides",
+          "exports": ["Carousel", "CarouselItem"],
+          "mode": "built-in",
+          "summary": "Keep offscreen slides out of the keyboard order",
+          "uses": ["carousel.slides"]
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "carousel.unit",
+          "capabilities": ["carousel.slides"],
+          "given": "Carousel in the carousel.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Reaches both controls with Tab and scrolls with Enter and Space",
+          "evidence": {
+            "kind": "unit",
+            "file": "carousel.test.tsx",
+            "test": "reaches both controls with Tab and scrolls with Enter and Space"
+          }
+        },
+        {
+          "id": "carousel.review-slides",
+          "capabilities": ["carousel.slides"],
+          "given": "Navigate an ordered sequence with optional looping",
+          "action": "Advance past the last slide with and without looping",
+          "expected": "The selected slide follows the configured boundary behavior",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["carousel.stories.tsx::Default", "carousel.stories.tsx::Loop"]
+          },
+          "checks": [
+            {
+              "id": "carousel.review-slides.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "reaches both controls with Tab and scrolls with Enter and Space",
+              "targets": [],
+              "file": "carousel.test.tsx",
+              "test": "reaches both controls with Tab and scrolls with Enter and Space"
+            },
+            {
+              "id": "carousel.review-slides.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "keeps focus on the next button when the last slide disables it",
+              "targets": [],
+              "file": "carousel.test.tsx",
+              "test": "keeps focus on the next button when the last slide disables it"
+            }
+          ]
+        },
+        {
+          "id": "carousel.verify-inactive-slides",
+          "capabilities": ["carousel.inactive-slides"],
+          "given": "Navigate an ordered sequence with optional looping",
+          "action": "Tab past slides containing links",
+          "expected": "Makes slides out of view inert, so Tab skips their links",
+          "evidence": {
+            "kind": "unit",
+            "file": "carousel.test.tsx",
+            "test": "makes slides out of view inert, so Tab skips their links"
+          }
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

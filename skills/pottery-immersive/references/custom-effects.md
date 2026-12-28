@@ -2,7 +2,7 @@
 
 When the catalog does not have the look (`pottery-immersive`). For a picture that is not a shader layer see its I11.
 
-1. Build the closest stack from [the looks](looks.md) and read its filmstrip. Close enough: stop here.
+1. Build the closest stack from [the looks](looks.md) and read its filmstrip. Keep it only if the requested features survive. A custom renderer is also an option (I6).
 2. Split the look into generator, warp, color mapping, mask, finish and interaction. Only the part the catalog lacks is new.
 3. Copy the closest effect: `pottery add effect <closest> --as <new-name>`. Read the technique card for that part (`effects/techniques/` in the design system; `system.dir` in `pottery info --json` says where) and the chunk reference (`effects/std/REFERENCE.md`).
 4. Write it with standard chunks only: the ones in `uses` are all the GLSL may call. Colors arrive as props, and loops have constant bounds.

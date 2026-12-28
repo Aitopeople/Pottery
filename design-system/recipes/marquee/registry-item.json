@@ -14,6 +14,92 @@
     { "path": "marquee.stories.tsx", "target": "recipes/marquee.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "marquee.motion",
+          "exports": ["Marquee"],
+          "mode": "composable",
+          "summary": "A pausable logo rail with an inert decorative copy. Interactive children and reduced motion use one stationary, wrapping list"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "marquee.unit",
+          "capabilities": ["marquee.motion"],
+          "given": "Marquee in the marquee.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Keeps nested links stationary before pointerdown and removes their duplicate hit targets",
+          "evidence": {
+            "kind": "unit",
+            "file": "marquee.test.tsx",
+            "test": "keeps nested links stationary before pointerdown and removes their duplicate hit targets"
+          }
+        },
+        {
+          "id": "marquee.keyboard",
+          "capabilities": ["marquee.motion"],
+          "given": "The preview has a keyboard task",
+          "action": "Run the declared key sequence",
+          "expected": "Each declared focus and state assertion holds",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["marquee.stories.tsx::Keyboard"]
+          }
+        },
+        {
+          "id": "marquee.reduced",
+          "capabilities": ["marquee.motion"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["marquee.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "marquee.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Motion stops and the original content stays available.",
+              "targets": ["marquee.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "marquee.review-motion",
+          "capabilities": ["marquee.motion"],
+          "given": "A pausable logo rail with an inert decorative copy. Interactive children and reduced motion use one stationary, wrapping list",
+          "action": "Exercise the trigger, inspect the final content and repeat at a narrow width",
+          "expected": "The configured state remains reachable and the content can still be read and operated",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["marquee.stories.tsx::Default", "marquee.stories.tsx::FocusedLink"]
+          },
+          "checks": [
+            {
+              "id": "marquee.review-motion.auto",
+              "method": "interaction",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "Interactive links remain reachable without moving or exposing duplicate tab stops.",
+              "targets": ["marquee.stories.tsx::FocusedLink"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "marquee.example-reverse",
+          "capabilities": ["marquee.motion"],
+          "summary": "Reverse",
+          "target": "marquee.stories.tsx::Reverse"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "recipe": {

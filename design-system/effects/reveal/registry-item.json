@@ -14,6 +14,81 @@
     { "path": "reveal.stories.tsx", "target": "effects/reveal.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "reveal.layer",
+          "exports": ["reveal", "Reveal"],
+          "mode": "composable",
+          "summary": "A circle, rounded box, wipe or noise dissolve that opens over the layers below as a binding moves"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "reveal.reduced",
+          "capabilities": ["reveal.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["reveal.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "reveal.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["reveal.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "reveal.review-layer",
+          "capabilities": ["reveal.layer"],
+          "given": "A circle, rounded box, wipe or noise dissolve that opens over the layers below as a binding moves",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["reveal.stories.tsx::Default", "reveal.stories.tsx::ScrollBound"]
+          },
+          "checks": [
+            {
+              "id": "reveal.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["reveal.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "reveal.example-circle",
+          "capabilities": ["reveal.layer"],
+          "summary": "Circle",
+          "target": "reveal.stories.tsx::Circle"
+        },
+        {
+          "id": "reveal.example-wipe",
+          "capabilities": ["reveal.layer"],
+          "summary": "Wipe",
+          "target": "reveal.stories.tsx::Wipe"
+        },
+        {
+          "id": "reveal.example-dissolve",
+          "capabilities": ["reveal.layer"],
+          "summary": "Dissolve",
+          "target": "reveal.stories.tsx::Dissolve"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "effect": {

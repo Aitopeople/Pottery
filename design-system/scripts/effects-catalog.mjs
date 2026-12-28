@@ -1,4 +1,4 @@
-// Writes skills/pottery-immersive/references/catalog.md and catalog.ko.md from the effects' `defineEffect`
+// Writes skills/pottery-immersive/references/catalog.md from the effects' `defineEffect`
 // and the effects' and recipes' registry-item.json (design-system/test/effects-catalog.ts renders them).
 // Run after changing an effect's or a recipe's schema: node design-system/scripts/effects-catalog.mjs
 //
@@ -18,4 +18,4 @@ const run = spawnSync(process.execPath, [vitest, "run", "--project", "design-sys
   stdio: "inherit",
 });
 if (run.status !== 0) process.exit(run.status ?? 1);
-console.log("Wrote skills/pottery-immersive/references/catalog.md and catalog.ko.md");
+console.log("Wrote skills/pottery-immersive/references/catalog.md");

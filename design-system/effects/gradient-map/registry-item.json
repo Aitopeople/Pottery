@@ -14,6 +14,93 @@
     { "path": "gradient-map.stories.tsx", "target": "effects/gradient-map.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "gradient-map.layer",
+          "exports": ["gradientMap", "GradientMap"],
+          "mode": "composable",
+          "summary": "Recolors the layers below by lightness along a ramp of token colors; two stops make a duotone"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "gradient-map.unit",
+          "capabilities": ["gradient-map.layer"],
+          "given": "gradientMap in the gradient-map.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Compiles alone into 1 pass, tier T0, without warnings",
+          "evidence": {
+            "kind": "unit",
+            "file": "gradient-map.test.ts",
+            "test": "compiles alone into 1 pass, tier T0, without warnings"
+          }
+        },
+        {
+          "id": "gradient-map.reduced",
+          "capabilities": ["gradient-map.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["gradient-map.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "gradient-map.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["gradient-map.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "gradient-map.review-layer",
+          "capabilities": ["gradient-map.layer"],
+          "given": "Recolors the layers below by lightness along a ramp of token colors; two stops make a duotone",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["gradient-map.stories.tsx::Default"]
+          },
+          "checks": [
+            {
+              "id": "gradient-map.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["gradient-map.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "gradient-map.example-duotone",
+          "capabilities": ["gradient-map.layer"],
+          "summary": "Duotone",
+          "target": "gradient-map.stories.tsx::Duotone"
+        },
+        {
+          "id": "gradient-map.example-stepped",
+          "capabilities": ["gradient-map.layer"],
+          "summary": "Stepped",
+          "target": "gradient-map.stories.tsx::Stepped"
+        },
+        {
+          "id": "gradient-map.example-narrow-range",
+          "capabilities": ["gradient-map.layer"],
+          "summary": "Narrow Range",
+          "target": "gradient-map.stories.tsx::NarrowRange"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

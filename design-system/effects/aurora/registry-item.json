@@ -14,6 +14,105 @@
     { "path": "aurora.stories.tsx", "target": "effects/aurora.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "aurora.layer",
+          "exports": ["aurora", "Aurora"],
+          "mode": "composable",
+          "summary": "Curtains of light that sway across the top of a section"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "aurora.unit",
+          "capabilities": ["aurora.layer"],
+          "given": "aurora in the aurora.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Compiles with the real standard chunks into one T1 pass",
+          "evidence": {
+            "kind": "unit",
+            "file": "aurora.test.ts",
+            "test": "compiles with the real standard chunks into one T1 pass"
+          }
+        },
+        {
+          "id": "aurora.reduced",
+          "capabilities": ["aurora.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["aurora.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "aurora.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["aurora.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "aurora.review-layer",
+          "capabilities": ["aurora.layer"],
+          "given": "Curtains of light that sway across the top of a section",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["aurora.stories.tsx::Default", "aurora.stories.tsx::ScrollBound"]
+          },
+          "checks": [
+            {
+              "id": "aurora.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["aurora.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "aurora.example-towering",
+          "capabilities": ["aurora.layer"],
+          "summary": "Towering",
+          "target": "aurora.stories.tsx::Towering"
+        },
+        {
+          "id": "aurora.example-calm",
+          "capabilities": ["aurora.layer"],
+          "summary": "Calm",
+          "target": "aurora.stories.tsx::Calm"
+        },
+        {
+          "id": "aurora.example-sharp-hems",
+          "capabilities": ["aurora.layer"],
+          "summary": "Sharp Hems",
+          "target": "aurora.stories.tsx::SharpHems"
+        },
+        {
+          "id": "aurora.example-brand-colors",
+          "capabilities": ["aurora.layer"],
+          "summary": "Brand Colors",
+          "target": "aurora.stories.tsx::BrandColors"
+        },
+        {
+          "id": "aurora.example-rise-on-intro",
+          "capabilities": ["aurora.layer"],
+          "summary": "Rise On Intro",
+          "target": "aurora.stories.tsx::RiseOnIntro"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "effect": {

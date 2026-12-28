@@ -7,7 +7,7 @@ import { FormValue, useFormReset } from "@/components/ui/form-value";
 
 it("reaches the control with the keyboard and reads its label, help and error", async () => {
   const user = userEvent.setup();
-  render(<Field invalid><FieldLabel>Name</FieldLabel><FieldControl /><FieldDescription>As on the card</FieldDescription><FieldError match>Enter a name</FieldError></Field>);
+  const { rerender } = render(<Field invalid><FieldLabel>Name</FieldLabel><FieldControl /><FieldDescription>As on the card</FieldDescription><FieldError match>Enter a name</FieldError></Field>);
   await user.tab();
   const input = screen.getByRole("textbox", { name: "Name" });
   expect(document.activeElement).toBe(input);
@@ -16,6 +16,9 @@ it("reaches the control with the keyboard and reads its label, help and error", 
   expect(input.getAttribute("aria-invalid")).toBe("true");
   const described = input.getAttribute("aria-describedby")!.split(" ").map((id) => document.getElementById(id)?.textContent);
   expect(described).toEqual(expect.arrayContaining(["As on the card", "Enter a name"]));
+  rerender(<Field><FieldLabel>Name</FieldLabel><FieldControl /><FieldDescription>As on the card</FieldDescription></Field>);
+  const valid = screen.getByRole("textbox", { name: "Name", description: "As on the card" });
+  expect(valid.getAttribute("aria-invalid")).not.toBe("true");
 });
 
 function Picker({ onReset }: { onReset: () => void }) {

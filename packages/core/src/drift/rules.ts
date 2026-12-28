@@ -268,6 +268,11 @@ export async function loadDriftRules(systemDir: string): Promise<DriftRules> {
   return resolveRules();
 }
 
+/** A team or a project may opt into enforcement even at the recommended severity. */
+export function hasExplicitLevel(rules: DriftRules, rule: RuleId): boolean {
+  return !!rules.explicitLevels?.includes(rule) || rules.overrides.some(o => o.rule === rule);
+}
+
 /** The design system's rules with the product's levels on top. The rules passed in are shared between checks and stay as they are. */
 export function applyRuleOverrides(rules: DriftRules, changed: RuleOverrides = {}): DriftRules {
   const overrides = (Object.entries(changed) as [RuleId, RuleOverride][]).map(([rule, { severity, reason }]) => ({ rule, from: rules.severity[rule], to: severity, reason: reason.trim() }));
@@ -315,7 +320,7 @@ export function embeddedSeverity(rules: DriftRules, rule: "hardcoded" | "arbitra
  */
 export function advisorySeverity(rules: DriftRules, rule: RuleId): Severity {
   const level = rules.severity[rule];
-  if (rules.explicitLevels?.includes(rule) || rules.overrides.some(o => o.rule === rule)) return level;
+  if (hasExplicitLevel(rules, rule)) return level;
   return level === "error" ? "warn" : level;
 }
 

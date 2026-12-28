@@ -11,12 +11,15 @@ describe("Progress semantics", () => {
   });
 
   it("marks an indeterminate bar so it does not look like 0%", () => {
-    const { container } = render(<Progress value={null} aria-label="Preparing" />);
+    const { container, rerender } = render(<Progress value={null} aria-label="Preparing" />);
     expect(screen.getByRole("progressbar", { name: "Preparing" }).hasAttribute("aria-valuenow")).toBe(false);
     const indicator = container.querySelector("[role=progressbar] [data-indeterminate] > [data-indeterminate]") as HTMLElement; // the track holds the indicator
     // A third of the track slides across; with reduced motion the whole track shows at half opacity instead.
     expect(indicator.className).toContain("motion-safe:data-indeterminate:animate-progress");
     expect(indicator.className).toContain("motion-reduce:data-indeterminate:w-full");
+    rerender(<Progress value={100} label="Preparing" />);
+    expect(screen.getByRole("progressbar", { name: "Preparing" }).getAttribute("aria-valuenow")).toBe("100");
+    expect(screen.getByText("100%")).toBeTruthy();
   });
 
 

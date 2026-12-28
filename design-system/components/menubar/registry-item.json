@@ -27,6 +27,75 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "menubar.menus",
+          "exports": ["Menubar", "MenubarMenu", "MenubarTrigger", "MenubarContent", "MenubarItem", "MenubarSeparator"],
+          "mode": "built-in",
+          "summary": "Navigate related menus along a bar",
+          "caller": "Choose command groups, keyboard order and enabled actions."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "menubar.unit",
+          "capabilities": ["menubar.menus"],
+          "given": "Menubar in the menubar.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Is one tab stop and moves between menus with the arrow keys",
+          "evidence": {
+            "kind": "unit",
+            "file": "menubar.test.tsx",
+            "test": "is one tab stop and moves between menus with the arrow keys"
+          }
+        },
+        {
+          "id": "menubar.keyboard",
+          "capabilities": ["menubar.menus"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["menubar.stories.tsx::Default"]
+          }
+        },
+        {
+          "id": "menubar.review-menus",
+          "capabilities": ["menubar.menus"],
+          "given": "Navigate related menus along a bar",
+          "action": "Move across enabled triggers with arrow keys",
+          "expected": "Focus follows the active menu without running a disabled action",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["menubar.stories.tsx::Open", "menubar.stories.tsx::Disabled", "menubar.stories.tsx::FocusVisible"]
+          },
+          "checks": [
+            {
+              "id": "menubar.review-menus.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "is one tab stop and moves between menus with the arrow keys",
+              "targets": [],
+              "file": "menubar.test.tsx",
+              "test": "is one tab stop and moves between menus with the arrow keys"
+            },
+            {
+              "id": "menubar.review-menus.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "moves to the next menu with ArrowRight while one is open",
+              "targets": [],
+              "file": "menubar.test.tsx",
+              "test": "moves to the next menu with ArrowRight while one is open"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

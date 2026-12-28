@@ -26,7 +26,7 @@ export function verificationFingerprint(config: Pick<ResolvedConfig, "root" | "s
     visited.add(dir);
     for (const item of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       if ([".git", "node_modules"].includes(item.name)) continue;
-      if (dir === join(project, ".pottery") && ["cache", "verify", "work"].includes(item.name)) continue;
+      if (dir === join(project, ".pottery") && ["cache", "verify", "work", "case-review.json"].includes(item.name)) continue;
       const path = join(dir, item.name);
       if (item.isDirectory()) tree(path);
       else if (item.isFile()) file(path);
@@ -61,6 +61,8 @@ export function verificationFingerprint(config: Pick<ResolvedConfig, "root" | "s
 
 interface RecordRow {
   fingerprint: string;
+  conditionSpec?: string;
+  checks?: string;
   run: VerifyRun;
   tags: string[];
   png?: string;
@@ -69,8 +71,9 @@ interface RecordRow {
 
 /** Completion records are appended only after screenshot capture. Partial tails are ignored.
  * Never load a path supplied by a report. Reconstruct the expected path from the current job. */
-export function verificationHistory(root: string, previous: string, revision?: string, fingerprint?: string) {
-  const dir = revision ? ".pottery/cache/verify-runs/" + hash(revision).slice(0, 20) : undefined;
+export function verificationHistory(root: string, previous: string, revision?: string, fingerprint?: string,
+  conditionSpecs?: Map<string, string>, checks?: Map<string, string>) {
+  const dir = revision ? ".pottery/cache/" + (conditionSpecs ? "verify-development/" : "verify-runs/") + hash(revision).slice(0, 20) : undefined;
   const output = dir ? dir + "/" + randomUUID() : previous;
   const journal = dir && join(root, dir, "completed.jsonl");
   const retained = new Map<string, RecordRow>();
@@ -89,7 +92,8 @@ export function verificationHistory(root: string, previous: string, revision?: s
       previousTime = statSync(prior).mtimeMs;
       for (const run of JSON.parse(readFileSync(prior, "utf8")).runs) {
         note(run);
-        if (run.findings.length) retry.add(key(run.target, run.condition));
+        if (run.findings.length || run.observations?.length || run.caseResults?.some((r: { status: string }) => r.status !== "passed"))
+          retry.add(key(run.target, run.condition));
       }
     }
     catch { /* A missing or partial report can never skip work. */ }
@@ -115,11 +119,16 @@ export function verificationHistory(root: string, previous: string, revision?: s
       if (failures.has(key(target, condition))) return 0;
       return first && failedTargets.has(target) ? 1 : 2;
     },
-    lookup(target: string, condition: string, suffix: string) {
+    lookup(target: string, condition: string, suffix: string, required: { id: string; caseId: string }[] = []) {
       const row = retained.get(key(target, condition));
+      if (conditionSpecs && (!row?.conditionSpec || row.conditionSpec !== conditionSpecs.get(condition))) return;
+      if (row?.checks !== checks?.get(target)) return;
+      const results = row?.run.caseResults ?? [];
+      if (!Array.isArray(results) || results.some(c => c?.status !== "passed" || !c.actual || !Number.isFinite(Date.parse(c.at)))) return;
+      if (required.some(check => !results.some(c => c.caseId === check.caseId && c.checkId === check.id))) return;
       if (row && retry.has(key(target, condition)) && !(row.recordedAt > previousTime)) return;
       if (!dir || !fingerprint || row?.fingerprint !== fingerprint || !row.png || !row.run?.screenshot || typeof row.run.screenshot !== "string" ||
-          row.run.findings.length || !Array.isArray(row.tags) || row.tags.includes("immersive")) return;
+          row.run.findings.length || row.run.observations?.length || !Array.isArray(row.tags) || row.tags.includes("immersive")) return;
       const id = row.run.screenshot.slice(dir.length + 1).split("/")[0];
       if (!/^[a-f0-9-]{36}$/.test(id)) return;
       const path = dir + "/" + id + "/" + suffix;
@@ -134,9 +143,10 @@ export function verificationHistory(root: string, previous: string, revision?: s
     },
     record(run: VerifyRun, tags: string[]) {
       if (!journal || !fingerprint) return;
-      const png = !run.findings.length && !tags.includes("immersive") ? hash(readFileSync(join(root, run.screenshot))) : undefined;
+      const png = !run.findings.length && !run.observations?.length && !tags.includes("immersive") ? hash(readFileSync(join(root, run.screenshot))) : undefined;
       mkdirSync(dirname(journal), { recursive: true });
-      appendFileSync(journal, "\n" + JSON.stringify({ fingerprint, run, tags, png, recordedAt: Date.now() }) + "\n");
+      appendFileSync(journal, "\n" + JSON.stringify({ fingerprint, conditionSpec: conditionSpecs?.get(run.condition), checks: checks?.get(run.target),
+        run, tags, png, recordedAt: Date.now() }) + "\n");
     },
   };
 }

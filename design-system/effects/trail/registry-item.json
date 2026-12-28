@@ -24,6 +24,81 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "trail.layer",
+          "exports": ["trail", "Trail"],
+          "mode": "composable",
+          "summary": "The pointer paints a fading stroke over the layers below"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "trail.unit",
+          "capabilities": ["trail.layer"],
+          "given": "trail in the trail.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Compiles with the real standard chunks: what is below as a texture, the trail's ping-pong pass, the screen",
+          "evidence": {
+            "kind": "unit",
+            "file": "trail.test.ts",
+            "test": "compiles with the real standard chunks: what is below as a texture, the trail's ping-pong pass, the screen"
+          }
+        },
+        {
+          "id": "trail.reduced",
+          "capabilities": ["trail.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["trail.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "trail.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["trail.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "trail.review-layer",
+          "capabilities": ["trail.layer"],
+          "given": "The pointer paints a fading stroke over the layers below",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["trail.stories.tsx::Default"]
+          },
+          "checks": [
+            {
+              "id": "trail.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["trail.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "trail.example-brush",
+          "capabilities": ["trail.layer"],
+          "summary": "Brush",
+          "target": "trail.stories.tsx::Brush"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

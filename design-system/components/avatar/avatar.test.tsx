@@ -1,11 +1,18 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Avatar } from "@/components/ui/avatar";
 
 describe("Avatar name", () => {
   it("is read as the full name, not the initials", () => {
-    render(<Avatar name="Olivia Park" />);
+    // A completed image with no natural width simulates a failed request.
+    vi.stubGlobal("Image", class { complete = true; naturalWidth = 0; });
+    try {
+      render(<Avatar name="Olivia Park" src="/missing.jpg" />);
+    } finally {
+      vi.unstubAllGlobals();
+    }
     const avatar = screen.getByRole("img", { name: "Olivia Park" });
+    expect(screen.getAllByRole("img")).toHaveLength(1);
     expect(avatar.textContent).toBe("O");
     expect(screen.queryByText("O")?.getAttribute("aria-hidden")).toBe("true");
   });

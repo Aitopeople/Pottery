@@ -79,6 +79,7 @@ export interface CatalogItemSource {
     /** Names a page imports. Read from the source's exports when absent. */
     exports?: string[];
     client?: boolean;
+    contract?: import("../registry/contract.js").ComponentContract;
     effect?: EffectMeta;
     recipe?: RecipeMeta;
   };

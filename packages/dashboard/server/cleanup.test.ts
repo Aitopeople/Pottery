@@ -207,11 +207,38 @@ it("previews without writes, rejects stale cleanup, and restores archives and re
       headers: { "x-pottery-token": token, "Content-Type": "application/json" }, method: "POST",
       body: JSON.stringify({ ids: hits.map(f => f.styleRevision), keep }),
     });
+    const previous = "a".repeat(64);
+    write(".pottery/style-review.json", JSON.stringify([previous, hits[1].styleRevision]));
+    const stylesReport = async () => ((await (await api("drift")).json()) as CheckReport).findings.filter(f => f.text.startsWith("gap-["));
+    expect((await stylesReport()).filter(f => f.styleKept)).toHaveLength(1);
     expect((await decide(true)).status).toBe(200);
+    expect(JSON.parse(read(".pottery/style-review.json")).legacy).toEqual([previous]);
     expect(read("src/a.tsx")).toBe(styles);
     const again = await (await api("drift")).json() as CheckReport;
     expect(again.findings.filter(f => f.styleKept && f.text === "gap-[16px]")).toHaveLength(2);
     expect((await reuse()).status).toBe(409);
+    write("src/a.tsx", "// moved\n" + styles + " // changed");
+    write("src/c.tsx", styles);
+    const copied = await stylesReport();
+    expect(copied).toHaveLength(3);
+    expect(copied.filter(f => f.styleKept)).toHaveLength(2);
+    expect(copied.find(f => f.file === "src/c.tsx")).toMatchObject({ styleKept: false, styleRevisit: false });
+    write("src/a.tsx", styles.replace("16px", "17px"));
+    expect((await stylesReport()).find(f => f.file === "src/a.tsx")).toMatchObject({ styleKept: false, styleRevisit: true });
+    write("src/a.tsx", styles.replace("Space", "Other"));
+    expect((await stylesReport()).find(f => f.file === "src/a.tsx")?.styleKept).toBe(false);
+    write("src/a.tsx", styles.replace("<div", '<><div className="gap-[16px]" /><div').replace("/>;", "/></>;"));
+    expect((await stylesReport()).filter(f => f.file === "src/a.tsx" && f.styleKept)).toHaveLength(0);
+    const siblings = (left: string, right: string) => 'export const Space = () => <main><div' + left + '>Edit</div><div' + right + '>Delete</div></main>';
+    const attr = ' className="gap-[16px]"';
+    write("src/a.tsx", siblings(attr, ""));
+    const left = (await stylesReport()).find(f => f.file === "src/a.tsx")!;
+    expect((await fetch(server.url + "/api/drift/keep", {
+      headers: { "x-pottery-token": token, "Content-Type": "application/json" }, method: "POST",
+      body: JSON.stringify({ ids: [left.styleRevision], keep: true }),
+    })).status).toBe(200);
+    write("src/a.tsx", siblings("", attr));
+    expect((await stylesReport()).find(f => f.file === "src/a.tsx")).toMatchObject({ styleKept: false, styleRevisit: true });
     write("src/a.tsx", styles + " // changed");
     expect((await decide(false)).status).toBe(409);
     write("src/a.tsx", styles);

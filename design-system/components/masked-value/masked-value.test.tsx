@@ -82,6 +82,7 @@ describe("MaskedValue keyboard", () => {
     expect(message().textContent).toBe("You don't have permission to see this.");
     expect(screen.queryByText("1991-04-23")).toBeNull();
     expect(document.querySelector('[data-slot="masked-value"]')?.getAttribute("data-state")).toBe("refused");
+    expect(document.body.innerHTML).not.toContain("1991-04-23");
   });
 
   it("shows a failed check that can be tried again", async () => {
@@ -91,6 +92,7 @@ describe("MaskedValue keyboard", () => {
     await user.tab();
     await user.keyboard("{Enter}");
     expect(await screen.findByText("Couldn't check your permission. Try again.")).toBeTruthy();
+    expect(document.body.innerHTML).not.toContain("1991-04-23");
     await user.keyboard("{Enter}");
     expect(await screen.findByText("1991-04-23")).toBeTruthy();
     expect(message().textContent).toBe("");
@@ -99,10 +101,11 @@ describe("MaskedValue keyboard", () => {
   it("keeps focus on the button while checking, and ignores a second press", async () => {
     const user = userEvent.setup();
     const onReveal = vi.fn(() => new Promise<boolean>(() => undefined));
-    render(<MaskedValue value="x" masked="•" onReveal={onReveal} />);
+    render(<MaskedValue value="1991-04-23" masked="•" onReveal={onReveal} />);
     await user.tab();
     await user.keyboard("{Enter}");
     const button = screen.getByRole("button", { name: "Checking…" });
+    expect(document.body.innerHTML).not.toContain("1991-04-23");
     expect(document.activeElement).toBe(button);
     expect(button.getAttribute("aria-disabled")).toBe("true");
     await user.keyboard("{Enter}");

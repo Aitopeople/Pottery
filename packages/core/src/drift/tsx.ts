@@ -1,15 +1,15 @@
 import { parserPlugins, walk as visitNodes } from "../registry/analysis.js";
 import { gridSize, tracks, unwrapGrid } from "./grid.js";
-import { classLiterals } from "./bindings.js";
+import { classLiterals, inlineSheet } from "./bindings.js";
 import { parse } from "@babel/parser";
 import { coreMessages } from "../i18n/index.js";
 import { classifyClass, rawColorsIn, splitVariants, swapVar, tokenClass, type ClassVerdict } from "./classes.js";
 import { checkContent } from "./content.js";
 import { checkCopy } from "./copy.js";
-import { motionLiterals, swapMotion, transitionsAll, type CheckContext } from "./css.js";
+import { checkCss, motionLiterals, swapMotion, transitionsAll, type CheckContext } from "./css.js";
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
 import { checkImmersive } from "./immersive.js";
-import { embeddedSeverity, isAllowedValue, isProportionalSpace, requiredCategory, severityOf, verdictSeverity } from "./rules.js";
+import { embeddedSeverity, hasExplicitLevel, isAllowedValue, isProportionalSpace, requiredCategory, severityOf, verdictSeverity } from "./rules.js";
 import { suggestForVar, suggestTokens } from "./suggest.js";
 import type { Candidate, Finding, ReviewCandidate } from "./types.js";
 import { hasThemeVar } from "./theme.js";
@@ -336,6 +336,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
 
   // Top-level `const X = { ... }` maps. `className={X[key]}` is static: every value in X is a candidate class list.
   const literals = ast.errors?.length ? undefined : classLiterals(ast.program, ctx.readClass);
+  const sheets = new Set<number>();
   const constObjects = new Map<string, Node>();
   for (const stmt of (ast.program?.body ?? []) as Node[]) {
     const decl = stmt.type === "ExportNamedDeclaration" ? stmt.declaration : stmt;
@@ -662,7 +663,8 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
    * A marketing page may give a component its own look, unless the product set the rule's level itself. cn joins
    * classes, so a look wins over the component's own only when it is important: without `!` it may do nothing.
    */
-  const ownLook = !!ctx.marketing && !ctx.rules.overrides.some((o) => o.rule === "layout-only-classname");
+  const explicitLayout = hasExplicitLevel(ctx.rules, "layout-only-classname");
+  const ownLook = !!ctx.marketing && !explicitLayout;
 
   /** A class that layout-only-classname would report on this element: it restyles a design-system component. */
   const restylesComponent = (cls: string, element: string): boolean => {
@@ -715,7 +717,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
       // Ordinary text alignment belongs to the caller. Explicit project policy
       // and reach-in selectors still get their own checks.
       if (/(?:^|:)text-(?:start|end|left|right|center|justify)$/.test(cls) &&
-        !ctx.rules.overrides.some(o => o.rule === "layout-only-classname")) return;
+        !explicitLayout) return;
       const group = restyleGroup(cls, ctx.theme);
       const m = coreMessages().drift;
       if (group && !accepted.has(group)) push("layout-only-classname", cls, line, column, ownLook ? m.lookNeedsImportant(cls, element) : m.layoutOnlyClassName(cls, element, system.source));
@@ -842,6 +844,29 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
     if (n.type === "JSXElement") {
       const open = n.openingElement;
       const name = elementName(open.name);
+      if (name === "style" && !ctx.inSystem && n.children.length) {
+        const sheet = inlineSheet(n, code, literals);
+        if (!sheet) addReview(open, coreMessages().drift.dynamicSheet);
+        else if (!sheets.has(sheet.node.start)) {
+          sheets.add(sheet.node.start);
+          const result = checkCss(sheet.css, ctx);
+          const { start, end } = sheet.node.loc;
+          for (const ignore of result.ignores) {
+            ignores.push({ ...ignore, line: ignore.line + start.line - 1,
+              sheet: { first: start.line, start: start.column + 2, last: end.line, end: end.column } });
+          }
+          for (const token of result.tokens) tokens.add(token);
+          for (const f of result.findings) {
+            if (f.rule === "parse-error") addReview(open, coreMessages().drift.dynamicSheet);
+            // The host and local variables are unresolved here. Never offer a CSS file fix inside JS.
+            if (f.rule === "parse-error" || f.rule === "unknown-token") continue;
+            delete f.candidates;
+            if (f.line === 1) f.column += start.column + 1;
+            f.line += start.line - 1;
+            findings.push(f);
+          }
+        }
+      }
       if (/^[a-z]/.test(name) && ctx.rules.rawHtml.has(name)) {
         findings.push({
           rule: "raw-html",
@@ -882,7 +907,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
           const opt = open.attributes.find((a: Node) => a.type === "JSXAttribute" && a.name.name === "unstyled");
           const unstyled = !!opt && (!opt.value || opt.value.expression?.value === true) &&
             !open.attributes.some((a: Node) => a.type === "JSXSpreadAttribute") &&
-            !ctx.rules.overrides.some(o => o.rule === "layout-only-classname");
+            !explicitLayout;
           checkClasses(strings, name, scope, unstyled);
           // With `render={<Button />}` the className lands on the rendered element, so that one decides.
           const rendered = renderedElement(open);
@@ -898,8 +923,8 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
         } else if (attrName === "style" && attr.value?.expression) {
           // Custom properties need a cast in TypeScript, so a page color sits under `as CSSProperties`.
           let object = attr.value.expression as Node;
-          if (ctx.marketing) while (["TSAsExpression", "TSSatisfiesExpression"].includes(object.type)) object = object.expression;
-          if (ctx.marketing && object.type === "ObjectExpression") checkPageColors(object, name);
+          if (ctx.marketing || ctx.observeColors) while (["TSAsExpression", "TSSatisfiesExpression"].includes(object.type)) object = object.expression;
+          if ((ctx.marketing || ctx.observeColors) && object.type === "ObjectExpression") checkPageColors(object, name);
           if (attr.value.expression.type === "ObjectExpression") checkStyle(attr.value.expression, name);
         } else if (attr.value) {
           walk(attr.value, name);

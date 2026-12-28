@@ -4,6 +4,14 @@ import { describe, expect, it, vi } from "vitest";
 import { Input } from "@/components/ui/input";
 
 describe("Input keyboard", () => {
+  it("changes only the editable value", async () => {
+    const user = userEvent.setup();
+    render(<><Input /><Input readOnly defaultValue="Fixed" /><Input disabled defaultValue="Off" /></>);
+    const fields = screen.getAllByRole<HTMLInputElement>("textbox");
+    for (const input of fields) await user.type(input, "X");
+    expect(fields.map(input => input.value)).toEqual(["X", "Fixed", "Off"]);
+  });
+
   it("takes focus with Tab and accepts typing", async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn();

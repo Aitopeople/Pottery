@@ -14,6 +14,99 @@
     { "path": "overprint.stories.tsx", "target": "effects/overprint.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "overprint.layer",
+          "exports": ["overprint", "Overprint"],
+          "mode": "composable",
+          "summary": "A sun and two ridges printed from two ink plates, with a third color where they overlap"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "overprint.unit",
+          "capabilities": ["overprint.layer"],
+          "given": "overprint in the overprint.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Compiles with the real standard chunks into one full-resolution T1 pass",
+          "evidence": {
+            "kind": "unit",
+            "file": "overprint.test.ts",
+            "test": "compiles with the real standard chunks into one full-resolution T1 pass"
+          }
+        },
+        {
+          "id": "overprint.reduced",
+          "capabilities": ["overprint.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["overprint.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "overprint.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["overprint.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "overprint.review-layer",
+          "capabilities": ["overprint.layer"],
+          "given": "A sun and two ridges printed from two ink plates, with a third color where they overlap",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["overprint.stories.tsx::Default", "overprint.stories.tsx::ScrollBound"]
+          },
+          "checks": [
+            {
+              "id": "overprint.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["overprint.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "overprint.example-first-plate",
+          "capabilities": ["overprint.layer"],
+          "summary": "First Plate",
+          "target": "overprint.stories.tsx::FirstPlate"
+        },
+        {
+          "id": "overprint.example-misregistered",
+          "capabilities": ["overprint.layer"],
+          "summary": "Misregistered",
+          "target": "overprint.stories.tsx::Misregistered"
+        },
+        {
+          "id": "overprint.example-coarse",
+          "capabilities": ["overprint.layer"],
+          "summary": "Coarse",
+          "target": "overprint.stories.tsx::Coarse"
+        },
+        {
+          "id": "overprint.example-other-inks",
+          "capabilities": ["overprint.layer"],
+          "summary": "Other Inks",
+          "target": "overprint.stories.tsx::OtherInks"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "effect": {

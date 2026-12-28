@@ -27,6 +27,43 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "separator.orientation",
+          "exports": ["Separator"],
+          "mode": "built-in",
+          "summary": "Separate content along either axis",
+          "caller": "Decide whether the separation conveys structure or is decorative."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "separator.review-orientation",
+          "capabilities": ["separator.orientation"],
+          "given": "Separate content along either axis",
+          "action": "Inspect both orientations and accessibility roles",
+          "expected": "The divider follows its orientation without adding a focus stop",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["separator.stories.tsx::Both"]
+          },
+          "checks": [
+            {
+              "id": "separator.review-orientation.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "keeps vertical and horizontal separators outside the tab order",
+              "targets": [],
+              "file": "separator.test.tsx",
+              "test": "keeps vertical and horizontal separators outside the tab order"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { Declaration, Root, Rule as CssRule, AtRule, ChildNode, Container } from "postcss";
 import { coreMessages } from "../i18n/index.js";
 import { isColor } from "../tokens/color.js";
+import { hasExplicitLevel } from "./rules.js";
 import { splitVariants } from "./classes.js";
 import type { CheckContext } from "./css.js";
 import type { Finding, RuleId } from "./types.js";
@@ -199,8 +200,20 @@ function isAriaHidden(open: Node): boolean {
 function attrSet(open: Node, name: string): boolean {
   const attr = attrOf(open, name);
   if (!attr?.value) return false;
-  const s = stringOf(valueOf(attr));
-  return s === undefined ? valueOf(attr)?.type !== "JSXEmptyExpression" : s.trim().length > 0;
+  const value = valueOf(attr);
+  if (["NullLiteral", "BooleanLiteral", "JSXEmptyExpression"].includes(value?.type) || (value?.type === "Identifier" && value.name === "undefined")) return false;
+  const s = stringOf(value);
+  return s === undefined || s.trim().length > 0;
+}
+
+function keyboardCanvas(open: Node, role: string | undefined): boolean {
+  if (attrOf(open, "role") && role !== "region" && role !== "group") return false;
+  const index = valueOf(attrOf(open, "tabIndex"));
+  const handler = valueOf(attrOf(open, "onKeyDown"));
+  return (index?.value === 0 || stringOf(index) === "0")
+    && attrSet(open, "aria-describedby")
+    && attrSet(open, "onKeyDown")
+    && ["Identifier", "MemberExpression", "ArrowFunctionExpression", "FunctionExpression"].includes(handler?.type);
 }
 
 /** `document.body.style.cursor` for a member chain of plain names, undefined for anything computed. */
@@ -338,7 +351,7 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
     const key = `${rule}:${loc.line}:${loc.column}:${message}`;
     if (seen.has(key)) return;
     seen.add(key);
-    const review = advisory && !ctx.rules.overrides.some(o => o.rule === rule);
+    const review = advisory && !hasExplicitLevel(ctx.rules, rule);
     findings.push({ rule: rule as RuleId, severity: review ? "warn" : severity, ...(review && { designReview: true as const }), file: ctx.file, line: loc.line, column: loc.column + 1, message, text });
   };
   if (immersiveScope(ctx.file) === "runtime") return findings;
@@ -617,7 +630,7 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
       if (name === "canvas" && !hasSpread(open)) {
         const role = stringOf(valueOf(attrOf(open, "role")));
         const labelled = attrSet(open, "aria-label") || attrSet(open, "aria-labelledby");
-        if (!isAriaHidden(open) && role !== "presentation" && role !== "none" && !((role === "img" || role === "application") && labelled)) push("canvas-unlabeled", open, m.canvasUnlabeled(), "<canvas>");
+        if (!isAriaHidden(open) && role !== "presentation" && role !== "none" && !(labelled && (role === "img" || role === "application" || keyboardCanvas(open, role)))) push("canvas-unlabeled", open, m.canvasUnlabeled(), "<canvas>");
       }
       checkSplit(n, ancestors);
       checkClasses(open, name);

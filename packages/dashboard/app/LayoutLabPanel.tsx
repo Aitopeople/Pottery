@@ -4,7 +4,7 @@ import { Select } from "./controls.tsx";
 import { useT } from "./i18n.tsx";
 import { labLink, limits, linkedLab, validReport, type LabScheme, type LabSettings, type LayoutReport } from "./layoutLab.ts";
 
-type Scenario = LabSettings & { scheme: LabScheme };
+type Scenario = LabSettings & { scheme: LabScheme; boundaries?: boolean };
 export function useLayoutLab(story: string, hasEdits: boolean) {
   const linked = () => {
     const item = linkedLab(location.hash, story);
@@ -61,7 +61,7 @@ export function useLabReport(frame: RefObject<HTMLIFrameElement | null>, origin:
       setReport(e.data);
     };
     window.addEventListener("message", receive);
-    target.postMessage({ type: "pottery:lab", id, revision, large: lab.large, rtl: lab.rtl }, origin);
+    target.postMessage({ type: "pottery:lab", id, revision, large: lab.large, rtl: lab.rtl, boundaries: lab.boundaries }, origin);
     return () => {
       window.clearTimeout(timeout);
       window.removeEventListener("message", receive);
@@ -136,6 +136,7 @@ export function LabBar({ lab, story, change, hasEdits, busy, failed, reports, ac
         <button type="button" disabled={hasEdits} aria-pressed={lab.compact && !hasEdits}
           onClick={() => update({ compact: !lab.compact })}>{t.compact}</button>
         <button type="button" title={t.guideHint} aria-pressed={guides} onClick={toggleGuides}>{t.guides}</button>
+        <button type="button" aria-pressed={!!lab.boundaries} onClick={() => update({ boundaries: !lab.boundaries })}>{t.boundaries}</button>
         <button type="button" className="lab-link" title={t.linkHint} onClick={async () => {
           try {
             await navigator.clipboard.writeText(link);
@@ -144,7 +145,21 @@ export function LabBar({ lab, story, change, hasEdits, busy, failed, reports, ac
         }}>{t.link}</button>
         {copy?.url === link && (copy.ok ? <span role="status">{t.copied}</span> : <a href={link} target="_blank" rel="noreferrer">{t.open}</a>)}
       </div>
+      {lab.boundaries && !waiting && !unavailable && <div className="lab-boundaries">
+        {reports.map(({ label, report }, pane) => <div key={pane}>
+          {reports.length > 1 && <strong>{label}</strong>}
+          {!report?.boundaries?.items.length && <p>{t.noBoundaries}</p>}
+          {report?.boundaries?.items.map(({ container, boundary, measured, before }) =>
+            <div key={[container, boundary, before].join("-")} className="lab-presets">
+              <span>{container ? t.parentSize(measured) : t.width} · {boundary}px</span>
+              {[before, before + 1].map(width => <button key={width} type="button" aria-pressed={lab.width === width}
+                onClick={() => update({ width })}>{container && "≈"}{width}px</button>)}
+            </div>)}
+          {report?.boundaries?.partial && <p>{t.partial}</p>}
+        </div>)}
+      </div>}
       <div className="lab-status">
+        {lab.large && <strong>{t.observe}</strong>}
         <span role="status" className={unavailable ? "lab-error" : ""}>{summary}</span>
         {show && <>
           <div className="lab-presets">
@@ -154,8 +169,8 @@ export function LabBar({ lab, story, change, hasEdits, busy, failed, reports, ac
             <button type="button" aria-label={t.next} disabled={entries.length < 2}
               onClick={() => choose((index + 1) % entries.length)}>›</button>
           </div>
-          <span className={current.issue.severity === "error" ? "lab-error" : "lab-warn"}>
-            {reports.length > 1 && current.label + " · "}{current.issue.severity === "error" ? t.error : t.review}
+          <span className={!lab.large && current.issue.severity === "error" ? "lab-error" : "lab-warn"}>
+            {reports.length > 1 && current.label + " · "}{!lab.large && current.issue.severity === "error" ? t.error : t.review}
             {" · "}{t.rules[current.issue.rule] ?? current.issue.rule} · {current.issue.message}
           </span>
           <code>{[...new Set(current.issue.nodes)].join(" · ")}</code>

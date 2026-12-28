@@ -24,6 +24,62 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "empty.content",
+          "exports": ["Empty"],
+          "mode": "built-in",
+          "summary": "Compose an empty state with optional action",
+          "caller": "Distinguish first use, no matches and cleared data."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "empty.unit",
+          "capabilities": ["empty.content"],
+          "given": "Empty in the empty.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Renders the title as a heading and hides the icon from screen readers",
+          "evidence": {
+            "kind": "unit",
+            "file": "empty.test.tsx",
+            "test": "renders the title as a heading and hides the icon from screen readers"
+          }
+        },
+        {
+          "id": "empty.review-content",
+          "capabilities": ["empty.content"],
+          "given": "Compose an empty state with optional action",
+          "action": "Tab through variants with and without actions",
+          "expected": "Only real actions enter the focus order",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["empty.stories.tsx::Default", "empty.stories.tsx::WithAction"]
+          },
+          "checks": [
+            {
+              "id": "empty.review-content.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "adds a tab stop only for a provided action",
+              "targets": [],
+              "file": "empty.test.tsx",
+              "test": "adds a tab stop only for a provided action"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "empty.example-offset-copy",
+          "capabilities": ["empty.content"],
+          "summary": "Offset Copy",
+          "target": "empty.stories.tsx::OffsetCopy"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

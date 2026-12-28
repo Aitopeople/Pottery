@@ -14,6 +14,99 @@
     { "path": "silk.stories.tsx", "target": "effects/silk.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "silk.layer",
+          "exports": ["silk", "Silk"],
+          "mode": "composable",
+          "summary": "A sheet of satin folding slowly under a studio light"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "silk.unit",
+          "capabilities": ["silk.layer"],
+          "given": "silk in the silk.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Compiles with the real standard chunks into one full-resolution T1 pass",
+          "evidence": {
+            "kind": "unit",
+            "file": "silk.test.ts",
+            "test": "compiles with the real standard chunks into one full-resolution T1 pass"
+          }
+        },
+        {
+          "id": "silk.reduced",
+          "capabilities": ["silk.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["silk.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "silk.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["silk.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "silk.review-layer",
+          "capabilities": ["silk.layer"],
+          "given": "A sheet of satin folding slowly under a studio light",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["silk.stories.tsx::Default"]
+          },
+          "checks": [
+            {
+              "id": "silk.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["silk.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "silk.example-crushed",
+          "capabilities": ["silk.layer"],
+          "summary": "Crushed",
+          "target": "silk.stories.tsx::Crushed"
+        },
+        {
+          "id": "silk.example-calm",
+          "capabilities": ["silk.layer"],
+          "summary": "Calm",
+          "target": "silk.stories.tsx::Calm"
+        },
+        {
+          "id": "silk.example-pointer-light",
+          "capabilities": ["silk.layer"],
+          "summary": "Pointer Light",
+          "target": "silk.stories.tsx::PointerLight"
+        },
+        {
+          "id": "silk.example-one-color",
+          "capabilities": ["silk.layer"],
+          "summary": "One Color",
+          "target": "silk.stories.tsx::OneColor"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "effect": {

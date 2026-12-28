@@ -29,6 +29,81 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "toast.notification",
+          "exports": ["ToastProvider", "useToast"],
+          "mode": "built-in",
+          "summary": "Announce transient information with optional action",
+          "caller": "Choose a short event, urgency and optional recovery."
+        },
+        {
+          "id": "toast.keyboard-access",
+          "exports": ["ToastProvider", "useToast"],
+          "mode": "built-in",
+          "summary": "Reach and dismiss a notification by keyboard",
+          "uses": ["toast.notification"]
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "toast.unit",
+          "capabilities": ["toast.notification"],
+          "given": "ToastProvider in the toast.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Keeps the project's single viewport and labels when an example includes its own provider",
+          "evidence": {
+            "kind": "unit",
+            "file": "toast.test.tsx",
+            "test": "keeps the project's single viewport and labels when an example includes its own provider"
+          }
+        },
+        {
+          "id": "toast.review-notification",
+          "capabilities": ["toast.notification"],
+          "given": "Announce transient information with optional action",
+          "action": "Display a message and exercise an available action",
+          "expected": "The message is announced and an action can be reached before dismissal",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["toast.stories.tsx::Default", "toast.stories.tsx::Open", "toast.stories.tsx::WithAction"]
+          },
+          "checks": [
+            {
+              "id": "toast.review-notification.auto",
+              "method": "interaction",
+              "validator": "case-probe",
+              "conditions": ["baseline"],
+              "expected": "The notification exposes an announcement region and a reachable action.",
+              "targets": ["toast.stories.tsx::WithAction"]
+            },
+            {
+              "id": "toast.review-notification.review",
+              "method": "human",
+              "validator": "contextual-review",
+              "expected": "A screen reader announces the message and leaves time to reach the action.",
+              "targets": ["toast.stories.tsx::WithAction"],
+              "when": "Announcement behavior, timing or supported assistive technology changes"
+            }
+          ]
+        },
+        {
+          "id": "toast.verify-keyboard-access",
+          "capabilities": ["toast.keyboard-access"],
+          "given": "Announce transient information with optional action",
+          "action": "Create a notification, move to it with F6 and Tab, then press Escape",
+          "expected": "Adds a toast from the keyboard, reaches it with F6 and Tab, and dismisses it with Escape",
+          "evidence": {
+            "kind": "unit",
+            "file": "toast.test.tsx",
+            "test": "adds a toast from the keyboard, reaches it with F6 and Tab, and dismisses it with Escape"
+          }
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

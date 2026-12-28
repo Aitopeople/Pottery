@@ -24,6 +24,87 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "svg-mask.layer",
+          "exports": ["svgMask", "SvgMask"],
+          "mode": "composable",
+          "summary": "A same-origin SVG logo as a shape, with an edge gradient for metal and neon"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "svg-mask.unit",
+          "capabilities": ["svg-mask.layer"],
+          "given": "svgMask in the svg-mask.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Compiles with the real standard chunks into one static T1 pass that samples its field texture",
+          "evidence": {
+            "kind": "unit",
+            "file": "svg-mask.test.ts",
+            "test": "compiles with the real standard chunks into one static T1 pass that samples its field texture"
+          }
+        },
+        {
+          "id": "svg-mask.reduced",
+          "capabilities": ["svg-mask.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["svg-mask.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "svg-mask.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["svg-mask.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "svg-mask.review-layer",
+          "capabilities": ["svg-mask.layer"],
+          "given": "A same-origin SVG logo as a shape, with an edge gradient for metal and neon",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["svg-mask.stories.tsx::Default"]
+          },
+          "checks": [
+            {
+              "id": "svg-mask.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["svg-mask.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "svg-mask.example-grown",
+          "capabilities": ["svg-mask.layer"],
+          "summary": "Grown",
+          "target": "svg-mask.stories.tsx::Grown"
+        },
+        {
+          "id": "svg-mask.example-knockout",
+          "capabilities": ["svg-mask.layer"],
+          "summary": "Knockout",
+          "target": "svg-mask.stories.tsx::Knockout"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

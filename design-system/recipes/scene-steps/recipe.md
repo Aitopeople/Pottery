@@ -49,8 +49,7 @@ screens and the whole stage, behind the steps, on narrow ones.
 
 ## When not to use
 
-- On app screens, and for instructions the reader follows while doing something: they need all the steps at
-  once.
+- When readers need all steps visible while following instructions.
 - When the visual carries information the steps do not say: a reader who scrolls fast, or uses a screen
   reader, gets only the text.
 - For props that are not bindable (colors, compile-time choices): a step cannot interpolate them.

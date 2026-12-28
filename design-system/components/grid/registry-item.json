@@ -19,6 +19,61 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "grid.tracks",
+          "exports": ["Grid", "GridItem"],
+          "mode": "built-in",
+          "summary": "Define responsive tracks, spans and separate row and column gaps",
+          "caller": "Choose columns and item spans together at each breakpoint."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "grid.unit",
+          "capabilities": ["grid.tracks"],
+          "given": "Grid in the layout-control.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Uses local tracks and spans without applying viewport defaults",
+          "evidence": {
+            "kind": "unit",
+            "file": "layout-control.test.tsx",
+            "test": "uses local tracks and spans without applying viewport defaults"
+          }
+        },
+        {
+          "id": "grid.review-tracks",
+          "capabilities": ["grid.tracks"],
+          "given": "Define responsive tracks, spans and separate row and column gaps",
+          "action": "Resize the parent independently of the page",
+          "expected": "Tracks and gaps respond at the configured boundaries",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["grid.stories.tsx::Default", "grid.stories.tsx::Container", "grid.stories.tsx::IndependentAxes", "grid.stories.tsx::CustomTracks"]
+          },
+          "checks": [
+            {
+              "id": "grid.review-tracks.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "Tracks and gaps respond at the configured boundaries",
+              "targets": ["grid.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "grid.example-nested-panel",
+          "capabilities": ["grid.tracks"],
+          "summary": "Nested Panel",
+          "target": "grid.stories.tsx::NestedPanel"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

@@ -28,6 +28,74 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "tooltip.hint",
+          "exports": ["Tooltip"],
+          "mode": "built-in",
+          "summary": "Expose a short description on hover or focus",
+          "caller": "Supply a short optional explanation."
+        },
+        {
+          "id": "tooltip.delay",
+          "exports": ["Tooltip"],
+          "mode": "built-in",
+          "summary": "Share a warm-up delay across hints",
+          "uses": ["tooltip.hint"]
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "tooltip.unit",
+          "capabilities": ["tooltip.hint"],
+          "given": "Tooltip in the tooltip.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Shows on keyboard focus, hides with Escape, and leaves the trigger working",
+          "evidence": {
+            "kind": "unit",
+            "file": "tooltip.test.tsx",
+            "test": "shows on keyboard focus, hides with Escape, and leaves the trigger working"
+          }
+        },
+        {
+          "id": "tooltip.review-hint",
+          "capabilities": ["tooltip.hint"],
+          "given": "Expose a short description on hover or focus",
+          "action": "Reach the trigger by keyboard then dismiss the hint",
+          "expected": "The description becomes available and its trigger keeps focus",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["tooltip.stories.tsx::Default", "tooltip.stories.tsx::FocusVisible"]
+          },
+          "checks": [
+            {
+              "id": "tooltip.review-hint.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "shows on keyboard focus, hides with Escape, and leaves the trigger working",
+              "targets": [],
+              "file": "tooltip.test.tsx",
+              "test": "shows on keyboard focus, hides with Escape, and leaves the trigger working"
+            }
+          ]
+        },
+        {
+          "id": "tooltip.verify-delay",
+          "capabilities": ["tooltip.delay"],
+          "given": "Expose a short description on hover or focus",
+          "action": "Move between consecutive tooltip triggers",
+          "expected": "Waits for the first tooltip only: the next one shows at once and replaces it",
+          "evidence": {
+            "kind": "unit",
+            "file": "tooltip.test.tsx",
+            "test": "waits for the first tooltip only: the next one shows at once and replaces it"
+          }
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

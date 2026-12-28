@@ -24,6 +24,55 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "marker.source",
+          "exports": ["Marker"],
+          "mode": "built-in",
+          "summary": "Link an inline reference to its source",
+          "caller": "Choose the citation order, source name and destination."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "marker.unit",
+          "capabilities": ["marker.source"],
+          "given": "Marker in the marker.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Takes focus with Tab in reading order and follows the link with Enter",
+          "evidence": {
+            "kind": "unit",
+            "file": "marker.test.tsx",
+            "test": "takes focus with Tab in reading order and follows the link with Enter"
+          }
+        },
+        {
+          "id": "marker.review-source",
+          "capabilities": ["marker.source"],
+          "given": "Link an inline reference to its source",
+          "action": "Tab to the reference and activate it",
+          "expected": "The visible marker reaches the specified destination",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["marker.stories.tsx::InText", "marker.stories.tsx::FocusVisible"]
+          },
+          "checks": [
+            {
+              "id": "marker.review-source.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "takes focus with Tab in reading order and follows the link with Enter",
+              "targets": [],
+              "file": "marker.test.tsx",
+              "test": "takes focus with Tab in reading order and follows the link with Enter"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

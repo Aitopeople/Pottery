@@ -37,7 +37,7 @@ the content sits between the middle and front layers and is never inside one.
 
 ## When not to use
 
-- On app screens.
+- When layers obscure controls or text.
 - With anything meaningful in a layer: a label, a chart or an image the content refers to is hidden from
   assistive technology and moves away from the text.
 - Under text the reader must read: a front layer passing over the content lowers its contrast. Keep front

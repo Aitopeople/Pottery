@@ -10,6 +10,85 @@
     { "path": "checkbox.stories.tsx", "target": "checkbox.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "checkbox.selection",
+          "exports": ["Checkbox"],
+          "mode": "built-in",
+          "summary": "Represent checked, unchecked and mixed states",
+          "caller": "Define the option or set represented, its accessible label and the scope of any bulk action."
+        },
+        {
+          "id": "checkbox.mixed",
+          "exports": ["Checkbox"],
+          "mode": "built-in",
+          "summary": "Expose an indeterminate choice to assistive technology",
+          "uses": ["checkbox.selection"]
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "checkbox.unit",
+          "capabilities": ["checkbox.selection"],
+          "given": "Checkbox in the checkbox.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Takes focus with Tab and toggles with Space, not Enter",
+          "evidence": {
+            "kind": "unit",
+            "file": "checkbox.test.tsx",
+            "test": "takes focus with Tab and toggles with Space, not Enter"
+          }
+        },
+        {
+          "id": "checkbox.keyboard",
+          "capabilities": ["checkbox.selection"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["checkbox.stories.tsx::Unchecked"]
+          }
+        },
+        {
+          "id": "checkbox.review-selection",
+          "capabilities": ["checkbox.selection"],
+          "given": "Represent checked, unchecked and mixed states",
+          "action": "Inspect mixed state then toggle an enabled control with Space",
+          "expected": "The accessible state tracks the current choice",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["checkbox.stories.tsx::Checked", "checkbox.stories.tsx::Indeterminate", "checkbox.stories.tsx::Disabled", "checkbox.stories.tsx::WithLabel", "checkbox.stories.tsx::FocusVisible", "checkbox.stories.tsx::Invalid", "checkbox.stories.tsx::CustomMark"]
+          },
+          "checks": [
+            {
+              "id": "checkbox.review-selection.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "The accessible state tracks the current choice",
+              "targets": [],
+              "file": "checkbox.test.tsx",
+              "test": "retains mixed and checked semantics with a caller-drawn mark"
+            }
+          ]
+        },
+        {
+          "id": "checkbox.verify-mixed",
+          "capabilities": ["checkbox.mixed"],
+          "given": "Represent checked, unchecked and mixed states",
+          "action": "Inspect the accessible state of a partially selected group",
+          "expected": "Reports the indeterminate state as mixed",
+          "evidence": {
+            "kind": "unit",
+            "file": "checkbox.test.tsx",
+            "test": "reports the indeterminate state as mixed"
+          }
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system", "maturity": { "base-ui": "beta" },
     "roles": [
       {

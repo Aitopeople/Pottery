@@ -17,6 +17,7 @@ export interface LayoutIssue {
 }
 
 export interface LayoutReport {
+  boundaries?: { partial: boolean; items: { container: boolean; boundary: number; measured: number; before: number }[] };
   id: string;
   revision: string;
   issues: LayoutIssue[];
@@ -55,6 +56,10 @@ export function linkedLab(hash: string, story: string): { lab: LabSettings; sche
 export function validReport(data: unknown, id: string, revision: string): data is LayoutReport {
   if (!data || typeof data !== "object") return false;
   const r = data as LayoutReport;
+  const b = r.boundaries;
+  if (b !== undefined && (!b || typeof b.partial !== "boolean" || !Array.isArray(b.items) || b.items.length > 24 ||
+    !b.items.every(i => i && typeof i.container === "boolean" && Number.isFinite(i.boundary) && Number.isFinite(i.measured)
+      && Number.isInteger(i.before) && i.before >= limits.width[0] && i.before < limits.width[1]))) return false;
   return r.id === id && r.revision === revision && typeof r.failed === "boolean" && Number.isInteger(r.count)
     && Number.isInteger(r.width) && Number.isInteger(r.height) && r.width > 0 && r.height > 0
     && Array.isArray(r.guides) && r.guides.length <= 128

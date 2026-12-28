@@ -1,5 +1,35 @@
 import { describe, expect, it, vi } from "vitest";
 import { cn, isComposing, revealPanelFocus } from "@/lib/utils";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useThemeImage } from "@/lib/theme-image";
+
+it("follows local image schemes and falls back after a load error", async () => {
+  function Photo() {
+    const image = useThemeImage("/day.webp", "/night.webp");
+    return <img alt="Landscape" {...image} />;
+  }
+  const { rerender } = render(<div data-color-scheme="light"><Photo /></div>);
+  const image = screen.getByRole("img");
+  expect(image.getAttribute("src")).toBe("/day.webp");
+  rerender(<div data-color-scheme="dark"><Photo /></div>);
+  await waitFor(() => expect(image.getAttribute("src")).toBe("/night.webp"));
+  fireEvent.error(image);
+  expect(image.getAttribute("src")).toBe("/day.webp");
+});
+
+it("distinguishes composing and commit keys from a subsequent Enter", () => {
+  const submit = vi.fn();
+  render(<input onKeyDown={e => { if (e.key === "Enter" && !isComposing(e)) submit(); }} />);
+  const input = screen.getByRole("textbox");
+  fireEvent.compositionStart(input);
+  fireEvent.compositionUpdate(input, { data: "한" });
+  fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+  fireEvent.compositionEnd(input, { data: "한" });
+  fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+  expect(submit).not.toHaveBeenCalled();
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(submit).toHaveBeenCalledTimes(1);
+});
 
 describe("cn", () => {
   it("merges visual utilities without losing images, type, border width or focus", () => {
@@ -32,6 +62,20 @@ describe("cn", () => {
 });
 
 describe("revealPanelFocus", () => {
+  it("centers a focused control obscured below a panel", async () => {
+    const { container } = render(<button>Last</button>);
+    const button = screen.getByRole("button");
+    Object.defineProperties(container, { clientHeight: { value: 200 }, scrollHeight: { value: 400 } });
+    vi.spyOn(container, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 300, 200));
+    vi.spyOn(button, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 260, 80, 20));
+    button.focus();
+    vi.spyOn(button, "matches").mockImplementation(selector => selector === ":focus" || selector === ":focus-visible");
+    revealPanelFocus({ currentTarget: container, target: button });
+    await new Promise<void>(done => requestAnimationFrame(() => done()));
+    expect(container.scrollTop).toBe(170);
+    button.blur();
+  });
+
   it("does not scroll to a focus guard with no visible box", async () => {
     const panel = document.createElement("div"), guard = document.createElement("button");
     panel.append(guard);

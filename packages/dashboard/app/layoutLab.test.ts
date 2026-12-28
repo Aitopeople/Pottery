@@ -25,7 +25,11 @@ describe("reproducible view settings", () => {
     const issue = { severity: "error", rule: "document-width", message: "365px > 360px", nodes: ["main"], boxes: [] };
     const r = { id: story, revision: "2", failed: false, count: 1, guides: [], width: 360, height: 280, issues: [issue] };
     expect(validReport(r, story, "2")).toBe(true);
+    const item = { container: true, measured: 500, boundary: 480, before: 519 };
+    expect(validReport({ ...r, boundaries: { partial: false, items: [item] } }, story, "2")).toBe(true);
     for (const override of [
+      { boundaries: { partial: false, items: [{ ...item, before: 2560 }] } },
+      { boundaries: { partial: false, items: [{ ...item, measured: NaN }] } },
       { id: "other" }, { revision: "1" }, { failed: null }, { count: 0 }, { issues: [] },
       { issues: [{ ...issue, nodes: [{}] }] }, { issues: [{ ...issue, boxes: [{ x: NaN }] }] },
     ]) expect(validReport({ ...r, ...override }, story, "2")).toBe(false);

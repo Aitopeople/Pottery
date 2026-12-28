@@ -31,24 +31,44 @@ export function ToastProvider({ children, labels }: { children: React.ReactNode;
 
 function ToastList({ labels }: { labels: typeof defaultLabels }) {
   const { toasts } = Toast.useToastManager();
-  return toasts.map((toast) => (
-    <Toast.Root key={toast.id} toast={toast} data-slot="toast" className="cn-root">
-      <Toast.Content className="cn-content">
-        <div>
-          <Toast.Title className="cn-title" />
-          <Toast.Description className="cn-description" />
-          {/* Renders nothing without `actionProps`. */}
-          <Toast.Action className="cn-action" />
-        </div>
-        {/* Base UI hides it from screen readers while a stack is collapsed; this list is always open. */}
-        <Toast.Close className="cn-close" aria-label={labels.close} aria-hidden={false}>
-          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path d="m3 3 6 6M9 3l-6 6" strokeLinecap="round" />
-          </svg>
-        </Toast.Close>
-      </Toast.Content>
-    </Toast.Root>
-  ));
+  const list = React.useRef<HTMLDivElement>(null);
+  const [scrolls, setScrolls] = React.useState(false);
+  React.useLayoutEffect(() => {
+    const stack = list.current;
+    const viewport = stack?.parentElement;
+    if (!stack || !viewport) return;
+    // Compare layout heights. The entrance transform also inflates scrollHeight.
+    const measure = () => setScrolls(stack.offsetHeight > viewport.clientHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(stack);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, []);
+
+  // Swipe dismissal captures touchmove. Let a finger pan the stack when it overflows.
+  return (
+    <div ref={list} className="cn-list">
+      {toasts.map((toast) => (
+        <Toast.Root key={toast.id} toast={toast} swipeDirection={scrolls ? [] : undefined} data-slot="toast" className="cn-root">
+          <Toast.Content className="cn-content">
+            <div>
+              <Toast.Title className="cn-title" />
+              <Toast.Description className="cn-description" />
+              {/* Renders nothing without `actionProps`. */}
+              <Toast.Action className="cn-action" />
+            </div>
+            {/* Base UI hides it from screen readers while a stack is collapsed; this list is always open. */}
+            <Toast.Close className="cn-close" aria-label={labels.close} aria-hidden={false}>
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
+                <path d="m3 3 6 6M9 3l-6 6" strokeLinecap="round" />
+              </svg>
+            </Toast.Close>
+          </Toast.Content>
+        </Toast.Root>
+      ))}
+    </div>
+  );
 }
 
 /** `toast.add({ title, description })`. `actionProps: { children: "Undo", onClick }` adds a button; it does not close the toast by itself. */

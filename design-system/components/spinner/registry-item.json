@@ -24,6 +24,43 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "spinner.activity",
+          "exports": ["Spinner"],
+          "mode": "built-in",
+          "summary": "Signal ongoing work in a selected size",
+          "caller": "Supply the busy context, accessible status and stopping condition."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "spinner.review-activity",
+          "capabilities": ["spinner.activity"],
+          "given": "Signal ongoing work in a selected size",
+          "action": "Inspect loading feedback with motion reduced",
+          "expected": "An accessible loading indication survives animation changes",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["spinner.stories.tsx::Default", "spinner.stories.tsx::Sizes"]
+          },
+          "checks": [
+            {
+              "id": "spinner.review-activity.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "keeps the status label independent of reduced animation",
+              "targets": [],
+              "file": "spinner.test.tsx",
+              "test": "keeps the status label independent of reduced animation"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

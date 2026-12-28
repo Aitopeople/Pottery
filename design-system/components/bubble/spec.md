@@ -1,5 +1,7 @@
 # Bubble
 
+`MarginNote` replaces the frame, wrapping and tone with `unstyled`. Alignment margins remain. Choose `align="start"` to opt out of automatic margins.
+
 A speech bubble that holds the text of one chat message.
 
 ## Caller decisions
@@ -20,7 +22,7 @@ Supply the message and speaker context. Use Message to add identity, time or act
 
 ## Narrow screens
 
-Wrap unbroken links without forcing an outer horizontal scroller. Keep the message readable at twice the text size.
+Wrap unbroken links without forcing an outer horizontal scroller. Keep the message readable at 200% browser zoom.
 
 ## States
 

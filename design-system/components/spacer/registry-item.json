@@ -24,6 +24,42 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "spacer.remaining-space",
+          "exports": ["Spacer"],
+          "mode": "built-in",
+          "summary": "Consume available space between flex siblings",
+          "caller": "Choose which actions should separate on a flex line."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "spacer.review-remaining-space",
+          "capabilities": ["spacer.remaining-space"],
+          "given": "Consume available space between flex siblings",
+          "action": "Shrink the flex container",
+          "expected": "The spacer gives up free space before displacing siblings",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["spacer.stories.tsx::Default"]
+          },
+          "checks": [
+            {
+              "id": "spacer.review-remaining-space.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline"],
+              "expected": "The spacer gives up free space before displacing siblings",
+              "targets": ["spacer.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

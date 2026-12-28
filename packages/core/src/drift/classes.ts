@@ -105,6 +105,10 @@ const PREFIXES = [...FAMILY_BY_PREFIX.keys()].sort((a, b) => b.length - a.length
 // Tailwind v4 derives numeric spacing utilities from --spacing in quarter steps.
 const SPACING_MULTIPLE = /^(?:0|[1-9]\d*)(?:\.(?:25|5|75))?$/;
 
+const opacity = (value: string, vars?: ReadonlySet<string>) =>
+  SPACING_MULTIPLE.test(value) || /^(?:\(--[\w-]+\)|\[var\(--[\w-]+\)\])$/.test(value) ||
+  /^\[(?:\d+(?:\.\d+)?|\.\d+)%?\]$/.test(value) || !!vars?.has(`--opacity-${value}`);
+
 function productUtility(vars: ReadonlySet<string>, family: Family, prefix: string, rest: string, negative: boolean): boolean {
   if (negative && family.property !== "margin" && family.property !== "inset" && !prefix.startsWith("space-")) return false;
   const [name, modifier, extra] = rest.split("/");
@@ -116,7 +120,7 @@ function productUtility(vars: ReadonlySet<string>, family: Family, prefix: strin
     if (ns === "breakpoint" || (ns === "container" && !["w", "min-w", "max-w"].includes(prefix))) return false;
     if (!vars.has(`--${ns}-${name}`)) return false;
     if (modifier === undefined) return true;
-    if (ns === "color") return SPACING_MULTIPLE.test(modifier) || vars.has(`--opacity-${modifier}`);
+    if (ns === "color") return opacity(modifier, vars);
     return ns === "text" && (vars.has(`--leading-${modifier}`) || (vars.has("--spacing") && SPACING_MULTIPLE.test(modifier)));
   });
 }
@@ -197,7 +201,7 @@ export function classifyVar(theme: ThemeIndex, name: string, localVars: Set<stri
   if (theme.primitiveVars.has(name)) return { rule: "primitive-usage" };
   const token = theme.vars.get(name);
   if (token) return token.deprecated ? { rule: "deprecated-usage", token } : { token };
-  if (localVars.has(name) || isBuiltinVar(name) || (theme.pageVars?.has(name) && theme.productVars?.has(name))) return {};
+  if (localVars.has(name) || isBuiltinVar(name) || theme.productVars?.has(name)) return {};
   return { rule: "unknown-token" };
 }
 
@@ -284,7 +288,10 @@ function classifyUtility(
 
   // Arbitrary value: p-[13px], bg-[#3b82f6], p-(--gap)
   // `bg-(--x,var(--color-surface))` means `--x` may be unset, so only its fallback is checked.
-  const arbitrary = /^\[(.+)\]$/.exec(rest)?.[1] ?? /^\((?:[a-z-]+:)?(--[\w-]+(?:,.+)?)\)$/.exec(rest)?.[1]; // font-(family-name:--x) names the variable's type
+  // A slash inside e.g. rgb() belongs to the color. Only split a suffix after its closing delimiter.
+  const alpha = family.namespaces.includes("color") && /^(\[.+\]|\(.+\))\/([^/]+)$/.exec(rest);
+  const raw = alpha && opacity(alpha[2], theme.productVars) ? alpha[1] : rest;
+  const arbitrary = /^\[(.+)\]$/.exec(raw)?.[1] ?? /^\((?:[a-z-]+:)?(--[\w-]+(?:,.+)?)\)$/.exec(raw)?.[1]; // font-(family-name:--x) names the variable's type
   if (arbitrary !== undefined) {
     const value = arbitrary.replace(/_/g, " ");
     const vars = referencedVars(value);
@@ -346,7 +353,7 @@ function classifyUtility(
 }
 
 /** The value at the end of a class: `-[13px]`, the variable form `-(--gap)`, or a theme name `-md` (with an opacity modifier `/50`). */
-const ARBITRARY_TAIL = /-(?:\[[^\]]+\]|\((?:[a-z-]+:)?--[\w-]+(?:,[^)]+)?\))$/;
+const ARBITRARY_TAIL = /-(?:\[[^\]]+\]|\((?:[a-z-]+:)?--[\w-]+(?:,[^)]+)?\))(?=\/[^/:]+$|$)/;
 
 /**
  * The class that applies `token` in place of the value `cls` has. By name only where the utility looks

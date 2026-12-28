@@ -163,7 +163,7 @@ function componentDoc(component: CatalogComponent): Doc {
   const ko = component.i18n?.ko?.description;
   const fields = [
     component.name, component.title, component.description, ko, component.spec.en,
-    component.spec.ko, component.maturity, ...component.exports,
+    component.spec.ko, component.capabilityTerms, component.maturity, ...component.exports,
   ];
   const cached = componentDocs.get(component);
   if (cached && cached.fields.length === fields.length && fields.every((field, i) => field === cached.fields[i])) return cached.doc;
@@ -176,7 +176,7 @@ function componentDoc(component: CatalogComponent): Doc {
       { words: words(component.title), weight: WEIGHT.title },
       { words: words(...component.exports), weight: WEIGHT.exports },
       { words: words(component.description, ko), weight: WEIGHT.description, ...korean(ko) },
-      { words: words(component.spec.en, component.spec.ko), weight: WEIGHT.spec, ...korean(component.spec.ko) },
+      { words: words(component.spec.en, component.spec.ko, component.capabilityTerms), weight: WEIGHT.spec, ...korean(component.spec.ko) },
     ],
     exact: new Set([component.name, component.title, ...component.exports].map((f) => f.toLowerCase())),
     deprecated: component.maturity === "deprecated",
@@ -204,7 +204,7 @@ function catalogItemDoc(kind: "effect" | "recipe", item: CatalogEffect | Catalog
       { words: words(...item.exports), weight: WEIGHT.exports },
       { words: words(...tags), weight: WEIGHT.keywords },
       { words: words(item.description, ko?.description), weight: WEIGHT.description, ...koText(ko?.description) },
-      { words: words(item.spec.en, item.spec.ko), weight: WEIGHT.spec, ...korean(item.spec.ko) },
+      { words: words(item.spec.en, item.spec.ko, item.capabilityTerms), weight: WEIGHT.spec, ...korean(item.spec.ko) },
     ],
     exact: new Set([item.name, item.title, ...item.exports].map((f) => f.toLowerCase())),
     deprecated: item.maturity === "deprecated",

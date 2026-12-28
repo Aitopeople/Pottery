@@ -14,6 +14,100 @@
     { "path": "art-stage.stories.tsx", "target": "recipes/art-stage.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "art-stage.motion",
+          "exports": ["ArtStage"],
+          "mode": "composable",
+          "summary": "A place for one picture of the page's own, drawn in 2D or WebGL. The stage owns the context, size, clock, pause, reduced motion and fallback; what is drawn is free"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "art-stage.unit",
+          "capabilities": ["art-stage.motion"],
+          "given": "ArtStage in the art-stage.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Puts the named fallback in the server's HTML and the drawing in its place after the first frame",
+          "evidence": {
+            "kind": "unit",
+            "file": "art-stage.test.tsx",
+            "test": "puts the named fallback in the server's HTML and the drawing in its place after the first frame"
+          }
+        },
+        {
+          "id": "art-stage.keyboard",
+          "capabilities": ["art-stage.motion"],
+          "given": "The preview has a keyboard task",
+          "action": "Run the declared key sequence",
+          "expected": "Each declared focus and state assertion holds",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["art-stage.stories.tsx::Keyboard"]
+          }
+        },
+        {
+          "id": "art-stage.reduced",
+          "capabilities": ["art-stage.motion"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["art-stage.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "art-stage.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["art-stage.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "art-stage.review-motion",
+          "capabilities": ["art-stage.motion"],
+          "given": "A place for one picture of the page's own, drawn in 2D or WebGL. The stage owns the context, size, clock, pause, reduced motion and fallback; what is drawn is free",
+          "action": "Exercise the trigger, inspect the final content and repeat at a narrow width",
+          "expected": "The configured state remains reachable and the content can still be read and operated",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["art-stage.stories.tsx::Default", "art-stage.stories.tsx::Fallback"]
+          },
+          "checks": [
+            {
+              "id": "art-stage.review-motion.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The canvas or fallback picture is visible.",
+              "targets": ["art-stage.stories.tsx::Default"]
+            },
+            {
+              "id": "art-stage.review-motion.review",
+              "method": "agent",
+              "validator": "contextual-review",
+              "expected": "The fallback conveys the essential information.",
+              "targets": ["art-stage.stories.tsx::Default"],
+              "when": "The composition changes"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "art-stage.example-solid",
+          "capabilities": ["art-stage.motion"],
+          "summary": "Solid",
+          "target": "art-stage.stories.tsx::Solid"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "recipe": {

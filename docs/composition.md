@@ -6,6 +6,10 @@ Pottery keeps a product consistent in what people rely on, and leaves what a pag
 
 [한국어](composition.ko.md)
 
+## Start with behavior
+
+See the [contract guide](components.md#reading-a-component-contract) for capabilities, verification cases and optional examples. Compose from the request. Match behavior before reusing a shared part. A missing capability can be composed, styled or implemented locally. A design difference can remain visible to review after the team decides to keep it.
+
 ## Three layers
 
 | Layer | What it holds | How firm | Who decides |

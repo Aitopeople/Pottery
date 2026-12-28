@@ -23,6 +23,55 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "skeleton.placeholder",
+          "exports": ["Skeleton"],
+          "mode": "built-in",
+          "summary": "Reserve space while content loads",
+          "caller": "Choose the known geometry of pending content and the loading announcement."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "skeleton.unit",
+          "capabilities": ["skeleton.placeholder"],
+          "given": "Skeleton in the skeleton.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Reserves exactly one line of a text role and does not leak the prop",
+          "evidence": {
+            "kind": "unit",
+            "file": "skeleton.test.tsx",
+            "test": "reserves exactly one line of a text role and does not leak the prop"
+          }
+        },
+        {
+          "id": "skeleton.review-placeholder",
+          "capabilities": ["skeleton.placeholder"],
+          "given": "Reserve space while content loads",
+          "action": "Inspect the placeholder during loading",
+          "expected": "Placeholder shapes do not act as interactive content",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["skeleton.stories.tsx::Row"]
+          },
+          "checks": [
+            {
+              "id": "skeleton.review-placeholder.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "reserves exactly one line of a text role and does not leak the prop",
+              "targets": [],
+              "file": "skeleton.test.tsx",
+              "test": "reserves exactly one line of a text role and does not leak the prop"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

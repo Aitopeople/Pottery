@@ -1,4 +1,53 @@
-import { parseModule, type Node } from "../registry/analysis.js";
+import { parseModule, walk, type Node } from "../registry/analysis.js";
+
+/** Narrow only isolated preview edits. A shared binding, module-level call or
+ * sibling referring to the edited export makes the whole module relevant. */
+export function isolatedStoryEdits(file: string, before: string, after: string): Set<string> | undefined {
+  const inspect = (text: string) => {
+    const source = text.replace(/\r\n/g, "\n");
+    const program = parseModule(file, source);
+    if (!program) return;
+    const stories = new Map<string, string>();
+    let rest = "", offset = 0;
+    for (const node of program.body) {
+      if (node.type !== "ExportNamedDeclaration" || node.declaration?.kind !== "const" ||
+          node.declaration.declarations.length !== 1) continue;
+      const { id, init } = node.declaration.declarations[0];
+      if (id.type !== "Identifier" || !/^[A-Z]/.test(id.name) || !init) continue;
+      // Only render callbacks and plain story definitions can be isolated.
+      if (!["ArrowFunctionExpression", "FunctionExpression", "ObjectExpression"].includes(init.type)) continue;
+      const plain = (value?: Node): boolean => {
+        if (!value) return false;
+        if (value.type === "ArrayExpression") return value.elements.every(plain);
+        if (value.type === "ObjectExpression") return value.properties.every((p: Node) =>
+          p.type === "ObjectProperty" && !p.computed && plain(p.value));
+        return ["ArrowFunctionExpression", "FunctionExpression", "StringLiteral",
+          "NumericLiteral", "BooleanLiteral", "NullLiteral"].includes(value.type);
+      };
+      if (!plain(init)) continue;
+      rest += source.slice(offset, init.start);
+      offset = init.end;
+      stories.set(id.name, source.slice(init.start, init.end));
+    }
+    return { stories, program, rest: rest + source.slice(offset) };
+  };
+  const old = inspect(before), next = inspect(after);
+  if (!old || !next || old.rest !== next.rest || old.stories.size !== next.stories.size) return;
+  const names = new Set([...next.stories.keys()].filter(name => old.stories.get(name) !== next.stories.get(name)));
+  if (!names.size) return;
+  for (const { program } of [old, next]) {
+    const seen = new Set<string>();
+    let shared = false;
+    walk(program, node => {
+      if (["Identifier", "JSXIdentifier"].includes(node.type) && names.has(node.name)) {
+        if (seen.has(node.name)) shared = true;
+        seen.add(node.name);
+      }
+    });
+    if (shared) return;
+  }
+  return names;
+}
 
 /** Cost hints only. Runtime tags remain authoritative, including computed tags and empty flows. */
 export function storyConditionHints(file: string, code: string): Map<string, string[]> {

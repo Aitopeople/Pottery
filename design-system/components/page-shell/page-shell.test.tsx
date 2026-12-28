@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { SpacingNone } from "./page-shell.stories";
 import { PageShell } from "@/components/ui/page-shell";
 
 function Nav() {
@@ -13,6 +14,13 @@ function Nav() {
 }
 
 describe("PageShell", () => {
+  it("allows the full-bleed story to grow with enlarged text without an inner scroll trap", () => {
+    const { container } = render(<SpacingNone.render />);
+    expect(container.querySelector('[data-slot="page-shell"]')?.classList.contains("min-h-dvh")).toBe(true);
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading.closest("section")?.className).not.toContain("overflow-y-auto");
+  });
+
   it("keeps the caller’s heading and section order without reserving space for omitted slots", () => {
     render(
       <PageShell width="narrow" actions={false} sidebar={false} filters={false}>

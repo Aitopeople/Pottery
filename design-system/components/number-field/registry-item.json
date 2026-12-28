@@ -29,6 +29,75 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "number-field.numeric",
+          "exports": ["NumberField"],
+          "mode": "built-in",
+          "summary": "Edit and step a numeric value",
+          "caller": "Set range, step, unit and rounding policy."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "number-field.unit",
+          "capabilities": ["number-field.numeric"],
+          "given": "NumberField in the number-field.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Tabs straight to the input and steps with the arrow keys, Home and End",
+          "evidence": {
+            "kind": "unit",
+            "file": "number-field.test.tsx",
+            "test": "tabs straight to the input and steps with the arrow keys, Home and End"
+          }
+        },
+        {
+          "id": "number-field.keyboard",
+          "capabilities": ["number-field.numeric"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["number-field.stories.tsx::Default"]
+          }
+        },
+        {
+          "id": "number-field.review-numeric",
+          "capabilities": ["number-field.numeric"],
+          "given": "Edit and step a numeric value",
+          "action": "Step through the configured range then edit directly",
+          "expected": "The numeric value respects the configured step controls and bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["number-field.stories.tsx::Disabled", "number-field.stories.tsx::FocusVisible", "number-field.stories.tsx::Invalid"]
+          },
+          "checks": [
+            {
+              "id": "number-field.review-numeric.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "tabs straight to the input and steps with the arrow keys, Home and End",
+              "targets": [],
+              "file": "number-field.test.tsx",
+              "test": "tabs straight to the input and steps with the arrow keys, Home and End"
+            },
+            {
+              "id": "number-field.review-numeric.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "takes typed digits",
+              "targets": [],
+              "file": "number-field.test.tsx",
+              "test": "takes typed digits"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

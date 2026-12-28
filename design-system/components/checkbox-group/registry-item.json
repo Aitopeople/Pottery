@@ -24,6 +24,66 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "checkbox-group.choices",
+          "exports": ["CheckboxGroup", "CheckboxGroupItem"],
+          "mode": "built-in",
+          "summary": "Coordinate selection across related checkboxes",
+          "caller": "Name the group and define available values and selection limits."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "checkbox-group.unit",
+          "capabilities": ["checkbox-group.choices"],
+          "given": "CheckboxGroup in the checkbox-group.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Tabs through each checkbox, skipping disabled ones, and toggles values with Space",
+          "evidence": {
+            "kind": "unit",
+            "file": "checkbox-group.test.tsx",
+            "test": "tabs through each checkbox, skipping disabled ones, and toggles values with Space"
+          }
+        },
+        {
+          "id": "checkbox-group.keyboard",
+          "capabilities": ["checkbox-group.choices"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["checkbox-group.stories.tsx::Default"]
+          }
+        },
+        {
+          "id": "checkbox-group.review-choices",
+          "capabilities": ["checkbox-group.choices"],
+          "given": "Coordinate selection across related checkboxes",
+          "action": "Change one option then inspect the remaining selections",
+          "expected": "Other independent choices stay selected",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["checkbox-group.stories.tsx::Disabled", "checkbox-group.stories.tsx::FocusVisible"]
+          },
+          "checks": [
+            {
+              "id": "checkbox-group.review-choices.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "tabs through each checkbox, skipping disabled ones, and toggles values with Space",
+              "targets": [],
+              "file": "checkbox-group.test.tsx",
+              "test": "tabs through each checkbox, skipping disabled ones, and toggles values with Space"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

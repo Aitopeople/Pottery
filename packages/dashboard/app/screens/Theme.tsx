@@ -9,6 +9,7 @@ import { ColorField, Hint, moveEditorTab, NumberInput, Select } from "../control
 import { useT, type Messages } from "../i18n.tsx";
 import { TokenOrigin } from "./TokenOrigin.tsx";
 import { ThemeValue } from "./ThemeValue.tsx";
+import { LatestChecks } from "../CheckEvidence.tsx";
 import { TokenFooter, useTokenEditor, type TokenEditorProps } from "./TokenEditor.tsx";
 
 type Tab = "base" | "components" | "advanced";
@@ -614,6 +615,7 @@ export function ThemeScreen(props: TokenEditorProps) {
           ))}
         </nav>
         <div className="editor-body" id="theme-panel" role="tabpanel" aria-labelledby={`theme-tab-${tab}`} tabIndex={0} inert={editor.busy}>
+          {tab === "base" && <LatestChecks state={state} />}
           {tab === "base" && <BaseTab state={state} seeds={seeds} patch={patch} setPatch={setPatch} edits={edits} setEdit={setEdit} />}
           {tab === "components" && <ComponentsTab state={state} tokens={tokens} edits={edits} setEdit={setEdit} />}
           {tab === "advanced" && <AdvancedTab patch={patch} ns={ns} setNs={name => navigate("advanced", name)} fieldError={editor.fieldError} state={state} tokens={tokens} edits={edits} setEdit={setEdit} onReplay={() => setReplay((n) => n + 1)} />}

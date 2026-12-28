@@ -23,6 +23,66 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "collapsible.disclosure",
+          "exports": ["Collapsible", "CollapsibleTrigger", "CollapsibleContent"],
+          "mode": "built-in",
+          "summary": "Show or hide a related content region",
+          "caller": "Decide what is optional and how to name its trigger."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "collapsible.unit",
+          "capabilities": ["collapsible.disclosure"],
+          "given": "Collapsible in the collapsible.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Takes focus with Tab and toggles the panel with Enter and Space",
+          "evidence": {
+            "kind": "unit",
+            "file": "collapsible.test.tsx",
+            "test": "takes focus with Tab and toggles the panel with Enter and Space"
+          }
+        },
+        {
+          "id": "collapsible.keyboard",
+          "capabilities": ["collapsible.disclosure"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["collapsible.stories.tsx::Default"]
+          }
+        },
+        {
+          "id": "collapsible.review-disclosure",
+          "capabilities": ["collapsible.disclosure"],
+          "given": "Show or hide a related content region",
+          "action": "Activate the trigger then collapse the region",
+          "expected": "The trigger reports the current state and hidden content leaves the focus order",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["collapsible.stories.tsx::Open", "collapsible.stories.tsx::Disabled", "collapsible.stories.tsx::FocusVisible"]
+          },
+          "checks": [
+            {
+              "id": "collapsible.review-disclosure.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "takes focus with Tab and toggles the panel with Enter and Space",
+              "targets": [],
+              "file": "collapsible.test.tsx",
+              "test": "takes focus with Tab and toggles the panel with Enter and Space"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

@@ -20,6 +20,55 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "breadcrumb.path",
+          "exports": ["Breadcrumb", "BreadcrumbItem", "BreadcrumbLink", "BreadcrumbPage"],
+          "mode": "built-in",
+          "summary": "Link ancestors in a navigation path",
+          "caller": "Choose the hierarchy, current location and destinations."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "breadcrumb.unit",
+          "capabilities": ["breadcrumb.path"],
+          "given": "Breadcrumb in the breadcrumb.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Tabs through the links, skips the current page and follows a link with Enter",
+          "evidence": {
+            "kind": "unit",
+            "file": "breadcrumb.test.tsx",
+            "test": "tabs through the links, skips the current page and follows a link with Enter"
+          }
+        },
+        {
+          "id": "breadcrumb.review-path",
+          "capabilities": ["breadcrumb.path"],
+          "given": "Link ancestors in a navigation path",
+          "action": "Tab through the path and inspect the current item",
+          "expected": "Ancestor links are reachable and the current location is distinguishable",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["breadcrumb.stories.tsx::Default", "breadcrumb.stories.tsx::FocusVisible"]
+          },
+          "checks": [
+            {
+              "id": "breadcrumb.review-path.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "tabs through the links, skips the current page and follows a link with Enter",
+              "targets": [],
+              "file": "breadcrumb.test.tsx",
+              "test": "tabs through the links, skips the current page and follows a link with Enter"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

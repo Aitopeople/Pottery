@@ -69,3 +69,14 @@ export const Described = {
     </div>
   ),
 };
+
+export const CustomMarks = {
+  args: {
+    defaultValue: "active", triggerIcon: "↕", itemIndicator: "●", unstyled: true,
+    classNames: {
+      trigger: "inline-flex min-h-control-lg max-w-full items-center gap-md border-b-2 px-sm font-mono focus-visible:outline-2 focus-visible:outline-offset-2",
+      popup: "max-h-(--available-height) max-w-(--available-width) overflow-auto border bg-surface p-2xs text-fg",
+      item: "flex min-h-control-md items-center gap-sm px-sm data-highlighted:bg-surface-muted data-highlighted:underline",
+    },
+  },
+};

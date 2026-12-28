@@ -53,7 +53,7 @@ whitespace and graphemes are not split.
 - On the first screen's heading, lead or main action: they are what the page says before anyone scrolls.
 - On body copy, lists, labels, buttons or links: the reader waits for text they came to read, and a link's
   pieces would not be its name.
-- On app screens (dashboards, forms, tables, settings) (M1).
+- When fragmentation disrupts reading or selection.
 - On text that changes while it is shown (a counter, a live status): use `number-roll`, or plain text.
 - By grapheme on long text: dozens of pieces stagger past a second.
 

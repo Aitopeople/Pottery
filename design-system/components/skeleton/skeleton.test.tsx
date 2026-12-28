@@ -9,6 +9,8 @@ describe("Skeleton shape", () => {
     expect(el.className.split(" ")).toEqual(expect.arrayContaining(["h-[1lh]", "text-numeric", "w-1/2"]));
     expect(el.hasAttribute("line")).toBe(false);
     expect(el.getAttribute("aria-hidden")).toBe("true");
+    expect(el.tabIndex).toBeLessThan(0);
+    expect(el.querySelector("[tabindex], button, input, a[href]")).toBeNull();
     rerender(<Skeleton className="h-control-md" />);
     expect(el.className).not.toContain("h-[1lh]");
     expect(el.className).not.toContain("text-numeric");

@@ -23,6 +23,54 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "sidebar.navigation",
+          "exports": ["Sidebar", "SidebarHeader", "SidebarContent", "SidebarGroup", "SidebarItem", "SidebarFooter"],
+          "mode": "built-in",
+          "summary": "Group navigation beside primary content",
+          "caller": "Define routes, current location, permitted destinations and persistence."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "sidebar.unit",
+          "capabilities": ["sidebar.navigation"],
+          "given": "Sidebar in the sidebar.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Tabs through the items in order and follows one with Enter",
+          "evidence": {
+            "kind": "unit",
+            "file": "sidebar.test.tsx",
+            "test": "tabs through the items in order and follows one with Enter"
+          }
+        },
+        {
+          "id": "sidebar.review-navigation",
+          "capabilities": ["sidebar.navigation"],
+          "given": "Group navigation beside primary content",
+          "action": "Tab through navigation at narrow and wide widths",
+          "expected": "Each visible destination is reachable with a visible focus indicator",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["sidebar.stories.tsx::Default", "sidebar.stories.tsx::FocusVisible"]
+          },
+          "checks": [
+            {
+              "id": "sidebar.review-navigation.auto",
+              "method": "interaction",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "Each visible destination is reachable with a visible focus indicator",
+              "targets": ["sidebar.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

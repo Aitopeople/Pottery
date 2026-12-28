@@ -8,6 +8,7 @@ import { buildThemeIndex } from "../drift/theme.js";
 import type { CheckContext } from "../drift/css.js";
 import type { UsageIndex } from "../drift/usage.js";
 import { coreMessages, getLocale } from "../i18n/index.js";
+import { unitSourceExists } from "../registry/contract.js";
 import { applyClassMap, classNameAccepts, type ComponentSource, type ReviewRecord } from "../registry/build.js";
 import { generateTokens } from "../tokens/generate.js";
 import { readTokenSource } from "../tokens/source.js";
@@ -88,6 +89,8 @@ export interface ListedItem {
   name: string;
   /** The story export that shows it: `→ \`Story\`` in the bullet, else the name in PascalCase. */
   story: string;
+  /** Explicit opt-in for a nonvisual state with an exact unit case. */
+  unit?: string;
 }
 
 const pascal = (name: string) =>
@@ -108,7 +111,8 @@ export function listedItems(section: string): ListedItem[] {
     const m = /^\s*[-*]\s+`([^`]+)`/.exec(line);
     if (!m) continue;
     const story = /→\s*`([A-Za-z0-9_]+)`/.exec(line)?.[1] ?? pascal(m[1]);
-    out.push({ name: m[1], story });
+    const unit = /→\s*`unit:([a-z0-9.-]+)`/.exec(line)?.[1];
+    out.push({ name: m[1], story, ...(unit ? { unit } : {}) });
   }
   return out;
 }
@@ -269,16 +273,12 @@ function checkComponent(dir: string, src: ComponentSource, impl: string, env: Sh
   // spec
   const specProblems: string[] = [];
   const listed: { variants: ListedItem[]; states: ListedItem[] } = { variants: [], states: [] };
-  const names: Partial<Record<"en" | "ko", { variants: string[]; states: string[] }>> = {};
-  for (const lang of ["en", "ko"] as const) {
-    const file = lang === "en" ? "spec.md" : "spec.ko.md";
-    const path = join(dir, file);
-    if (!existsSync(path)) {
-      specProblems.push(m.missingFile(file));
-      continue;
-    }
-    const sections = specSections(readFileSync(path, "utf8"));
-    const headings = SPEC_SECTIONS[lang];
+  const file = "spec.md";
+  const specPath = join(dir, file);
+  if (!existsSync(specPath)) specProblems.push(m.missingFile(file));
+  else {
+    const sections = specSections(readFileSync(specPath, "utf8"));
+    const headings = SPEC_SECTIONS.en;
     for (const key of Object.keys(headings) as SectionKey[]) {
       const body = sections.get(headings[key]);
       if (body === undefined || !body.trim()) {
@@ -301,25 +301,26 @@ function checkComponent(dir: string, src: ComponentSource, impl: string, env: Sh
     const variants = listedItems(sections.get(headings.variants) ?? "");
     const states = listedItems(sections.get(headings.states) ?? "");
     if (sections.has(headings.states) && states.length === 0) specProblems.push(m.noListedStates(file));
-    names[lang] = { variants: variants.map((i) => i.name), states: states.map((i) => i.name) };
-    if (lang === "en") Object.assign(listed, { variants, states });
-  }
-  if (names.en && names.ko) {
-    for (const kind of ["variants", "states"] as const) {
-      const en = [...names.en[kind]].sort().join(", ");
-      const ko = [...names.ko[kind]].sort().join(", ");
-      if (en !== ko) specProblems.push(m.languagesDisagree(kind, en, ko));
-    }
+    Object.assign(listed, { variants, states });
   }
 
   // stories
   const storyProblems: string[] = [];
   const storyFile = src.files.find((f) => f.type === "registry:example" && (!f.implementation || f.implementation === impl));
-  if (!storyFile || !existsSync(join(dir, storyFile.path))) storyProblems.push(m.missingStories);
-  else {
+  const rendered = [...listed.variants, ...listed.states.filter(state => {
+    if (!state.unit) return true;
+    const evidence = src.meta.contract?.verificationCases.find(c => c.id === state.unit)?.evidence;
+    if (evidence?.kind !== "unit" || !unitSourceExists(dir, evidence.file, evidence.test)) {
+      storyProblems.push(m.missingStory(state.unit, state.name));
+    }
+    return false;
+  })];
+  if (!storyFile || !existsSync(join(dir, storyFile.path))) {
+    if (rendered.length || !listed.states.length) storyProblems.push(m.missingStories);
+  } else {
     const code = readFileSync(join(dir, storyFile.path), "utf8");
     const exported = new Set([...code.matchAll(/^export\s+const\s+([A-Za-z0-9_]+)/gm)].map((x) => x[1]));
-    for (const item of [...listed.variants, ...listed.states]) {
+    for (const item of rendered) {
       if (!exported.has(item.story)) storyProblems.push(m.missingStory(item.story, item.name));
     }
   }

@@ -58,7 +58,7 @@ const draw = ({ context: gl, color, signal }: ArtTools<WebGL2RenderingContext>):
 ## 쓰지 않을 때
 
 - 빛, 질감, 무늬로 된 배경. 비용을 재 둔 효과가 카탈로그에 있다.
-- 앱 화면, 또는 한 뷰포트에 두 번. 페이지에 허용된 WebGL 컨텍스트 두 개 중 하나로 센다.
+- 렌더링 예산을 초과할 때.
 - 인라인 SVG로도 똑같이 그릴 수 있는 그림.
 - 페이지 어디에도 없는 글을 그림에만 넣을 때.
 

@@ -24,6 +24,87 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "shape-rounded-box.layer",
+          "exports": ["shapeRoundedBox", "ShapeRoundedBox"],
+          "mode": "composable",
+          "summary": "A rectangle with rounded corners as a signed distance: card and window masks, frames"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "shape-rounded-box.unit",
+          "capabilities": ["shape-rounded-box.layer"],
+          "given": "shapeRoundedBox in the shape-rounded-box.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Compiles with the real standard chunks into one static T1 pass, alone or as a mask",
+          "evidence": {
+            "kind": "unit",
+            "file": "shape-rounded-box.test.ts",
+            "test": "compiles with the real standard chunks into one static T1 pass, alone or as a mask"
+          }
+        },
+        {
+          "id": "shape-rounded-box.reduced",
+          "capabilities": ["shape-rounded-box.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["shape-rounded-box.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "shape-rounded-box.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["shape-rounded-box.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "shape-rounded-box.review-layer",
+          "capabilities": ["shape-rounded-box.layer"],
+          "given": "A rectangle with rounded corners as a signed distance: card and window masks, frames",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["shape-rounded-box.stories.tsx::Default", "shape-rounded-box.stories.tsx::ScrollBound"]
+          },
+          "checks": [
+            {
+              "id": "shape-rounded-box.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["shape-rounded-box.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "shape-rounded-box.example-frame",
+          "capabilities": ["shape-rounded-box.layer"],
+          "summary": "Frame",
+          "target": "shape-rounded-box.stories.tsx::Frame"
+        },
+        {
+          "id": "shape-rounded-box.example-anchored",
+          "capabilities": ["shape-rounded-box.layer"],
+          "summary": "Anchored",
+          "target": "shape-rounded-box.stories.tsx::Anchored"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

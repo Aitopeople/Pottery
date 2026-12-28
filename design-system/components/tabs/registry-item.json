@@ -27,6 +27,84 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "tabs.panels",
+          "exports": ["Tabs", "TabsList", "TabsTab", "TabsPanel"],
+          "mode": "built-in",
+          "summary": "Select a named panel along a chosen axis",
+          "caller": "Provide panel labels, stable values and the initial selection."
+        },
+        {
+          "id": "tabs.boundaries",
+          "exports": ["Tabs", "TabsList", "TabsTab", "TabsPanel"],
+          "mode": "built-in",
+          "summary": "Wrap selection and jump to boundary tabs",
+          "uses": ["tabs.panels"]
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "tabs.unit",
+          "capabilities": ["tabs.panels"],
+          "given": "Tabs in the tabs.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Enters on the selected tab, moves with the arrow keys and selects with Enter or Space",
+          "evidence": {
+            "kind": "unit",
+            "file": "tabs.test.tsx",
+            "test": "enters on the selected tab, moves with the arrow keys and selects with Enter or Space"
+          }
+        },
+        {
+          "id": "tabs.keyboard",
+          "capabilities": ["tabs.panels"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["tabs.stories.tsx::Default"]
+          }
+        },
+        {
+          "id": "tabs.review-panels",
+          "capabilities": ["tabs.panels"],
+          "given": "Select a named panel along a chosen axis",
+          "action": "Use orientation-appropriate arrows and activate a tab",
+          "expected": "The selected tab identifies the visible panel. Disabled tabs can receive focus but cannot be selected.",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["tabs.stories.tsx::Disabled", "tabs.stories.tsx::FocusVisible", "tabs.stories.tsx::Vertical", "tabs.stories.tsx::Wrapped", "tabs.stories.tsx::Fitted"]
+          },
+          "checks": [
+            {
+              "id": "tabs.review-panels.auto",
+              "method": "interaction",
+              "validator": "case-probe",
+              "conditions": ["baseline"],
+              "expected": "The selected tab identifies the visible panel. Disabled tabs can receive focus but cannot be selected.",
+              "targets": ["tabs.stories.tsx::Disabled"]
+            }
+          ]
+        },
+        {
+          "id": "tabs.verify-boundaries",
+          "capabilities": ["tabs.boundaries"],
+          "given": "Select a named panel along a chosen axis",
+          "action": "Move past the last tab then use Home and End",
+          "expected": "Wraps at the ends and jumps with Home and End",
+          "evidence": {
+            "kind": "unit",
+            "file": "tabs.test.tsx",
+            "test": "wraps at the ends and jumps with Home and End"
+          }
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

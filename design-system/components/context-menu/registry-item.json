@@ -25,6 +25,66 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "context-menu.commands",
+          "exports": ["ContextMenu", "ContextMenuTrigger", "ContextMenuContent", "ContextMenuItem", "ContextMenuSeparator"],
+          "mode": "built-in",
+          "summary": "Present actions at a contextual trigger",
+          "caller": "Choose available actions for the target and provide the same actions from a visible trigger such as DropdownMenu."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "context-menu.unit",
+          "capabilities": ["context-menu.commands"],
+          "given": "ContextMenu in the context-menu.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Moves through items with the arrow keys once open and runs one with Enter",
+          "evidence": {
+            "kind": "unit",
+            "file": "context-menu.test.tsx",
+            "test": "moves through items with the arrow keys once open and runs one with Enter"
+          }
+        },
+        {
+          "id": "context-menu.keyboard",
+          "capabilities": ["context-menu.commands"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["context-menu.stories.tsx::Default"]
+          }
+        },
+        {
+          "id": "context-menu.review-commands",
+          "capabilities": ["context-menu.commands"],
+          "given": "Present actions at a contextual trigger",
+          "action": "Open the menu and dismiss it with Escape",
+          "expected": "The menu closes without executing a command",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["context-menu.stories.tsx::Open", "context-menu.stories.tsx::Disabled"]
+          },
+          "checks": [
+            {
+              "id": "context-menu.review-commands.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "closes with Escape",
+              "targets": [],
+              "file": "context-menu.test.tsx",
+              "test": "closes with Escape"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

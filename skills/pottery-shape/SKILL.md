@@ -21,7 +21,7 @@ Goal, known decisions and constraints.
 - **S3** Exclude forced promotions, deceptive actions and paths without an exit or refusal.
 - **S4** Derive actions from tasks. Existing parts inform cost only.
 - **S5** Request approval for the whole draft. Resolving one question leaves it draft.
-- **S6** For a clear action, object and result skip the brief and proceed to `pottery-build` B6.
+- **S6** For clear intent, including reading or exploration, skip the brief and apply `pottery-build` B6.
 - **S7** Make reading order, comparisons and required visibility observable.
 - **S8** For motion state its purpose, still alternative and pause method.
 - **S9** Capture audience, moment, brand and available content.

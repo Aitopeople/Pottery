@@ -32,6 +32,75 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "date-picker.date",
+          "exports": ["DatePicker"],
+          "mode": "built-in",
+          "summary": "Choose a date from a calendar popup",
+          "caller": "Choose the allowed dates, calendar conventions and stored date semantics."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "date-picker.unit",
+          "capabilities": ["date-picker.date"],
+          "given": "DatePicker in the date-picker.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Opens with Enter on the selected day, picks another with the arrows and Enter, and returns focus",
+          "evidence": {
+            "kind": "unit",
+            "file": "date-picker.test.tsx",
+            "test": "opens with Enter on the selected day, picks another with the arrows and Enter, and returns focus"
+          }
+        },
+        {
+          "id": "date-picker.keyboard",
+          "capabilities": ["date-picker.date"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["date-picker.stories.tsx::Default"]
+          }
+        },
+        {
+          "id": "date-picker.review-date",
+          "capabilities": ["date-picker.date"],
+          "given": "Choose a date from a calendar popup",
+          "action": "Open the calendar and choose an enabled date",
+          "expected": "The chosen date is reflected in the field",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["date-picker.stories.tsx::WithValue", "date-picker.stories.tsx::Open", "date-picker.stories.tsx::FocusVisible", "date-picker.stories.tsx::Disabled", "date-picker.stories.tsx::Invalid", "date-picker.stories.tsx::CustomSlots"]
+          },
+          "checks": [
+            {
+              "id": "date-picker.review-date.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "opens with Enter on the selected day, picks another with the arrows and Enter, and returns focus",
+              "targets": [],
+              "file": "date-picker.test.tsx",
+              "test": "opens with Enter on the selected day, picks another with the arrows and Enter, and returns focus"
+            },
+            {
+              "id": "date-picker.review-date.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "submits under name, resets with the form, and blocks a required empty date",
+              "targets": [],
+              "file": "date-picker.test.tsx",
+              "test": "submits under name, resets with the form, and blocks a required empty date"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

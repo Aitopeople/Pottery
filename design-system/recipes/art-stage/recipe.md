@@ -58,7 +58,7 @@ const draw = ({ context: gl, color, signal }: ArtTools<WebGL2RenderingContext>):
 ## When not to use
 
 - For a background of light, texture or pattern: the effect catalog has one, with its cost measured.
-- On app screens, or twice in a viewport. It counts as one of the page's two WebGL contexts.
+- When the drawing exceeds the rendering budget.
 - For a picture that an inline SVG draws as well.
 - To put text in the picture that is nowhere else on the page.
 

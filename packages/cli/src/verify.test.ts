@@ -40,6 +40,8 @@ const report: VerifyReport = {
 
 it("keeps numeric checkpoint revisions distinct and ignores arguments after --", () => {
   expect(resumeKey(["verify", "--resume", "00123"])).toBe("00123");
+  expect(resumeKey(["verify", "--reuse", "00123"], "--reuse")).toBe("00123");
+  expect(resumeKey(["verify", "--reuse=a", "--reuse=b"], "--reuse")).toBe("");
   expect(resumeKey(["verify", "--resume=123"])).toBe("123");
   expect(resumeKey(["verify", "--resume=1", "--resume=2"])).toBe("");
   expect(resumeKey(["verify", "--resume", "--plan"])).toBe("");
@@ -48,6 +50,12 @@ it("keeps numeric checkpoint revisions distinct and ignores arguments after --",
 });
 
 describe("formatVerify", () => {
+  it("separates optional observations from failures in both languages", () => {
+    const snapshot = { ...report, summary: { ...report.summary, observations: 4 } };
+    expect(formatVerify(snapshot)).toContain("Root font observations 4");
+    setLocale("ko");
+    expect(formatVerify(snapshot)).toContain("루트 글자 확대 관측 4건");
+  });
   it("separates reused evidence from new renders in both languages", () => {
     const resumed = { ...report, reuse: { rendered: 2, reused: 4 } };
     expect(formatVerify(resumed)).toContain("Fresh renders 2 · reused 4");

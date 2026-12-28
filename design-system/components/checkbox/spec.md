@@ -1,5 +1,7 @@
 # Checkbox
 
+`CustomMark` supplies focus and checked cues with `unstyled`. `renderIndicator` receives `indeterminate` and returns a decorative mark. The checkbox retains the accessible state.
+
 Use unstyled and classNames for a custom look. Preserve focus and checked states.
 
 Selects multiple items in a list, or turns a single setting on and off. Use `indeterminate` when only some children of a parent item are selected.

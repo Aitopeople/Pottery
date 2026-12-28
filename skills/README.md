@@ -14,13 +14,13 @@ Skills for coding agents working in a project that uses [Pottery](https://github
 | [`pottery-variants`](pottery-variants/SKILL.md) | procedure | The user wants to choose: between whole first screens, or between layouts or interactions once the direction is set |
 | [`pottery-build`](pottery-build/SKILL.md) | procedure | Turning an approved brief, Figma frame, image or description into a screen |
 | [`pottery-extend`](pottery-extend/SKILL.md) | procedure | Deciding how to fill a gap in the design system, from a one-off to a shared component |
-| [`pottery-states`](pottery-states/SKILL.md) | procedure | Designing every state off the normal path, each as a story |
+| [`pottery-states`](pottery-states/SKILL.md) | procedure | Designing every state off the normal path, with independent verification cases |
 | [`pottery-review`](pottery-review/SKILL.md) | procedure | Reviewing UI changes before they are shown or merged |
 | [`pottery-flow`](pottery-flow/SKILL.md) | procedure | Handling open decisions, multi-step workflows, shared changes and consequential actions through independent review |
 
 Start with [pottery](pottery/SKILL.md#start-here). For a local edit, check the changed screen directly. For a new page, use [direction](pottery-direction/SKILL.md) before picking parts. For a multi-step task, [flow](pottery-flow/SKILL.md) identifies the current stage. Open the relevant procedure as you reach it.
 
-Each skill has a Korean copy (`SKILL.ko.md`) for people; agents read `SKILL.md`.
+Each skill uses one English `SKILL.md`. Answer in the user’s language. Start from capabilities, test guarantees with verification cases and use examples only when useful.
 
 ## Install
 

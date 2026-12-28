@@ -50,7 +50,7 @@ describe("Pagination keyboard", () => {
 
   it("keeps focus on Next when it moves onto the last page, and Previous stays reachable but inert on page 1", async () => {
     const user = userEvent.setup();
-    render(<Controlled initial={2} pageCount={3} />);
+    const { rerender } = render(<Controlled initial={2} pageCount={3} />);
     const next = screen.getByRole("button", { name: "Next page" });
     next.focus();
     await user.keyboard("{Enter}");
@@ -71,6 +71,15 @@ describe("Pagination keyboard", () => {
     previous.blur();
     await user.tab();
     expect(document.activeElement).toBe(previous); // still in the tab order while disabled
+    const change = vi.fn();
+    rerender(<Pagination page={1} pageCount={0} onPageChange={change} />);
+    expect(current()).toBeNull();
+    for (const button of screen.getAllByRole("button")) {
+      expect(button.getAttribute("aria-disabled")).toBe("true");
+      button.focus();
+      await user.keyboard("{Enter}");
+    }
+    expect(change).not.toHaveBeenCalled();
   });
 });
 

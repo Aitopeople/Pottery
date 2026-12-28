@@ -24,6 +24,66 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "alert-dialog.decision",
+          "exports": ["AlertDialog", "AlertDialogTrigger", "AlertDialogContent", "AlertDialogTitle", "AlertDialogDescription", "AlertDialogFooter", "AlertDialogClose"],
+          "mode": "built-in",
+          "summary": "Request an explicit response in a modal surface",
+          "caller": "Describe the actual consequence and supply reversible and confirming actions."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "alert-dialog.unit",
+          "capabilities": ["alert-dialog.decision"],
+          "given": "AlertDialog in the alert-dialog.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Opens with Enter, focuses the first button, keeps Tab inside and closes with Escape back to the trigger",
+          "evidence": {
+            "kind": "unit",
+            "file": "alert-dialog.test.tsx",
+            "test": "opens with Enter, focuses the first button, keeps Tab inside and closes with Escape back to the trigger"
+          }
+        },
+        {
+          "id": "alert-dialog.keyboard",
+          "capabilities": ["alert-dialog.decision"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["alert-dialog.stories.tsx::Default"]
+          }
+        },
+        {
+          "id": "alert-dialog.review-decision",
+          "capabilities": ["alert-dialog.decision"],
+          "given": "Request an explicit response in a modal surface",
+          "action": "Open the prompt, navigate its actions and cancel",
+          "expected": "Focus stays inside while open and cancel does not confirm",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["alert-dialog.stories.tsx::Open"]
+          },
+          "checks": [
+            {
+              "id": "alert-dialog.review-decision.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "opens with Enter, focuses the first button, keeps Tab inside and closes with Escape back to the trigger",
+              "targets": [],
+              "file": "alert-dialog.test.tsx",
+              "test": "opens with Enter, focuses the first button, keeps Tab inside and closes with Escape back to the trigger"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

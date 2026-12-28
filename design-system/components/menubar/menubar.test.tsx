@@ -1,9 +1,9 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Menubar, MenubarContent, MenubarItem, MenubarMenu, MenubarSeparator, MenubarTrigger } from "@/components/ui/menubar";
 
-function Example() {
+function Example({ onDisabled }: { onDisabled?: () => void }) {
   return (
     <>
       <Menubar>
@@ -21,6 +21,7 @@ function Example() {
           <MenubarContent>
             <MenubarItem>Compact</MenubarItem>
             <MenubarItem>Comfortable</MenubarItem>
+            {onDisabled && <MenubarItem disabled onClick={onDisabled}>Archived</MenubarItem>}
           </MenubarContent>
         </MenubarMenu>
       </Menubar>
@@ -81,13 +82,19 @@ describe("Menubar keyboard", () => {
 
   it("moves to the next menu with ArrowRight while one is open", async () => {
     const user = userEvent.setup();
-    render(<Example />);
+    const onDisabled = vi.fn();
+    render(<Example onDisabled={onDisabled} />);
     await user.tab();
     await user.keyboard("{ArrowDown}");
     await screen.findByRole("menuitem", { name: "New order" });
     await user.keyboard("{ArrowRight}");
     await screen.findByRole("menuitem", { name: "Compact" });
     expect(screen.queryByRole("menuitem", { name: "New order" })).toBeNull();
+    const disabled = screen.getByRole("menuitem", { name: "Archived" });
+    expect(disabled.getAttribute("aria-disabled")).toBe("true");
+    disabled.focus();
+    await user.keyboard("{Enter}");
+    expect(onDisabled).not.toHaveBeenCalled();
     // Escape closes the menu and returns focus to the trigger of the menu that was open.
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());

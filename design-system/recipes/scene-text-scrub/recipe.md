@@ -39,6 +39,6 @@ the sentence, not a list of words.
 
 ## When not to use
 
-- On app screens, and for body text: a muted word is harder to read until it turns.
+- When fading obscures words needed immediately.
 - For more than one or two sentences: each needs its own scene length, and the reader waits for the words.
 - For languages that do not separate words with spaces (Japanese, Chinese): the sentence turns as one word.

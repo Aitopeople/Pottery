@@ -39,7 +39,7 @@ container, so the scrollbar does not count). The items are a list (`ul` / `li`) 
 
 ## When not to use
 
-- On app screens, and for items the reader picks from or compares: use a grid or a carousel with controls.
+- When people need simultaneous comparison or cannot navigate the sequence.
 - For more than about eight items: the scene gets long and the reader loses count.
 - Where readers scroll sideways themselves (trackpads, touch): they expect the track to follow their swipe.
   This scene answers only vertical scrolling.

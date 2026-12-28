@@ -99,6 +99,8 @@ const en = {
   },
   check: {
     description: "Check for Drift. Exits with code 1 when there are errors",
+    observation: "Preview --observation all or legacy without changing configuration",
+    previewOnly: "Observation previews cannot write baselines",
     design: "Include visual suggestions collected in the dashboard",
     baseline: "Record the current Drift as the baseline",
     shrinkBaseline: "Only lower baseline counts (for CI)",
@@ -142,8 +144,8 @@ const en = {
     values: "Include token values, light and dark",
     unknownItem: (name: string) => `No registry entry for ${name} in this implementation.`,
     brief: "List token paths for one item, or omit component and command descriptions for the project",
-    spec: "Include one component's usage, states, accessibility and local prop declarations, including callbacks",
-    specComponent: "Use --spec with a component name, for example pottery info pagination --spec.",
+    spec: "Include the component, recipe or effect guide and local prop declarations",
+    specComponent: "Use --spec with a component, recipe or effect name, for example pottery info pagination --spec.",
     missingSpec: "This design system ships no spec for this component.",
     noProject:
       "No pottery.config.ts here, and this is not a design system (no tokens/seeds.json). Run `pottery init` in a product, or run this inside a design-system repository.",
@@ -238,18 +240,24 @@ const en = {
   },
   verify: {
     description: "Render stories and pages in a browser under the device matrix: axe (contrast included), runtime errors, sideways overflow, screenshots",
-    stress: "Run compact and enlarged Korean touch layouts for every selected target, including untagged stories",
+    stress: "Run compact checks and optional root font observations on all targets, including Korean touch layouts",
     changed: "Check changed stories, paired components, pages and local importers",
     plan: "Estimate targets, renders and screenshot size without starting a browser",
     quick: "Intermediate PR check with locked and tagged conditions. Defaults to changed targets",
     widened: "Shared inputs or uncertain imports expanded the quick check to the PR conditions.",
+    caseHelp: "Inspect one installed browser case during development. Supply --case <id> without other scope or condition flags",
+    focused: (id: string) => `Development check only · ${id}`,
+    noCase: (id: string) => `No installed browser check or keyboard flow for ${id}. Check the case ID and installed previews. Unit tests and contextual decisions are separate.`,
     resume: "Keep checkpoints for deterministic fixtures. Change the key when external inputs change",
-    options: (flag: string): string => flag === "empty-key" ? "Enter one non-empty key for --resume." : flag === "--quick" ? "Use --quick only for PR checks without --stress or --effect." : "Use --resume <key> without --effect.",
+    development: "Reuse clean conditions across development checks with the same fixed inputs. Renew the key on external changes. Use without --resume or --effect",
+    scope: (reason: string, fresh: number, reused: number) => `Scope · ${reason} · estimated new ${fresh} · reusable ${reused}`,
+    options: (flag: string): string => flag === "--reuse" ? "Supply one --reuse key without --resume or --effect." : flag === "empty-key" ? "Enter one non-empty key for --resume." : flag === "--quick" ? "Use --quick only for PR checks without --stress or --effect." : "Use --resume <key> without --effect.",
     inputs: "Verification inputs changed during this run. Start again with a fresh key.",
     estimate: (selected: number, available: number, runs: number, unknown: number) =>
       `Plan only · ${selected}/${available} targets · ~${runs} renders before reuse · ${unknown} unknown tag sets. Runtime coverage may differ.`,
     space: (raw: number, png: number | null, samples: number) =>
       `Raw viewport ${raw} MiB · PNG ${png === null ? "unknown" : "~" + png + " MiB"} (${samples} prior samples). Full pages and filmstrips may use more.`,
+    observations: (n: number) => `Root font observations ${n} · review in Drift · excluded from errors and warnings`,
     reuse: (fresh: number, reused: number) => `Fresh renders ${fresh} · reused ${reused} · see runs[].screenshot for original images`,
     base: "Also include changes since this git ref (for a branch: --base main)",
     set: "Matrix set: pr (Chromium, one axis at a time) or full (also overlaps and other engines)",
@@ -399,6 +407,8 @@ const ko: CliMessages = {
   },
   check: {
     description: "Drift를 검사한다. error가 있으면 종료 코드 1",
+    observation: "설정 변경 없이 --observation all 또는 legacy로 비교한다",
+    previewOnly: "관측 방식 미리보기에서는 기준선을 저장할 수 없습니다",
     design: "대시보드에 수집된 디자인 제안도 표시한다",
     baseline: "현재 Drift를 기준선으로 기록한다",
     shrinkBaseline: "기준선 개수를 줄이기만 한다 (CI용)",
@@ -441,8 +451,8 @@ const ko: CliMessages = {
     values: "토큰 값(라이트·다크)도 넣는다",
     unknownItem: name => `이 구현의 레지스트리에 ${name} 항목이 없습니다.`,
     brief: "항목 하나에서는 토큰 경로만 나열하고 프로젝트에서는 컴포넌트와 명령 설명을 뺀다",
-    spec: "컴포넌트 하나의 사용법·상태·접근성과 콜백을 포함한 로컬 속성 선언을 함께 본다",
-    specComponent: "--spec은 컴포넌트 이름과 함께 쓴다. 예를 들어 pottery info pagination --spec을 실행한다.",
+    spec: "컴포넌트·레시피·효과의 설명과 로컬 속성 선언을 함께 본다",
+    specComponent: "--spec은 컴포넌트·레시피·효과 이름과 함께 쓴다. 예를 들어 pottery info pagination --spec을 실행한다.",
     missingSpec: "디자인 시스템에 이 컴포넌트의 명세가 없다.",
     noProject:
       "여기에는 pottery.config.ts가 없고 디자인 시스템(tokens/seeds.json)도 아니다. 제품에서는 `pottery init`을 먼저 실행하거나, 디자인 시스템 저장소 안에서 실행한다.",
@@ -537,18 +547,28 @@ const ko: CliMessages = {
   },
   verify: {
     description: "스토리와 페이지를 디바이스 매트릭스대로 브라우저에서 그려 본다: axe(대비 포함), 실행 오류, 가로 넘침, 스크린샷",
-    stress: "태그와 관계없이 선택한 모든 화면에 compact와 글자 2배 한국어 터치 조건 적용",
+    stress: "모든 화면에서 compact 검사와 루트 글자 확대 관측 실행. 한국어 터치 조건 포함",
     changed: "변경한 예제, 대응 컴포넌트, 페이지와 직간접 사용처 검사",
     plan: "브라우저 실행 없이 대상, 예상 렌더링 횟수와 스크린샷 용량 계산",
     quick: "개발 중 필수·태그 조건을 유지하는 간이 검사. 대상을 생략하면 변경분 선택",
     widened: "공유 입력 또는 불확실한 참조가 있어 일반 PR 조건으로 넓혔습니다.",
+    caseHelp: "개발 중 설치된 브라우저 케이스 하나를 검사합니다. 다른 범위·조건 지정 없이 --case <id>를 사용하세요.",
+    focused: id => `개발용 부분 검사 · ${id}`,
+    noCase: id => `${id}에 해당하는 브라우저 검사나 키보드 동작을 찾지 못했습니다. 케이스 ID와 설치된 예시를 확인하세요. 단위 테스트와 맥락 검토는 별도로 다룹니다.`,
     resume: "입력이 고정된 예제의 완료 기록 보관. 외부 입력이 달라지면 키 변경",
-    options: (flag) => flag === "empty-key" ? "--resume에 빈 값이 아닌 키 하나를 입력한다." : flag === "--quick" ? "--quick은 --stress와 --effect가 없는 pr 검사에만 쓸 수 있다." : "--resume <키>는 --effect 없이 사용한다.",
+    development: "개발 중 입력이 고정된 조건의 성공 기록 재사용. 외부 입력 변경 시 키 변경. --resume, --effect와 함께 사용 불가",
+    scope: (reason, fresh, reused) => {
+      const labels: Record<string, string> = {shared:"공용 입력 변경", uncertain:"참조 불확실", "no-previews":"대상 화면 없음",
+        "isolated-export":"개별 예시 변경 및 참조 화면", affected:"영향받은 화면", requested:"지정 범위", case:"검증 케이스"};
+      return `범위 · ${labels[reason] ?? reason} · 신규 예상 ${fresh} · 재사용 가능 ${reused}`;
+    },
+    options: (flag) => flag === "--reuse" ? "--reuse에 키 하나를 입력하고 --resume, --effect는 제외한다." : flag === "empty-key" ? "--resume에 빈 값이 아닌 키 하나를 입력한다." : flag === "--quick" ? "--quick은 --stress와 --effect가 없는 pr 검사에만 쓸 수 있다." : "--resume <키>는 --effect 없이 사용한다.",
     inputs: "검사 도중 입력이 달라졌다. 새 키로 다시 검사한다.",
     estimate: (selected, available, runs, unknown) =>
       `실행 전 계획 · 대상 ${selected}/${available}개 · 재사용 전 약 ${runs}회 · 태그 불명 ${unknown}개. 실제 검사 범위는 달라질 수 있다.`,
     space: (raw, png, samples) =>
       `화면 원본 ${raw} MiB · PNG ${png === null ? "추정 불가" : "약 " + png + " MiB"} (이전 표본 ${samples}개). 전체 페이지와 필름스트립은 더 클 수 있다.`,
+    observations: (n) => `루트 글자 확대 관측 ${n}건 · Drift에서 검토 · 오류 및 경고와 별도 집계`,
     reuse: (fresh, reused) => `신규 렌더링 ${fresh}회 · 재사용 ${reused}회 · 원본 위치는 runs[].screenshot 참고`,
     base: "이 git 참조 이후의 변경도 넣는다 (브랜치라면 --base main)",
     set: "매트릭스 묶음: pr(Chromium, 한 번에 한 축) 또는 full(겹침과 다른 엔진까지)",

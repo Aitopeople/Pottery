@@ -21,19 +21,19 @@ Components already move as their spec says. This is for motion you add around th
 - **M4** Name animated properties explicitly and prefer opacity and transforms to avoid layout churn.
 - **M5** Choose entrance and exit transitions to match the interaction. Base UI state attributes and motion tokens are options.
 - **M6** Verify reduced motion even with tokens. Guard custom keyframes with `motion-safe:` or `motion-reduce:animate-none` and respect preference changes in scripted motion.
-- **M7** When the code already animates with the package in `project.packages.motion`, do it that way, choosing timing per M3. Do not animate one element with both.
+- **M7** Prefer the project’s existing motion package when it fits. Give each animated property on an element one owner so engines can coexist without conflicting updates.
 - **M8** Never wait for an animation with a timer. React to Base UI's open state or to `transitionend` and `animationend`.
-- **M9** Offer pause or skip for loops or motion lasting two seconds or longer except loading indicators. Avoid looping interactive duplicates and gate pointer decoration by input and motion preference.
+- **M9** Offer pause or skip for loops or automatic motion lasting two seconds or longer except loading indicators. Keep direct manipulation interruptible. Avoid interactive duplicates and respect pointer and motion preferences.
 - **M10** Under reduced motion a press keeps a visible cue, such as a fill or inset ring.
 - **M11** Interrupt a transition with Escape, the opposite action or a second drag, in normal and reduced motion. Expect one committed result per completed intent, no stale overlay, and focus on a live control with the person's input kept.
 - **M12** An input-driven effect stops drawing when it settles, and a changed system preference never resumes motion the person paused.
 
 ## Check it
 
-Watch it at 10% speed: no jump, no flash of the final state, nothing that moves the layout around it. In the `motion:reduce` screenshots the element is there and nothing slid into place.
+For changed motion check the first frame, end state and reduced alternative. Slow playback when diagnosing a flash, jump or unexpected layout shift. A still alone cannot establish how something moved.
 
 ## Before you finish
 
 | Look for | Fix |
 | --- | --- |
-| Motion never watched slowed down, interrupted or reduced | Do all three (M11) |
+| Changed transition loses input or focus | Check interruption and recovery (M11) |

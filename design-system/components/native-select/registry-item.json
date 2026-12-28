@@ -26,6 +26,55 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "native-select.choice",
+          "exports": ["NativeSelect"],
+          "mode": "built-in",
+          "summary": "Expose options through the native select control",
+          "caller": "Choose native option values, labels and form behavior."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "native-select.unit",
+          "capabilities": ["native-select.choice"],
+          "given": "NativeSelect in the native-select.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Takes focus with Tab on the native select",
+          "evidence": {
+            "kind": "unit",
+            "file": "native-select.test.tsx",
+            "test": "takes focus with Tab on the native select"
+          }
+        },
+        {
+          "id": "native-select.review-choice",
+          "capabilities": ["native-select.choice"],
+          "given": "Expose options through the native select control",
+          "action": "Choose an option then move focus away",
+          "expected": "The submitted value matches the selected option",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["native-select.stories.tsx::Default", "native-select.stories.tsx::Disabled", "native-select.stories.tsx::FocusVisible", "native-select.stories.tsx::Invalid"]
+          },
+          "checks": [
+            {
+              "id": "native-select.review-choice.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "submits the displayed option value after selection",
+              "targets": [],
+              "file": "native-select.test.tsx",
+              "test": "submits the displayed option value after selection"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

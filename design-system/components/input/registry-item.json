@@ -10,6 +10,66 @@
     { "path": "input.stories.tsx", "target": "input.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "input.entry",
+          "exports": ["Input"],
+          "mode": "built-in",
+          "summary": "Enter a value with native input semantics",
+          "caller": "Choose the field name, label, type, autocomplete purpose and validation rules."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "input.unit",
+          "capabilities": ["input.entry"],
+          "given": "Input in the input.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Takes focus with Tab and accepts typing",
+          "evidence": {
+            "kind": "unit",
+            "file": "input.test.tsx",
+            "test": "takes focus with Tab and accepts typing"
+          }
+        },
+        {
+          "id": "input.keyboard",
+          "capabilities": ["input.entry"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["input.stories.tsx::FieldSizes"]
+          }
+        },
+        {
+          "id": "input.review-entry",
+          "capabilities": ["input.entry"],
+          "given": "Enter a value with native input semantics",
+          "action": "Type, tab away and inspect invalid and read-only variants",
+          "expected": "The value is retained and unavailable edits do not change it",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["input.stories.tsx::Default", "input.stories.tsx::Filled", "input.stories.tsx::ReadOnly", "input.stories.tsx::Disabled", "input.stories.tsx::Invalid", "input.stories.tsx::FocusVisible"]
+          },
+          "checks": [
+            {
+              "id": "input.review-entry.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "changes only the editable value",
+              "targets": [],
+              "file": "input.test.tsx",
+              "test": "changes only the editable value"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system", "maturity": { "base-ui": "beta" },
     "roles": [
       {

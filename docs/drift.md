@@ -9,10 +9,10 @@ A value written where it is used (`bg-[#f4d35e]`, `p-[13px]`) is Drift. A page c
 | The value is for | Put it in |
 | --- | --- |
 | Every screen | The token, in `pottery/theme.json` (the dashboard's Theme screen) or the design system |
-| One landing or campaign page | A page theme: `pottery/themes/<name>.json` and `data-page-theme="<name>"` on the page's root ([Page themes](../README.md#page-themes)) |
+| One page or region | A page theme: `pottery/themes/<name>.json` and `data-page-theme="<name>"` on the page's root ([Page themes](../README.md#page-themes)) |
 | A name only this product has | A new token in the product's `@theme` ([below](#classes-outside-the-theme)) |
 
-A product stylesheet cannot redefine a token the design system fixes (`fixed-token-override`).
+Review a local override of a fixed token (`fixed-token-override`).
 
 ## What a page lays out itself
 
@@ -28,34 +28,24 @@ Drift keeps the values a product shares. How a page is composed is the page's ow
 
 A share says how the page divides its space, which no step of the scale can. A fixed length competes with the scale.
 
-## Marketing pages
+## Observation and path labels
 
-Drift checks every file as an app screen unless the project says otherwise. List the pages that show the brand, such as a
-landing or a campaign:
+Every product file in the scan can use local styles, native markup and scenes. Drift collects the same visual suggestions on every route. Installed components retain their own token contract. A utility needs a registration in the installed CSS, including defaults restored by a page theme sheet. Misspellings and missing accessible names remain visible.
 
-```ts
-// pottery.config.ts
-surfaces: { marketing: ["src/pages/launch/**", "src/app/(site)/**"] }
+Drift also observes literal design values in JSX `<style>` elements, including a direct string or template and an unambiguous module constant. Findings point to the declaration and stay separate by CSS selector. Interaction checks and explicit rule levels also apply. These findings have no automatic replacement. Dynamic or escaped sheets need manual review. Check generated CSS and variable resolution in the browser.
+
+In the dashboard, **All style uses** groups literal values by property. A keep records a decision for that use only. A copy in a different file starts new. Changed or ambiguous matches return for review. Kept uses stay visible and out of bulk replacements. The dashboard saves hashes in `.pottery/style-review.json`. Previous exact-file decisions still work on matching revisions. Save them again to adopt stable matching. An outdated write requires a rescan. Keep is available for default visual suggestions including component styling, native controls, direct rendering and effect budgets. It excludes errors, explicit rule levels, exceptions and baselined findings. Neither keeping nor reopening an item edits the source or changes CLI policy.
+
+`surfaces.marketing` is an optional path label. It can overlap `drift.appPaths`. To review scenes specifically on those latter paths, set `drift.rules["scene-in-app"]` with a severity and a reason. Other explicit rule levels also apply everywhere.
+
+Compare before changing configuration or updating a baseline. Both previews are read-only.
+
+```sh
+pottery check --design --observation all
+pottery check --design --observation legacy
 ```
 
-| Check | App screen | Marketing page |
-| --- | --- | --- |
-| A raw size, spacing or corner (`text-[9rem]`, `py-[13px]`) | warning | not reported |
-| A raw shadow, duration or easing | as set | not reported |
-| A raw color, also one set on a color token in `style` | warning for the first, not reported for the second | warning: move it to a page theme ([Where a value goes](#where-a-value-goes)) |
-| A component's look in `className` | warning | not reported with `!` (`rounded-full!`), a warning without it |
-| Tailwind's own scale (`text-7xl`, `py-24`, `bg-amber-400`, `sm:`) with current tokens.css | not reported | not reported |
-| Access, hidden content, broken code, unknown tokens and classes, copy | the same | the same |
-
-Current `cn` merges known utility conflicts in each variant and importance scope. For example `<Card className="p-0">` replaces the default padding. Check older copies and unfamiliar utilities in rendered CSS.
-
-- A file under both `surfaces.marketing` and `drift.appPaths` stops the check.
-- Installed components in `components.dir` are never marketing pages. A component of yours that both kinds of page use is
-  checked where it is, so keep it outside the listed paths.
-- A level set in `drift.rules` holds on marketing pages too.
-- The text and GitHub reports say how many files were checked this way. JSON and SARIF list them.
-- The baseline counts findings by file and rule. After listing a page that has some, run `pottery check --shrink-baseline`, or
-  its old sizes leave room for new raw colors.
+Set `drift.observation` to `"legacy"` to restore the former path-specific suggestions, scene checks, and overlap diagnostic. In that mode, remove overlaps first. The default is `"all"`. Check the file and rule counts before shrinking any existing baseline.
 
 ## Classes outside the theme
 
@@ -126,7 +116,7 @@ The design system's voice lives in `copy.json` next to its tokens: the Korean sp
 | --- | --- | --- | --- |
 | `copy-terms` | warn | A term from `copy.json` (`하실 수`, `오류가 발생했습니다`, `click here`, `successfully`, …), including praise that fits any product (`supercharge`, `world-class`, `혁신적`, `압도적`), with what to write instead and why. A Korean sentence that ends in the other speech level: `없습니다` in a 해요체 design system. | Code strings (class names, ids, `data-*`), and 합니다체 when `ko.formalForWarnings` is on. |
 | `hardcoded-josa` | warn | A particle whose form depends on the word before it, glued to an inserted value: `` `${name}을` ``, `{item}를`. Use `josa(value, "을/를")` from `@/lib/format`. | Words that only start like a particle (`${n}이번`, `${n}가지`), and particles that never change (의, 도, 만). |
-| `locale-free-format` | warn | `toLocaleString()`, `toLocaleDateString()` and `toLocaleTimeString()` without a locale; money written by hand after a value (`` `${n}원` ``, `{n}원`); a date put together from `getMonth()`, `getDate()` and the like. Use `@/lib/format`. | A locale passed explicitly, and words that start with 원 (`원짜리`). |
+| `locale-free-format` | warn | `toLocaleString()`, `toLocaleDateString()` and `toLocaleTimeString()` without a locale; money written by hand after a value (`` `${n}원` ``, `{n}원`); a date put together from `getMonth()`, `getDate()` and the like. Use `@/lib/format`. | An explicitly localized Korean number followed by 원 stays available for design review by default. Other exclusions include calls with a locale and words starting with 원 (`원짜리`). |
 
 ## Unfinished-page rules
 
@@ -147,13 +137,13 @@ Use `effectOrigins: ["https://assets.example.org"]` for approved resource origin
 
 For a different runtime budget call `configureEffectRuntime({ contexts: 3, preferredContexts: 1, pixelsFine: 3000000 })` from `@/lib/effects` before the first canvas mounts. Defaults keep one context with a peak of two. Save Data still limits pixels. Set `effectBudget` separately for verification.
 
-How a page uses shader effects, scroll scenes and motion. The contracts they check are `design-system/effects/README.md` (budgets, token colours, asset origins) and `design-system/recipes/README.md` (native scroll, server HTML is the final state, marketing surfaces); the reasons are in `docs/plans/몰입형 인터랙티브 계획.md` §8.
+How a page uses shader effects, scroll scenes and motion. The contracts they check are `design-system/effects/README.md` (budgets, token colours, asset origins) and `design-system/recipes/README.md` (native scroll, server HTML is the final state, input and fallback behavior); the reasons are in `docs/plans/몰입형 인터랙티브 계획.md` §8.
 
 An **effect layer** is a JSX element imported from `<alias>/effects/<name>` (`@/components/ui/effects/mesh-gradient`) or made in the same file with `layer(defineEffect({ … }))`; `EffectCanvas` is the one imported under that name. Tiers come from `effect.tier` in the registry index (or `tier` in a local `defineEffect`); without them `effect-page-budget` stays quiet.
 
 **Where they do not run.** The effects runtime and the motion base are the implementation of what these rules guard (their own WebGL context, rAF loops, pointer and scroll listeners, layout reads on resize), so no rule here runs in `src/lib/effects/`, `src/lib/motion/` or, in the design system's sources, `components/effects/{runtime,std}/`, the runtime's entry files and `components/motion-base/`. In recipes (`…/recipes/`) every rule runs except `scene-in-app`, `motion-config-reduced` and `effect-page-budget`, which judge the page that places a recipe. A catalog effect installed into the components folder is checked like any file.
 
-**App screens** for `scene-in-app`: files matching `drift.appPaths` in `pottery.config.ts` (`drift: { appPaths: ["src/admin/**", "src/app/(dashboard)/**"] }`). A page listed under `surfaces.marketing` is not one.
+`drift.appPaths` scopes the optional `scene-in-app` policy, for example `["src/editor/**"]`.
 
 | Rule | Level | Flags | Allows |
 | --- | --- | --- | --- |
@@ -165,13 +155,13 @@ An **effect layer** is a JSX element imported from `<alias>/effects/<name>` (`@/
 | `animation-timeline-order` | error | The `animation` shorthand after `animation-timeline` in one CSS rule or `style` object (it resets the timeline to `auto`), and an `animate-*` or `[animation:…]` class next to `[animation-timeline:…]` on one element, whose order Tailwind decides. | The shorthand first, then `animation-timeline` and `animation-range`; longhands; separate rules; `animate-none`. |
 | `non-passive-scroll-listener` | error | `addEventListener("wheel" \| "mousewheel" \| "touchmove" \| "touchstart", …, { passive: false })`, a handler for those events that calls `preventDefault()`, and `onWheel`/`onTouchMove`/`onTouchStart` props that call it. | Passive listeners, other events (`scroll`, `keydown`, `submit`), and handlers that only read. A map or canvas editor that must zoom on ctrl+wheel takes a `pottery-ignore` comment with its reason. |
 | `split-without-sr-text` | error | An element whose text is split into `aria-hidden` pieces (two or more pieces with letters or `{expressions}`, a `.map` returning `aria-hidden` elements, or an `aria-hidden` wrapper around a `.map`) with nothing left for screen readers. | An `sr-only` (or `…VisuallyHidden`) original, or a visible copy, next to the pieces or beside the element; `aria-label`/`aria-labelledby` on the element; an element hidden itself or by an ancestor (a marquee's copy); icons and separators (`/`, `·`). |
-| `canvas-unlabeled` | error | A raw `<canvas>` with neither `aria-hidden` nor `role="img"` and a non-empty `aria-label` or `aria-labelledby`. | `aria-hidden`, `role="img"` with a label, `role="presentation"`/`"none"`, a spread, and components (`EffectCanvas` labels itself from `label`). |
+| `canvas-unlabeled` | error | A raw `<canvas>` lacking a recognized accessible pattern. | Hidden or presentational decoration, named images or applications, and named keyboard surfaces (native, region or group with `tabIndex={0}`, `aria-describedby` and `onKeyDown`). Spreads are skipped. Verify real interaction in a browser. |
 | `cursor-hidden` | error | `cursor-none` (under any variant), `cursor: none` in CSS or a `style` object, and writing `document.body.style.cursor` or `document.documentElement.style.cursor`. | Other cursors, the cursor on an element, reading the body's cursor and restoring it to `""`. |
 | `global-side-effect` | error | Assigning a global handler (`window.on…`, `document.on…`) and writing `document.body.style` (a property, `setProperty`, `Object.assign`). The write outlives the component and fights other components. | `addEventListener`, element styles, handlers on elements, restoring a saved value (`= prevOverflow`, `= ""`), and the cursor, which `cursor-hidden` reports. |
 | `effect-hidden-by-opacity` | warn | A layer with `opacity={0}` (or `"0"`): it still draws every frame. Use `visible={false}`, which costs nothing and still works as a mask. | Partial opacity, `visible={false}`, and `opacity` on anything that is not a layer. |
 | `effect-nesting` | warn | A layer with child layers at the bottom of its stack, with no `blend` other than `normal`, no `mask`, `transform` or opacity below 1: with nothing below it, the children placed before it as siblings give the same picture in a flatter tree. | A nested scope with a layer below it, a blend, a mask, a transform or opacity, and a hidden parent. |
 | `effect-page-budget` | warn | From the layers in the file's `EffectCanvas`es (hidden ones left out): a cost over 6 in one canvas (T1 = 1, T2 = 3, T3 = 5), a second T2 layer in one canvas (one per viewport), or a second T3 layer in the file. | Layers whose tier is unknown, layers inside `.map()` or a `? :` branch (not counted), one T2 in each of several canvases, and what several canvases cost together: `pottery verify` checks that, for those that can be on screen at once. |
-| `scene-in-app` | warn | On an app screen (above): a `ScrollScene`, and an import of a recipe whose `recipe.surface` is `marketing` (or a `scene-*`, `parallax-*` or `section-tone-shift` recipe before the index says so). | Marketing pages, recipes with `surface: "app"` (`number-roll`), and pages from a template whose surface is `marketing`. |
+| `scene-in-app` | opt-in (legacy warn) | On configured paths, review a ScrollScene or a recipe tagged marketing for input conflicts. | Outside those paths or without a policy. |
 | `scroll-style-read` | warn | `getBoundingClientRect()` or `getComputedStyle()` inside a `requestAnimationFrame` loop (a callback that schedules itself) or a scroll handler (`addEventListener("scroll", …)`, `onScroll`), including a frame scheduled from the scroll handler: a layout on every frame. | Reads on resize, in `ResizeObserver`/`IntersectionObserver`, in click handlers, and in a one-shot frame (measure after mount). |
 | `motion-config-reduced` | warn | A value import from `motion` or `framer-motion` while no file in the project renders `<PotteryMotionConfig>` or `<MotionConfig reducedMotion=…>`: Motion then ignores reduced motion. Checked over every source file, since the provider usually sits in the app's root. | Type-only imports, recipes (they render under their own config), and the motion base, whose definition of `PotteryMotionConfig` does not count as rendering it. |
 | `scroll-linked-motion-value` | warn | A `useTransform`/`useSpring`/`useVelocity` value derived from `useScroll` bound to a moving style key (`x`, `y`, `rotate`, `scale`, `translate…`, `skew…`, `transform`) in a component with no reduced-motion branch. | `useReducedMotion()`, `useReducedMotionPreference()` or any `reduc…` name in the component; `opacity`; a progress bar's `scaleX`/`scaleY`; values driven by the pointer. |

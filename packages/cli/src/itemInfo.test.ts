@@ -24,7 +24,7 @@ it("opts into source declarations and localized guidance without expanding the u
   expect(brief.registryProps.Pagination.some(p => "required" in p || p.name === "onPageChange")).toBe(false);
   for (const locale of ["en", "ko"] as const) withLocale(locale, () => {
     const item = itemInfo(context, "pagination", { brief: true, spec: true });
-    expect(item.spec).toMatchObject({ locale, role: expect.any(String), usage: expect.stringContaining("onPageChange"),
+    expect(item.spec).toMatchObject({ locale: "en", role: expect.any(String), usage: expect.stringContaining("onPageChange"),
       states: expect.any(String), accessibility: expect.any(String), rules: { Pagination: { gap: "spacing.2xs" } } });
     expect(item.spec?.spacing).not.toContain("pottery-rules");
     expect(item.registryProps.Pagination.filter(p => p.required).map(p => p.name)).toEqual(["page", "pageCount", "onPageChange"]);
@@ -35,10 +35,14 @@ it("opts into source declarations and localized guidance without expanding the u
   const dialog = itemInfo(context, "dialog", { spec: true });
   expect(dialog.composition?.DialogContent.requires).toContain("DialogTitle");
   expect(dialog.dependencies.registry.examples).toContain("button");
-  expect(() => itemInfo(context, "aurora", { spec: true })).toThrow("--spec");
+  for (const name of ["aurora", "marquee"]) {
+    const info = itemInfo(context, name, { spec: true });
+    expect(info.spec).not.toBeNull();
+    expect(info.contract?.capabilities.length).toBeGreaterThan(0);
+  }
 });
 
-it("separates decisions from examples and identifies missing or untranslated specs", () => {
+it("separates decisions from examples and identifies missing specs", () => {
   const root = mkdtempSync(join(tmpdir(), "pottery-spec-"));
   try {
     const folder = join(root, "components", "button");
@@ -49,8 +53,6 @@ it("separates decisions from examples and identifies missing or untranslated spe
     expect(lookup().spec).toBeNull();
     writeFileSync(join(folder, "spec.md"), "# Button\n\nStart an action.\n\n## Examples\n\nSave");
     expect(lookup().spec).toEqual({ locale: "en", role: "Start an action.", examples: "Save", rules: {} });
-    writeFileSync(join(folder, "spec.ko.md"), "# Button\r\n\r\n동작을 실행한다.\r\n\r\n## 사용자가 정하는 내용\r\n\r\n작업 이름\r\n\r\n## 예시\r\n\r\n저장");
-    expect(lookup().spec).toEqual({ locale: "ko", role: "동작을 실행한다.", decisions: "작업 이름", examples: "저장", rules: {} });
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

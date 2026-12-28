@@ -10,7 +10,7 @@ const version = JSON.parse(readFileSync("design-system/package.json", "utf8")).v
 const required = {
   core: ["dist/index.js", "dist/index.d.ts"],
   cli: ["dist/index.js", "dist/config.js", "dist/config.d.ts"],
-  dashboard: ["dist/server/index.js", "dist/server/index.d.ts", "dist/app/index.html"],
+  dashboard: ["dist/server/index.js", "dist/server/index.d.ts", "dist/app/index.html", "runtime/zoom/manifest.json", "runtime/zoom/worker.js"],
   "design-system": ["dist/tokens.css", "drift-rules.js", "registry/index.json", "tokens/seeds.json", "copy.json"],
 };
 
@@ -26,7 +26,7 @@ for (const file of JSON.parse(readFileSync("design-system/package.json", "utf8")
 const skills = readdirSync("skills", { withFileTypes: true }).filter(d => d.isDirectory() && /^pottery(?:-|$)/.test(d.name));
 assert.ok(skills.length);
 for (const { name } of skills) {
-  required.cli.push(`skills/${name}/SKILL.md`, `skills/${name}/SKILL.ko.md`);
+  required.cli.push(`skills/${name}/SKILL.md`);
   const dir = join("skills", name);
   for (const file of readdirSync(dir, { recursive: true })) {
     if (/^(?:references|scripts)[\\/].*\.(?:md|mjs)$/.test(file)) {
@@ -56,9 +56,12 @@ for (const id of Object.keys(required)) {
         for (const impl of Object.keys(entry.implementations)) {
           required[id].push(`registry/v${version}/${impl}/${entry.name}.json`);
         }
-        if (group === "items") {
+        if (group !== "items") {
+          const stem = group === "effects" ? "effect" : "recipe";
+          required[id].push(`${group}/${entry.name}/${stem}.md`, `${group}/${entry.name}/${stem}.ko.md`);
+        } else {
           const specs = join("design-system/components", entry.name);
-          for (const file of readdirSync(specs)) if (file === "spec.md" || file === "spec.ko.md") {
+          for (const file of readdirSync(specs)) if (file === "spec.md") {
             required[id].push(`components/${entry.name}/${file}`);
           }
         }
@@ -67,6 +70,7 @@ for (const id of Object.keys(required)) {
   }
   for (const file of required[id]) assert.ok(files.has("package/" + file), `${id}: missing ${file}`);
   for (const file of files) {
+    assert.doesNotMatch(file, /^package\/(?:skills\/.*\.ko|components\/[^/]+\/spec\.ko)\.md$/, file);
     assert.match(file, /^package\//);
     if (file.startsWith("package/registry/v")) {
       assert.ok(file.startsWith(`package/registry/v${version}/`), `Old registry: ${file}`);

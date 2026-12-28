@@ -28,6 +28,75 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "switch.setting",
+          "exports": ["Switch"],
+          "mode": "built-in",
+          "summary": "Change a binary setting",
+          "caller": "Choose the setting, immediate effect and failure behavior."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "switch.unit",
+          "capabilities": ["switch.setting"],
+          "given": "Switch in the switch.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Takes focus with Tab and toggles with Space and Enter",
+          "evidence": {
+            "kind": "unit",
+            "file": "switch.test.tsx",
+            "test": "takes focus with Tab and toggles with Space and Enter"
+          }
+        },
+        {
+          "id": "switch.keyboard",
+          "capabilities": ["switch.setting"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["switch.stories.tsx::Off"]
+          }
+        },
+        {
+          "id": "switch.review-setting",
+          "capabilities": ["switch.setting"],
+          "given": "Change a binary setting",
+          "action": "Toggle with Space then inspect the disabled state",
+          "expected": "Checked state follows enabled changes only",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["switch.stories.tsx::On", "switch.stories.tsx::Disabled", "switch.stories.tsx::FocusVisible", "switch.stories.tsx::Invalid"]
+          },
+          "checks": [
+            {
+              "id": "switch.review-setting.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "takes focus with Tab and toggles with Space and Enter",
+              "targets": [],
+              "file": "switch.test.tsx",
+              "test": "takes focus with Tab and toggles with Space and Enter"
+            },
+            {
+              "id": "switch.review-setting.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "skips a disabled switch",
+              "targets": [],
+              "file": "switch.test.tsx",
+              "test": "skips a disabled switch"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

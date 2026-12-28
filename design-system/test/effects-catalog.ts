@@ -1,6 +1,6 @@
 /**
  * Renders the catalog the `pottery-immersive` skill ships (`skills/pottery-immersive/references/catalog.md`
- * and `catalog.ko.md`) from what the effects and recipes themselves declare: each effect's `defineEffect`
+ *) from what the effects and recipes themselves declare: each effect's `defineEffect`
  * (kind, tier, mood, props with ranges, defaults and bindings, its light-theme treatment and the
  * configurations that count as a lower tier) and `registry-item.json` (passes, what it installs with), and each recipe's `registry-item.json`. Nothing here is written by hand per effect, so the
  * list an agent reads cannot drift from the code. `effects-catalog.test.ts` fails when the files on disk

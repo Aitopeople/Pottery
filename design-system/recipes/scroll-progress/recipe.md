@@ -30,7 +30,7 @@ React hoists into `<head>` once, however many bars the page renders.
 
 ## When not to use
 
-- On app screens and short pages: the scrollbar already answers.
+- When the document is short or the indicator tracks the wrong scroll container.
 - As a loading or task progress indicator: that is `Progress`, with a value and a label.
 - As the only sign of where the reader is: assistive technology does not see it, and it is hidden where
   `animation-timeline` is missing.

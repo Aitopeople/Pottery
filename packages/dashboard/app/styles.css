@@ -215,3 +215,15 @@ button.small { padding: 3px 10px; font-size: 12px; }
 
 /* Scrollbars: thin and the same on every OS */
 * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+
+.verification { padding: 8px 12px; overflow-wrap: anywhere; }
+.verification-toggle { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 32px; padding: 0; text-align: left; color: inherit; font-weight: 600; border: 0; background: none; }
+.verification-toggle span { font-size: 18px; color: var(--accent); }
+.verification .drift-filters { margin-top: 10px; justify-content: space-between; }
+.verification p { font-size: 13px; line-height: 1.55; margin: 8px 0; }
+.verification .search { width: min(100%, 26rem); }
+.verification ul { list-style: none; margin: 0; padding: 0; }
+.verification li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; border-top: 1px solid var(--line); padding: 12px 0; font-size: 13px; }
+.verification li > div:first-child { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.verification li code { color: var(--fg-muted); }
+.verification li a { color: var(--accent); }

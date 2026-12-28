@@ -14,6 +14,69 @@
     { "path": "grain.stories.tsx", "target": "effects/grain.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "grain.layer",
+          "exports": ["grain", "Grain"],
+          "mode": "composable",
+          "summary": "Film grain over the layers below, or over the page when nothing is below"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "grain.reduced",
+          "capabilities": ["grain.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["grain.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "grain.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["grain.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "grain.review-layer",
+          "capabilities": ["grain.layer"],
+          "given": "Film grain over the layers below, or over the page when nothing is below",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["grain.stories.tsx::Default", "grain.stories.tsx::ScrollBound"]
+          },
+          "checks": [
+            {
+              "id": "grain.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["grain.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "grain.example-strong",
+          "capabilities": ["grain.layer"],
+          "summary": "Strong",
+          "target": "grain.stories.tsx::Strong"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "effect": {

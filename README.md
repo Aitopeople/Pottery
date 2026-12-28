@@ -27,7 +27,7 @@
 
 Pottery keeps a design system, the UI built from it and the checks between them in one workflow:
 
-- **A design system to start from** includes tokens, 106 components on Base UI, copied into your project as source you own. Use it as it is or make it your own.
+- **A design system to start from** includes tokens and 100 UI components, copied into your project as source you own. Use it as it is or make it your own.
 - **A CLI** that finds components by role, installs components, looks up tokens, and checks both the code (Drift) and the rendered screens (`verify`).
 - **A local dashboard** to edit tokens with a live preview, edit props on a page, and see where the code drifts from the system.
 - **Agent skills** that make a coding agent work the same way: look things up before writing them, use tokens, check its own screens.
@@ -125,7 +125,7 @@ pnpm pottery check
 
 Run `pottery check` for issues such as an icon button without an accessible name. Errors exit 1. Set `drift.rules` with a reason to enforce a stricter product policy.
 
-Use local colors, spacing and component styles as needed. Review them later in **Drift**, where repeated values across files are candidates for shared tokens. Run `pottery check --design` for the full [audit](docs/drift.md).
+Use local colors, spacing and component styles as needed. Review them later in **Drift**, where repeated values across files are candidates for shared tokens. Open **All style uses** to see kept and new uses together. **Keep local** leaves a choice visible and excludes it from bulk swaps. Matching route labels can overlap. Run `pottery check --design` for the full [audit](docs/drift.md) or add `--observation legacy` to preview the previous path rules.
 
 Open **Component cleanup** (`#cleanup`) to trace connected pages and review orphaned components, unused installs, duplicate implementations and similar structures. Similarity alone never triggers a merge. Preview an archive or consolidation, then confirm. **Changes** can undo it while the files still match. Check external consumers manually. Registry files and ambiguous imports are protected.
 
@@ -137,15 +137,17 @@ pnpm exec playwright install chromium
 pnpm pottery verify --changed
 ```
 
-`verify` renders stories and pages in Chromium at the widths, colour schemes, contrast and text sizes in the design system's `devices.ts`, in Korean (pages once more with only `<html lang="ko">`, to find product text that stays English), pseudo-translated (English padded to the length a translation may reach) and with reduced motion. It reports axe violations (contrast included), runtime errors, sideways overflow and text cut off in its box, with a screenshot of each run in `.pottery/cache/verify`. `--changed` includes paired stories (with folder fallback for unmatched files), transitive consumers of local imports and re-exports, and possible callers with unresolved dynamic imports. A global stylesheet, preview setup, lockfile or project configuration change can select every story. Inspect `coverage.review` for uncertain dependencies. Name affected screens directly when an alias, external package or runtime data is outside this graph.
+`verify` renders stories and pages in Chromium at the widths, colour schemes, and contrast in the design system's `devices.ts`, in Korean (pages once more with only `<html lang="ko">`, to find product text that stays English), pseudo-translated (English padded to the length a translation may reach) and with reduced motion. It reports axe violations (contrast included), runtime errors, sideways overflow and text cut off in its box, with a screenshot of each run in `.pottery/cache/verify`. `--changed` includes paired stories (with folder fallback for unmatched files), transitive consumers of local imports and re-exports, and possible callers with unresolved dynamic imports. A global stylesheet, preview setup, lockfile or project configuration change can select every story. Inspect `coverage.review` for uncertain dependencies. Name affected screens directly when an alias, external package or runtime data is outside this graph.
 
 Preview the cost with `pnpm pottery verify --changed --plan`. For intermediate feedback add `--quick` to the actual affected check. Complete the ordinary check before review. For deterministic inputs, `--resume <key>` keeps completed evidence in `.pottery/cache/verify-runs`. Change the key with external data, dependencies or environment. See [verification stages](CONTRIBUTING.md#choosing-checks-during-development).
 
-Use `pnpm pottery verify --changed --stress` when editing a shared layout or checking a new screen without tags. For every selected target this expands the compact density and the Korean touch layouts with doubled text at 360px, 320×640 and 360×280. With `--set full`, the last two also run in installed Firefox and WebKit. Keyboard flows, slow data and immersive scenarios keep their own tags. Review `coverage` and `notChecked` before counting a pass. The next run replaces this local cache, so copy any evidence you need to keep.
+During ordinary and quick checks, `browserZoom:2` uses Chromium's own page zoom in a temporary profile. Install full Chromium with `pnpm exec playwright install chromium`. Layout is checked at 110%, 125%, 150% and 175% before the interaction. At 200% verify runs the example's flow, layout and axe. See `runs[].zoom` for measured widths and pixel ratios. Test access through intermediate interactions and responsive text changes by hand. A separate 320 CSS px check uses the default font. See [Resize Text](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html) and [Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html).
+
+For extra observations run `pnpm pottery verify --changed --stress`. This expands compact density checks and adds root font overrides (`textScale:2`), including Korean touch layouts at 360px, 320×640 and 360×280. With `--set full`, the last two also run in installed Firefox and WebKit. Review `runs[].observations` in Drift separately from errors and warnings. Render failures and uncaught exceptions remain errors. Copy screenshots you want to keep before the next ordinary run.
 
 `coverage` in the JSON report separates available, selected and untested targets. Each condition records eligible and executed counts, missing browsers and missing tags. A run with no matches, including an empty tag selection, exits with a setup error. Check warnings and `notChecked` before reporting coverage. A disclosure warning needs proof that keyboard and touch can open the entire original value.
 
-Add `tags: ["reflow"]` to a story that shows where content might stop fitting, such as an open calendar or an attachment with a long filename. `verify` checks that story once more with Korean text at 200% on a 360px touch screen. Tag high-risk stories `narrow` for 320×640 and `short` for 360×280 under the same touch, Korean and 200% conditions. The full set repeats both in installed Firefox and WebKit. For a `fill` step with a shared group and field name, specify the field's `role` alongside `label` and `value`.
+For a `fill` step with a shared group and field name, specify the field's `role` alongside `label` and `value`.
 
 Use `density-aware` to render with the project's compact tokens. Use `data-loading` for a story that makes real fetch or XHR requests. Each such request starts 800 ms later in that run. A simulated save with only a Promise does not exercise the network.
 
@@ -325,8 +327,8 @@ The dashboard and CLI speak English and Korean: the dashboard follows the browse
 | `packages/core` | Token generator, Drift engine, registry build and install. Every entry point calls it, so they give the same verdict |
 | `packages/cli` | The `pottery` command |
 | `packages/dashboard` | The local dashboard and `pottery verify`'s renderer |
-| `design-system` | The default design system with token sources, 106 components (Base UI), Drift rules and device matrix |
-| `skills` | The agent skills the CLI ships, with Korean copies, and `evals` for measuring them |
+| `design-system` | The default design system with token sources, 100 UI components and 3 supporting entries, Drift rules and device matrix |
+| `skills` | English agent instructions and references shipped by the CLI, and `evals` for measuring them |
 | `tests/consumer` | Private test consumer populated by the root build |
 
 With Node 22.18+ and pnpm 12:

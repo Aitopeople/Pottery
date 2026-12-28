@@ -1,9 +1,7 @@
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import {
-  componentStatus, dependencyRoles, exportedNames, extractPropsSchema, generateTokens, getLocale,
+  readContract, registryGuide, componentStatus, dependencyRoles, exportedNames, extractPropsSchema, generateTokens, getLocale,
   localized, parseSpecRules, readProjectTokens, readRegistryIndex, readRegistryItem, SPEC_SECTIONS,
-  specSections, type Locale, type PotteryContext,
+  specSections, type PotteryContext,
 } from "@ptry/core";
 import { t } from "./messages.js";
 
@@ -14,12 +12,9 @@ const headings = {
 type Section = keyof typeof headings.en;
 
 /** Use only authored sections. Examples, including values used in stories, never supply decisions. */
-export function componentSpec(systemDir: string, name: string) {
-  const dir = join(systemDir, "components", name);
-  const locale: Locale = getLocale() === "ko" && existsSync(join(dir, "spec.ko.md")) ? "ko" : "en";
-  const file = join(dir, locale === "ko" ? "spec.ko.md" : "spec.md");
-  if (!existsSync(file)) return null;
-  const source = readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+export function componentSpec(systemDir: string, name: string, kind: "effect" | "recipe" | "component" = "component") {
+  const { locale, source } = registryGuide(systemDir, name, kind, getLocale());
+  if (source === undefined) return null;
   const role = source.split(/^## +/m, 1)[0].replace(/^# +.*$/m, "").trim();
   const sections = specSections(source.replace(/```pottery-rules\s*\n[\s\S]*?```/g, ""));
   const content: Partial<Record<Section, string>> = {};
@@ -40,9 +35,9 @@ export function itemInfo(context: PotteryContext, name: string, options: { brief
   const match = [...index.items, ...index.effects ?? [], ...index.recipes ?? []]
     .find(entry => entry.name === name);
   if (!match || !Object.hasOwn(match.implementations, implementation)) throw Error(t().info.unknownItem(name));
-  if (options.spec && "kind" in match) throw Error(t().info.specComponent);
   const item = readRegistryItem(registryDir, index.version, implementation, match.name);
   const meta = item.meta.pottery;
+  const contract = readContract(meta.contract);
   const entry = lock && Object.hasOwn(lock.components, name) ? lock.components[name] : undefined;
   const status = lock && entry && componentStatus(context.root, { ...lock, components: { [name]: entry } })[0];
   const files = item.files.filter(f => f.type !== "registry:example" && /\.[jt]sx?$/.test(f.path));
@@ -64,21 +59,26 @@ export function itemInfo(context: PotteryContext, name: string, options: { brief
       examples: status.entry.examples } : null,
     maturity: meta.maturity, designReview: meta.reviews?.design ?? null,
     exports: meta.exports, registryProps: props, tokens, stories, dependencies: dependencyRoles(item),
+    ...(contract ? { contract: options.brief && !options.spec ? {
+      version: contract.version, capabilities: contract.capabilities,
+      verificationCount: contract.verificationCases.length, exampleCount: contract.examples.length,
+    } : contract } : {}),
     composition: meta.composition,
     ...(options.spec && meta.roles && { roles: meta.roles.map(role => ({
       export: role.export, phrases: role[getLocale()], when: role.when[getLocale()],
     })) }),
-    ...(options.spec && { spec: componentSpec(context.systemDir, name), classNameAccepts: meta.classNameAccepts }),
+    ...(options.spec && { spec: componentSpec(context.systemDir, name, "kind" in match ? match.kind : "component"), classNameAccepts: meta.classNameAccepts }),
     preview: "pottery add " + name + " --dry-run",
   };
 }
 
 export function describeItem(info: ReturnType<typeof itemInfo>) {
   const spec = info.spec;
-  const names = headings[spec?.locale ?? getLocale()];
+  const names = headings[getLocale()];
   return [
     info.name + " · " + info.version + " · " + info.maturity, info.description,
     ...Object.entries(info.registryProps).map(([name, props]) => name + "(" + props.map(prop => prop.declaration ?? prop.name).join(", ") + ")"),
+    ...(info.contract?.capabilities.map(c => c.mode + " · " + c.summary) ?? []),
     ...(spec === null ? [t().info.missingSpec] : []),
     ...(spec?.role ? [spec.role] : []),
     ...(info.roles?.map(role => role.export + " · " + role.when) ?? []),

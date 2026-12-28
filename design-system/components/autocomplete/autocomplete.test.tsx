@@ -39,6 +39,9 @@ describe("Autocomplete keyboard", () => {
     await user.keyboard("{Escape}");
     expect(input.getAttribute("aria-expanded")).toBe("false");
     expect(input.value).toBe("sex");
+    await user.keyboard("{Backspace}{ArrowDown}");
+    expect(highlighted()?.textContent).toBe("Seoul");
+    expect(input.getAttribute("aria-activedescendant")).toBe(highlighted()?.id);
   });
 
   it("is skipped by Tab when disabled", async () => {

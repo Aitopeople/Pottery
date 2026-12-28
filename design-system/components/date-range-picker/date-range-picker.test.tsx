@@ -381,3 +381,42 @@ describe("parseDateInput", () => {
     expect(parseDateInput(" ")).toBeUndefined();
   });
 });
+
+it("holds presets to the typed month bounds before changing form values", async () => {
+  const onChange = vi.fn();
+  const user = userEvent.setup();
+  const { container } = render(<form><DateRangePicker defaultOpen startMonth={today} endMonth={today}
+    today={today} fromName="from" toName="to" onChange={onChange} presets="default" /></form>);
+  const fields = () => Object.fromEntries(new FormData(container.querySelector("form")!));
+  const previous = await screen.findByRole("button", { name: "Last month" });
+  const empty = fields();
+  await user.click(previous);
+  expect(onChange).not.toHaveBeenCalled();
+  expect(fields()).toEqual(empty);
+  expect(previous.hasAttribute("disabled")).toBe(true);
+  await user.click(screen.getByRole("button", { name: "This month" }));
+  expect(fields()).toMatchObject({ from: "2026-12-01", to: "2026-12-09" });
+});
+
+it("rejects custom presets with missing calendar days, reversed dates or an out-of-bounds end", async () => {
+  render(<DateRangePicker defaultOpen today={today} endMonth={today} presets={[
+    { label: "Reverse", range: () => ({ from: today, to: new Date(2026, 11, 1) }) },
+    { label: "Invalid", range: () => ({ from: new Date(NaN), to: today }) },
+    { label: "Next", range: () => ({ from: today, to: new Date(2027, 0, 1) }) },
+  ]} />);
+  for (const name of ["Reverse", "Invalid", "Next"]) {
+    expect((await screen.findByRole("button", { name })).hasAttribute("disabled")).toBe(true);
+  }
+});
+
+it("keeps independent trigger, popup and calendar styles when the basis changes", async () => {
+  const props = { "aria-label": "Edition", className: "outer", defaultOpen: true,
+    classNames: { trigger: "ink", popup: "sheet", calendar: "paper" } };
+  const { container, rerender } = render(<DateRangePicker {...props} />);
+  expect(container.querySelector("button.outer.ink")).toBeTruthy();
+  expect((await screen.findByRole("dialog")).classList.contains("sheet")).toBe(true);
+  expect(document.querySelector(".sheet .paper")).toBeTruthy();
+  rerender(<DateRangePicker {...props} basis={{ options: [{ value: "a", label: "A" }], value: "a", onChange: vi.fn() }} />);
+  expect(container.querySelector("div.outer button.ink")).toBeTruthy();
+  expect(container.querySelector("button.outer")).toBeNull();
+});

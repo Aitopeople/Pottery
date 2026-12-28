@@ -36,7 +36,8 @@
     "SURFACES.md",
     "SURFACES.ko.md",
     "components/*/spec.md",
-    "components/*/spec.ko.md",
+    "recipes/*/recipe.md",
+    "recipes/*/recipe.ko.md",
     "MATURITY.md",
     "MATURITY.ko.md"
   ],

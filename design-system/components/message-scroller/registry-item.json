@@ -26,6 +26,73 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "message-scroller.scroll",
+          "exports": ["MessageScroller"],
+          "mode": "built-in",
+          "summary": "Manage the visible position of a message stream",
+          "caller": "Choose message order, identity and when to request history."
+        },
+        {
+          "id": "message-scroller.anchor",
+          "exports": ["MessageScroller"],
+          "mode": "built-in",
+          "summary": "Preserve the reading position during streaming updates",
+          "uses": ["message-scroller.scroll"]
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "message-scroller.unit",
+          "capabilities": ["message-scroller.scroll"],
+          "given": "MessageScroller in the message-scroller.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Takes focus with Tab before the controls inside the messages",
+          "evidence": {
+            "kind": "unit",
+            "file": "message-scroller.test.tsx",
+            "test": "takes focus with Tab before the controls inside the messages"
+          }
+        },
+        {
+          "id": "message-scroller.review-scroll",
+          "capabilities": ["message-scroller.scroll"],
+          "given": "Manage the visible position of a message stream",
+          "action": "Read earlier messages while new content arrives",
+          "expected": "New arrivals do not pull a reader away from older content",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["message-scroller.stories.tsx::Default"]
+          },
+          "checks": [
+            {
+              "id": "message-scroller.review-scroll.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline"],
+              "expected": "New arrivals do not pull a reader away from older content",
+              "targets": ["message-scroller.stories.tsx::Default"]
+            }
+          ]
+        },
+        {
+          "id": "message-scroller.verify-anchor",
+          "capabilities": ["message-scroller.anchor"],
+          "given": "Manage the visible position of a message stream",
+          "action": "Scroll back before an incoming message grows",
+          "expected": "Keeps the reader's place when a message grows after they scrolled up",
+          "evidence": {
+            "kind": "unit",
+            "file": "message-scroller.test.tsx",
+            "test": "keeps the reader's place when a message grows after they scrolled up"
+          }
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

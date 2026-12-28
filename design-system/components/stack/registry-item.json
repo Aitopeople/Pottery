@@ -9,6 +9,41 @@
     { "path": "stack.stories.tsx", "target": "stack.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "stack.layout",
+          "exports": ["Stack", "HStack", "VStack"],
+          "mode": "built-in",
+          "summary": "Arrange siblings in rows or columns with responsive spacing, wrapping and local alignment."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "stack.wrapping",
+          "capabilities": ["stack.layout"],
+          "given": "Children have different sizes.",
+          "action": "Resize the parent and change alignment.",
+          "expected": "The chosen axis and spacing hold without reordering content.",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["stack.stories.tsx::Column", "stack.stories.tsx::Row", "stack.stories.tsx::LocalAlignment"]
+          },
+          "checks": [
+            {
+              "id": "stack.wrapping.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The chosen axis and spacing hold without reordering content.",
+              "targets": ["stack.stories.tsx::Row"]
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system", "maturity": { "base-ui": "beta" },
     "roles": [
       {

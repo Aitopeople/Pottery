@@ -20,6 +20,43 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "button-group.actions",
+          "exports": ["ButtonGroup"],
+          "mode": "composable",
+          "summary": "Arrange related actions in a named group",
+          "caller": "Group related independent actions and choose their order."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "button-group.review-actions",
+          "capabilities": ["button-group.actions"],
+          "given": "Arrange related actions in a named group",
+          "action": "Navigate the group and activate an enabled button",
+          "expected": "The intended action fires once and disabled actions stay inert",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["button-group.stories.tsx::Default", "button-group.stories.tsx::Disabled", "button-group.stories.tsx::FocusVisible"]
+          },
+          "checks": [
+            {
+              "id": "button-group.review-actions.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "activates only the requested button and skips disabled neighbors",
+              "targets": [],
+              "file": "button-group.test.tsx",
+              "test": "activates only the requested button and skips disabled neighbors"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

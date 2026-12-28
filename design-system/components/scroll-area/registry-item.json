@@ -27,6 +27,65 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "scroll-area.overflow",
+          "exports": ["ScrollArea"],
+          "mode": "built-in",
+          "summary": "Allow local scrolling on constrained axes",
+          "caller": "Decide what scrolls independently and which parent constrains its height."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "scroll-area.unit",
+          "capabilities": ["scroll-area.overflow"],
+          "given": "ScrollArea in the scroll-area.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Draws the viewport focus outline inside the clipped scroll area",
+          "evidence": {
+            "kind": "unit",
+            "file": "scroll-area.test.tsx",
+            "test": "draws the viewport focus outline inside the clipped scroll area"
+          }
+        },
+        {
+          "id": "scroll-area.keyboard",
+          "capabilities": ["scroll-area.overflow"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["scroll-area.stories.tsx::MaxHeight"]
+          }
+        },
+        {
+          "id": "scroll-area.review-overflow",
+          "capabilities": ["scroll-area.overflow"],
+          "given": "Allow local scrolling on constrained axes",
+          "action": "Scroll wide and tall content to the far edge",
+          "expected": "Content is reachable without moving the outer page horizontally",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["scroll-area.stories.tsx::Default", "scroll-area.stories.tsx::Wide"]
+          },
+          "checks": [
+            {
+              "id": "scroll-area.review-overflow.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline"],
+              "expected": "Content is reachable without moving the outer page horizontally",
+              "targets": ["scroll-area.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

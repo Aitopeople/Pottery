@@ -25,6 +25,94 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "autocomplete.suggestions",
+          "exports": ["Autocomplete"],
+          "mode": "built-in",
+          "summary": "Offer suggestions while allowing typed text",
+          "caller": "Choose suggestions and whether to request more."
+        },
+        {
+          "id": "autocomplete.free-text",
+          "exports": ["Autocomplete"],
+          "mode": "built-in",
+          "summary": "Accept free text even when no suggestion matches",
+          "uses": ["autocomplete.suggestions"]
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "autocomplete.unit",
+          "capabilities": ["autocomplete.suggestions"],
+          "given": "Autocomplete in the autocomplete.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Opens with ArrowDown, highlights with the next ArrowDown, and fills the input with Enter",
+          "evidence": {
+            "kind": "unit",
+            "file": "autocomplete.test.tsx",
+            "test": "opens with ArrowDown, highlights with the next ArrowDown, and fills the input with Enter"
+          }
+        },
+        {
+          "id": "autocomplete.keyboard",
+          "capabilities": ["autocomplete.suggestions"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["autocomplete.stories.tsx::Default"]
+          }
+        },
+        {
+          "id": "autocomplete.review-suggestions",
+          "capabilities": ["autocomplete.suggestions"],
+          "given": "Offer suggestions while allowing typed text",
+          "action": "Type a query with no matches then revise it",
+          "expected": "The input remains editable and updated suggestions can be reached",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["autocomplete.stories.tsx::Open", "autocomplete.stories.tsx::Empty", "autocomplete.stories.tsx::FocusVisible", "autocomplete.stories.tsx::Disabled", "autocomplete.stories.tsx::Invalid", "autocomplete.stories.tsx::WithValue"]
+          },
+          "checks": [
+            {
+              "id": "autocomplete.review-suggestions.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "opens with ArrowDown, highlights with the next ArrowDown, and fills the input with Enter",
+              "targets": [],
+              "file": "autocomplete.test.tsx",
+              "test": "opens with ArrowDown, highlights with the next ArrowDown, and fills the input with Enter"
+            },
+            {
+              "id": "autocomplete.review-suggestions.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "filters while typing, keeps free text, shows the empty text, and closes with Escape",
+              "targets": [],
+              "file": "autocomplete.test.tsx",
+              "test": "filters while typing, keeps free text, shows the empty text, and closes with Escape"
+            }
+          ]
+        },
+        {
+          "id": "autocomplete.verify-free-text",
+          "capabilities": ["autocomplete.free-text"],
+          "given": "Offer suggestions while allowing typed text",
+          "action": "Type an unmatched query and press Escape",
+          "expected": "Filters while typing, keeps free text, shows the empty text, and closes with Escape",
+          "evidence": {
+            "kind": "unit",
+            "file": "autocomplete.test.tsx",
+            "test": "filters while typing, keeps free text, shows the empty text, and closes with Escape"
+          }
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

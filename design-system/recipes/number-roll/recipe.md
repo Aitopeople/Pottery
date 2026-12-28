@@ -4,7 +4,7 @@ A number whose digits roll to the new value when it changes: a KPI that updates,
 a counter. Only the digits that changed move, and only when the value changes.
 
 Prefer a break after a thousands separator when space is tight. Digits can wrap inside a group if the group itself cannot fit.
-Expose the full formatted value once. Check a long amount before and after an update at double text at 320px, 360px and near the wrap point.
+Expose the full formatted value once. Check a long amount before and after an update at 200% browser zoom and separately at 320px, 360px and near the wrap point.
 
 ## How it works
 

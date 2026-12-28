@@ -23,6 +23,43 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "label.association",
+          "exports": ["Label"],
+          "mode": "built-in",
+          "summary": "Associate descriptive text with a control",
+          "caller": "Choose the visible name and its control."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "label.review-association",
+          "capabilities": ["label.association"],
+          "given": "Associate descriptive text with a control",
+          "action": "Activate the associated label",
+          "expected": "Focus or activation reaches the intended control",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["label.stories.tsx::Default"]
+          },
+          "checks": [
+            {
+              "id": "label.review-association.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "focuses its named input on activation",
+              "targets": [],
+              "file": "label.test.tsx",
+              "test": "focuses its named input on activation"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

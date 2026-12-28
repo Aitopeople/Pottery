@@ -16,7 +16,7 @@ import { findFiles, gitShowHead, parseJson, toPosix, writeFileAtomic } from "../
 import { checkCss, collectDeclaredVars, type CheckContext } from "./css.js";
 import { applyIgnores, isSuppressed, type IgnoreComment } from "./exceptions.js";
 import { immersiveScope, loadImmersiveIndex, MOTION_CONFIG, type ImmersiveIndex } from "./immersive.js";
-import { applyRuleOverrides, loadDriftRules, marketingRules, type DriftRules } from "./rules.js";
+import { applyRuleOverrides, hasExplicitLevel, loadDriftRules, marketingRules, type DriftRules } from "./rules.js";
 import { parseSpecRules, type SpecRules } from "./suggest.js";
 import { declaredSurface } from "./surface.js";
 import { buildThemeIndex, type ThemeIndex } from "./theme.js";
@@ -159,7 +159,7 @@ export async function runCheck(options: CheckOptions): Promise<CheckReport> {
 /** One file's analysis before exceptions, installed-file filtering and the baseline are applied. */
 interface FileAnalysis {
   classInputs?: ClassInputs;
-  /** Checked at the marketing levels. */
+  /** Matches surfaces.marketing. */
   marketing?: boolean;
   kind: "css" | "tsx";
   findings: Finding[];
@@ -295,7 +295,7 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
       return [...vars];
     };
     for (const v of session ? session.cssVars.get(abs, declared) : declared()) {
-      // Tailwind's defaults in the page themes' sheet are for marketing pages, not variables of the product.
+      // Keep fallback variables separate so legacy projects can still scope them to marketing routes.
       if (abs !== pageThemes || !sheet.pageNames.has(v)) localVars.add(v);
     }
   }
@@ -304,14 +304,16 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
   // Installed components see the classes the stylesheets define, but only product code may use the product's own tokens.
   const known: ThemeIndex = { ...theme, defined: sheet.defined, open: sheet.open };
   const product: ThemeIndex = { ...known, productVars: sheet.names, pageVars: sheet.pageNames };
-  /** A marketing page may use Tailwind's own scale as well. */
+  /** The installed page sheet registers its utilities globally. */
   const onPage = (index: ThemeIndex): ThemeIndex => ({ ...index, productVars: new Set([...(index.productVars ?? []), ...sheet.pageNames]), pageVars: sheet.pageNames });
   const productPage = onPage(product);
   const list = (names: Iterable<string>) => [...names].sort().join(",");
   const varsKey = session ? [list(localVars), list(modules.items), list(sheet.defined), list(sheet.pageNames), sheet.open].join("|") : "";
   const productKey = session ? `${varsKey}|${list(sheet.names)}` : "";
 
-  const marketing = marketingRules(rules);
+  const legacy = config.drift.observation === "legacy";
+  const marketing = legacy ? marketingRules(rules) : rules;
+  const checkAppScenes = legacy || hasExplicitLevel(rules, "scene-in-app");
   const reports: FileReport[] = [];
   let canonical: string | undefined;
   const allTokens = new Set<string>();
@@ -319,8 +321,8 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
     const abs = join(root, file);
     const inSystem = modules.managed.has(file);
     const declared = declaredSurface(file, config);
-    const appScreen = declared === "app";
-    const ctx: CheckContext = { file, theme: inSystem ? known : product, rules, spec, localVars, componentOf, usage, inSystem, copy, immersive, appScreen, effectBudget: config.raw.effectBudget, effectOrigins: config.raw.effectOrigins };
+    const appScreen = declared.app && checkAppScenes;
+    const ctx: CheckContext = { file, theme: inSystem ? known : legacy ? product : productPage, observeColors: !legacy && !inSystem, rules, spec, localVars, componentOf, usage, inSystem, copy, immersive, appScreen, effectBudget: config.raw.effectBudget, effectOrigins: config.raw.effectOrigins };
     const compute = () => {
       const inputs: ClassInputs = new Map();
       const code = readFileSync(abs, "utf8");
@@ -329,8 +331,8 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
       if (file.endsWith(".css") && code.includes("/* pottery:generated sha256=") &&
           code.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n") === (canonical ??= generatedCss(env.tokens))) return;
       // The design system's own components are checked by its rules wherever they are installed.
-      const own = !inSystem && declared === "marketing";
-      const out = analyze(code, { ...ctx, ...(own ? { marketing: true, rules: marketing, theme: productPage } : {}), readClass: readClasses(file, inputs) });
+      const own = !inSystem && declared.marketing;
+      const out = analyze(code, { ...ctx, ...(own && legacy ? { marketing: true, rules: marketing, theme: productPage } : {}), readClass: readClasses(file, inputs) });
       if (out && own) out.marketing = true;
       if (out && inputs.size) out.classInputs = inputs;
       return out;
@@ -381,9 +383,14 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
     .map((t) => t.path);
 
   const marketingFiles = reports.filter((r) => r.surface === "marketing").map((r) => r.file);
+  // Some contextual suggestions originate in individual detectors. Apply the same
+  // eligibility as general design advice once baselines and exceptions are known.
+  for (const f of findings) {
+    if (f.designReview && (f.exception || f.baseline || f.grouped || f.severity !== "warn")) delete f.designReview;
+  }
   const active = findings.filter((f) => !isSuppressed(f) && !f.baseline && !f.grouped);
   for (const f of active) {
-    if (f.severity === "warn" && !f.exception && designRules.has(f.rule) && !rules.overrides.some(o => o.rule === f.rule)) {
+    if (f.severity === "warn" && !f.exception && designRules.has(f.rule) && !hasExplicitLevel(rules, f.rule)) {
       f.designReview = true;
     }
   }

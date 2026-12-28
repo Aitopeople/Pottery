@@ -236,3 +236,12 @@ describe("DatePicker states", () => {
     expect(trigger().hasAttribute("data-invalid")).toBe(true);
   });
 });
+
+it("keeps independent trigger, popup and calendar styles", async () => {
+  const props = { "aria-label": "Edition", className: "outer", defaultOpen: true,
+    classNames: { trigger: "ink", popup: "sheet", calendar: "paper" } };
+  const { container } = render(<DatePicker {...props} />);
+  expect(container.querySelector("button.outer.ink")).toBeTruthy();
+  expect((await screen.findByRole("dialog")).classList.contains("sheet")).toBe(true);
+  expect(document.querySelector(".sheet .paper")).toBeTruthy();
+});

@@ -1,5 +1,6 @@
+import { classLiterals } from "./bindings.js";
 import { coreMessages, getLocale } from "../i18n/index.js";
-import { severityOf } from "./rules.js";
+import { hasExplicitLevel, severityOf } from "./rules.js";
 import type { CheckContext } from "./css.js";
 import type { Finding } from "./types.js";
 
@@ -52,11 +53,23 @@ const HAEYO_END = /요[.!?]?\s*$/u;
 export function checkCopy(ast: Node, ctx: CheckContext): Finding[] {
   const findings: Finding[] = [];
   const m = coreMessages().drift;
+  let bindings: ReturnType<typeof classLiterals> | undefined;
+  function localizedWon(expr: Node) {
+    const callee = expr?.callee;
+    if (expr?.type !== "CallExpression" || callee?.type !== "MemberExpression" || callee.computed) return false;
+    const korean = (node: Node) => node?.type === "StringLiteral" && /^ko(?:-KR)?$/i.test(node.value);
+    if (callee.property.name === "toLocaleString") return korean(expr.arguments[0]);
+    if (callee.property.name !== "format" || expr.arguments.length !== 1) return false;
+    const obj = callee.object;
+    const fmt = obj.type === "Identifier" ? (bindings ??= classLiterals(ast.program)).initializer(obj.name) : obj;
+    return fmt?.type === "NewExpression" && fmt.callee.type === "MemberExpression" && !fmt.callee.computed
+      && fmt.callee.object.name === "Intl" && fmt.callee.property.name === "NumberFormat" && korean(fmt.arguments[0]);
+  }
   const level = (rule: "copy-terms" | "hardcoded-josa" | "locale-free-format") => severityOf(ctx.rules, rule);
-  const push = (rule: "copy-terms" | "hardcoded-josa" | "locale-free-format", node: Node, message: string, text: string, register = false) => {
+  const push = (rule: "copy-terms" | "hardcoded-josa" | "locale-free-format", node: Node, message: string, text: string, review = false) => {
     const severity = level(rule);
     if (severity === "off") return;
-    const advisory = register && !ctx.copy?.projectRegister && severity === "warn" && !ctx.rules.overrides.some(o => o.rule === rule);
+    const advisory = review && (rule !== "copy-terms" || !ctx.copy?.projectRegister) && severity === "warn" && !hasExplicitLevel(ctx.rules, rule);
     findings.push({ rule, severity, ...(advisory && { designReview: true as const }), file: ctx.file, line: node.loc.start.line, column: node.loc.start.column + 1, message, text });
   };
 
@@ -90,6 +103,10 @@ export function checkCopy(ast: Node, ctx: CheckContext): Finding[] {
   };
 
   /** hardcoded-josa: a template's text after an inserted value starts with a particle. */
+  const amount = (node: Node, expr: Node, text: string) => {
+    const localized = localizedWon(expr);
+    push("locale-free-format", node, localized ? m.currencyPlacement() : m.localeFreeMoney(), text, localized);
+  };
   const checkTemplate = (t: Node) => {
     t.quasis.forEach((q: Node, i: number) => {
       if (i === 0) return;
@@ -99,7 +116,7 @@ export function checkCopy(ast: Node, ctx: CheckContext): Finding[] {
     });
     // locale-free-format: money written by hand after a value.
     t.quasis.forEach((q: Node, i: number) => {
-      if (i > 0 && /^원(?![가-힣])/u.test(q.value.cooked ?? q.value.raw)) push("locale-free-format", q, m.localeFreeMoney(), "${…}원");
+      if (i > 0 && /^원(?![가-힣])/u.test(q.value.cooked ?? q.value.raw)) amount(q, t.expressions[i - 1], "${…}원");
     });
     for (const e of t.expressions) if (isDatePart(e)) push("locale-free-format", e, m.localeFreeDate(), "getMonth()/getDate()");
   };
@@ -124,7 +141,7 @@ export function checkCopy(ast: Node, ctx: CheckContext): Finding[] {
         const before = n.children[i - 1];
         const particle = child.value.match(PARTICLE)?.[1];
         if (before?.type === "JSXExpressionContainer" && before.expression.type !== "JSXEmptyExpression" && particle) push("hardcoded-josa", child, m.hardcodedJosa(particle, PAIR[particle]), `{…}${particle}`);
-        if (before?.type === "JSXExpressionContainer" && /^원(?![가-힣])/u.test(child.value)) push("locale-free-format", child, m.localeFreeMoney(), "{…}원");
+        if (before?.type === "JSXExpressionContainer" && /^원(?![가-힣])/u.test(child.value)) amount(child, before.expression, "{…}원");
       });
     }
     if (n.type === "CallExpression") {

@@ -23,6 +23,55 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "hover-card.preview",
+          "exports": ["HoverCard", "HoverCardTrigger", "HoverCardContent"],
+          "mode": "built-in",
+          "summary": "Show supporting content on hover or focus",
+          "caller": "Choose supplemental details and where the full destination lives."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "hover-card.unit",
+          "capabilities": ["hover-card.preview"],
+          "given": "HoverCard in the hover-card.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Opens when the link takes keyboard focus and closes with Escape",
+          "evidence": {
+            "kind": "unit",
+            "file": "hover-card.test.tsx",
+            "test": "opens when the link takes keyboard focus and closes with Escape"
+          }
+        },
+        {
+          "id": "hover-card.review-preview",
+          "capabilities": ["hover-card.preview"],
+          "given": "Show supporting content on hover or focus",
+          "action": "Focus the trigger and move away",
+          "expected": "Supporting information is available by keyboard and can close",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["hover-card.stories.tsx::Default", "hover-card.stories.tsx::Open", "hover-card.stories.tsx::FocusVisible"]
+          },
+          "checks": [
+            {
+              "id": "hover-card.review-preview.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "opens when the link takes keyboard focus and closes with Escape",
+              "targets": [],
+              "file": "hover-card.test.tsx",
+              "test": "opens when the link takes keyboard focus and closes with Escape"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

@@ -58,8 +58,7 @@ sections that move as they pass (`parallax-depth`, `section-tone-shift`).
 
 ## When not to use
 
-- On app screens. A pinned stage holds the reader's place on the page; in an app that is a list, a form or a
-  table they came to use. App screens use state-change motion only (Drift `scene-in-app`).
+- When pinning interferes with repeated work, navigation or reaching the next control.
 - For content the reader must not miss. Everything in a scene is in the document and reaches assistive
   technology, but a reader who scrolls fast sees a step for a moment. Put the essentials in the step text.
 - To animate `clip-path`, colors, sizes or anything but `transform`, `opacity` and `filter`: those repaint or

@@ -23,6 +23,94 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "tree.hierarchy",
+          "exports": ["Tree"],
+          "mode": "built-in",
+          "summary": "Navigate a nested set of expandable items",
+          "caller": "Provide stable node IDs, hierarchy, selection and expansion behavior."
+        },
+        {
+          "id": "tree.reveal",
+          "exports": ["Tree"],
+          "mode": "built-in",
+          "summary": "Expand ancestors of a selected descendant",
+          "uses": ["tree.hierarchy"]
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "tree.unit",
+          "capabilities": ["tree.hierarchy"],
+          "given": "Tree in the tree.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Enters on the selected item and moves with the up and down arrows",
+          "evidence": {
+            "kind": "unit",
+            "file": "tree.test.tsx",
+            "test": "enters on the selected item and moves with the up and down arrows"
+          }
+        },
+        {
+          "id": "tree.keyboard",
+          "capabilities": ["tree.hierarchy"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["tree.stories.tsx::Default"]
+          }
+        },
+        {
+          "id": "tree.review-hierarchy",
+          "capabilities": ["tree.hierarchy"],
+          "given": "Navigate a nested set of expandable items",
+          "action": "Expand, select and close a branch by keyboard",
+          "expected": "Focus remains reachable when descendants disappear",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["tree.stories.tsx::Collapsed", "tree.stories.tsx::FocusVisible", "tree.stories.tsx::SelectedInClosedBranch"]
+          },
+          "checks": [
+            {
+              "id": "tree.review-hierarchy.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "expands with the right arrow, collapses or goes to the parent with the left arrow",
+              "targets": [],
+              "file": "tree.test.tsx",
+              "test": "expands with the right arrow, collapses or goes to the parent with the left arrow"
+            },
+            {
+              "id": "tree.review-hierarchy.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "takes the Tab stop to the newly selected item",
+              "targets": [],
+              "file": "tree.test.tsx",
+              "test": "takes the Tab stop to the newly selected item"
+            }
+          ]
+        },
+        {
+          "id": "tree.verify-reveal",
+          "capabilities": ["tree.reveal"],
+          "given": "Navigate a nested set of expandable items",
+          "action": "Change the selected item to one inside a collapsed branch",
+          "expected": "Opens the branches above the selected item, now and when the selection or the items change",
+          "evidence": {
+            "kind": "unit",
+            "file": "tree.test.tsx",
+            "test": "opens the branches above the selected item, now and when the selection or the items change"
+          }
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

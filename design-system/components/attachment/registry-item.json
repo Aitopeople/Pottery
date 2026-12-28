@@ -20,6 +20,55 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "attachment.file",
+          "exports": ["Attachment"],
+          "mode": "built-in",
+          "summary": "Describe a file with optional upload status and removal",
+          "caller": "Supply the file description, progress source and permitted actions."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "attachment.unit",
+          "capabilities": ["attachment.file"],
+          "given": "Attachment in the attachment.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Reaches the remove button with Tab and removes with Enter and Space",
+          "evidence": {
+            "kind": "unit",
+            "file": "attachment.test.tsx",
+            "test": "reaches the remove button with Tab and removes with Enter and Space"
+          }
+        },
+        {
+          "id": "attachment.review-file",
+          "capabilities": ["attachment.file"],
+          "given": "Describe a file with optional upload status and removal",
+          "action": "Inspect a file without an extension and activate removal where available",
+          "expected": "The file retains its name and only the chosen attachment is removed",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["attachment.stories.tsx::Default", "attachment.stories.tsx::NoExtension", "attachment.stories.tsx::Uploading", "attachment.stories.tsx::Removable", "attachment.stories.tsx::FocusVisible"]
+          },
+          "checks": [
+            {
+              "id": "attachment.review-file.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "removes only the chosen extensionless attachment with a repeated name",
+              "targets": [],
+              "file": "attachment.test.tsx",
+              "test": "removes only the chosen extensionless attachment with a repeated name"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

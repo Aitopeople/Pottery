@@ -1,6 +1,6 @@
 # Surfaces and boundaries
 
-Use [Elevation, typography and interaction](FOUNDATIONS.md) to check visual depth and portal order separately. Compare press, busy and returning focus with matched data. Include 360px touch with double text size.
+Use [Elevation, typography and interaction](FOUNDATIONS.md) to check visual depth and portal order separately. Compare press, busy and returning focus with matched data. Check 360px touch, 320 CSS px reflow and browser zoom through 200% separately. Use root font stress results for observation in Drift.
 
 Identify what the reader scans or moves as a unit. Start with one cue per boundary. After removing an edge, check that headings, reading order, targets and current state remain clear.
 
@@ -29,7 +29,7 @@ Check [alignment and available width](FOUNDATIONS.md#alignment-and-available-wid
 
 ## Review and compatibility
 
-The default light surface matches raised. The dark subtle and raised surfaces also match. Compare fills against the actual parent. Check text, focus, selection and drop targets at double text size, at 360px with touch, with the keyboard and in forced colors. Controls must remain usable without shadows.
+The default light surface matches raised. The dark subtle and raised surfaces also match. Compare fills against the actual parent. Check text, focus, selection and drop targets at 200% browser zoom, at 360px with touch, with the keyboard and in forced colors. Controls must remain usable without shadows.
 
 Omitting the variant preserves the original Card outline and small shadow, and the original Item and Fieldset outlines. Pick a variant explicitly for new screens. Review local edits before updating installed copies that lack the variant. Avoid clearing a shared line token to hide a single frame.
 

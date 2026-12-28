@@ -4,10 +4,23 @@ import { resolve } from "node:path";
 import { codexArgs } from "../codex.mjs";
 import { assessment, classify, groups, observations } from "./decisions.mjs";
 import { checked, costs, namesFor, summarize } from "./report.mjs";
+import { prompt, tasks } from "./freedom.mjs";
 import { batch, readRules } from "./run.mjs";
 import { cases, catalog, makePrompt } from "./tasks.mjs";
 
 const skills = resolve(import.meta.dirname, "../..");
+
+it("keeps the creative briefs fixed and inserts only the selected project rules", () => {
+  const rules = readRules(skills, ["pottery", "pottery-direction", "pottery-build", "pottery-a11y", "pottery-copy", "pottery-states", "pottery-motion", "pottery-immersive"]);
+  expect(Object.keys(tasks)).toHaveLength(6);
+  for (const [key, brief] of Object.entries(tasks)) {
+    const input = prompt(key, skills);
+    expect(input.split(brief)).toHaveLength(2);
+    expect(input.endsWith(rules.join("\n"))).toBe(true);
+    expect(input).not.toContain("pottery-review\n");
+  }
+  expect(() => prompt("../other", skills)).toThrow();
+});
 
 it("counts failed attempts and never divides an incomplete measurement by successful trials", () => {
   const paid = { usage: { input_tokens: 100, cached_input_tokens: 40, output_tokens: 10 }, tools: [], ms: 400, bytes: 200 };
@@ -75,11 +88,11 @@ it("checks the evaluation API against registry exports and preserves the popup s
   }
 });
 
-it("uses every installed skill in both languages, with holds and counterexamples hidden from the prompt", () => {
+it("uses English rules for requests in both languages, with holds and counterexamples hidden from the prompt", () => {
   const dirs = readdirSync(skills).filter(name => /^pottery(-|$)/.test(name));
   expect(groups.flat().sort()).toEqual(dirs.sort());
   for (const group of groups) {
-    for (const lang of ["en", "ko"]) expect(readRules(skills, group, lang)).toHaveLength(group.length);
+    expect(readRules(skills, group, "ko")).toEqual(readRules(skills, group));
     const items = observations(group);
     for (const skill of group) expect(items.filter(i => i.skill === skill).map(i => i.expected).sort()).toEqual(["fail", "gap", "ok"]);
     const blind = assessment(items, []);

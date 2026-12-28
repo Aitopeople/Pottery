@@ -14,6 +14,81 @@
     { "path": "light-trails.stories.tsx", "target": "effects/light-trails.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "light-trails.layer",
+          "exports": ["lightTrails", "LightTrails"],
+          "mode": "composable",
+          "summary": "Points of light sweep along curved paths with soft, tapering tails"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "light-trails.unit",
+          "capabilities": ["light-trails.layer"],
+          "given": "lightTrails in the light-trails.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Keeps a single pass and a fixed search independent of the number of paths",
+          "evidence": {
+            "kind": "unit",
+            "file": "light-trails.test.ts",
+            "test": "keeps a single pass and a fixed search independent of the number of paths"
+          }
+        },
+        {
+          "id": "light-trails.reduced",
+          "capabilities": ["light-trails.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["light-trails.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "light-trails.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["light-trails.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "light-trails.review-layer",
+          "capabilities": ["light-trails.layer"],
+          "given": "Points of light sweep along curved paths with soft, tapering tails",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["light-trails.stories.tsx::Default", "light-trails.stories.tsx::ScrollBound"]
+          },
+          "checks": [
+            {
+              "id": "light-trails.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["light-trails.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "light-trails.example-still",
+          "capabilities": ["light-trails.layer"],
+          "summary": "Still",
+          "target": "light-trails.stories.tsx::Still"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "effect": {

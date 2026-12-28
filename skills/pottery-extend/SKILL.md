@@ -16,12 +16,12 @@ Desired behavior, consumer and existing `pottery` P1 results.
 
 ## Rules
 
-- **E1** Reuse lookup results. Try another term only for ambiguous matches and test composition against the closest spec.
-- **E2** Page layout, illustration and scoped styles stay local under `pottery` P3. They need no component record.
-- **E3** Count actual consumers. A third similar use prompts comparison of behavior and ownership before consolidation.
+- **E1** Capabilities describe support without restricting use. Choose built-in behavior, composition, extension or caller-owned code as appropriate.
+- **E2** Local composition, illustration and styles need no component record. Native elements, SVG and external controls can fit (`pottery` P3).
+- **E3** Count actual consumers. Compare repeated behavior, ownership and existing alternatives before sharing.
 - **E4** Preserve `pottery` P13 with accessible primitives. Test another caller before sharing a new role, keyboard model or focus contract.
 - **E5** Local parts can proceed. Only unresolved `pottery-build` B6 decisions need options, recommendation and consent in [extend.md](references/extend-template.md).
-- **E6** Keep local parts near their consumers and preserve copy provenance. Use dashboard cleanup to inspect actual imports and public entries. Add stories when sharing a part or testing behavior.
+- **E6** Keep local parts near their consumers and preserve copy provenance. Use dashboard cleanup to inspect actual imports and public entries. Link verification cases to shared guarantees and keep examples optional.
 - **E7** Document shared recipe limits and migrate only in-scope callers.
 - **E8** Start registry additions as experimental and run `pottery maturity <name>`. Leave promotion and design sign-off to people, propose changes for package-only systems.
 - **E9** Follow `pottery-review` R2 for exceptions and date temporary ones with `until=`.

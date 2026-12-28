@@ -26,6 +26,68 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "message.content",
+          "exports": ["Message"],
+          "mode": "composable",
+          "summary": "Arrange author, content and optional actions",
+          "caller": "Choose align independently of the speaker."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "message.unit",
+          "capabilities": ["message.content"],
+          "given": "Message in the message.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Keeps identity independent from placement, portrait and tone",
+          "evidence": {
+            "kind": "unit",
+            "file": "message.test.tsx",
+            "test": "keeps identity independent from placement, portrait and tone"
+          }
+        },
+        {
+          "id": "message.review-content",
+          "capabilities": ["message.content"],
+          "given": "Arrange author, content and optional actions",
+          "action": "Read messages from different authors then navigate available actions",
+          "expected": "Each message retains its own text and its related controls",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["message.stories.tsx::User", "message.stories.tsx::Assistant", "message.stories.tsx::WithActions"]
+          },
+          "checks": [
+            {
+              "id": "message.review-content.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "associates each message with its own author and action",
+              "targets": [],
+              "file": "message.test.tsx",
+              "test": "associates each message with its own author and action"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "message.example-conversation",
+          "capabilities": ["message.content"],
+          "summary": "Conversation",
+          "target": "message.stories.tsx::Conversation"
+        },
+        {
+          "id": "message.example-team-thread",
+          "capabilities": ["message.content"],
+          "summary": "Team Thread",
+          "target": "message.stories.tsx::TeamThread"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

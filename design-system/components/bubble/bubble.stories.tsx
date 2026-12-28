@@ -37,3 +37,10 @@ export const Tone = {
     <Bubble tone="plain" corner="none">{sample({ en: "Summary", ko: "요약" })}</Bubble>
   </div>,
 };
+
+export const MarginNote = {
+  args: {
+    from: "editor", align: "end", unstyled: true, className: "w-fit max-w-full border-s-2 ps-sm italic wrap-anywhere",
+    children: sample({ en: "Leave this line open.", ko: "이 줄은 비워 둡니다." }),
+  },
+};

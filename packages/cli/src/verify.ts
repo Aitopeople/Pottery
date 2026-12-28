@@ -2,14 +2,14 @@ import type { VerifyFinding, VerifyReport } from "@ptry/dashboard";
 import { t } from "./messages.js";
 
 /** The argument parser coerces numeric strings, but "00123" and "123" are distinct revisions. */
-export function resumeKey(argv: string[]): string | undefined {
+export function resumeKey(argv: string[], flag: "--resume" | "--reuse" = "--resume"): string | undefined {
   let key: string | undefined;
   for (let i = 0; i < argv.length && argv[i] !== "--"; i++) {
     const arg = argv[i];
-    if (arg !== "--resume" && !arg.startsWith("--resume=")) continue;
+    if (arg !== flag && !arg.startsWith(flag + "=")) continue;
     if (key !== undefined) return "";
-    key = arg === "--resume" ? argv[++i] ?? "" : arg.slice("--resume=".length);
-    if (arg === "--resume" && key.startsWith("--")) return "";
+    key = arg === flag ? argv[++i] ?? "" : arg.slice(flag.length + 1);
+    if (arg === flag && key.startsWith("--")) return "";
   }
   return key;
 }
@@ -89,7 +89,9 @@ export function formatVerify(report: VerifyReport): string {
   if (report.effect !== undefined) return formatEffect(report, report.effect);
   const m = t().verify;
   const lines = [m.header(report.summary.targets, report.conditions.length, report.summary.runs), `${m.conditions}: ${report.conditions.join(", ")}`];
+  if (report.summary.observations !== undefined) lines.push(m.observations(report.summary.observations));
   if (report.reuse) lines.push(m.reuse(report.reuse.rendered, report.reuse.reused));
+  if (report.caseId) lines.push(m.focused(report.caseId));
   const coverage = report.coverage;
   if (coverage) {
     lines.push(m.coverage(coverage.selected, coverage.available, coverage.untested.length));
@@ -113,6 +115,7 @@ export function formatVerify(report: VerifyReport): string {
 export function formatEffect(report: VerifyReport, effect: string): string {
   const m = t().verify;
   const lines = [m.effectHeader(effect, report.summary.targets, report.conditions.length, report.summary.runs), `${m.conditions}: ${report.conditions.join(", ")}`];
+  if (report.summary.observations !== undefined) lines.push(m.observations(report.summary.observations));
   const section = (title: string, kinds: VerifyFinding["kind"][] | null, clean: string) => {
     const keep = (f: VerifyFinding) => (kinds ? kinds.includes(f.kind) : f.kind !== "effect-compile" && f.kind !== "effect-tier");
     lines.push("", title);

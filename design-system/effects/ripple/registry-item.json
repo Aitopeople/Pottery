@@ -14,6 +14,93 @@
     { "path": "ripple.stories.tsx", "target": "effects/ripple.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "ripple.layer",
+          "exports": ["ripple", "Ripple"],
+          "mode": "composable",
+          "summary": "Concentric waves pushing the layers below out from a point, the pointer or a scroll-driven front"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "ripple.unit",
+          "capabilities": ["ripple.layer"],
+          "given": "ripple in the ripple.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Compiles alone into 1 pass, tier T1, without warnings",
+          "evidence": {
+            "kind": "unit",
+            "file": "ripple.test.ts",
+            "test": "compiles alone into 1 pass, tier T1, without warnings"
+          }
+        },
+        {
+          "id": "ripple.reduced",
+          "capabilities": ["ripple.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["ripple.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "ripple.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["ripple.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "ripple.review-layer",
+          "capabilities": ["ripple.layer"],
+          "given": "Concentric waves pushing the layers below out from a point, the pointer or a scroll-driven front",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["ripple.stories.tsx::Default"]
+          },
+          "checks": [
+            {
+              "id": "ripple.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["ripple.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "ripple.example-strong",
+          "capabilities": ["ripple.layer"],
+          "summary": "Strong",
+          "target": "ripple.stories.tsx::Strong"
+        },
+        {
+          "id": "ripple.example-follow-pointer",
+          "capabilities": ["ripple.layer"],
+          "summary": "Follow Pointer",
+          "target": "ripple.stories.tsx::FollowPointer"
+        },
+        {
+          "id": "ripple.example-scroll-front",
+          "capabilities": ["ripple.layer"],
+          "summary": "Scroll Front",
+          "target": "ripple.stories.tsx::ScrollFront"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

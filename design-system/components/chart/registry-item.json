@@ -25,6 +25,80 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "chart.series",
+          "exports": ["ChartContainer", "chartColors"],
+          "mode": "built-in",
+          "summary": "Display related values as data series",
+          "caller": "Decide the question, series, units and accessible equivalent."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "chart.unit",
+          "capabilities": ["chart.series"],
+          "given": "ChartContainer in the chart.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Reveals the current series, keeps focus during an update and closes with Space",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart.test.tsx",
+            "test": "reveals the current series, keeps focus during an update and closes with Space"
+          }
+        },
+        {
+          "id": "chart.keyboard",
+          "capabilities": ["chart.series"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["chart.stories.tsx::ViewsAndDownloads"]
+          }
+        },
+        {
+          "id": "chart.review-series",
+          "capabilities": ["chart.series"],
+          "given": "Display related values as data series",
+          "action": "Compare values and labels at narrow widths",
+          "expected": "Each plotted series can be identified against the supplied data",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["chart.stories.tsx::Bars"]
+          },
+          "checks": [
+            {
+              "id": "chart.review-series.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "Each plotted series can be identified against the supplied data",
+              "targets": ["chart.stories.tsx::Bars"]
+            },
+            {
+              "id": "chart.review-series.review",
+              "method": "agent",
+              "validator": "contextual-review",
+              "expected": "Series can be distinguished without confusion.",
+              "targets": ["chart.stories.tsx::Bars"],
+              "when": "Palette, legend or axes change"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "chart.example-views-and-downloads",
+          "capabilities": ["chart.series"],
+          "summary": "Views And Downloads",
+          "target": "chart.stories.tsx::ViewsAndDownloads"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

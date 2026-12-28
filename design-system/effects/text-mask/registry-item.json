@@ -24,6 +24,87 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "text-mask.layer",
+          "exports": ["textMask", "TextMask"],
+          "mode": "composable",
+          "summary": "Page text as a shape: a mask or a material's outline, with the text kept in the DOM"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "text-mask.unit",
+          "capabilities": ["text-mask.layer"],
+          "given": "textMask in the text-mask.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Compiles with the real standard chunks into one static T1 pass that samples its field texture",
+          "evidence": {
+            "kind": "unit",
+            "file": "text-mask.test.ts",
+            "test": "compiles with the real standard chunks into one static T1 pass that samples its field texture"
+          }
+        },
+        {
+          "id": "text-mask.reduced",
+          "capabilities": ["text-mask.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["text-mask.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "text-mask.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["text-mask.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "text-mask.review-layer",
+          "capabilities": ["text-mask.layer"],
+          "given": "Page text as a shape: a mask or a material's outline, with the text kept in the DOM",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["text-mask.stories.tsx::Default"]
+          },
+          "checks": [
+            {
+              "id": "text-mask.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["text-mask.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "text-mask.example-bold",
+          "capabilities": ["text-mask.layer"],
+          "summary": "Bold",
+          "target": "text-mask.stories.tsx::Bold"
+        },
+        {
+          "id": "text-mask.example-intro",
+          "capabilities": ["text-mask.layer"],
+          "summary": "Intro",
+          "target": "text-mask.stories.tsx::Intro"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

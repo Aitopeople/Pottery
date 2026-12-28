@@ -8,7 +8,7 @@
     }
   },
   "registryDependencies": [
-    "utils"
+    "utils", "avatar", "badge", "input", "native-select"
   ],
   "files": [
     {
@@ -23,6 +23,72 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "table.structure",
+          "exports": ["Table", "TableHeader", "TableBody", "TableRow", "TableHead", "TableCell", "TableCaption"],
+          "mode": "composable",
+          "summary": "Compose tabular headers, rows and optional expandable details",
+          "caller": "Choose the headers, order, values, alignment, and disclosure content."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "table.unit",
+          "capabilities": ["table.structure"],
+          "given": "Table in the table.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Reserves space for a local vertical scrollbar only when height is bounded",
+          "evidence": {
+            "kind": "unit",
+            "file": "table.test.tsx",
+            "test": "reserves space for a local vertical scrollbar only when height is bounded"
+          }
+        },
+        {
+          "id": "table.keyboard",
+          "capabilities": ["table.structure"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["table.stories.tsx::Expandable"]
+          }
+        },
+        {
+          "id": "table.review-structure",
+          "capabilities": ["table.structure"],
+          "given": "Compose tabular headers, rows and optional expandable details",
+          "action": "Read across a narrow table and expand a detail row where available",
+          "expected": "Headers stay associated with values and details remain reachable",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["table.stories.tsx::Default", "table.stories.tsx::Scrollable", "table.stories.tsx::Expanded", "table.stories.tsx::Faded"]
+          },
+          "checks": [
+            {
+              "id": "table.review-structure.auto",
+              "method": "interaction",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "Headers stay associated with values and details remain reachable",
+              "targets": ["table.stories.tsx::Scrollable"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "table.example-employee-directory",
+          "capabilities": ["table.structure"],
+          "summary": "A compact employee directory with avatars, filters and a pinned name column.",
+          "target": "table.stories.tsx::EmployeeDirectory"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

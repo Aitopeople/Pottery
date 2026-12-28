@@ -54,6 +54,7 @@ function repeatedBindings(program: Node): Set<string> {
 }
 
 export function classLiterals(program: Node, read?: ReadClass) {
+  const initializers = new Map<string, Node>();
   const strings = new Map<string, () => string | undefined>();
   for (const stmt of program.body) {
     if (read && stmt.type === "ImportDeclaration" && stmt.importKind !== "type" && /^\.\.?\//.test(stmt.source.value)) {
@@ -66,6 +67,7 @@ export function classLiterals(program: Node, read?: ReadClass) {
     const decl = stmt.type === "ExportNamedDeclaration" ? stmt.declaration : stmt;
     if (decl?.type !== "VariableDeclaration" || decl.kind !== "const") continue;
     for (const item of decl.declarations) {
+      if (item.id.type === "Identifier" && item.init) initializers.set(item.id.name, item.init);
       const value = literal(item.init);
       if (item.id.type === "Identifier" && value !== undefined) strings.set(item.id.name, () => value);
     }
@@ -74,9 +76,23 @@ export function classLiterals(program: Node, read?: ReadClass) {
   const unique = (name: string) => !(repeated ??= repeatedBindings(program)).has(name);
   return {
     unique,
+    initializer(name: string) {
+      return initializers.has(name) && unique(name) ? initializers.get(name) : undefined;
+    },
     value(name: string) {
       const lookup = strings.get(name);
       return lookup && unique(name) ? lookup() : undefined;
     },
   };
+}
+
+/** JSX stylesheets whose source positions map directly to CSS. No evaluation or escape decoding. */
+export function inlineSheet(element: Node, code: string, bindings?: ReturnType<typeof classLiterals>) {
+  const children = element.children.filter((n: Node) => n.type !== "JSXText" || n.value.trim());
+  if (children.length !== 1 || children[0].type !== "JSXExpressionContainer") return;
+  const expr = children[0].expression;
+  const node = expr.type === "Identifier" ? bindings?.initializer(expr.name) : expr;
+  if (!node || literal(node) === undefined || !["StringLiteral", "TemplateLiteral"].includes(node.type)) return;
+  const css = code.slice(node.start + 1, node.end - 1);
+  if (!css.includes("\\")) return { node, css };
 }

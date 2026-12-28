@@ -175,6 +175,81 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "effects.compile",
+          "exports": ["defineEffect", "layer", "placedShape", "placedShapeProps", "planTree", "STD", "EffectCompileError"],
+          "mode": "built-in",
+          "summary": "Define and compose shader layers and validate the pass plan"
+        },
+        {
+          "id": "effects.canvas",
+          "exports": ["EffectCanvas", "PauseToggle", "pauseLabels"],
+          "mode": "built-in",
+          "summary": "Render a layer tree with shared playback controls"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "effects.verify-compile",
+          "capabilities": ["effects.compile"],
+          "given": "Define and compose shader layers and validate the pass plan",
+          "action": "Compile known and unsupported input modes",
+          "expected": "takes input on a gather only, with known values",
+          "evidence": {
+            "kind": "unit",
+            "file": "define.test.tsx",
+            "test": "takes input on a gather only, with known values"
+          }
+        },
+        {
+          "id": "effects.verify-canvas",
+          "capabilities": ["effects.canvas"],
+          "given": "Render a layer tree with shared playback controls",
+          "action": "Mount a canvas with layered children",
+          "expected": "reads its layer children into nodes, bottom first, and mounts the runtime once",
+          "evidence": {
+            "kind": "unit",
+            "file": "canvas.test.tsx",
+            "test": "reads its layer children into nodes, bottom first, and mounts the runtime once"
+          }
+        },
+        {
+          "id": "effects.still",
+          "capabilities": ["effects.canvas"],
+          "given": "A canvas with a supplied fallback",
+          "action": "Disable WebGL and inspect the same region",
+          "expected": "The fallback is available without a running shader",
+          "evidence": {
+            "kind": "checks",
+            "targets": []
+          },
+          "checks": [
+            {
+              "id": "effects.still.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "starts as a poster with the highest tier inside, and paints the token colors as a gradient",
+              "targets": [],
+              "file": "canvas.test.tsx",
+              "test": "starts as a poster with the highest tier inside, and paints the token colors as a gradient"
+            },
+            {
+              "id": "effects.still.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "only loads local dark posters and falls back to the default, then the token gradient",
+              "targets": [],
+              "file": "canvas.test.tsx",
+              "test": "only loads local dark posters and falls back to the default, then the token gradient"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

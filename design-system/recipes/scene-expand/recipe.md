@@ -44,7 +44,7 @@ The title sits on a surface plate, so its text never lies on the media at any fr
 
 ## When not to use
 
-- On app screens: a growing hero holds the reader's place on a page they came to use.
+- When pinning delays a frequent action.
 - For a photo or video that must be seen whole at the start: the card crops the media until it opens.
 - With text on the media itself: as the box grows, the media ends up behind everything on the stage. Keep text
   on the title's plate.

@@ -27,6 +27,94 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "tags-input.tags",
+          "exports": ["TagsInput"],
+          "mode": "built-in",
+          "summary": "Add and remove tokens with a configurable limit",
+          "caller": "Choose a label, distinct initial strings, optional limit and form name."
+        },
+        {
+          "id": "tags-input.removal",
+          "exports": ["TagsInput"],
+          "mode": "built-in",
+          "summary": "Review a token before removing it from an empty input",
+          "uses": ["tags-input.tags"]
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "tags-input.unit",
+          "capabilities": ["tags-input.tags"],
+          "given": "TagsInput in the tags-input.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Does not submit the surrounding form or commit IME text, and matches canonical Korean duplicates",
+          "evidence": {
+            "kind": "unit",
+            "file": "tags-input.test.tsx",
+            "test": "does not submit the surrounding form or commit IME text, and matches canonical Korean duplicates"
+          }
+        },
+        {
+          "id": "tags-input.keyboard",
+          "capabilities": ["tags-input.tags"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["tags-input.stories.tsx::RemoveLast"]
+          }
+        },
+        {
+          "id": "tags-input.review-tags",
+          "capabilities": ["tags-input.tags"],
+          "given": "Add and remove tokens with a configurable limit",
+          "action": "Reach the limit then remove a token",
+          "expected": "The value respects the limit and accepts another token after removal",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["tags-input.stories.tsx::Default", "tags-input.stories.tsx::AtLimit"]
+          },
+          "checks": [
+            {
+              "id": "tags-input.review-tags.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "preserves text around a selection, trims, skips duplicates and retains excess terms for a retry",
+              "targets": [],
+              "file": "tags-input.test.tsx",
+              "test": "preserves text around a selection, trims, skips duplicates and retains excess terms for a retry"
+            },
+            {
+              "id": "tags-input.review-tags.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "makes Backspace a focus move, then removes to a surviving control or the field",
+              "targets": [],
+              "file": "tags-input.test.tsx",
+              "test": "makes Backspace a focus move, then removes to a surviving control or the field"
+            }
+          ]
+        },
+        {
+          "id": "tags-input.verify-removal",
+          "capabilities": ["tags-input.removal"],
+          "given": "Add and remove tokens with a configurable limit",
+          "action": "Use Backspace once to focus and again to remove",
+          "expected": "Makes Backspace a focus move, then removes to a surviving control or the field",
+          "evidence": {
+            "kind": "unit",
+            "file": "tags-input.test.tsx",
+            "test": "makes Backspace a focus move, then removes to a surviving control or the field"
+          }
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { resolveConfig, type PotteryConfig } from "../config.js";
 import { withLocale } from "../i18n/index.js";
 import { tailwindDefaults } from "../tokens/tailwind.js";
-import { CheckSession, loadCheckEnvironment, runCheckWith } from "./engine.js";
+import { actionableReport, CheckSession, loadCheckEnvironment, runCheckWith } from "./engine.js";
+import { styleContext } from "./style-context.js";
 import { formatReport } from "./format.js";
 import { DEFAULT_TOKEN_REQUIRED, resolveRules } from "./rules.js";
 
@@ -19,6 +20,7 @@ afterEach(() => {
 const LAUNCH = "src/pages/launch/page.tsx";
 const ORDERS = "src/pages/orders/page.tsx";
 const marketing = { marketing: ["src/pages/launch/**"] };
+const legacy = { surfaces: marketing, drift: { observation: "legacy" as const } };
 
 function project(files: Record<string, string>, installed: Record<string, string[]> = {}) {
   const root = mkdtempSync(join(tmpdir(), "pottery-surface-"));
@@ -38,7 +40,7 @@ const found = (report: Awaited<ReturnType<typeof check>>, file: string) => repor
 
 const page = (jsx: string) => `import { Button } from "@/components/ui/button";\nimport { Card } from "@/components/ui/card";\nexport const Page = () => <>${jsx}</>;\n`;
 
-describe("marketing pages", () => {
+describe("legacy surface policy", () => {
   it.each([
     ["a size", '<h1 className="text-[9rem]">Sale</h1>', "arbitrary-value warn"],
     ["a size in style", '<h1 style={{ fontSize: "9rem" }}>Sale</h1>', "hardcoded warn"],
@@ -48,7 +50,7 @@ describe("marketing pages", () => {
     ["timing", '<div className="duration-[900ms]" />', "arbitrary-value warn"],
     ["a component's look", '<Button className="rounded-full!">Go</Button>', "layout-only-classname warn"],
   ])("leave %s to the page, and keep it checked on an app screen", async (_, jsx, onApp) => {
-    const report = await check(project({ [LAUNCH]: page(jsx), [ORDERS]: page(jsx) }), { surfaces: marketing });
+    const report = await check(project({ [LAUNCH]: page(jsx), [ORDERS]: page(jsx) }), legacy);
     expect(found(report, LAUNCH)).toEqual([]);
     expect(found(report, ORDERS)).toEqual([onApp]);
   });
@@ -92,7 +94,7 @@ describe("marketing pages", () => {
 
   it("report a raw color as a warning, inside a longer value too", async () => {
     const jsx = '<div className="bg-[#f4d35e]" /><div style={{ color: "#16130f" }} /><div className="shadow-[0_0_20px_#8b5cf6]" />';
-    const report = await check(project({ [LAUNCH]: page(jsx) }), { surfaces: marketing });
+    const report = await check(project({ [LAUNCH]: page(jsx) }), legacy);
     expect(found(report, LAUNCH)).toEqual(["arbitrary-value warn", "hardcoded warn", "arbitrary-value warn"]);
   });
 
@@ -102,7 +104,7 @@ describe("marketing pages", () => {
       '<main style={{ "--color-fg": "light-dark(#111, #eee)" }} />',
       '<main style={{ "--color-surface": brand.color, "--color-primary": "var(--color-fg)", "--hue": "#f00" }} />',
     ].join("");
-    const report = await withLocale("en", () => check(project({ [LAUNCH]: page(jsx), [ORDERS]: page(jsx) }), { surfaces: marketing }));
+    const report = await withLocale("en", () => check(project({ [LAUNCH]: page(jsx), [ORDERS]: page(jsx) }), legacy));
     expect(found(report, LAUNCH)).toEqual(["hardcoded warn", "hardcoded warn"]);
     expect(report.findings[0].message).toContain("pottery/themes/<name>.json");
     expect(found(report, ORDERS)).toEqual([]);
@@ -113,7 +115,7 @@ describe("marketing pages", () => {
       [LAUNCH]: page('<div className="shadow-[0_0_20px_#8b5cf6]" /><div style={{ boxShadow: "0 0 20px #8b5cf6" }} /><div className="shadow-[0_0_20px_var(--color-primary)]" />'),
       "src/pages/launch/glow.css": ".glow { box-shadow: 0 0 20px #8b5cf6; }\n",
     });
-    const strict = await loadCheckEnvironment(root, configOf(root, { surfaces: marketing }));
+    const strict = await loadCheckEnvironment(root, configOf(root, legacy));
     strict.rules = resolveRules({ css: { tokenRequired: { ...DEFAULT_TOKEN_REQUIRED, "box-shadow": "shadow.*" } } });
     const report = runCheckWith(strict);
     expect(found(report, LAUNCH)).toEqual(["arbitrary-value warn", "hardcoded warn"]);
@@ -121,7 +123,7 @@ describe("marketing pages", () => {
   });
 
   it("offer a local styling review without prescribing important", async () => {
-    const report = await withLocale("en", () => check(project({ [LAUNCH]: page('<Card className="p-0" /><Card className="mt-md hover:p-0!" />') }), { surfaces: marketing }));
+    const report = await withLocale("en", () => check(project({ [LAUNCH]: page('<Card className="p-0" /><Card className="mt-md hover:p-0!" />') }), legacy));
     expect(report.findings.map((f) => f.message)).toEqual([expect.stringContaining("p-0 changes Card locally")]);
   });
 
@@ -136,7 +138,7 @@ describe("marketing pages", () => {
       "<p>10x faster</p>",
     ].join("");
     const root = project({ [LAUNCH]: page(jsx), [ORDERS]: page(jsx) });
-    const report = await check(root, { surfaces: marketing });
+    const report = await check(root, legacy);
     expect(found(report, LAUNCH)).toEqual(found(report, ORDERS));
     expect(found(report, LAUNCH)).toEqual(expect.arrayContaining(["icon-button-label error", "scroll-hidden-base error", "cursor-hidden error", "off-theme-class error", "no-reach-in-selectors warn", "invented-metric warn"]));
   });
@@ -149,7 +151,7 @@ describe("marketing pages", () => {
     };
     const themed = (files: Record<string, string>, installed?: Record<string, string[]>) => project({ ...sheets, ...files }, installed);
     const jsx = '<h1 className="text-7xl font-black tracking-tight sm:py-24"><i className="bg-amber-400 rounded-3xl leading-6 aspect-video" /></h1>';
-    const styles = { styles: { global: "src/styles/global.css" }, surfaces: marketing };
+    const styles = { styles: { global: "src/styles/global.css" }, ...legacy };
 
     it("take Tailwind's own scale, and an app screen beside them does not", async () => {
       const report = await withLocale("en", () => check(themed({ [LAUNCH]: page(jsx), [ORDERS]: page(jsx) }), styles));
@@ -158,7 +160,7 @@ describe("marketing pages", () => {
       expect(onApp.map((f) => `${f.text} ${f.severity}`)).toEqual([
         "text-7xl error", "font-black error", "tracking-tight warn", "sm:py-24 error", "bg-amber-400 error", "rounded-3xl error", "leading-6 warn", "aspect-video warn",
       ]);
-      for (const f of onApp) expect(f.message).toContain("only marketing pages use");
+      for (const f of onApp) expect(f.message).toContain("outside the legacy path policy");
     });
 
     it("read a variable of that scale, and still find a misspelled name", async () => {
@@ -185,7 +187,7 @@ describe("marketing pages", () => {
 
   it("check a stylesheet of the page the same way", async () => {
     const css = ".hero { padding: 13px; font-size: 9rem; color: #16130f; }\n";
-    const report = await check(project({ "src/pages/launch/hero.css": css, "src/pages/orders/hero.css": css }), { surfaces: marketing });
+    const report = await check(project({ "src/pages/launch/hero.css": css, "src/pages/orders/hero.css": css }), legacy);
     expect(found(report, "src/pages/launch/hero.css")).toEqual(["hardcoded warn"]);
     expect(found(report, "src/pages/orders/hero.css")).toEqual(["hardcoded warn", "hardcoded warn", "hardcoded warn"]);
   });
@@ -221,10 +223,10 @@ describe("which files are marketing pages", () => {
   });
 
   it("lists them in every report people read", async () => {
-    const report = await withLocale("en", () => check(project({ [LAUNCH]: page(raw) }), { surfaces: marketing }));
+    const report = await withLocale("en", () => check(project({ [LAUNCH]: page(raw) }), legacy));
     withLocale("en", () => {
-      expect(formatReport(report, "text")).toContain("1 file checked as marketing pages");
-      expect(formatReport(report, "github")).toContain("::notice title=pottery surfaces::1 file checked");
+      expect(formatReport(report, "text")).toContain("1 file with a marketing path label");
+      expect(formatReport(report, "github")).toContain("::notice title=pottery surfaces::1 file with a marketing path label");
     });
     expect(JSON.parse(formatReport(report, "json")).marketing).toEqual([LAUNCH]);
     expect(JSON.parse(formatReport(report, "sarif")).runs[0].properties).toEqual({ marketing: [LAUNCH] });
@@ -235,14 +237,14 @@ describe("which files are marketing pages", () => {
     const session = new CheckSession();
     const run = async (extra?: Partial<PotteryConfig>) => runCheckWith(await session.environment(configOf(root, extra)), undefined, session);
     expect((await run()).summary.warnings).toBe(1);
-    expect((await run({ surfaces: marketing })).summary.warnings).toBe(0);
+    expect((await run(legacy)).summary.warnings).toBe(0);
     expect((await run()).summary.warnings).toBe(1);
   });
 
   it("refuses a file listed as both, a misspelled surface and a value that is not a list", async () => {
     const root = project({ [LAUNCH]: page(raw) });
-    await expect(check(root, { surfaces: marketing, drift: { appPaths: ["src/pages/**"] } })).rejects.toThrow(/launch\/page\.tsx is under both surfaces\.marketing and drift\.appPaths/);
-    await expect(check(root, { surfaces: { marketing: ["./src/pages/launch/**"] }, drift: { appPaths: ["./src/pages/**"] } })).rejects.toThrow(/under both/);
+    await expect(check(root, { surfaces: marketing, drift: { observation: "legacy", appPaths: ["src/pages/**"] } })).rejects.toThrow(/launch\/page\.tsx is under both surfaces\.marketing and drift\.appPaths/);
+    await expect(check(root, { surfaces: { marketing: ["./src/pages/launch/**"] }, drift: { observation: "legacy", appPaths: ["./src/pages/**"] } })).rejects.toThrow(/under both/);
     const load = (surfaces: unknown) => () => configOf(root, { surfaces: surfaces as never });
     expect(load({ marketting: ["src/**"] })).toThrow(/no surface named "marketting"/);
     expect(load({ marketing: "src/**" })).toThrow(/surfaces\.marketing/);
@@ -252,7 +254,6 @@ describe("which files are marketing pages", () => {
 });
 
 it("keeps design suggestions in the dashboard while honoring project policy and real defects", async () => {
-  const { actionableReport } = await import("./engine.js");
   const root = project({ [ORDERS]: page('<Button className="rounded-full px-[19px]">Save</Button><button><svg /></button>') });
   const full = await check(root);
   expect(full.findings.some(f => f.designReview)).toBe(true);
@@ -301,4 +302,118 @@ it("recognizes an exact generated token sheet, never a banner pasted onto edited
   expect(found(runCheckWith(env, undefined, session), path)).toEqual([]);
   writeFileSync(join(root, path), css + "\n.x { color: var(--color-nonexistent); }");
   expect(found(runCheckWith(env, undefined, session), path)).toContain("unknown-token error");
+});
+
+describe("shared observation", () => {
+  const files = [LAUNCH, ORDERS, "src/ordinary.tsx"];
+  const style = '<h1 className="text-[9rem] py-[13px] rounded-[21px] duration-[900ms] bg-[#f4d35e]">Orbit</h1>';
+  const options = { surfaces: marketing, drift: { appPaths: [ORDERS, LAUNCH] } };
+
+  it("collects the same five choices once, even on overlapping paths, without enforcing them", async () => {
+    const code = 'import { ScrollScene } from "@/components/ui/recipes/scroll-scene";\n' + page(style + '<ScrollScene />');
+    const root = project(Object.fromEntries(files.map(file => [file, code])));
+    const report = await check(root, options);
+    expect(report.marketing).toEqual([LAUNCH]);
+    for (const file of files) expect(found(report, file)).toEqual(Array(5).fill("arbitrary-value warn"));
+    expect(actionableReport(report).findings).toEqual([]);
+    const strict = await check(root, { ...options, drift: { ...options.drift, rules: {
+      "arbitrary-value": { severity: "error", reason: "shared identity" },
+      "scene-in-app": { severity: "warn", reason: "check scrolling" },
+    } } });
+    expect(actionableReport(strict).summary).toMatchObject({ errors: 15, warnings: 2 });
+    const team = await loadCheckEnvironment(root, configOf(root, options));
+    team.rules = resolveRules({ severity: { "scene-in-app": "warn" } });
+    expect(actionableReport(runCheckWith(team)).findings.map(f => f.rule)).toEqual(["scene-in-app", "scene-in-app"]);
+    const off = await check(root, { ...options, drift: { ...options.drift, rules: {
+      "arbitrary-value": { severity: "off", reason: "independent type" },
+    } } });
+    expect(off.findings).toEqual([]);
+  });
+
+  it("respects installed utilities regardless of route and still detects missing CSS and controls", async () => {
+    const jsx = page('<h1 className="text-7xl bg-amber-400 text-12xl" /><button><svg /></button>');
+    const report = await check(project({
+      [LAUNCH]: jsx, [ORDERS]: jsx,
+      "src/styles/global.css": '@import "tailwindcss";\n@import "../../pottery/themes.css";',
+      "pottery/themes.css": tailwindDefaults(new Set()).join("\n"),
+    }), { ...options, styles: { global: "src/styles/global.css" } });
+    for (const file of [LAUNCH, ORDERS]) {
+      const errors = report.findings.filter(f => f.file === file && f.severity === "error");
+      expect(errors.map(f => f.rule).sort()).toEqual(["icon-button-label", "off-theme-class"]);
+      expect(errors.find(f => f.rule === "off-theme-class")?.text).toBe("text-12xl");
+    }
+    expect(() => configOf(".", { drift: { observation: "unknown" as never } })).toThrow(/observation/);
+  });
+});
+
+describe("observing creative markup", () => {
+  it("accepts registered custom properties from installed CSS and still rejects mistakes", async () => {
+    const root = project({
+      [ORDERS]: page('<div className="max-w-(--container-3xl) max-w-(--container-3x1)" />'),
+      "src/styles/global.css": '@import "pottery-example/tokens.css";',
+    });
+    const report = await check(root, { styles: { global: "src/styles/global.css" }, system: { source: systemDir, package: "pottery-example" } });
+    expect(report.findings.filter(f => f.rule === "unknown-token").map(f => f.text)).toEqual(["max-w-(--container-3x1)"]);
+  });
+  it("reports literal JSX sheets at their original declaration, once per source", async () => {
+    const code = [
+      "const css = `.cover{color:#488088;}",
+      ".title { font-size: 15px }`;",
+      "export const Page = () => <><style>{css}</style><style>{css}</style>",
+      "<style>{`.art{gap:19px}`}</style></>;",
+      "const example = `.not-mounted { gap: 70px }`;",
+    ].join("\n");
+    const root = project({ [ORDERS]: code });
+    const report = await check(root);
+    const rows = report.findings.filter(f => f.rule === "hardcoded");
+    expect(rows.map(f => [f.line, f.property])).toEqual([[1, "color"], [2, "font-size"], [4, "gap"]]);
+    for (const f of rows) {
+      expect(code.split("\n")[f.line - 1].slice(f.column - 1)).toMatch(new RegExp("^" + f.property));
+      expect(f.designReview).toBe(true);
+    }
+    const owner = styleContext(ORDERS, code)(rows[0]);
+    expect(owner.unique).toBe(true);
+    expect(styleContext(ORDERS, code.replace(".cover", ".title"))(rows[0]).owner).not.toBe(owner.owner);
+    expect(styleContext(ORDERS, code.replace(".title", ".cover"))(rows[0]).unique).toBe(false);
+    expect(rows.every(f => !f.candidates)).toBe(true);
+    expect(actionableReport(report).summary.errors).toBe(0);
+    const team = await check(root, { drift: { rules: { hardcoded: { severity: "error", reason: "shared product theme" } } } });
+    expect(actionableReport(team).summary.errors).toBe(3);
+  });
+  it("carries team and interaction checks into stylesheets without guessing unresolved variables", async () => {
+    const code = 'const page = <style>{".story{animation-timeline:view();opacity:0} body{cursor:none;color:var(--external)}"}</style>';
+    const root = project({ [ORDERS]: code });
+    const report = await check(root, { drift: { rules: {
+      "cursor-hidden": { severity: "error", reason: "Keep pointer access" },
+      "scroll-hidden-base": { severity: "error", reason: "Keep copy readable" },
+    } } });
+    const issues = actionableReport(report).findings;
+    expect(issues.map(f => f.rule).sort()).toEqual(["cursor-hidden", "scroll-hidden-base"]);
+    for (const f of issues) {
+      expect(f.severity).toBe("error");
+      expect(code.slice(f.column - 1)).toMatch(/^(opacity|cursor):/);
+    }
+  });
+  it("keeps stylesheet ignores local and counts only active localized amount suggestions", async () => {
+    const code = [
+      'const amount = <p>{n.toLocaleString("ko")}원</p>; // pottery-ignore drift locale-free-format: approved',
+      '', // An ignore also covers the following line.
+      'const overdue = <p>{n.toLocaleString("ko")}원</p>; // pottery-ignore drift locale-free-format until=2001-01-01: expired',
+      'const art = <><style>{"/* pottery-ignore drift hardcoded: intentional */ .a{gap:13px}"}</style><style>{".b{gap:17px}"}</style></>;',
+    ].join("\n");
+    const root = project({ [ORDERS]: code });
+    const report = await check(root);
+    const gaps = report.findings.filter(f => f.rule === "hardcoded");
+    expect(gaps[0].exception?.valid).toBe(true);
+    expect(gaps[1].exception).toBeUndefined();
+    const cli = actionableReport(report);
+    expect(cli.summary).toMatchObject({ warnings: 1, exceptions: 2 });
+    expect(cli.findings.filter(f => f.rule === "locale-free-format").map(f => f.exception?.valid)).toEqual([true, false]);
+  });
+  it("does not execute computed sheets or infer CSS from a shadowed binding", async () => {
+    const root = project({ [ORDERS]: 'const css = `.a {gap:13px}`; const C = (css) => <><style>{css}</style><style>{`.b{gap:${n}px}`}</style></>;' });
+    const report = await check(root);
+    expect(report.findings.filter(f => f.rule === "hardcoded")).toHaveLength(0);
+    expect(report.review).toHaveLength(2);
+  });
 });

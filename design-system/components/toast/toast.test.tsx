@@ -78,6 +78,11 @@ describe("Toast keyboard", () => {
     expect(document.activeElement).toBe(screen.getByRole("region", { name: "알림" }));
     await user.tab();
     expect(document.activeElement).toBe(toast);
+    const region = screen.getByRole("region", { name: "알림" });
+    expect(region.className).toContain("max-h-dvh");
+    expect(region.className).toContain("overflow-y-auto");
+    expect(toast.className).toContain("shrink-0");
+    expect(toast.className).toContain("pointer-events-auto");
     expect(toast.className).toContain("focus-visible:outline-focus");
     await user.tab();
     const close = screen.getByRole("button", { name: "닫기" });

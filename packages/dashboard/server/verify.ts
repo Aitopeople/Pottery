@@ -1,3 +1,10 @@
+import { caseLinks, evidenceStamp } from "./case-links.js";
+import { isolatedStoryEdits, sha256, sourceGraph, type VerificationCheck } from "@ptry/core";
+import type { CaseResult } from "./case-result.js";
+import { runCaseProbes } from "./case-probes.js";
+import { expectedLabels } from "./case-schedule.js";
+import { saveVerification } from "./verification-view.js";
+import { checkZoom, zoomContext, type ZoomLauncher, type ZoomReading } from "./browser-zoom.js";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
@@ -81,7 +88,9 @@ export interface Condition {
   network?: "normal" | "slow";
   colorScheme: "light" | "dark";
   contrast: "regular" | "high";
+  /** CSS root-font override for observations only. */
   textScale: number;
+  browserZoom?: 2;
   /**
    * `pseudo`: sample() text accented and padded to the length a translation may reach. `page`: Korean by
    * `<html lang="ko">` alone, as in a product, without the preview's own language.
@@ -138,6 +147,7 @@ export interface VerifyFinding {
 }
 
 export interface VerifyRun {
+  caseResults?: CaseResult[];
   canvases?: CanvasReading[];
   target: string;
   file: string;
@@ -146,10 +156,15 @@ export interface VerifyRun {
   screenshot: string;
   /** Retained successful render, never counted as a fresh execution. */
   reused?: true;
+  zoom?: ZoomReading[];
+  /** Present even when the root-font probe produced no findings. */
+  observations?: VerifyFinding[];
   findings: VerifyFinding[];
 }
 
 export interface VerifyReport {
+  caseId?: string;
+  caseLinks?: ReturnType<typeof caseLinks>;
   root: string;
   set: VerifySet;
   quick?: true;
@@ -171,10 +186,12 @@ export interface VerifyReport {
   filmstrips: { target: string; png: string; json: string; measured: Measured; samples?: { time: number; progress: number; canvases: CanvasReading[] }[] }[];
   /** Folder with the screenshots and report.json, relative to the project root. */
   output: string;
-  summary: { targets: number; runs: number; errors: number; warnings: number };
+  summary: { observations?: number; targets: number; runs: number; errors: number; warnings: number };
 }
 
 export interface VerifyOptions {
+  /** Development only. Select one installed browser case and its declared conditions. */
+  caseId?: string;
   root: string;
   /** Story ids (`file::Export`), page ids (`page:file::Export`), files or folders. Empty: everything. */
   targets?: string[];
@@ -187,6 +204,8 @@ export interface VerifyOptions {
   quick?: boolean;
   /** Stable identity for external inputs (fixtures, installed dependencies and environment). */
   resume?: string;
+  /** Share clean development runs across selections with identical external inputs. */
+  reuse?: string;
   /** Include changed modules, paired stories and transitive consumers. */
   changed?: boolean;
   base?: string;
@@ -226,7 +245,7 @@ export const DEFAULT_MATRIX: DeviceMatrix = {
     { gpu: "none", only: "immersive" }, { cpu: "slow", only: "immersive" }, { motion: "attr", only: "immersive" },
   ],
   overlaps: [{ viewport: 360, input: "touch", textScale: 2 }, { colorScheme: "dark", contrast: "high" }],
-  locked: ["contrast:high", "textScale:2", "input:keyboard"],
+  locked: ["contrast:high", "browserZoom:2", "viewport:320", "input:keyboard"],
   sets: { pr: { engines: ["chromium"], scope: "affected" }, full: { engines: ["chromium", "webkit", "firefox"], scope: "all" } },
 };
 
@@ -239,6 +258,7 @@ const PAGE_TAG = "page";
  * with reduced motion.
  */
 const POTTERY_AXES: Record<string, string | number>[] = [
+  { browserZoom: 2 }, { viewport: 320 },
   { lang: "ko" }, { lang: "pseudo" }, { motion: "reduce" },
   // Probe the interaction between enlarged Korean text and touch layouts only where it matters.
   { viewport: 360, input: "touch", textScale: 2, lang: "ko", only: "reflow" },
@@ -257,6 +277,7 @@ const SUPPORTED: Record<string, (value: string | number) => boolean> = {
   input: (v) => v === "mouse" || v === "touch" || v === "keyboard",
   colorScheme: (v) => v === "light" || v === "dark",
   contrast: (v) => v === "regular" || v === "high",
+  browserZoom: (v) => v === 2,
   textScale: (v) => typeof v === "number" && v > 0,
   lang: (v) => v === "en" || v === "ko" || v === "pseudo" || v === "page",
   motion: (v) => v === "full" || v === "reduce" || v === "attr",
@@ -280,8 +301,8 @@ const axisLabel = (axes: Record<string, string | number>) =>
  * it and runs only for targets carrying that tag. Keyboard checks need explicit steps and assertions.
  * Unsupported conditions are returned in `notChecked`.
  */
-export function planConditions(matrix: DeviceMatrix, set: VerifySet, stress = false): { conditions: Condition[]; notChecked: string[] } {
-  const base: Record<string, string | number> = { lang: "en", motion: "full", gpu: "auto", cpu: "normal", deviceScale: 1, ...matrix.baseline };
+export function planConditions(matrix: DeviceMatrix, set: VerifySet, stress = false, explicit: readonly string[] = []): { conditions: Condition[]; notChecked: string[] } {
+  const base: Record<string, string | number> = { lang: "en", motion: "full", gpu: "auto", cpu: "normal", deviceScale: 1, textScale: 1, ...matrix.baseline };
   const conditions: Condition[] = [];
   const notChecked: string[] = [];
   const add = (axes: Record<string, string | number>, label = axisLabel(axes)) => {
@@ -289,6 +310,10 @@ export function planConditions(matrix: DeviceMatrix, set: VerifySet, stress = fa
     // Stress widens layout probes, never a keyboard scenario requiring specific steps.
     const only = stress && axes.input !== "keyboard" && ["reflow", "narrow", "short", "density-aware"].includes(String(tag)) ? undefined : tag;
     const merged = { ...base, ...rest };
+    if (merged.textScale !== 1 && !stress && !explicit.includes(label)) return;
+    if (merged.browserZoom && (merged.engine !== "chromium" || merged.deviceScale !== 1 || merged.textScale !== 1)) {
+      return void notChecked.push(label);
+    }
     const unsupported = Object.entries(merged).filter(([k, v]) => !SUPPORTED[k]?.(v));
     if (unsupported.length) return void notChecked.push(only === undefined ? label || "baseline" : `${label} (${only})`);
     conditions.push({ label: label || "baseline", ...(merged as Omit<Condition, "label" | "only">), ...(only === undefined ? {} : { only: String(only) }) });
@@ -396,6 +421,8 @@ export function changedScope(config: Pick<ResolvedConfig, "root" | "components" 
   const paired = new Set<string>();
   const fallback: string[] = [];
   for (const file of changed.map(toPosix)) {
+    // Imported Markdown is already covered by the graph. A nearby README is not a preview.
+    if (/\.md$/i.test(file)) continue;
     if (known.has(stem(file))) paired.add(stem(file));
     else fallback.push(file);
   }
@@ -404,6 +431,23 @@ export function changedScope(config: Pick<ResolvedConfig, "root" | "components" 
     selected: entries.filter(e => paired.has(stem(e.file)) || nearby.has(e) || imported.has(e.file)),
     review: source.review, shared: false,
   };
+}
+
+/** The importer graph has already selected consumers. Narrow the changed module
+ * only if its own edit can be attributed to independent exported stories. */
+export function limitStoryEdit(root: string, entries: StoryEntry[], changed: string[], base?: string) {
+  if (changed.length !== 1 || !/\.stories\.[jt]sx?$/.test(changed[0])) return entries;
+  const file = changed[0];
+  try {
+    const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore","pipe","ignore"] });
+    const ref = base ? git("merge-base", "--", "HEAD", base).trim() : "HEAD";
+    const before = git("show", ref + ":./" + file);
+    const edited = isolatedStoryEdits(file, before, readFileSync(join(root, file), "utf8"));
+    if (edited && [...edited].every(name => entries.some(e => e.file === file && e.name === name))) {
+      return entries.filter(e => e.file !== file || edited.has(e.name));
+    }
+  } catch { /* Added files and unavailable history retain ordinary scope. */ }
+  return entries;
 }
 
 export interface VerifyCoverage {
@@ -502,7 +546,7 @@ interface PwBrowser {
   newContext(options: Record<string, unknown>): Promise<PwContext>;
   close(): Promise<void>;
 }
-interface PwBrowserType {
+interface PwBrowserType extends ZoomLauncher {
   executablePath(): string;
   launch(options?: { args?: string[] }): Promise<PwBrowser>;
 }
@@ -918,22 +962,32 @@ interface RunResult {
   restless?: string[];
 }
 
-async function contextFor(browser: PwBrowser, condition: Condition): Promise<PwContext> {
-  const context = await browser.newContext({
+async function contextFor(browser: PwBrowser, condition: Condition, chromium?: ZoomLauncher) {
+  const options = {
     viewport: { width: condition.viewport, height: condition.height ?? viewportHeight(condition.viewport) },
     // One device pixel per CSS pixel unless the condition says so: pixel measurements (two pixels inside a letter) mean the same everywhere.
-    deviceScaleFactor: condition.deviceScale,
+    ...(!condition.browserZoom && { deviceScaleFactor: condition.deviceScale }),
     hasTouch: condition.input === "touch",
     colorScheme: condition.colorScheme,
     reducedMotion: condition.motion === "reduce" ? "reduce" : "no-preference",
     contrast: condition.contrast === "high" ? "more" : "no-preference",
     locale: condition.lang === "ko" || condition.lang === "page" ? "ko-KR" : "en-US",
-  });
+  };
+  const context = chromium && condition.browserZoom ? await zoomContext(chromium, options) : await browser.newContext(options);
+  try {
+    await initContext(context, condition);
+    return context;
+  } catch (error) {
+    await context.close();
+    throw error;
+  }
+}
+
+async function initContext(context: PwContext, condition: Condition) {
   if (condition.gpu === "none") await context.addInitScript(NO_GPU);
   if (condition.motion === "attr") await context.addInitScript(MOTION_ATTR);
   await context.addInitScript(WATCH_STATES);
   await context.addInitScript(WATCH_TRANSITIONS);
-  return context;
 }
 
 /**
@@ -958,7 +1012,7 @@ function storyOpener(baseUrl: string, target: StoryEntry, condition: Condition, 
     await page.goto(`${baseUrl}${PREVIEW_PATH}?story=${encodeURIComponent(target.id)}&lang=${condition.lang}`, { waitUntil: "load", timeout: 60_000 });
     // An open CommandDialog can render entirely in a portal, with no trigger in #root.
     await page.waitForFunction("document.querySelector('#root > *, [data-base-ui-portal] [role=dialog], [data-base-ui-portal] [role=alertdialog]') !== null", null, { timeout: 30_000 });
-    // Browser text size: rem-based tokens scale with the root font size.
+    // Optional root-font stress probe. Browser zoom runs in a separate profile.
     if (condition.textScale !== 1) await page.evaluate(`document.documentElement.style.fontSize = "${condition.textScale * 100}%"`);
     if (!quick) await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => undefined);
   };
@@ -988,8 +1042,10 @@ export function pageTargets(config: Pick<ResolvedConfig, "root" | "components" |
   return new Set(targets.filter((e) => e.id.startsWith(PAGE_PREFIX) || (files.has(e.file) && !e.file.startsWith(components))).map((e) => e.id));
 }
 
-async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, condition: Condition, axePath: string, screenshot: string, root: string, compactCss: () => string, config: ResolvedConfig): Promise<RunResult> {
-  const context = await contextFor(browser, condition);
+async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, condition: Condition, axePath: string, screenshot: string, root: string, compactCss: () => string, config: ResolvedConfig, chromium: ZoomLauncher, checks: LinkedCheck[]): Promise<RunResult> {
+  let caseResults: CaseResult[] = [];
+  let context: PwContext | undefined;
+  const zoom: ZoomReading[] = [];
   const findings: VerifyFinding[] = [];
   const requests: { url: string; type?: string }[] = [];
   let tags: string[] = [];
@@ -1001,7 +1057,9 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
   const { open, playFlow } = storyOpener(baseUrl, target, condition);
   const stills = storyOpener(baseUrl, target, condition, true);
   try {
-    const page = await context.newPage();
+    context = await contextFor(browser, condition, chromium);
+    const profile = condition.browserZoom ? context as Awaited<ReturnType<typeof zoomContext>> : undefined;
+    const page = profile?.pages()[0] ?? await context.newPage();
     if (condition.cpu === "slow") await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 4 });
     // Delay application data, not Vite's module graph. This context is isolated to a single run.
     let delayed = 0;
@@ -1032,6 +1090,7 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
     }
     tags = await readTags(page);
     const immersive = tags.includes(IMMERSIVE);
+    if (profile) await checkZoom(profile, page, SETTLE, zoom, findings);
     // A story with a flow is checked where its steps lead, not where it starts.
     // `lang:page` compares renders of the starting state: a flow finds its targets by the text being checked.
     const stuck = condition.lang === "page" ? null : await playFlow(page);
@@ -1072,11 +1131,19 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
       if (condition.motion !== "full") findings.push(...(await reducedIdleFindings(page, probe)));
     }
     mkdirSync(join(root, dirname(screenshot)), { recursive: true });
-    await page.screenshot({ path: join(root, screenshot), fullPage: true });
+    if (profile) {
+      // Playwright fullPage clips a zoomed page to its CSS width. CDP takes DIP bounds here.
+      const session = await profile.newCDPSession(page);
+      const { contentSize } = await session.send("Page.getLayoutMetrics") as { contentSize: { width: number; height: number } };
+      const { data } = await session.send("Page.captureScreenshot", {
+        format: "png", captureBeyondViewport: true, clip: { ...contentSize, scale: 1 },
+      }) as { data: string };
+      writeFileSync(join(root, screenshot), Buffer.from(data, "base64"));
+    } else await page.screenshot({ path: join(root, screenshot), fullPage: true });
     if (immersive && !failed && condition.gpu === "none") findings.push(...await posterTextFindings(page));
     if (!failed && condition.lang === "page") {
       findings.push(...await pageLanguageFindings(await page.evaluate<PageTexts>(READ_TEXTS), async (lang) => {
-        const other = await context.newPage();
+        const other = await context!.newPage();
         try {
           await storyOpener(baseUrl, target, { ...condition, lang }).open(other);
           await other.evaluate(SETTLE);
@@ -1087,6 +1154,22 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
       }));
     }
     // These change the page (pause, scroll, lose the context), so they run after its screenshot.
+    if (!failed && !stuck && checks.length) {
+      caseResults = await runCaseProbes({
+        page, target: target.id, condition, checks: checks.filter(c => !c.local), canvases, findings,
+        reset: async () => {
+          await open(page);
+          await page.evaluate(SETTLE);
+        },
+      });
+      for (const check of checks.filter(c => c.local)) {
+        caseResults.push({ caseId: check.caseId, checkId: check.id, status: "unavailable",
+          actual: "The example was edited locally. Verify its intended behavior with the local fixture.", at: new Date().toISOString() });
+      }
+      for (const item of caseResults) {
+        if (item.status === "failed") findings.push({ kind: "flow", severity: "error", rule: item.checkId, message: item.actual });
+      }
+    }
     if (probe && condition.label === "baseline") {
       restless = await restlessCanvases(page, probe);
       if (condition.input !== "touch") findings.push(...(await pointerIdleFindings(page, probe)));
@@ -1109,9 +1192,19 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
   } catch (error) {
     findings.push({ kind: "render", severity: "error", message: (error instanceof Error ? error.message : String(error)).split("\n")[0].slice(0, 300) });
   } finally {
-    await context.close();
+    await context?.close();
   }
-  return { run: { target: target.id, file: target.file, condition: condition.label, screenshot, ...(canvases && { canvases }), findings }, tags, filmstrip, transition, stillsLater, restless };
+  return { run: { target: target.id, file: target.file, condition: condition.label, screenshot,
+    ...(caseResults.length && { caseResults }),
+    ...(canvases && { canvases }), ...(condition.browserZoom && { zoom }), ...classifyFindings(condition, findings) },
+    tags, filmstrip, transition, stillsLater, restless };
+}
+
+/** Preserve the evidence and its original severity. A broken test is never an observation. */
+export function classifyFindings(condition: Pick<Condition, "textScale">, findings: VerifyFinding[]) {
+  if (condition.textScale === 1) return { findings };
+  const failed = (f: VerifyFinding) => f.kind === "render" || f.kind === "exception";
+  return { findings: findings.filter(failed), observations: findings.filter(f => !failed(f)) };
 }
 
 /** The default filmstrip row of one story and its tier measurement, taken with nothing else drawing. */
@@ -1215,7 +1308,13 @@ export async function pool<J, T>(initial: J[], limit: number, job: (item: J, que
   return results;
 }
 
-async function prepareVerify(options: VerifyOptions) {
+async function prepareVerify(options: VerifyOptions, planning = false) {
+  const { caseId } = options;
+  if (caseId !== undefined && (typeof caseId !== "string" || !/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(caseId) ||
+      options.quick || options.stress || options.set === "full" || options.effect !== undefined || options.conditions ||
+      options.targets?.length || options.changed || options.base)) throw new VerifySetupError("options", "--case");
+  if (options.reuse !== undefined && (typeof options.reuse !== "string" || !options.reuse.trim() ||
+      options.resume !== undefined || options.effect !== undefined)) throw new VerifySetupError("options", "--reuse");
   if (options.quick && (options.stress || options.set === "full" || options.effect !== undefined || options.conditions)) {
     throw new VerifySetupError("options", "--quick");
   }
@@ -1231,26 +1330,66 @@ async function prepareVerify(options: VerifyOptions) {
   if (options.effect !== undefined && !own.length) throw new VerifySetupError("no-effect", effectFileName(options.effect));
   const missing = options.targets?.filter(name => !selectTargets(own, { targets: [name] }).length);
   if (missing?.length) throw new VerifySetupError("no-targets", missing.join(" "));
-  const named = selectTargets(own, { targets: options.targets });
+  const selectedCase = caseId && caseLinks(config, own.map(t => t.id), [], { plan: true, caseId })[0];
+  const probes = selectedCase ? selectedCase.checks?.filter(c => c.validator === "case-probe") ?? [] : [];
+  const keyboard = selectedCase && selectedCase.kind === "keyboard" ? selectedCase : undefined;
+  const caseTargets = keyboard ? keyboard.targets : probes.flatMap(c => c.targets);
+  if (caseId && !caseTargets.length) throw new VerifySetupError("no-targets", "--case " + caseId);
+  const named = selectTargets(own, { targets: caseId ? caseTargets : options.targets });
   const scope = changed ? changedScope(config, named, changed) : undefined;
-  const targets = scope?.selected ?? named;
-  if (!targets.length) throw new VerifySetupError("no-targets", [...(options.targets ?? []), ...(changed ? ["--changed"] : [])].join(" "));
+  const targets = scope && changed && !scope.shared && !scope.review.length
+    ? limitStoryEdit(config.root, scope.selected, changed, options.base) : scope?.selected ?? named;
+  if (!targets.length && !(planning && changed)) throw new VerifySetupError("no-targets", [...(options.targets ?? []), ...(changed ? ["--changed"] : [])].join(" "));
   // An effect is looked at under the filmstrip's conditions: the default, dark, reduced motion, a phone.
-  const only = options.conditions ?? (options.effect === undefined || options.stress ? undefined : Object.keys(FILMSTRIP_CONDITIONS));
+  const only = keyboard ? ["input:keyboard"] : caseId ? [...new Set(probes.flatMap(c => expectedLabels(caseId, c)))] :
+    options.conditions ?? (options.effect === undefined || options.stress ? undefined : Object.keys(FILMSTRIP_CONDITIONS));
 
   const matrix = await loadMatrix(config.systemDir);
-  const { conditions, notChecked } = planConditions(matrix, set, options.stress);
+  const { conditions, notChecked } = planConditions(matrix, set, options.stress, only);
   const quick = !!options.quick && !scope?.shared && !scope?.review.length;
   const requested = conditions.filter(c => {
     if (only) return only.includes(c.label);
     if (!quick || c.only || matrix.locked?.includes(c.label) ||
-        ["baseline", "viewport:360 input:touch", "lang:ko", "contrast:high", "textScale:2", "input:keyboard"].includes(c.label)) return true;
+        ["baseline", "viewport:360 input:touch", "lang:ko", "contrast:high", "browserZoom:2", "viewport:320", "input:keyboard"].includes(c.label)) return true;
     notChecked.push(c.label + " (--quick)");
     return false;
   });
   const unknown = only?.filter(label => !conditions.some(c => c.label === label));
   if (unknown?.length || !requested.length) throw new VerifySetupError("no-conditions", (unknown ?? []).join(", "));
-  return { config, set, all, targets, scope, only, conditions, requested, notChecked, quick, pages: pageTargets(config, targets) };
+  return { config, set, all, targets, scope, changed, only, conditions, requested, notChecked, quick, pages: pageTargets(config, targets) };
+}
+
+// Cross-stage reuse needs an explicit identity for external services and fixtures.
+// Check dependencies even on direct targeting, where --changed was not requested.
+function developmentHistory(options: VerifyOptions, config: ResolvedConfig, evidence: string, targets: StoryEntry[],
+  requested: Condition[], playwright: Playwright, links: ReturnType<typeof caseLinks>, uncertain: boolean,
+  initialStamp?: string | null) {
+  if (!options.reuse) return;
+  const files = [...new Set([...targets.map(t => t.file), config.preview.setup, config.preview.viteConfig]
+    .filter((f): f is string => !!f).map(f => toPosix(relative(config.root, resolve(config.root, f)))))];
+  if (uncertain || initialStamp === null || sourceGraph(config.root, files, [], componentAliases(config.components)).review.length) return;
+  const specs = new Map<string, string>();
+  for (const c of requested) {
+    const path = playwright[c.engine].executablePath();
+    if (!existsSync(path)) continue;
+    const { size, mtimeMs } = statSync(path);
+    specs.set(c.label, JSON.stringify([c, path, size, mtimeMs]));
+  }
+  const fingerprint = (source = evidenceStamp(config)) => source && sha256(JSON.stringify({
+    source,
+    port: options.port, effectOrigins: config.raw.effectOrigins, effectBudget: config.raw.effectBudget,
+    budgetRule: config.drift.rules?.["effect-page-budget"], registry: config.components.registry,
+  }));
+  try {
+    const stamp = fingerprint(initialStamp);
+    if (!stamp) return;
+    const checks = new Map(targets.map(({ id }) => [id, JSON.stringify(checksForTarget(links, id))]));
+    const history = verificationHistory(evidence, OUTPUT_DIR, options.reuse, stamp, specs, checks);
+    return { history, stamp, fingerprint };
+  } catch {
+    // Local links and unreadable inputs can make the fingerprint incomplete.
+    return;
+  }
 }
 
 function storyHints(root: string) {
@@ -1278,7 +1417,7 @@ export function renderQueue<T>(root: string) {
 
 /** Estimate before launching browsers. Never import a story or trust hints as execution evidence. */
 export async function planVerify(options: VerifyOptions) {
-  const { config, all, targets, scope, requested, notChecked, set, quick, pages } = await prepareVerify(options);
+  const { config, all, targets, scope, changed, conditions, requested, notChecked, set, quick, pages } = await prepareVerify(options, true);
   const hints = storyHints(config.root);
   const unknown: string[] = [];
   let estimatedRuns = 0, rawBytes = 0;
@@ -1305,8 +1444,24 @@ export async function planVerify(options: VerifyOptions) {
     }
   }
   const estimatedPngBytes = samples.length ? Math.ceil(estimatedRuns * samples.reduce((a, b) => a + b, 0) / samples.length) : null;
-  return { plan: true, set, quick, stress: !!options.stress, available: all.length, selected: targets.length,
-    shared: !!scope?.shared, review: scope?.review ?? [], notChecked, unknown, targets: rows, estimatedRuns,
+  const links = caseLinks(config, rows.map(r => r.id), changed, { plan: true, caseId: options.caseId });
+  let estimatedReuse = 0;
+  if (options.reuse && rows.length) {
+    const pw = await loadPlaywright(config.root).catch(() => undefined);
+    const development = pw && developmentHistory(options, config, config.root, targets, requested, pw, links, !!scope?.review.length);
+    if (development) {
+      const folders = evidenceNames(all.map(t => t.id)), names = evidenceNames(conditions.map(c => c.label));
+      for (const row of rows) for (const label of row.conditions) {
+        if (development.history.lookup(row.id, label, folders.get(row.id) + "/" + names.get(label) + ".png",
+          checksForTarget(links, row.id, label))) estimatedReuse++;
+      }
+    } else notChecked.push("--reuse (unresolved inputs or browser)");
+  }
+  const selection = options.caseId ? "case" : scope?.shared ? "shared" : scope?.review.length ? "uncertain" :
+    !targets.length ? "no-previews" : scope && scope.selected.length > targets.length ? "isolated-export" : scope ? "affected" : "requested";
+  return { plan: true, caseId: options.caseId, set, quick, stress: !!options.stress, available: all.length, selected: targets.length,
+    selection, estimatedReuse, estimatedFresh: estimatedRuns - estimatedReuse,
+    shared: !!scope?.shared, review: scope?.review ?? [], notChecked, unknown, targets: rows, caseLinks: links, estimatedRuns,
     rawViewportBytes: rawBytes, estimatedPngBytes, pngSamples: samples.length };
 }
 
@@ -1314,9 +1469,19 @@ export function runVerify(options: VerifyOptions): Promise<VerifyReport> {
   return verifyInto(options);
 }
 
+type LinkedCheck = VerificationCheck & { caseId: string; local?: boolean };
+function checksForTarget(links: ReturnType<typeof caseLinks>, target: string, label?: string): LinkedCheck[] {
+  return links.flatMap(link => (link.checks ?? [])
+    .filter(check => check.validator === "case-probe" && check.targets.includes(target) &&
+      (!label || expectedLabels(link.id, check).includes(label)))
+    .map(check => ({ ...check, targets: [target], caseId: link.id, local: link.localTargets?.includes(target) })));
+}
+
 /** Browser tests use an empty private directory so they never replace a user's last report. */
 export async function verifyInto(options: VerifyOptions, evidenceRoot?: string): Promise<VerifyReport> {
-  const { config, set, all, targets, scope, only, conditions, requested, notChecked, quick, pages } = await prepareVerify(options);
+  const { config, set, all, targets, scope, changed, only, conditions, requested, notChecked, quick, pages } = await prepareVerify(options);
+  const initialStamp = options.reuse ? evidenceStamp(config) ?? null : undefined;
+  const links = caseLinks(config, targets.map(t => t.id), changed, { stamp: initialStamp, caseId: options.caseId });
   const playwright = await loadPlaywright(config.root);
   const engines = [...new Set<Condition["engine"]>(["chromium", ...requested.map((c) => c.engine)])];
   const installed = engines.filter((engine) => existsSync(playwright[engine].executablePath()));
@@ -1326,12 +1491,15 @@ export async function verifyInto(options: VerifyOptions, evidenceRoot?: string):
   if (!runnable.length) throw new VerifySetupError("no-conditions", only?.join(", "));
 
   const evidence = evidenceRoot ?? config.root;
-  const fingerprint = () => verificationFingerprint(config, {
+  const development = developmentHistory(options, config, evidence, targets, requested, playwright, links, !!scope?.review.length, initialStamp);
+  if (options.reuse && !development) notChecked.push("--reuse (unresolved inputs)");
+  const fingerprint = development?.fingerprint ?? (() => verificationFingerprint(config, {
     set, quick, effectOrigins: config.raw.effectOrigins, effectBudget: config.raw.effectBudget, budgetRule: config.drift.rules?.["effect-page-budget"], stress: options.stress, targets: targets.map(t => t.id), requested, installed,
-    port: options.port,
-  }, installed.map(e => playwright[e].executablePath()));
-  const stamp = options.resume ? fingerprint() : undefined;
-  const history = verificationHistory(evidence, OUTPUT_DIR, options.resume, stamp);
+    port: options.port, caseId: options.caseId,
+  }, installed.map(e => playwright[e].executablePath())));
+  const stamp = development?.stamp ?? (options.resume ? fingerprint() : undefined);
+  const destination = options.caseId ? ".pottery/cache/verify-case/" + options.caseId : OUTPUT_DIR;
+  const history = development?.history ?? verificationHistory(evidence, destination, options.resume, stamp);
   const out = history.output;
   const browsers = new Map<string, Promise<PwBrowser>>();
   // Emulating a device scale does not reach `devicePixelContentBoxSize`, which canvases size themselves by: Chromium has to start with it.
@@ -1354,7 +1522,7 @@ export async function verifyInto(options: VerifyOptions, evidenceRoot?: string):
     baseUrl = `http://127.0.0.1:${(server.httpServer?.address() as AddressInfo).port}`;
   })();
   try {
-    if (!options.resume) await start();
+    if (!stamp) await start();
     // Conditions limited to a tag run once a story's first run has shown it carries the tag.
     const always = runnable.filter((c) => !c.only);
     const tagged = runnable.filter((c) => c.only);
@@ -1364,9 +1532,21 @@ export async function verifyInto(options: VerifyOptions, evidenceRoot?: string):
     const declared = new Map<string, string[]>();
     const own = (target: StoryEntry) => (pages.has(target.id) ? [PAGE_TAG] : []);
     const probe = tagged[0];
+    const folders = evidenceNames(all.map(t => t.id));
+    const files = evidenceNames(conditions.map(c => c.label));
     if (!always.length && probe) {
-      await start();
       const matches = await pool(targets, 3, async (target) => {
+        // A retained run already observed the runtime tags for this same target.
+        for (const condition of tagged) {
+          const suffix = folders.get(target.id) + "/" + files.get(condition.label) + ".png";
+          const hit = history.lookup(target.id, condition.label, suffix, checksForTarget(links, target.id, condition.label));
+          if (hit) {
+            const tags = [...hit.tags, ...own(target)];
+            declared.set(target.id, tags);
+            return tagged.filter(c => tags.includes(c.only!)).map(condition => ({ target, condition, first: false }));
+          }
+        }
+        await start();
         const context = await contextFor(await browserFor(probe), probe);
         try {
           const page = await context.newPage();
@@ -1385,7 +1565,7 @@ export async function verifyInto(options: VerifyOptions, evidenceRoot?: string):
     jobs.sort((a, b) => priority(a) - priority(b));
     let done = 0;
     // A selection matching no tagged stories must leave the last usable evidence intact.
-    if (!evidenceRoot && !options.resume) rmSync(join(evidence, out), { recursive: true, force: true });
+    if (!evidenceRoot && !stamp) rmSync(join(evidence, out), { recursive: true, force: true });
     let total = jobs.length;
     let compact: string | undefined;
     const compactCss = () => {
@@ -1394,15 +1574,14 @@ export async function verifyInto(options: VerifyOptions, evidenceRoot?: string):
       source.seeds.density = "compact";
       return compact = previewCss(generateTokens(source));
     };
-    const folders = evidenceNames(all.map(t => t.id));
-    const files = evidenceNames(conditions.map(c => c.label));
     const schedule = renderQueue<RunResult>(config.root);
     const results = await pool(jobs, 3, async ({ target, condition, first }, queue) => {
       const suffix = `${folders.get(target.id)}/${files.get(condition.label)}.png`;
-      const cached = history.lookup(target.id, condition.label, suffix);
+      const checks = checksForTarget(links, target.id, condition.label);
+      const cached = history.lookup(target.id, condition.label, suffix, checks);
       if (!cached) await start();
       const result: RunResult = cached ?? await schedule(target, condition.label, async () =>
-        runOne(await browserFor(condition), baseUrl, target, condition, AXE_PATH, out + "/" + suffix, evidence, compactCss, config));
+        runOne(await browserFor(condition), baseUrl, target, condition, AXE_PATH, out + "/" + suffix, evidence, compactCss, config, playwright.chromium, checks));
       if (!cached) history.record(result.run, result.tags);
       if (first) {
         const tags = [...result.tags, ...own(target)];
@@ -1428,6 +1607,15 @@ export async function verifyInto(options: VerifyOptions, evidenceRoot?: string):
       throw new VerifySetupError("inputs");
     }
     const runs = results.map((r) => r.run);
+    for (const run of runs) {
+      for (const check of checksForTarget(links, run.target)) {
+        if (!expectedLabels(check.caseId, check).includes(run.condition)) continue;
+        const result = run.caseResults?.find(r => r.checkId === check.id);
+        if (!result || result.status === "unavailable") {
+          notChecked.push([check.id, run.target, run.condition, result?.actual].filter(Boolean).join(" · "));
+        }
+      }
+    }
     const coverage = coverageFor(all, targets, requested, runs, declared, installed, scope?.review, scope?.shared);
     for (const c of tagged) {
       const missed = targets.length - runs.filter(r => r.condition === c.label).length;
@@ -1439,7 +1627,7 @@ export async function verifyInto(options: VerifyOptions, evidenceRoot?: string):
     for (const target of targets) {
       const rows = results.filter((r) => r.run.target === target.id).flatMap((r) => [r.filmstrip, r.transition].filter((x): x is FilmstripRow => !!x));
       if (!rows.length) continue;
-      const dir = `${options.resume ? out + "/filmstrips" : FILMSTRIP_DIR}/${folders.get(target.id)}`;
+      const dir = `${stamp || options.caseId ? out + "/filmstrips" : FILMSTRIP_DIR}/${folders.get(target.id)}`;
       if (!evidenceRoot) rmSync(join(evidence, dir), { recursive: true, force: true });
       mkdirSync(join(evidence, dir), { recursive: true });
       const { image, json } = assembleFilmstrip(target.id, rows);
@@ -1450,11 +1638,13 @@ export async function verifyInto(options: VerifyOptions, evidenceRoot?: string):
       filmstrips.push({ target: target.id, png: `${dir}/filmstrip.png`, json: `${dir}/filmstrip.json`, measured: json.measured, ...(samples.length && { samples }) });
     }
     const report: VerifyReport = {
+      caseLinks: links,
+      ...(options.caseId && { caseId: options.caseId }),
       root: evidence,
       set,
       ...(options.stress ? { stress: true as const } : {}),
       ...(quick ? { quick: true as const } : {}),
-      ...(options.resume ? { reuse: { rendered: runs.filter(r => !r.reused).length, reused: runs.filter(r => r.reused).length } } : {}),
+      ...(options.resume || options.reuse ? { reuse: { rendered: runs.filter(r => !r.reused).length, reused: runs.filter(r => r.reused).length } } : {}),
       ...(options.effect === undefined ? {} : { effect: effectFileName(options.effect) }),
       conditions: always.map((c) => c.label),
       onlyFor: Object.fromEntries([...new Set(tagged.map((c) => c.only!))].map((tag) => [tag, tagged.filter((c) => c.only === tag).map((c) => c.label)])),
@@ -1467,12 +1657,14 @@ export async function verifyInto(options: VerifyOptions, evidenceRoot?: string):
       summary: {
         targets: targets.length,
         runs: runs.length,
+        ...(runs.some(r => r.observations) && { observations: runs.reduce((n, r) => n + (r.observations?.length ?? 0), 0) }),
         errors: findings.filter((f) => f.severity === "error").length,
         warnings: findings.filter((f) => f.severity === "warn").length,
       },
     };
     mkdirSync(join(evidence, out), { recursive: true });
     writeFileSync(join(evidence, out, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
+    saveVerification(evidence, runs, runnable, report.caseLinks, options.caseId);
     return report;
   } finally {
     const closed = await Promise.allSettled([server?.close(), ...Array.from(browsers.values(), browser => browser.then(b => b.close()))]);

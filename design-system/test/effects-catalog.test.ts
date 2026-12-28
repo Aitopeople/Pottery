@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { loadCatalog, renderCatalog, SKILL_DIR } from "./effects-catalog";
 
 /**
- * The catalog the `pottery-immersive` skill ships (`references/catalog.md` and `catalog.ko.md`) is generated
+ * The catalog the `pottery-immersive` skill ships (`references/catalog.md`) is generated
  * from the effects' `defineEffect` and the items' `registry-item.json`. A file that differs from what the
  * current effects and recipes render fails here; `node design-system/scripts/effects-catalog.mjs` (which runs
  * this file with POTTERY_WRITE_CATALOG=1) writes them.
@@ -15,7 +15,6 @@ const catalog = await loadCatalog();
 describe("the skill's catalog", () => {
   it.each([
     ["en", "references/catalog.md"],
-    ["ko", "references/catalog.ko.md"],
   ] as const)("%s: %s is generated from the current effects and recipes", (lang, file) => {
     const rendered = renderCatalog(lang, catalog);
     if (process.env.POTTERY_WRITE_CATALOG) writeFileSync(join(SKILL_DIR, file), rendered);

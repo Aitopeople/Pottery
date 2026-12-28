@@ -8,7 +8,7 @@ import { resolveConfig } from "../config.js";
 import { renderTokensCss } from "../tokens/css.js";
 import { generateTokens } from "../tokens/generate.js";
 import { readTokenSource } from "../tokens/source.js";
-import { classifyClass } from "./classes.js";
+import { classifyClass, tokenClass } from "./classes.js";
 import { loadCheckEnvironment, runCheckWith } from "./engine.js";
 import { resolveRules } from "./rules.js";
 import { buildThemeIndex, type ThemeIndex } from "./theme.js";
@@ -118,6 +118,21 @@ describe("the project's stylesheets", () => {
     expect(await check("@theme { --color-amber-400: initial; }", "bg-amber-400")).toEqual(["error:bg-amber-400"]);
     expect(await check("", "py-[13px] bg-[#fd5a31] rounded-[2rem_0] text-[9rem]")).toEqual(
       ["warn:py-[13px]", "warn:bg-[#fd5a31]", "warn:rounded-[2rem_0]", "warn:text-[9rem]"]);
+  });
+
+  it("distinguishes working translucent colors from missing utilities and preserves their opacity", async () => {
+    const own = "@theme { --color-butter: #fff3c4; }";
+    const tw = await load(renderTokensCss(set) + "\n" + own);
+    const names = ["data-[open=true]:bg-butter/[0.06]", "bg-butter/(--fade)", "bg-butter/[var(--fade)]", "bg-[#10121f]/(--fade)", "aria-expanded:border-[#fde68a]/70", "bg-[#10121f]/[0.2]"];
+    expect(tw.candidatesToCss(names)).not.toContain(null);
+    expect(await check(own + " :root { --fade: .2 }", names.join(" "))).toEqual(names.slice(3).map(cls => "warn:" + cls));
+    expect(await check(own, "bg-buttr/[0.06] bg-butter/bad")).toEqual(["error:bg-buttr/[0.06]", "error:bg-butter/bad"]);
+    const missing = ["focus-visible:outline-(color:var(--color-fg))", "focus-visible:outline-auto"];
+    expect(tw.candidatesToCss(missing)).toEqual([null, null]);
+    expect(await check(own, missing.join(" "))).toEqual(missing.map(cls => "error:" + cls));
+    const primary = theme.vars.get("--color-primary")!;
+    expect(tokenClass("hover:bg-[#10121f]/[0.2]", "bg", primary, theme)).toBe("hover:bg-primary/[0.2]");
+    expect(tokenClass("group-data-[open=true]/art:bg-[#10121f]", "bg", primary, theme)).toBe("group-data-[open=true]/art:bg-primary");
   });
 
   it("accepts tokens the product adds in its own @theme, and still reports raw values and unknown names", async () => {

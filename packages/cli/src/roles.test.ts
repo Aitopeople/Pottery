@@ -9,7 +9,7 @@ import { componentSpec, itemInfo } from "./itemInfo.js";
 const systemDir = resolve(import.meta.dirname, "../../../design-system");
 const context = (await loadContext(systemDir))!;
 
-it("reads both contracts of every UI from the installed spec parser, excluding no newly added UI", () => {
+it("reads the English contract in both locales of every UI from the installed spec parser, excluding no newly added UI", () => {
   const index = readRegistryIndex(context.registryDir);
   const checked = new Set<string>();
   for (const { name } of index.items) {
@@ -19,15 +19,13 @@ it("reads both contracts of every UI from the installed spec parser, excluding n
     checked.add(name);
     const [en, ko] = (["en", "ko"] as const).map(locale => withLocale(locale, () => {
       const spec = componentSpec(systemDir, name);
-      expect(spec?.locale, name).toBe(locale);
+      expect(spec?.locale, name).toBe("en");
       for (const key of ["role", "decisions", "usage", "states", "narrow", "accessibility", "spacing"] as const) {
         expect(spec?.[key]?.trim(), [name, locale, key].join("/")).toBeTruthy();
       }
       return spec!;
     }));
-    expect(ko.rules, name).toEqual(en.rules);
-    expect(ko.decisions, name).not.toEqual(en.decisions);
-    expect(ko.narrow, name).toMatch(/[가-힣]/);
+    expect(ko, name).toEqual(en);
   }
   // Compare the built registry against the actual UI sources, including new
   // additions and intentional removals. A minimum count misses substitutions.

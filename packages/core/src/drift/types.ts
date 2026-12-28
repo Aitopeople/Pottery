@@ -73,6 +73,7 @@ export interface Finding {
   /** Dashboard-only decisions. Never change lint severity or product source. */
   styleRevision?: string;
   styleKept?: boolean;
+  styleRevisit?: boolean;
   rule: RuleId;
   severity: Severity;
   file: string;
@@ -112,7 +113,7 @@ export interface FileReport {
   components: string[];
   /** Semantic tokens this file references (utility or var). */
   tokens: string[];
-  /** Set on a file checked at the marketing levels (surface.ts). */
+  /** Set on a file matching surfaces.marketing (surface.ts). */
   surface?: "marketing";
 }
 
@@ -133,7 +134,7 @@ export interface CheckReport {
   unusedTokens: string[];
   /** Left out when the product changes no level. */
   ruleOverrides?: RuleOverrideReport[];
-  /** Files checked at the marketing levels. Left out when there are none. */
+  /** Files matching surfaces.marketing. Left out when there are none. */
   marketing?: string[];
   summary: {
     files: number;

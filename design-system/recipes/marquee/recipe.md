@@ -47,7 +47,7 @@ toggle; `aria-pressed` carries the state.
 
 - For content people need to read or act on: news, prices, announcements, navigation. Moving text is hard to
   read and easy to miss.
-- On app screens, or more than once in a viewport: it is a heavy, looping recipe (`weight: heavy`).
+- When looping impairs reading or duplicates controls.
 - With `pauseControl={false}`, unless the page already offers one control that stops all motion.
 
 ## Metadata

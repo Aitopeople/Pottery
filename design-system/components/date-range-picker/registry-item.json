@@ -34,6 +34,116 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "date-range-picker.range",
+          "exports": ["DateRangePicker", "parseDateInput"],
+          "mode": "built-in",
+          "summary": "Choose date endpoints with optional presets and basis controls",
+          "caller": "Define inclusive bounds, valid intervals and what to do with an incomplete range."
+        },
+        {
+          "id": "date-range-picker.presets",
+          "exports": ["DateRangePicker", "parseDateInput"],
+          "mode": "built-in",
+          "summary": "Choose a relative time interval with a preset",
+          "uses": ["date-range-picker.range"]
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "date-range-picker.unit",
+          "capabilities": ["date-range-picker.range"],
+          "given": "DateRangePicker in the date-range-picker.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Discards old dates when the controlled period is reset while open",
+          "evidence": {
+            "kind": "unit",
+            "file": "date-range-picker.test.tsx",
+            "test": "discards old dates when the controlled period is reset while open"
+          }
+        },
+        {
+          "id": "date-range-picker.keyboard",
+          "capabilities": ["date-range-picker.range"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["date-range-picker.stories.tsx::Default"]
+          }
+        },
+        {
+          "id": "date-range-picker.review-range",
+          "capabilities": ["date-range-picker.range"],
+          "given": "Choose date endpoints with optional presets and basis controls",
+          "action": "Enter a range then correct an invalid endpoint",
+          "expected": "Both dates are reachable and invalid input receives feedback",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["date-range-picker.stories.tsx::WithValue", "date-range-picker.stories.tsx::Open", "date-range-picker.stories.tsx::NoPresets", "date-range-picker.stories.tsx::BasisNarrow", "date-range-picker.stories.tsx::FocusVisible", "date-range-picker.stories.tsx::Disabled", "date-range-picker.stories.tsx::Invalid", "date-range-picker.stories.tsx::TypedError", "date-range-picker.stories.tsx::Narrow", "date-range-picker.stories.tsx::CustomSlots"]
+          },
+          "checks": [
+            {
+              "id": "date-range-picker.review-range.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "reads the dates typed in the inputs and applies them with Enter",
+              "targets": [],
+              "file": "date-range-picker.test.tsx",
+              "test": "reads the dates typed in the inputs and applies them with Enter"
+            },
+            {
+              "id": "date-range-picker.review-range.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "says what is wrong with a date that is not one, or an end before the start, and keeps the period",
+              "targets": [],
+              "file": "date-range-picker.test.tsx",
+              "test": "says what is wrong with a date that is not one, or an end before the start, and keeps the period"
+            },
+            {
+              "id": "date-range-picker.review-range.auto-3",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "submits both dates, resets with the form, and blocks a required empty period",
+              "targets": [],
+              "file": "date-range-picker.test.tsx",
+              "test": "submits both dates, resets with the form, and blocks a required empty period"
+            }
+          ]
+        },
+        {
+          "id": "date-range-picker.verify-presets",
+          "capabilities": ["date-range-picker.presets"],
+          "given": "Choose date endpoints with optional presets and basis controls",
+          "action": "Choose a preset on a known calendar day",
+          "expected": "Computes each default preset from today, and marks the chosen one pressed",
+          "evidence": {
+            "kind": "unit",
+            "file": "date-range-picker.test.tsx",
+            "test": "computes each default preset from today, and marks the chosen one pressed"
+          }
+        }
+      ],
+      "examples": [
+        {
+          "id": "date-range-picker.example-custom-presets",
+          "capabilities": ["date-range-picker.range"],
+          "summary": "Custom Presets",
+          "target": "date-range-picker.stories.tsx::CustomPresets"
+        },
+        {
+          "id": "date-range-picker.example-with-basis",
+          "capabilities": ["date-range-picker.range"],
+          "summary": "With Basis",
+          "target": "date-range-picker.stories.tsx::WithBasis"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

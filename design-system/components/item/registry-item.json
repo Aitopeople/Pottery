@@ -25,6 +25,63 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "item.parts",
+          "exports": ["Item", "ItemMedia", "ItemContent", "ItemTitle", "ItemDescription", "ItemActions"],
+          "mode": "built-in",
+          "summary": "Combine leading and trailing content with a text region",
+          "caller": "Choose the leading content, primary label, supporting detail and action."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "item.review-parts",
+          "capabilities": ["item.parts"],
+          "given": "Combine leading and trailing content with a text region",
+          "action": "Change local direction and narrow the row",
+          "expected": "Text and media keep a usable reading order",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["item.stories.tsx::Default", "item.stories.tsx::Plain", "item.stories.tsx::Muted", "item.stories.tsx::Outlined", "item.stories.tsx::LocalDirection"]
+          },
+          "checks": [
+            {
+              "id": "item.review-parts.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "Text and media keep a usable reading order",
+              "targets": ["item.stories.tsx::Default"]
+            },
+            {
+              "id": "item.review-parts.review",
+              "method": "agent",
+              "validator": "contextual-review",
+              "expected": "The reading order follows the intended meaning.",
+              "targets": ["item.stories.tsx::Default"],
+              "when": "Media placement changes"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "item.example-profile",
+          "capabilities": ["item.parts"],
+          "summary": "Profile",
+          "target": "item.stories.tsx::Profile"
+        },
+        {
+          "id": "item.example-trailing-media",
+          "capabilities": ["item.parts"],
+          "summary": "Trailing Media",
+          "target": "item.stories.tsx::TrailingMedia"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

@@ -134,11 +134,17 @@ cli
   .command("check", m.check.description)
   .option("--format <format>", "text | json | sarif | github", { default: "text" })
   .option("--design", m.check.design)
+  .option("--observation <mode>", m.check.observation)
   .option("--baseline", m.check.baseline)
   .option("--shrink-baseline", m.check.shrinkBaseline)
-  .action(async (opts: { format: ReportFormat; design?: boolean; baseline?: boolean; shrinkBaseline?: boolean }) => {
+  .action(async (opts: { format: ReportFormat; design?: boolean; observation?: string; baseline?: boolean; shrinkBaseline?: boolean }) => {
     if (!["text", "json", "sarif", "github"].includes(opts.format)) throw new Error(m.check.badFormat(opts.format));
     const env = await loadCheckEnvironment(process.cwd());
+    if (opts.observation !== undefined) {
+      if (opts.observation !== "all" && opts.observation !== "legacy") throw new Error(m.check.observation);
+      if (opts.baseline || opts.shrinkBaseline) throw new Error(m.check.previewOnly);
+      env.config.drift.observation = opts.observation;
+    }
     const report = runCheckWith(env);
     if (opts.baseline || opts.shrinkBaseline) {
       const file = writeBaseline(env.config.root, env.rules, report.findings, opts.shrinkBaseline);
@@ -318,13 +324,15 @@ cli
   .option("--changed", m.verify.changed)
   .option("--plan", m.verify.plan)
   .option("--quick", m.verify.quick)
+  .option("--case <id>", m.verify.caseHelp)
   .option("--resume <key>", m.verify.resume)
+  .option("--reuse <key>", m.verify.development)
   .option("--stress", m.verify.stress)
   .option("--base <ref>", m.verify.base)
   .option("--set <set>", m.verify.set, { default: "pr" })
   .option("--effect <name>", m.verify.effect)
   .option("--format <format>", "text | json", { default: "text" })
-  .action(async (targets: string[], opts: { changed?: boolean; plan?: boolean; quick?: boolean; resume?: string; stress?: boolean; base?: string; set: string; effect?: string; format: string }) => {
+  .action(async (targets: string[], opts: { case?: string; changed?: boolean; plan?: boolean; quick?: boolean; resume?: string; stress?: boolean; base?: string; set: string; effect?: string; format: string }) => {
     if (opts.set !== "pr" && opts.set !== "full") throw new Error(m.verify.badSet(opts.set));
     if (opts.format !== "text" && opts.format !== "json") throw new Error(m.verify.badFormat(opts.format));
     const { runVerify, planVerify, VerifySetupError } = await import("@ptry/dashboard");
@@ -333,19 +341,25 @@ cli
     const progress = !opts.plan && opts.format === "text" && process.stderr.isTTY ? (done: number, total: number) => process.stderr.write(`\r${m.verify.progress(done, total)}`) : undefined;
     let report;
     try {
-      const args = { root, targets, stress: opts.stress, changed: opts.changed, base: opts.base, set: opts.set,
-        quick: opts.quick, resume: resumeKey(process.argv.slice(2)), effect: opts.effect } as const;
+      const args = { root, targets, caseId: opts.case, stress: opts.stress, changed: opts.changed, base: opts.base, set: opts.set,
+        quick: opts.quick, resume: resumeKey(process.argv.slice(2)), reuse: resumeKey(process.argv.slice(2), "--reuse"), effect: opts.effect } as const;
       if (opts.plan) {
         const plan = await planVerify(args);
         if (opts.format === "json") console.log(formatJson(plan));
         else {
           const mib = (bytes: number) => Math.ceil(bytes / 1048576);
           console.log(m.verify.estimate(plan.selected, plan.available, plan.estimatedRuns, plan.unknown.length));
+          console.log(m.verify.scope(plan.selection, plan.estimatedFresh, plan.estimatedReuse));
+          if (plan.caseId) console.log(m.verify.focused(plan.caseId));
+          for (const link of plan.caseLinks) for (const check of link.checks ?? []) {
+            if (check.method === "unit") console.log(`${check.id} · ${check.file} · ${check.test}`);
+          }
           console.log(m.verify.space(mib(plan.rawViewportBytes), plan.estimatedPngBytes === null ? null : mib(plan.estimatedPngBytes), plan.pngSamples));
           if (opts.quick && !plan.quick) console.log(m.verify.widened);
           if (plan.review.length) console.log(m.verify.dependencies(plan.review.length));
           if (plan.notChecked.length) console.log(m.verify.notChecked + ": " + plan.notChecked.join(", "));
-          for (const item of plan.targets) console.log(`${item.conditions.length} × ${item.id}`);
+          for (const item of plan.targets) console.log(`${item.conditions.length} × ${item.id}` +
+            (plan.caseId ? " · " + item.conditions.join(" · ") : ""));
         }
         return;
       }
@@ -357,10 +371,10 @@ cli
         playwright: () => m.verify.needPlaywright(commands.add, commands.install),
         browser: () => m.verify.needBrowser(commands.install),
         git: () => m.verify.needGit,
-        "no-targets": () => m.verify.noTargets(error.detail),
+        "no-targets": () => opts.case ? m.verify.noCase(opts.case) : m.verify.noTargets(error.detail),
         "no-conditions": () => m.verify.noConditions(error.detail),
         "no-effect": () => m.verify.noEffect(error.detail),
-        options: () => m.verify.options(error.detail),
+        options: () => error.detail === "--case" ? m.verify.caseHelp : m.verify.options(error.detail),
         inputs: () => m.verify.inputs,
       };
       throw new Error(messages[error.reason]());

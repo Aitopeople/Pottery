@@ -1,15 +1,10 @@
 # Tilt card
 
-A card whose picture tilts a few degrees toward a mouse or pen: a product shot or a showcase tile on a
-marketing page. It is the one place Pottery rotates anything, under the exception in `pottery-motion` M4.
-The card's frame, its text and its controls stay flat.
+A picture tilts toward a mouse or pen. Keep the frame, text and controls stationary.
 
-## The exception
+## Interaction
 
-Rotation is otherwise forbidden (M4). A tilt card may rotate only when all of these hold, and the recipe
-enforces the ones it can:
-
-- **Marketing surfaces, decorative pictures.** Not app screens, not cards people work in.
+- Tilt decorative media only.
 - **Fine pointer only.** Listeners exist only while `(hover: hover) and (pointer: fine)` matches; touch
   events are ignored.
 - **Off under reduced motion.** No listeners, and `--motion-tilt` is 0, so even a stale value turns nothing.
@@ -47,7 +42,7 @@ over the card turns the picture. While hovered, `useFinePointerPosition` reads t
 
 ## When not to use
 
-- On app screens, forms, tables, or any card people read closely or work in.
+- When tilt distorts information that needs close inspection.
 - With text or controls inside `TiltCardMedia`: a heading read at an angle, a button that moves as you aim at
   it. They go beside the picture.
 - With layers inside the picture given their own depth (`translateZ`, parallax): the exception covers one

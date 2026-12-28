@@ -21,7 +21,7 @@ Use `unstyled` for caller-owned visuals. Supply visible focus and state cues for
 
 ## Narrow screens
 
-Let the field shrink inside groups while keeping the caret visible. Test a composed Korean value, paste and the full error with the keyboard open. For `type="date"`, side padding contracts to `spacing.2xs` to leave space for the native date and picker. At twice the text size, check every digit in each target browser and move adjacent controls to another line if needed.
+Let the field shrink inside groups while keeping the caret visible. Test a composed Korean value, paste and the full error with the keyboard open. For `type="date"`, side padding contracts to `spacing.2xs` to leave space for the native date and picker. At 200% browser zoom, check every digit in each target browser and move adjacent controls to another line if needed.
 
 ## States
 

@@ -19,6 +19,7 @@ export function evidence(targets, runs, exists) {
   const missing = [];
   const keyboard = [];
   const findings = [];
+  const observations = [];
   const seen = new Set();
   for (const run of runs) {
     const { target, condition, screenshot } = run;
@@ -27,6 +28,7 @@ export function evidence(targets, runs, exists) {
     seen.add(key);
     if (!screenshot || !exists(screenshot)) missing.push({ target, condition, reason: "screenshot" });
     if (keys.includes(condition)) keyboard.push({ target, condition });
+    for (const { kind, rule } of run.observations ?? []) observations.push({ target, condition, screenshot, kind, rule });
     for (const { severity, kind, rule } of run.findings) findings.push({ target, condition, screenshot, severity, kind, rule });
   }
   for (const target of targets) {
@@ -38,7 +40,7 @@ export function evidence(targets, runs, exists) {
   if (!targets.length) missing.push({ reason: "story" });
   const status = findings.some(f => f.severity === "error") ? "error"
     : missing.length ? "incomplete" : findings.length ? "review" : "observed";
-  return { status, targets, renders: runs.length, keyboard, missing, findings };
+  return { status, targets, renders: runs.length, keyboard, missing, findings, ...(observations.length && { observations }) };
 }
 
 export function inventory(previous, app, report) {

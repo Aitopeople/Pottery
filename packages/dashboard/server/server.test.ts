@@ -61,6 +61,15 @@ describe("dashboard server", { timeout: 30_000 }, () => {
     expect((await api("/api/state")).status).toBe(200);
   });
 
+  it("rejects decisions for automatic checks and out-of-date review inputs", async () => {
+    for (const id of ["card.frame.auto", "card.frame.review"]) {
+      const result = await api("/api/verification/review", {
+        method: "POST", body: JSON.stringify({ id, outcome: "confirmed", note: "Readability", environment: "Chromium", revision: "invalid" }),
+      });
+      expect(result.status).toBe(409);
+    }
+  });
+
   it("answers in the language each request asks for", async () => {
     const ask = async (lang: string) => {
       const r = await api("/api/source/inspect", { method: "POST", body: "{}", lang });
@@ -78,7 +87,13 @@ describe("dashboard server", { timeout: 30_000 }, () => {
     const body = (s: State) => s.tokens.semantic.find((t) => t.path === "color.fg.default")!;
     expect(button(en).description).not.toMatch(/[가-힣]/);
     expect(button(ko).description).toMatch(/[가-힣]/);
-    expect(button(en).spec).not.toEqual(button(ko).spec);
+    expect(button(en).spec).toContain("## Caller decisions");
+    expect(button(en).spec).toEqual(button(ko).spec);
+    expect(button(ko)).toMatchObject({ specLocale: "en", previews: expect.arrayContaining(["src/components/ui/button.stories.tsx"]),
+      contract: { capabilities: expect.any(Array), verificationCases: expect.any(Array), examples: expect.any(Array) } });
+    for (const name of ["marquee", "aurora"]) {
+      expect(ko.catalog.find(item => item.name === name)).toMatchObject({ specLocale: "ko", spec: expect.any(String) });
+    }
     expect(body(en).description).toBe("Body text");
     expect(body(ko).description).toBe("본문 텍스트");
   });

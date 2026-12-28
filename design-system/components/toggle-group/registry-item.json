@@ -27,6 +27,84 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "toggle-group.selection",
+          "exports": ["ToggleGroup", "ToggleGroupItem"],
+          "mode": "built-in",
+          "summary": "Manage single or multiple pressed options",
+          "caller": "Choose exclusive or multiple selection and whether clearing is allowed."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "toggle-group.unit",
+          "capabilities": ["toggle-group.selection"],
+          "given": "ToggleGroup in the toggle-group.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Is one Tab stop; arrow keys, Home and End move focus and wrap",
+          "evidence": {
+            "kind": "unit",
+            "file": "toggle-group.test.tsx",
+            "test": "is one Tab stop; arrow keys, Home and End move focus and wrap"
+          }
+        },
+        {
+          "id": "toggle-group.keyboard",
+          "capabilities": ["toggle-group.selection"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["toggle-group.stories.tsx::Default", "toggle-group.stories.tsx::Vertical"]
+          }
+        },
+        {
+          "id": "toggle-group.review-selection",
+          "capabilities": ["toggle-group.selection"],
+          "given": "Manage single or multiple pressed options",
+          "action": "Navigate and activate items under each selection policy",
+          "expected": "The selected set respects the configured policy",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["toggle-group.stories.tsx::Multiple", "toggle-group.stories.tsx::Disabled", "toggle-group.stories.tsx::FocusVisible", "toggle-group.stories.tsx::Required"]
+          },
+          "checks": [
+            {
+              "id": "toggle-group.review-selection.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "presses one item at a time with Enter and Space",
+              "targets": [],
+              "file": "toggle-group.test.tsx",
+              "test": "presses one item at a time with Enter and Space"
+            },
+            {
+              "id": "toggle-group.review-selection.auto-2",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "keeps several items pressed with multiple",
+              "targets": [],
+              "file": "toggle-group.test.tsx",
+              "test": "keeps several items pressed with multiple"
+            },
+            {
+              "id": "toggle-group.review-selection.auto-3",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "with required, keeps the last pressed item pressed in single mode",
+              "targets": [],
+              "file": "toggle-group.test.tsx",
+              "test": "with required, keeps the last pressed item pressed in single mode"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

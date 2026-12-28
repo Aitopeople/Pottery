@@ -27,6 +27,55 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "navigation-menu.links",
+          "exports": ["NavigationMenu", "NavigationMenuItem", "NavigationMenuTrigger", "NavigationMenuContent", "NavigationMenuLink"],
+          "mode": "built-in",
+          "summary": "Group navigation links behind triggers",
+          "caller": "Choose site destinations, current location and grouping."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "navigation-menu.unit",
+          "capabilities": ["navigation-menu.links"],
+          "given": "NavigationMenu in the navigation-menu.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Opens a submenu with Enter, tabs into its links, and closes with Escape",
+          "evidence": {
+            "kind": "unit",
+            "file": "navigation-menu.test.tsx",
+            "test": "opens a submenu with Enter, tabs into its links, and closes with Escape"
+          }
+        },
+        {
+          "id": "navigation-menu.review-links",
+          "capabilities": ["navigation-menu.links"],
+          "given": "Group navigation links behind triggers",
+          "action": "Open a group and follow focus through the links",
+          "expected": "Visible destinations are reachable and closed content leaves the tab sequence",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["navigation-menu.stories.tsx::Default", "navigation-menu.stories.tsx::Open", "navigation-menu.stories.tsx::FocusVisible"]
+          },
+          "checks": [
+            {
+              "id": "navigation-menu.review-links.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "opens a submenu with Enter, tabs into its links, and closes with Escape",
+              "targets": [],
+              "file": "navigation-menu.test.tsx",
+              "test": "opens a submenu with Enter, tabs into its links, and closes with Escape"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

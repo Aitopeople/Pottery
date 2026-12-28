@@ -24,6 +24,42 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "wrap.lines",
+          "exports": ["Wrap"],
+          "mode": "built-in",
+          "summary": "Wrap items with a consistent gap across lines",
+          "caller": "Choose the items, gap and distribution across lines."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "wrap.review-lines",
+          "capabilities": ["wrap.lines"],
+          "given": "Wrap items with a consistent gap across lines",
+          "action": "Narrow the group until the last item moves",
+          "expected": "Items wrap in source order and keep their gaps",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["wrap.stories.tsx::Tags"]
+          },
+          "checks": [
+            {
+              "id": "wrap.review-lines.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "Items wrap in source order and keep their gaps",
+              "targets": ["wrap.stories.tsx::Tags"]
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"

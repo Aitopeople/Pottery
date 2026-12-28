@@ -24,6 +24,87 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "shape-capsule.layer",
+          "exports": ["shapeCapsule", "ShapeCapsule"],
+          "mode": "composable",
+          "summary": "A thick segment with round ends as a signed distance: pills, strokes, a bar that grows"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "shape-capsule.unit",
+          "capabilities": ["shape-capsule.layer"],
+          "given": "shapeCapsule in the shape-capsule.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Compiles with the real standard chunks into one static T1 pass, alone or as a mask",
+          "evidence": {
+            "kind": "unit",
+            "file": "shape-capsule.test.ts",
+            "test": "compiles with the real standard chunks into one static T1 pass, alone or as a mask"
+          }
+        },
+        {
+          "id": "shape-capsule.reduced",
+          "capabilities": ["shape-capsule.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["shape-capsule.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "shape-capsule.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["shape-capsule.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "shape-capsule.review-layer",
+          "capabilities": ["shape-capsule.layer"],
+          "given": "A thick segment with round ends as a signed distance: pills, strokes, a bar that grows",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["shape-capsule.stories.tsx::Default", "shape-capsule.stories.tsx::ScrollBound"]
+          },
+          "checks": [
+            {
+              "id": "shape-capsule.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["shape-capsule.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "shape-capsule.example-stroke",
+          "capabilities": ["shape-capsule.layer"],
+          "summary": "Stroke",
+          "target": "shape-capsule.stories.tsx::Stroke"
+        },
+        {
+          "id": "shape-capsule.example-plus",
+          "capabilities": ["shape-capsule.layer"],
+          "summary": "Plus",
+          "target": "shape-capsule.stories.tsx::Plus"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

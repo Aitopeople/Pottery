@@ -22,7 +22,7 @@ Choose live or submitted filters. The product owns the query and URL. Use a name
 
 ## Narrow screens
 
-Allow fields, actions and applied labels to reflow in reading order. Check an unbroken label and a two-line field description at 200% text.
+Allow fields, actions and applied labels to reflow in reading order. Check an unbroken label and a two-line field description at 200% browser zoom.
 
 ## States
 

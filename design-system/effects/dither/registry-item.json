@@ -14,6 +14,99 @@
     { "path": "dither.stories.tsx", "target": "effects/dither.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "dither.layer",
+          "exports": ["dither", "Dither"],
+          "mode": "composable",
+          "summary": "Ordered Bayer dithering of the layers below to a palette of token colors"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "dither.unit",
+          "capabilities": ["dither.layer"],
+          "given": "dither in the dither.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Compiles alone into 1 pass, tier T1, without warnings",
+          "evidence": {
+            "kind": "unit",
+            "file": "dither.test.ts",
+            "test": "compiles alone into 1 pass, tier T1, without warnings"
+          }
+        },
+        {
+          "id": "dither.reduced",
+          "capabilities": ["dither.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["dither.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "dither.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["dither.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "dither.review-layer",
+          "capabilities": ["dither.layer"],
+          "given": "Ordered Bayer dithering of the layers below to a palette of token colors",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["dither.stories.tsx::Default"]
+          },
+          "checks": [
+            {
+              "id": "dither.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["dither.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "dither.example-two-tone",
+          "capabilities": ["dither.layer"],
+          "summary": "Two Tone",
+          "target": "dither.stories.tsx::TwoTone"
+        },
+        {
+          "id": "dither.example-bayer2",
+          "capabilities": ["dither.layer"],
+          "summary": "Bayer2",
+          "target": "dither.stories.tsx::Bayer2"
+        },
+        {
+          "id": "dither.example-bayer8",
+          "capabilities": ["dither.layer"],
+          "summary": "Bayer8",
+          "target": "dither.stories.tsx::Bayer8"
+        },
+        {
+          "id": "dither.example-big-pixels",
+          "capabilities": ["dither.layer"],
+          "summary": "Big Pixels",
+          "target": "dither.stories.tsx::BigPixels"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

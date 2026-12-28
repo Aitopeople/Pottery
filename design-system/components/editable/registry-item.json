@@ -26,6 +26,66 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "editable.edit",
+          "exports": ["Editable"],
+          "mode": "built-in",
+          "summary": "Switch between display and editing with pending and failure feedback",
+          "caller": "Supply a stable record key, label, initial value, validation and save policy."
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "editable.unit",
+          "capabilities": ["editable.edit"],
+          "given": "Editable in the editable.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Keeps a composition in the input and validates before saving once",
+          "evidence": {
+            "kind": "unit",
+            "file": "editable.test.tsx",
+            "test": "keeps a composition in the input and validates before saving once"
+          }
+        },
+        {
+          "id": "editable.keyboard",
+          "capabilities": ["editable.edit"],
+          "given": "A keyboard flow is defined for the selected preview",
+          "action": "Run the declared key sequence",
+          "expected": "All focus and state assertions in that flow hold",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["editable.stories.tsx::Default", "editable.stories.tsx::Failed"]
+          }
+        },
+        {
+          "id": "editable.review-edit",
+          "capabilities": ["editable.edit"],
+          "given": "Switch between display and editing with pending and failure feedback",
+          "action": "Edit and simulate unsuccessful saving",
+          "expected": "The error is visible and the user can recover",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["editable.stories.tsx::Saved", "editable.stories.tsx::Pending", "editable.stories.tsx::Disabled"]
+          },
+          "checks": [
+            {
+              "id": "editable.review-edit.auto",
+              "method": "unit",
+              "validator": "named-test",
+              "expected": "keeps rejected drafts, retries and lets the owner set the committed value",
+              "targets": [],
+              "file": "editable.test.tsx",
+              "test": "keeps rejected drafts, retries and lets the owner set the committed value"
+            }
+          ]
+        }
+      ],
+      "examples": []
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

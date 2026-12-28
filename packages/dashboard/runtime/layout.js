@@ -466,6 +466,75 @@ export function focusVisibility(doc = document) {
   return "no visible focus sample";
 }
 
+/** Find width transitions of rules that match this mounted preview. Container
+ * width changes are estimates until the selected viewport is measured again. */
+export function layoutBoundaries() {
+  const entries = new Map();
+  let partial = false, budget = 6000, initialSize;
+  const numeric = value => parseFloat(value) || 0;
+  const rootSize = numeric(getComputedStyle(document.documentElement).fontSize);
+  function mediaUnit() {
+    if (initialSize) return initialSize;
+    let min = 0, max = innerWidth;
+    for (let i = 0; i < 24; i++) {
+      const mid = (min + max) / 2;
+      if (matchMedia("(min-width:" + mid + "em)").matches) min = mid;
+      else max = mid;
+    }
+    return initialSize = Math.round(innerWidth / min * 100) / 100;
+  }
+  function collect(rule, el) {
+    const container = rule.constructor.name === "CSSContainerRule";
+    let measured = innerWidth, size = rootSize;
+    if (container) {
+      let box = el.parentElement;
+      for (; box; box = box.parentElement) {
+        const s = getComputedStyle(box);
+        if (!s.containerType.includes("size") || (rule.containerName && !s.containerName.split(/\s+/).includes(rule.containerName))) continue;
+        measured = box.clientWidth - numeric(s.paddingLeft) - numeric(s.paddingRight);
+        size = numeric(s.fontSize);
+        break;
+      }
+      if (!box || measured <= 0) return;
+    }
+    const query = rule.conditionText;
+    const matches = [...query.matchAll(/(?:^|[ (])((?:min-|max-)?(?:width|inline-size))\s*(:|[<>]=?)\s*(\d*\.?\d+)(px|rem|em)\b/g)];
+    if (!matches.length || /(?:calc\(|\d(?:px|em|rem)\s*[<>])/.test(query)) partial = true;
+    for (const [, axis, op, amount, unit] of matches) {
+      const boundary = Number(amount) * (unit === "px" ? 1 : !container ? mediaUnit() : unit === "em" ? size : rootSize);
+      const last = op === ">" || op === "<=" || axis.startsWith("max-") ? Math.floor(boundary) : Math.ceil(boundary) - 1;
+      const before = Math.round(innerWidth + last - measured);
+      if (before < 240 || before >= 2560) { partial = true; continue; }
+      const item = { container, boundary: Math.round(boundary * 100) / 100, measured: Math.round(measured), before };
+      entries.set(JSON.stringify(item), item);
+    }
+  }
+  function visit(rules, active = [], parent = "") {
+    for (const rule of rules) {
+      if (--budget < 0) { partial = true; return; }
+      const selector = rule.selectorText || parent;
+      const query = /^(CSSMediaRule|CSSContainerRule)$/.test(rule.constructor.name) && /width|inline-size/.test(rule.conditionText);
+      const next = query ? [...active, rule] : active;
+      if (selector && next.length && (query || rule.style?.length)) {
+        try {
+          const elements = document.querySelectorAll(selector);
+          for (const el of elements) {
+            if (--budget < 0) { partial = true; return; }
+            for (const current of next) collect(current, el);
+          }
+        } catch { partial = true; }
+      }
+      if (rule.cssRules?.length) visit(rule.cssRules, next, selector);
+    }
+  }
+  for (const sheet of document.styleSheets) {
+    if (sheet.disabled) continue;
+    try { visit(sheet.cssRules); } catch { partial = true; }
+  }
+  return { partial: partial || entries.size > 24, items: [...entries.values()]
+    .sort((a, b) => Math.abs(a.before - innerWidth) - Math.abs(b.before - innerWidth)).slice(0, 24) };
+}
+
 /**
  * The preview runs on a different origin. Measure in its document and return plain boxes for
  * the dashboard to draw outside the iframe. No injected markers, clickable overlay or sample copy.
@@ -474,6 +543,18 @@ export function focusVisibility(doc = document) {
 export function setupLayoutLab(post, currentId) {
   let dispose, reveal;
   return function handle(msg) {
+    if (msg?.id && msg.id === currentId() && (msg.type === "pottery:read-position" || msg.type === "pottery:apply-position")) {
+      const el = document.scrollingElement;
+      if (!el) return;
+      const extent = Math.max(0, el.scrollHeight - el.clientHeight);
+      if (msg.type === "pottery:read-position") {
+        post({ type: "pottery:position", id: msg.id, request: msg.request,
+          progress: extent ? Math.max(0, Math.min(1, el.scrollTop / extent)) : 0 });
+      } else if (Number.isFinite(msg.progress)) {
+        el.scrollTo({ top: extent * Math.max(0, Math.min(1, msg.progress)), behavior: "instant" });
+      }
+      return;
+    }
     if (msg?.type === "pottery:reveal-issue") { reveal?.(msg); return; }
     if (msg?.type !== "pottery:lab") return;
     dispose?.();
@@ -485,7 +566,7 @@ export function setupLayoutLab(post, currentId) {
     html.dir = msg.rtl ? "rtl" : "ltr";
     if (msg.large) html.style.fontSize = "200%";
     let timer, first, stale = false, previous, keys = false;
-    let targets = [];
+    let targets = [], boundaries;
     reveal = request => {
       if (msg.id !== currentId() || request.revision !== msg.revision) return;
       const el = targets[request.index];
@@ -530,12 +611,14 @@ export function setupLayoutLab(post, currentId) {
         }
       }
       const result = { type: "pottery:layout", id: msg.id, revision: msg.revision, width: innerWidth, height: innerHeight, failed, count, issues, guides };
+      if (msg.boundaries && !failed) result.boundaries = boundaries ??= layoutBoundaries();
       const next = JSON.stringify(result);
       if (next !== previous) post(result);
       previous = next;
     }
     const queue = event => {
       if (stale) return;
+      if (!event?.type || ["resize", "load", "transitionend", "animationend"].includes(event.type)) boundaries = undefined;
       if (event?.type === "keydown") keys = true;
       if (["pointerdown", "wheel", "touchstart"].includes(event?.type)) keys = false;
       const now = performance.now();

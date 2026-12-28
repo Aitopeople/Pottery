@@ -57,3 +57,13 @@ export const Invalid = {
     </Field>
   ),
 };
+
+export const CustomMark = {
+  render: () => (
+    <label className="inline-flex items-center gap-sm">
+      <Checkbox defaultChecked unstyled renderIndicator={({ indeterminate }) => indeterminate ? "−" : "●"}
+        className="grid size-control-md shrink-0 place-items-center rounded-full border-2 focus-visible:outline-2 focus-visible:outline-offset-2" />
+      {sample({ en: "Include footnotes", ko: "각주 포함" })}
+    </label>
+  ),
+};

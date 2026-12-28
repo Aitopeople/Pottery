@@ -32,7 +32,7 @@ Check stacked messages, safe-area space and access to close. A toast must not ob
 
 ## Motion
 
-- A toast fades in and slides up its own height over `transition-duration.normal` with `ease.out`, and fades out over `transition-duration.fast`. Swiped right or down, it follows the finger (Base UI's `--toast-swipe-movement-x`/`-y`); let go past the threshold, it leaves in that direction from where it was released.
+- A toast fades in and slides up its own height over `transition-duration.normal` with `ease.out`, and fades out over `transition-duration.fast`. When the stack exceeds the available height, touch scrolls the list and the close button remains available. When the stack fits, a rightward or downward swipe moves the toast with the finger using Base UI’s `--toast-swipe-movement-x` and `--toast-swipe-movement-y`. Releasing past the threshold dismisses it in that direction.
 - Under reduced motion (the system setting, or `data-motion="reduce"` on an ancestor) `motion.slide` is 0: it fades in place, and a swiped toast fades where it was let go.
 
 ## Accessibility

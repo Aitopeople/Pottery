@@ -15,22 +15,24 @@ const TEXT = { lg: "text-body-lg", md: "text-body-md", sm: "text-body-sm", label
 const TONE = { default: "text-fg", subtle: "text-fg-subtle", danger: "text-danger-fg", success: "text-success-fg" } as const;
 
 export interface HeadingProps extends React.ComponentProps<"h2"> {
-  level?: 1 | 2 | 3 | 4;
+  level?: 1 | 2 | 3 | 4 | 5 | 6;
+  unstyled?: boolean;
   size?: keyof typeof HEADING;
 }
 
-export function Heading({ level = 2, size = "md", className, ...props }: HeadingProps) {
+export function Heading({ level = 2, size = "md", unstyled, className, ...props }: HeadingProps) {
   const Tag = ("h" + level) as "h2";
-  return <Tag className={cn(HEADING[size], "text-fg", className)} {...props} />;
+  return <Tag className={cn(!unstyled && [HEADING[size], "text-fg"], className)} {...props} />;
 }
 
 export interface TextProps extends React.ComponentProps<"p"> {
+  unstyled?: boolean;
   size?: keyof typeof TEXT;
   tone?: keyof typeof TONE;
 }
 
-export function Text({ size = "md", tone = "default", className, ...props }: TextProps) {
-  return <p className={cn(TEXT[size], TONE[tone], className)} {...props} />;
+export function Text({ size = "md", tone = "default", unstyled, className, ...props }: TextProps) {
+  return <p className={cn(!unstyled && [TEXT[size], TONE[tone]], className)} {...props} />;
 }
 
 export function Code({ className, ...props }: React.ComponentProps<"code">) {

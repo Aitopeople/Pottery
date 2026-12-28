@@ -14,6 +14,100 @@
     { "path": "section-tone-shift.stories.tsx", "target": "recipes/section-tone-shift.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "section-tone-shift.motion",
+          "exports": ["toneRange", "SectionToneShift"],
+          "mode": "composable",
+          "summary": "Background tokens and an effect's palette shift to the next section's as the boundary passes"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "section-tone-shift.unit",
+          "capabilities": ["section-tone-shift.motion"],
+          "given": "toneRange in the section-tone-shift.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Shifts while the boundary moves from 65 % to 35 % of the viewport",
+          "evidence": {
+            "kind": "unit",
+            "file": "section-tone-shift.test.tsx",
+            "test": "shifts while the boundary moves from 65 % to 35 % of the viewport"
+          }
+        },
+        {
+          "id": "section-tone-shift.keyboard",
+          "capabilities": ["section-tone-shift.motion"],
+          "given": "The preview has a keyboard task",
+          "action": "Run the declared key sequence",
+          "expected": "Each declared focus and state assertion holds",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["section-tone-shift.stories.tsx::Keyboard"]
+          }
+        },
+        {
+          "id": "section-tone-shift.reduced",
+          "capabilities": ["section-tone-shift.motion"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["section-tone-shift.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "section-tone-shift.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["section-tone-shift.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "section-tone-shift.review-motion",
+          "capabilities": ["section-tone-shift.motion"],
+          "given": "Background tokens and an effect's palette shift to the next section's as the boundary passes",
+          "action": "Exercise the trigger, inspect the final content and repeat at a narrow width",
+          "expected": "The configured state remains reachable and the content can still be read and operated",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["section-tone-shift.stories.tsx::Default", "section-tone-shift.stories.tsx::Scrolled"]
+          },
+          "checks": [
+            {
+              "id": "section-tone-shift.review-motion.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The section retains visible content and scroll reaches the end.",
+              "targets": ["section-tone-shift.stories.tsx::Default"]
+            },
+            {
+              "id": "section-tone-shift.review-motion.review",
+              "method": "agent",
+              "validator": "contextual-review",
+              "expected": "Text remains legible through scene boundaries.",
+              "targets": ["section-tone-shift.stories.tsx::Default"],
+              "when": "Images or backgrounds change"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "section-tone-shift.example-with-effect",
+          "capabilities": ["section-tone-shift.motion"],
+          "summary": "With Effect",
+          "target": "section-tone-shift.stories.tsx::WithEffect"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "recipe": {

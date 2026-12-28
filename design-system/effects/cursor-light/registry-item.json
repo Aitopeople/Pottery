@@ -24,6 +24,81 @@
     }
   ],
   "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "cursor-light.layer",
+          "exports": ["cursorLight", "CursorLight"],
+          "mode": "composable",
+          "summary": "A soft light that follows the pointer over the layers below"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "cursor-light.unit",
+          "capabilities": ["cursor-light.layer"],
+          "given": "cursorLight in the cursor-light.test.ts fixture",
+          "action": "Run the referenced test.",
+          "expected": "Compiles with the real standard chunks into one T1 pass",
+          "evidence": {
+            "kind": "unit",
+            "file": "cursor-light.test.ts",
+            "test": "compiles with the real standard chunks into one T1 pass"
+          }
+        },
+        {
+          "id": "cursor-light.reduced",
+          "capabilities": ["cursor-light.layer"],
+          "given": "Reduced motion is requested",
+          "action": "Inspect the output with the preference enabled",
+          "expected": "Essential content stays available without requiring continuous motion",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["cursor-light.stories.tsx::ReducedMotion"]
+          },
+          "checks": [
+            {
+              "id": "cursor-light.reduced.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["motion:reduce"],
+              "expected": "Essential content or a fallback remains visible without continuous motion.",
+              "targets": ["cursor-light.stories.tsx::ReducedMotion"]
+            }
+          ]
+        },
+        {
+          "id": "cursor-light.review-layer",
+          "capabilities": ["cursor-light.layer"],
+          "given": "A soft light that follows the pointer over the layers below",
+          "action": "Compare the layer against its input at two canvas sizes and inspect the compile log",
+          "expected": "The layer renders with its configured parameters, without shader errors or cropped canvas bounds",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["cursor-light.stories.tsx::Default", "cursor-light.stories.tsx::ScrollBound"]
+          },
+          "checks": [
+            {
+              "id": "cursor-light.review-layer.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "The effect compiles and renders within its declared surface without accidental clipping.",
+              "targets": ["cursor-light.stories.tsx::Default"]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "cursor-light.example-resting",
+          "capabilities": ["cursor-light.layer"],
+          "summary": "Resting",
+          "target": "cursor-light.stories.tsx::Resting"
+        }
+      ]
+    },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"

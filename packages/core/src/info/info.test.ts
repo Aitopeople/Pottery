@@ -116,6 +116,8 @@ describe("collectInfo", () => {
     expect(info.rules.tokenRequired.find((r) => r.category === "motion")!.severity).toBe("warn");
     expect(info.rules.tokenRequired.find((r) => r.category === "color")).toMatchObject({ severity: "warn", properties: expect.arrayContaining(["background-color"]) });
     expect(info.rules.verify).toContain("pottery maturity");
+    expect(info.rules.verification.edit).toContain("--quick");
+    expect(info.rules.verification.finish).toContain("once");
     expect(info.commands).toEqual([{ name: "find [...query]", description: "Look things up" }]);
 
     // The tracked registry predates effects and recipes, so these come from the sources.

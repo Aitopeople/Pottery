@@ -15,7 +15,7 @@ function cliCommands(): Record<string, string[]> {
   return Object.fromEntries(names.map((name) => [name, [...run(name, "--help").matchAll(/^\s{2}(?:-\w, )?(--[a-z][\w-]*)/gm)].map((m) => m[1])]));
 }
 
-it.each(["SKILL.md", "SKILL.ko.md"])("keeps component lookup independent of page examples in %s", file => {
+it.each(["SKILL.md"])("keeps component lookup independent of page examples in %s", file => {
   const read = (skill: string) => readFileSync(join(repo, "skills", skill, file), "utf8");
   const start = read("pottery");
   const build = read("pottery-build");
@@ -37,7 +37,7 @@ it("keeps local edits, page work and the full skill set within their reading bud
   expect(skills.reduce((sum, { name }) => sum + words(name), 0)).toBeLessThanOrEqual(5_500);
 });
 
-it.each(["SKILL.md", "SKILL.ko.md"])("links consumer review and pause behavior to their owning rules in %s", file => {
+it.each(["SKILL.md"])("links consumer review and pause behavior to their owning rules in %s", file => {
   const rule = (skill: string, id: string) => readFileSync(join(repo, "skills", skill, file), "utf8")
     .split("\n").find(line => line.startsWith(`- **${id}**`));
   expect(rule("pottery-extend", "E6")).toMatch(/dashboard|대시보드/);
@@ -47,7 +47,7 @@ it.each(["SKILL.md", "SKILL.ko.md"])("links consumer review and pause behavior t
 });
 
 /** A page's frame is the project's choice: no skill may make one of these a requirement again. */
-it.each(["SKILL.md", "SKILL.ko.md"])("leaves the page's composition open in %s", file => {
+it.each(["SKILL.md"])("leaves the page's composition open in %s", file => {
   const read = (skill: string) => readFileSync(join(repo, "skills", skill, file), "utf8");
   expect(read("pottery")).toContain("pottery-direction");
   expect(read("pottery-build")).toMatch(/\*\*B3\*\*.*(Semantic HTML|시맨틱 HTML)/);
@@ -85,6 +85,7 @@ describe.runIf(existsSync(bin))("the skills in this repository", () => {
   it("pass the skill format check against the built CLI", { timeout: 30_000 }, () => {
     const commands = cliCommands();
     expect(commands.verify).toContain("--changed");
+    expect(commands.verify).toContain("--reuse");
     expect(commands.verify).toContain("--stress");
     expect(commands.init).toContain("--no-skills");
     const { skills, problems } = lintSkills(join(repo, "skills"), { commands });

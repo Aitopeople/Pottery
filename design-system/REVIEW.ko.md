@@ -1,6 +1,6 @@
 # 디자인 리뷰 점검표
 
-[깊이·글자·조작 기준](FOUNDATIONS.ko.md)에 따라 시각적 높이와 포털 순서를 따로 점검한다. 같은 데이터로 누름·처리 중·초점 복귀를 비교하고 360px 터치와 글자 두 배를 함께 확인한다.
+[깊이·글자·조작 기준](FOUNDATIONS.ko.md)에 따라 시각적 높이와 포털 순서를 따로 점검한다. 같은 데이터로 누름·처리 중·초점 복귀를 비교하고 360px 터치, 320 CSS px 리플로, 브라우저 확대 200%까지 각각 확인한다. 루트 글자 확대는 Drift의 추가 관측으로 다룬다.
 
 [MATURITY.ko.md](MATURITY.ko.md)의 experimental → beta 기준은 사람이 하는 단계로 끝난다: 구현이 spec과 맞는지. spec에 절이 모두 있는지, 적어 둔 변형과 상태마다 스토리가 있는지, axe와 키보드 테스트가 통과하는지는 기계 기준이 이미 확인했다. 리뷰어는 기계가 볼 수 없는 것, 곧 화면에 그려진 것이 spec이 말하는 것과 같은지를 본다.
 
@@ -23,7 +23,7 @@ cd design-system && node ../packages/cli/dist/index.js maturity --all
    ```
 
    예제에 설치한 뒤로 컴포넌트가 바뀌었다면 먼저 다시 설치한다: `pnpm pottery add <name> --overwrite`.
-2. **컴포넌트** 화면에서 컴포넌트를 고른다. 미리보기 옆 **명세** 탭에 spec이 있다. `spec.ko.md`(또는 `spec.md`)도 함께 열어 둔다.
+2. **컴포넌트** 화면에서 컴포넌트를 고른다. 미리보기 옆 **명세** 탭에 spec이 있다. `spec.md`도 함께 열어 둔다.
 
 ## 점검
 
@@ -54,7 +54,7 @@ cd design-system && node ../packages/cli/dist/index.js maturity --all
 ```
 
 - `by`: 리뷰어 핸들. `date`: 리뷰한 날, `YYYY-MM-DD`. `notes`: 선택이지만, 넘어간 것과 그 이유를 적어 두면 다음 리뷰어가 다시 찾지 않아도 된다.
-- 틀린 쪽이 spec이면 같은 풀 리퀘스트에서 spec(두 언어 모두)을 고친다.
+- 틀린 쪽이 spec이면 같은 풀 리퀘스트에서 spec을 고친다.
 - `node ../packages/cli/dist/index.js registry build`와 `maturity`를 다시 실행한다. 컴포넌트가 대기 수에서 빠지고, 대시보드에서 "리뷰 대기"가 사라진다.
 
 구현이 맞지 않고 수정이 작지 않으면, 기록은 넣지 않고 찾은 내용으로 이슈를 연다. 컴포넌트는 beta이면서 리뷰 대기로 남는다.

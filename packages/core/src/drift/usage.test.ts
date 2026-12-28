@@ -438,6 +438,8 @@ describe("responsive Grid spans", () => {
 
 it("respects explicit unstyled rendering while retaining checks for dynamic props", () => {
   expect(texts('<Button unstyled className="rounded-full bg-primary" />', "layout-only-classname")).toEqual([]);
+  const strict = resolveRules({ severity: { "layout-only-classname": "error" } });
+  expect(texts('<Button unstyled className="text-center bg-primary" />', "layout-only-classname", { rules: strict })).toEqual(["text-center", "bg-primary"]);
   expect(texts('<Button unstyled={enabled} className="bg-primary" />', "layout-only-classname")).toEqual(["bg-primary"]);
   expect(texts('<Button unstyled={false} className="bg-primary" />', "layout-only-classname")).toEqual(["bg-primary"]);
 });
