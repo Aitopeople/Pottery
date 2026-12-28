@@ -106,7 +106,7 @@ describe("pottery add --dry-run", () => {
     const root = empty();
     const source = system();
     const lines = printed();
-    await runAdd(root, ["button"], { system: source });
+    await runAdd(root, ["button"], { system: source, examples: true });
     const edited = "src/components/ui/button.tsx";
     const dependency = "src/lib/utils.ts";
     const page = "src/pages/example.tsx";
@@ -215,4 +215,18 @@ describe("pottery add <name> --as <new-name>", () => {
     // The word effect asks for an effect, and button is not one.
     await expect(runAdd(root, ["effect", "button"], { as: "status-button" })).rejects.toThrow('"button" is not a catalog effect');
   });
+});
+
+it("defaults to implementation files and preserves opted-in stories on subsequent adds", async () => {
+  const root = empty(), source = system(), lines = printed();
+  await runAdd(root, ["button"], { system: source, dryRun: true, json: true });
+  expect(JSON.parse(lines.at(-1)!).mode).toBe("minimal");
+  await runAdd(root, ["button"], { system: source });
+  const path = join(root, "src/components/ui/button.stories.tsx");
+  expect(existsSync(path)).toBe(false);
+  await runAdd(root, ["button"], { examples: true });
+  const local = readFileSync(path, "utf8") + "\n// local\n";
+  write(path, local);
+  await runAdd(root, ["button"], {});
+  expect(readFileSync(path, "utf8")).toBe(local);
 });

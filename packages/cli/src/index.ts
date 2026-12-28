@@ -42,7 +42,7 @@ import {
 } from "@ptry/core";
 import { runAdd, runInit } from "./init.js";
 import { formatFind, formatInfo, formatJson } from "./lookup.js";
-import { describeItem, itemInfo } from "./itemInfo.js";
+import { describeItem, itemInfo, itemApi } from "./itemInfo.js";
 import { formatVerify, playwrightCommands, resumeKey } from "./verify.js";
 import { runSkills, skillSource } from "./skills.js";
 import { t } from "./messages.js";
@@ -76,11 +76,12 @@ cli
   .option("--system <path>", m.init.system)
   .option("--package <name>", m.init.package)
   .option("--components <names>", m.init.components)
+  .option("--examples", m.add.examples)
   .option("--preflight", m.init.preflight)
   .option("--existing", m.init.existing)
   .option("--no-skills", m.init.noSkills)
   .option("--hook", m.init.hook)
-  .action(async (opts: { system?: string; package?: string; components?: string; existing?: boolean; preflight?: boolean; skills: boolean; hook?: boolean }) => {
+  .action(async (opts: { system?: string; package?: string; components?: string; examples?: boolean; existing?: boolean; preflight?: boolean; skills: boolean; hook?: boolean }) => {
     await runInit(process.cwd(), opts, version);
   });
 
@@ -274,11 +275,19 @@ cli
   .option("--json", m.info.json)
   .option("--values", m.info.values)
   .option("--brief", m.info.brief)
+  .option("--api", m.info.api)
   .option("--spec", m.info.spec)
-  .action(async (name: string | undefined, opts: { json?: boolean; values?: boolean; brief?: boolean; spec?: boolean }) => {
+  .action(async (name: string | undefined, opts: { json?: boolean; values?: boolean; brief?: boolean; api?: boolean; spec?: boolean }) => {
+    if (opts.api && (name === undefined || opts.spec || opts.values)) throw new Error(m.info.apiUsage);
     if (opts.spec && name === undefined) throw new Error(m.info.specComponent);
     const context = await lookupContext();
     if (name !== undefined) {
+      if (opts.api) {
+        const api = itemApi(context, String(name));
+        console.log(opts.json ? JSON.stringify(api) : [api.description, ...Object.entries(api.props)
+          .map(([symbol, props]) => symbol + "(" + props.join(", ") + ")")].join("\n"));
+        return;
+      }
       const info = itemInfo(context, String(name), opts);
       console.log(opts.json ? (opts.brief ? JSON.stringify(info) : formatJson(info)) : describeItem(info));
       return;

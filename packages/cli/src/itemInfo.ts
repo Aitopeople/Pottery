@@ -28,14 +28,31 @@ export function componentSpec(systemDir: string, name: string, kind: "effect" | 
     ...(sections.size ? { other: Object.fromEntries(sections) } : {}) };
 }
 
-/** One registry contract, plus the project's ownership and effective token values. */
-export function itemInfo(context: PotteryContext, name: string, options: { brief?: boolean; values?: boolean; spec?: boolean } = {}) {
-  const { registryDir, implementation, lock } = context;
+function lookupItem({ registryDir, implementation }: PotteryContext, name: string) {
   const index = readRegistryIndex(registryDir);
   const match = [...index.items, ...index.effects ?? [], ...index.recipes ?? []]
     .find(entry => entry.name === name);
   if (!match || !Object.hasOwn(match.implementations, implementation)) throw Error(t().info.unknownItem(name));
   const item = readRegistryItem(registryDir, index.version, implementation, match.name);
+  return { index, match, item };
+}
+
+/** Inspect the public surface without token generation, stories or verification payloads. */
+export function itemApi(context: PotteryContext, name: string) {
+  const { item, index } = lookupItem(context, name);
+  const meta = item.meta.pottery;
+  const files = item.files.filter(f => f.type !== "registry:example" && /\.[jt]sx?$/.test(f.path));
+  const props = Object.fromEntries(meta.exports.map(symbol => [symbol, files.flatMap(f =>
+    extractPropsSchema(f.content, symbol, { declarations: true }).map(prop => prop.declaration ?? prop.name))]));
+  return { schema: 1, name, version: index.version,
+    description: localized(item.description, meta.i18n, "description") ?? item.description,
+    exports: meta.exports, props, capabilities: readContract(meta.contract)?.capabilities };
+}
+
+/** One registry contract, plus the project's ownership and effective token values. */
+export function itemInfo(context: PotteryContext, name: string, options: { brief?: boolean; values?: boolean; spec?: boolean } = {}) {
+  const { lock, implementation } = context;
+  const { index, match, item } = lookupItem(context, name);
   const meta = item.meta.pottery;
   const contract = readContract(meta.contract);
   const entry = lock && Object.hasOwn(lock.components, name) ? lock.components[name] : undefined;

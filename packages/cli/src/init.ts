@@ -206,7 +206,7 @@ export function adoptionReport(root: string, system: string) {
 
 export async function runInit(
   root: string,
-  opts: { system?: string; package?: string; components?: string; existing?: boolean; preflight?: boolean; skills?: boolean; hook?: boolean },
+  opts: { system?: string; package?: string; components?: string; examples?: boolean; existing?: boolean; preflight?: boolean; skills?: boolean; hook?: boolean },
   version = "0.0.0",
 ): Promise<void> {
   if (opts.preflight) {
@@ -271,7 +271,9 @@ export async function runInit(
 
   const index = readRegistryIndex(config.components.registry);
   const requested = opts.components === "all" ? index.items.map((i) => i.name) : (opts.components ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-  const result = installComponents(config, ["utils", ...requested]);
+  const result = installComponents(config, requested.length ? requested : ["utils"],
+    { minimal: !opts.examples, examples: opts.examples });
+  if (!opts.examples && requested.length) console.log(t().add.restore(requested.join(" ")));
 
   for (const f of created) console.log(t().init.created(toPosix(relative(root, f))));
   report(root, result, config.styles.global);
@@ -295,6 +297,9 @@ export async function runAdd(root: string, names: string[], opts: InstallOptions
   if (names.length === 0) throw new Error(t().add.needNames);
   if (opts.json && !opts.dryRun) throw new Error(t().add.dryOnly);
   if ((opts.minimal && opts.examples) || (opts.as !== undefined && (opts.minimal || opts.examples))) throw new Error(t().add.modes);
+  // Use one selection for previews, guarded installs and normal installs. Copies
+  // remain independent projects with their own example and naming rules.
+  if (opts.as === undefined && !opts.examples) opts = { ...opts, minimal: true };
   const effectWord = names[0] === "effect";
   if (effectWord) names = names.slice(1);
   if (effectWord && names.length === 0) throw new Error(t().add.effectNeedsName);

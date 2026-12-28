@@ -20,6 +20,7 @@ it.each(["SKILL.md"])("keeps component lookup independent of page examples in %s
   const start = read("pottery");
   const build = read("pottery-build");
   expect(start).toContain("pottery find --kind component ");
+  expect(start).toContain("pottery info <name> --api --json");
   expect(start).toContain("pottery info <name> --json --brief --spec");
   expect(build).not.toMatch(/`pottery build\b|`matched`/);
   for (const skill of ["pottery-build", "pottery-extend", "pottery-review"]) {

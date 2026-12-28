@@ -67,7 +67,7 @@ function checkVite() {
   pottery("init --package @ptry/design-system --components button --no-skills");
   // The type check covers all of src, so every file `add` can copy meets the template's compiler settings.
   const index = registry(root);
-  pottery(`add ${[...index.items, ...index.effects, ...index.recipes].map((item) => item.name).join(" ")}`);
+  pottery(`add --examples ${[...index.items, ...index.effects, ...index.recipes].map((item) => item.name).join(" ")}`);
   build();
 }
 
@@ -82,7 +82,7 @@ function checkNext() {
   build();
 
   const { items } = registry(root);
-  pottery(`add ${[...items].map((item) => item.name).join(" ")}`);
+  pottery(`add --examples ${[...items].map((item) => item.name).join(" ")}`);
   replace("src/app/layout.tsx", /^/, 'import { ToastProvider } from "@/components/ui/toast";\n');
   replace("src/app/layout.tsx", /\{children\}(?=\s*<\/body>)/, "<ToastProvider>{children}</ToastProvider>");
   write("src/app/server-check/page.tsx", 'import { TimeField } from "@/components/ui/time-field";\nimport { Textarea } from "@/components/ui/textarea";\n\nexport default function Page() {\n  return <><TimeField aria-label="Start" /><Textarea aria-label="Note" /></>;\n}\n');
