@@ -333,8 +333,9 @@ describe.runIf(chromiumInstalled())("runVerify in a browser", () => {
       try {
         const report = await verifyInto({ root: example, caseId }, copy.dir);
         expect(report.runs).toHaveLength(count);
-        for (const run of report.runs)
-          expect(run.caseResults, run.target + " " + run.condition).toMatchObject([{ checkId: caseId + ".auto", status: "passed" }]);
+        const failures = report.runs.filter(run => !run.caseResults?.some(result =>
+          result.checkId === caseId + ".auto" && result.status === "passed"));
+        expect(failures.map(({ target, condition, caseResults }) => ({ target, condition, caseResults }))).toEqual([]);
       } finally { copy.close(); }
     });
   it("shares clean development conditions across scopes while running only the missing conditions", { timeout: 90000 }, async () => {

@@ -1,7 +1,8 @@
 @import "tailwindcss";
 @import "../../../../design-system/dist/tokens.css";
-/* Generated UI is ignored by Git, so Tailwind needs an explicit source. */
+/* Git ignores both the UI and its shared layout utilities. Scan both explicitly. */
 @source "../components";
+@source "../lib";
 
 @layer base {
   body {
