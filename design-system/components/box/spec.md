@@ -1,5 +1,7 @@
 # Box
 
+Width, maxWidth, p, px and py accept CSS lengths alongside tokens at each breakpoint.
+
 Set width, maxWidth and textAlign independently of p, px and py. Responsive values accept { base, md, lg }. The default uses the viewport. With an @container ancestor, respondTo="container" switches at 42rem and 56rem of local width.
 
 A block with independent sizing, alignment and insets. Use spacing tokens for padding props or className and style for custom values.

@@ -83,9 +83,13 @@ function useSingleColumn(inspect: boolean, classes?: string) {
     };
     const resize = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
     resize?.observe(el);
+    // Theme or class changes can alter tracks without changing the grid box.
+    const observer = typeof MutationObserver === "undefined" ? undefined : new MutationObserver(measure);
+    for (let node: HTMLElement | null = el; node; node = node.parentElement)
+      observer?.observe(node, { attributes: true, attributeFilter: ["class", "style", "data-theme"] });
     window.addEventListener("resize", measure);
     measure();
-    return () => { resize?.disconnect(); window.removeEventListener("resize", measure); };
+    return () => { observer?.disconnect(); resize?.disconnect(); window.removeEventListener("resize", measure); };
   }, [inspect, classes]);
   return { grid, multiple: inspect && single === false, single: inspect && (single ?? classes?.split(/\s+/).includes("grid-cols-1")) };
 }
@@ -133,11 +137,13 @@ export interface CardProps extends React.ComponentProps<"div"> {
 }
 
 // Keep the same subtree and keys as styling changes, even across custom wrappers.
-const CardStyles = React.createContext<Pick<CardProps, "classNames" | "unstyled" | "actions">>({});
+const CardStyles = React.createContext<Pick<CardProps, "classNames" | "unstyled" | "actions" | "layout">>({});
 
 function useSlot(slot: keyof NonNullable<CardProps["classNames"]>, defaults: string, unstyled?: boolean, className?: string) {
   const parent = React.useContext(CardStyles);
-  return cn(!(unstyled ?? parent.unstyled) && defaults, slot === "footer" && layoutClass("justify", parent.actions), parent.classNames?.[slot], className);
+  const flow = parent.layout === "flow" && unstyled === undefined;
+  const slotDefaults = flow && slot === "header" ? "" : flow && slot === "footer" ? (parent.actions ? "flex flex-wrap" : "") : defaults;
+  return cn(!(unstyled ?? parent.unstyled) && slotDefaults, slot === "footer" && layoutClass("justify", parent.actions), parent.classNames?.[slot], className);
 }
 
 export function Card({ variant, layout, heightMode, textAlign, actions, style, unstyled, classNames, className, children, ...props }: CardProps) {
@@ -145,7 +151,7 @@ export function Card({ variant, layout, heightMode, textAlign, actions, style, u
   const root = cn(!unstyled && (layout === "flow" ? "min-w-0 text-fg" : "flex min-w-0 flex-col gap-md text-fg"), !unstyled && surface,
     heightMode === "content" && "self-start", heightMode === "stretch" && "self-stretch", layoutClass("text", textAlign), classNames?.root, className);
   const spacing = trackSpacing("--card-body-gap", style);
-  return <CardStyles.Provider value={{ classNames, unstyled: unstyled || layout === "flow", actions }}>
+  return <CardStyles.Provider value={{ classNames, unstyled, layout, actions }}>
     <div data-slot="card" data-card-peer={ordered({ className, classNames, unstyled, layout, children }) || undefined} data-variant={variant} data-unstyled={unstyled || undefined}
       style={unstyled ? style : { ...spacing, ...style } as React.CSSProperties} className={root} {...props}>{children}</div>
   </CardStyles.Provider>;

@@ -62,3 +62,11 @@ export const NestedPanel = {
     </GridItem>
   </Grid>,
 };
+
+export const FluidTracks = {
+  tags: ["reflow", "narrow"],
+  render: () => <Grid container columns={{ base: 1, md: "minmax(0,2fr) minmax(0,1fr)", lg: 3 }}
+    gap={{ base: "8px 16px", md: "clamp(12px, 2vw, 28px)" }} rowGap="sm">
+    {["01", "02", "03", "04", "05", "06"].map(label => <Cell key={label} label={label}/>)}
+  </Grid>,
+};

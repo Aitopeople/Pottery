@@ -258,3 +258,10 @@ it("edits literal slot classes independently without overwriting computed code",
     expect(() => change("<Card " + attrs + " />")).toThrow(SourceEditError);
   }
 });
+
+it("retains numeric breakpoint controls alongside custom CSS track strings", () => {
+  const schema = extractPropsSchema(`import type { Responsive } from "@/lib/layout";
+    type Columns = 1 | 2 | 3;
+    export function Grid({ columns }: { columns?: Responsive<Columns | (string & {})> }) { return <div/> }`, "Grid");
+  expect(schema).toContainEqual(expect.objectContaining({ name: "columns", options: ["1","2","3"], numeric: true, responsive: true }));
+});

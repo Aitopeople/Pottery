@@ -44,12 +44,12 @@ export interface GridProps extends React.ComponentProps<"div"> {
   /** Extra layout on the query boundary, e.g. placement inside a parent grid. */
   containerClassName?: string;
   containerStyle?: React.CSSProperties;
-  gap?: Responsive<Space> | string;
-  rowGap?: Responsive<Space> | string;
-  columnGap?: Responsive<Space> | string;
+  gap?: Responsive<Space | (string & {})>;
+  rowGap?: Responsive<Space | (string & {})>;
+  columnGap?: Responsive<Space | (string & {})>;
   align?: Responsive<Align>;
   justifyItems?: Responsive<"start" | "center" | "end" | "stretch">;
-  columns?: Responsive<Columns> | string;
+  columns?: Responsive<Columns | (string & {})>;
 }
 
 // Width and flex sizing must affect the query owner. Keep decoration, padding,
@@ -63,12 +63,13 @@ function frameProps(className: string | undefined, style: React.CSSProperties | 
     const utility = /^(?:(?:[\w@./-]|\[[\d.]+(?:px|rem|em)\])+:)*!?([^:]+)$/.exec(token)?.[1]?.replace(/!$/, "") ?? "";
     return { token, utility };
   });
+  const square = tokens.some(({ utility }) => utility.startsWith("size-"));
+  if (square) inner.push("h-full");
   const collapses = tokens.some(({ utility }) => utility === "hidden");
   for (const { token, utility } of tokens) {
     const placement = /^-?(?:(?:size|w|min-w|max-w|basis|self|justify-self|place-self|order|m[xysetblr]?|col-(?:span|start|end)|row-(?:span|start|end))-|(?:grow|shrink)(?:-|$)|flex-(?:auto|initial|none|\d+|\[))/.test(utility);
     if (collapses && /^(?:grid|flex|block|inline-grid|inline-flex|inline-block)$/.test(utility)) outer.push(token);
-    if (utility.startsWith("size-")) inner.push("h-full");
-    (placement || utility === "hidden" ? outer : inner).push(token);
+    (placement || (square && utility.startsWith("h-")) || utility === "hidden" ? outer : inner).push(token);
   }
   const gridStyle = { ...style }, frame: React.CSSProperties = {};
   for (const key of ["width", "maxWidth", "minWidth", "inlineSize", "maxInlineSize", "minInlineSize",
@@ -88,35 +89,50 @@ export function Grid({
   className, containerClassName, containerStyle, ...props
 }: GridProps) {
   const boundary = container ? frameProps(className, props.style) : undefined;
-  const custom = typeof columns === "string";
+  const values = typeof columns === "object" ? columns : { base: columns };
+  const custom = Object.values(values).some(value => typeof value === "string");
   const unknown = custom || !!(props.style?.gridTemplateColumns || props.style?.gridTemplate || props.style?.grid ||
     /(?:^|\s|:)!?\[grid(?:-template(?:-columns)?)?:/.test(className ?? ""));
   // For mixed queries the stylesheet knows the winning grid-cols utility.
   const cascade = !unknown && /(?:^|\s|:)!?grid-cols-/.test(className ?? "");
   // A base override owns the whole range. Do not restore implicit md/lg columns over it.
-  const ownsBase = custom || /(?:^|\s)!?(?:grid-cols-|\[grid(?:-template(?:-columns)?)?:)/.test(className ?? "");
-  const c = custom ? { base: 1 as const } : typeof columns === "number" ? { base: columns } : { ...columns, base: columns.base ?? (container ? 1 : 4) };
+  const ownsBase = /(?:^|\s)!?(?:grid-cols-|\[grid(?:-template(?:-columns)?)?:)/.test(className ?? "");
+  const c = { ...values, base: values.base ?? (container ? 1 as const : 4 as const) };
   const tracks = container ? localColumns : COLS;
+  const trackStyle: Record<string, string> = {};
+  const variable = container
+    ? ["grid-cols-(--ptry-cols)", "@min-[42rem]/ptry-grid:grid-cols-(--ptry-cols-md)", "@min-[56rem]/ptry-grid:grid-cols-(--ptry-cols-lg)"]
+    : ["grid-cols-(--ptry-cols)", "md:grid-cols-(--ptry-cols-md)", "lg:grid-cols-(--ptry-cols-lg)"];
+  const trackClasses = (["base", "md", "lg"] as const).map((at, index) => {
+    const value = c[at];
+    if (!value) return;
+    if (typeof value === "number") return tracks[at][value];
+    trackStyle["--ptry-cols" + (index ? "-" + at : "")] = value;
+    return variable[index];
+  });
   const respondTo = container ? "container" : "viewport";
   // Let the same CSS query report the active preset to the inspector.
   const preset = !unknown && !cascade;
-  const counts = React.useMemo<Counts>(() => [c.base, c.md ?? c.base, c.lg ?? c.md ?? c.base], [c.base, c.md, c.lg]);
+  const baseCount = typeof c.base === "number" ? c.base : 1;
+  const mdCount = typeof c.md === "number" ? c.md : baseCount;
+  const lgCount = typeof c.lg === "number" ? c.lg : mdCount;
+  const counts: Counts = [baseCount, mdCount, lgCount];
   const gaps = gapProps(gap, columnGap, rowGap, respondTo, "md");
   const classes = cn(
     "grid min-w-0",
     preset && (container
       ? "[--ptry-grid-at:0] @min-[42rem]/ptry-grid:[--ptry-grid-at:1] @min-[56rem]/ptry-grid:[--ptry-grid-at:2]"
       : "[--ptry-grid-at:0] md:[--ptry-grid-at:1] lg:[--ptry-grid-at:2]"),
-    !ownsBase && [tracks.base[c.base], c.md && tracks.md[c.md], c.lg && tracks.lg[c.lg]],
+    !ownsBase && trackClasses,
     gaps.className,
     layoutClass("align", align, respondTo),
     layoutClass("place", justifyItems, respondTo),
     boundary?.inner ?? className,
   );
-  const grid = <div data-slot="grid" data-space-sections="" data-grid-cascade={cascade || undefined} data-grid-tracks={preset ? counts.join(" ") : undefined} data-responsive={container ? "container" : undefined} className={classes} {...props} style={{ ...gaps.style, ...(custom && { gridTemplateColumns: columns }), ...(boundary?.gridStyle ?? props.style) }} />;
-  const info = React.useMemo<TrackInfo>(() => ({
+  const grid = <div data-slot="grid" data-space-sections="" data-grid-cascade={cascade || undefined} data-grid-tracks={preset ? counts.join(" ") : undefined} data-responsive={container ? "container" : undefined} className={classes} {...props} style={{ ...gaps.style, ...trackStyle, ...(boundary?.gridStyle ?? props.style) }} />;
+  const info: TrackInfo = {
     local: !!container, counts: unknown ? "custom" : cascade ? "cascade" : counts,
-  }), [container, unknown, cascade, counts]);
+  };
   return <LocalTracks.Provider value={info}>
     {container ? <div hidden={props.hidden} className={cn("@container/ptry-grid min-w-0", boundary?.outer, containerClassName)}
       style={{ ...boundary?.frame, ...containerStyle }}>{grid}</div> : grid}

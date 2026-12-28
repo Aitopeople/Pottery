@@ -690,7 +690,17 @@ export function extractPropsSchema(code: string, component: string, options: { d
     const fluid = union.length === 2 && union.some(p => p.type === "TSStringKeyword");
     const target = auto ? union.find(p => p !== auto) : fluid ? union.find(p => imports.get(p.typeName?.name) === "Responsive") : t;
     const responsive = imports.get(target?.typeName?.name) === "Responsive";
-    const inner = responsive ? args(target)[0] : t;
+    const param = responsive ? args(target)[0] : t;
+    // Responsive<Token | (string & {})> retains preset controls. CSS literals
+    // outside the preset list still go through the expression guard.
+    const variants: Node[] = responsive && param?.type === "TSUnionType" ? param.types : [];
+    const css = variants.length === 2 && variants.find(v => {
+      const part = v.type === "TSParenthesizedType" ? v.typeAnnotation : v;
+      return part.type === "TSStringKeyword" || (part.type === "TSIntersectionType" &&
+        part.types.length === 2 && part.types[0].type === "TSStringKeyword" &&
+        part.types[1].type === "TSTypeLiteral" && !part.types[1].members.length);
+    });
+    const inner = css ? variants.find(v => v !== css) : param;
     const choices = layout?.get(imports.get(inner?.typeName?.name) ?? "");
     const resolved = propType(inner, aliases);
     const literals: Node[] = !options.declarations && resolved?.type === "TSUnionType" ? resolved.types : [];

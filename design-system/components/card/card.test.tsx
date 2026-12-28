@@ -129,3 +129,21 @@ it("uses the rendered column count of local CSS on resize", () => {
   window.dispatchEvent(new Event("resize"));
   return waitFor(() => expect(group.getAttribute("data-card-align")).toBe("independent"));
 });
+
+it("keeps flow typography independent of slot layout and makes explicit action alignment effective", () => {
+  render(<Card layout="flow" actions="center"><CardTitle>Heading</CardTitle>
+    <CardFooter>Action</CardFooter><CardContent unstyled>Plain</CardContent></Card>);
+  expect(screen.getByText("Heading").className).toContain("wrap-anywhere");
+  expect(screen.getByText("Action").className).toContain("flex flex-wrap justify-center");
+  expect(screen.getByText("Plain").className).toBe("");
+});
+
+it("remeasures comparison tracks after a parent class changes without a resize", async () => {
+  const { container, rerender } = render(<><style>{".pair .tiles { grid-template-columns: 110px 110px } .one .tiles { grid-template-columns: 220px }"}</style>
+    <CardGroup className="pair" align="compare" gridClassName="tiles"><Card/><Card/></CardGroup></>);
+  const group = container.querySelector("[data-card-align]")!;
+  expect(group.getAttribute("data-card-align")).toBe("compare");
+  rerender(<><style>{".pair .tiles { grid-template-columns: 110px 110px } .one .tiles { grid-template-columns: 220px }"}</style>
+    <CardGroup className="one" align="compare" gridClassName="tiles"><Card/><Card/></CardGroup></>);
+  await waitFor(() => expect(group.getAttribute("data-card-align")).toBe("independent"));
+});

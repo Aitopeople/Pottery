@@ -6,9 +6,9 @@ export type { Space } from "@/lib/layout";
 const MIN = { sm: "grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))]", md: "grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))]", lg: "grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))]" } as const;
 export interface SimpleGridProps extends React.ComponentProps<"div"> {
   respondTo?: Basis;
-  gap?: Responsive<Space> | string;
-  rowGap?: Responsive<Space> | string;
-  columnGap?: Responsive<Space> | string;
+  gap?: Responsive<Space | (string & {})>;
+  rowGap?: Responsive<Space | (string & {})>;
+  columnGap?: Responsive<Space | (string & {})>;
   align?: Responsive<Align>;
   justifyItems?: Responsive<"start" | "center" | "end" | "stretch">;
   minChildWidth?: keyof typeof MIN | string;

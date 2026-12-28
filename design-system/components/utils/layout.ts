@@ -205,7 +205,7 @@ export function withBase<T extends string>(value: Responsive<T>, base: T): Respo
 
 // Once an axis is specified, later shorthand changes only affect the other axis.
 // Resolve before generating utilities so stylesheet order cannot change the result.
-function axis(common?: Responsive<Space>, specific?: Responsive<Space>): Responsive<Space> | undefined {
+function axis<T extends string>(common?: Responsive<T>, specific?: Responsive<T>): Responsive<T> | undefined {
   if (!specific) return common;
   if (!common || typeof specific === "string") return specific;
   const shared = typeof common === "string" ? { base: common } : common;
@@ -266,31 +266,61 @@ export function hasPairedGap(classes?: string) {
   }) ?? false;
 }
 
-// Keep custom lengths in utilities so a later local class can still win.
-export type Gap = Responsive<Space> | (string & {});
-export function gapProps(common?: Gap, x?: Gap, y?: Gap, basis?: Basis, fallback?: Space) {
+// Keep every responsive utility literal so Tailwind can discover it in installed source.
+// Each breakpoint gets its own variable. A class override only wins at its own scope.
+const fluid = {
+  "gap": "gap-(--ptry-fluid-gap) md:gap-(--ptry-fluid-gap-md) lg:gap-(--ptry-fluid-gap-lg) @min-[42rem]:gap-(--ptry-fluid-gap-md) @min-[56rem]:gap-(--ptry-fluid-gap-lg)",
+  "gap-x": "gap-x-(--ptry-fluid-gap-x) md:gap-x-(--ptry-fluid-gap-x-md) lg:gap-x-(--ptry-fluid-gap-x-lg) @min-[42rem]:gap-x-(--ptry-fluid-gap-x-md) @min-[56rem]:gap-x-(--ptry-fluid-gap-x-lg)",
+  "gap-y": "gap-y-(--ptry-fluid-gap-y) md:gap-y-(--ptry-fluid-gap-y-md) lg:gap-y-(--ptry-fluid-gap-y-lg) @min-[42rem]:gap-y-(--ptry-fluid-gap-y-md) @min-[56rem]:gap-y-(--ptry-fluid-gap-y-lg)",
+  "width": "w-(--ptry-fluid-width) md:w-(--ptry-fluid-width-md) lg:w-(--ptry-fluid-width-lg) @min-[42rem]:w-(--ptry-fluid-width-md) @min-[56rem]:w-(--ptry-fluid-width-lg)",
+  "limit": "max-w-(--ptry-fluid-limit) md:max-w-(--ptry-fluid-limit-md) lg:max-w-(--ptry-fluid-limit-lg) @min-[42rem]:max-w-(--ptry-fluid-limit-md) @min-[56rem]:max-w-(--ptry-fluid-limit-lg)",
+  "p": "p-(--ptry-fluid-p) md:p-(--ptry-fluid-p-md) lg:p-(--ptry-fluid-p-lg) @min-[42rem]:p-(--ptry-fluid-p-md) @min-[56rem]:p-(--ptry-fluid-p-lg)",
+  "px": "px-(--ptry-fluid-px) md:px-(--ptry-fluid-px-md) lg:px-(--ptry-fluid-px-lg) @min-[42rem]:px-(--ptry-fluid-px-md) @min-[56rem]:px-(--ptry-fluid-px-lg)",
+  "py": "py-(--ptry-fluid-py) md:py-(--ptry-fluid-py-md) lg:py-(--ptry-fluid-py-lg) @min-[42rem]:py-(--ptry-fluid-py-md) @min-[56rem]:py-(--ptry-fluid-py-lg)",
+} as const;
+
+export function lengthProps(key: keyof typeof fluid, value?: Responsive<string>, basis?: Basis, fallback?: string) {
   const style: Record<string, string> = {};
-  function token(value?: Gap) {
-    if (typeof value === "string" && !Object.hasOwn(classes.gap, value)) return;
-    return value as Responsive<Space> | undefined;
-  }
-  const shared = token(common);
-  const base = shared && fallback ? withBase(shared, fallback) : shared;
-  function resolve(key: "gap" | "gap-x" | "gap-y", specific: Gap | undefined, utility: string) {
-    const own = token(specific);
-    const raw = specific && !own ? specific : !shared && (!own || (typeof own === "object" && !own.base)) ? common : undefined;
-    if (typeof raw === "string") style["--ptry-fluid-" + key] = raw;
-    return [raw && utility, layoutClass(key, specific && !own ? undefined : axis(base, own), basis)];
-  }
-  const className = x || y ? [
-    resolve("gap-x", x, "gap-x-(--ptry-fluid-gap-x)"), resolve("gap-y", y, "gap-y-(--ptry-fluid-gap-y)"),
-  ] : resolve("gap", undefined, "gap-(--ptry-fluid-gap)");
+  const slots = typeof value === "string" ? { base: value } : value;
+  const table: Record<string, string> = classes[key];
+  const className = (["base", "md", "lg"] as const).map((at, i) => {
+    const v = slots?.[at] ?? (i === 0 ? fallback : undefined);
+    if (!v) return;
+    const index = i && basis === "container" ? i + 2 : i;
+    if (Object.hasOwn(table, v)) return table[v].split(" ")[index];
+    style["--ptry-fluid-" + key + (i ? "-" + at : "")] = v;
+    return fluid[key].split(" ")[index];
+  }).filter(Boolean).join(" ");
   return { className, style };
 }
 
-export function widthProps(width?: Responsive<Width> | (string & {}), basis?: Basis, fallback?: Width) {
-  if (typeof width === "string" && !Object.hasOwn(classes.width, width))
-    return { className: "w-(--ptry-fluid-width)", style: { "--ptry-fluid-width": width } };
-  const value = width as Responsive<Width> | undefined;
-  return { className: layoutClass("width", value && fallback ? withBase(value, fallback) : value, basis), style: {} };
+export type Gap = Responsive<Space | (string & {})>;
+
+// Split the shorthand only when one axis is overridden. Spaces inside CSS
+// functions belong to the function, including nested calc() and var() fallbacks.
+function onAxis(common: Gap | undefined, horizontal: boolean): Gap | undefined {
+  const part = (v?: string) => {
+    if (!v || Object.hasOwn(classes.gap, v)) return v;
+    const first = trackSpacing("first", { gap: v })?.first;
+    if (!first) return v;
+    const second = v.trim().slice(first.length).trim();
+    return !horizontal || !second ? first : second;
+  };
+  if (!common || typeof common === "string") return part(common);
+  return { base: part(common.base), md: part(common.md), lg: part(common.lg) };
+}
+
+export function spacingProps(kind: "gap" | "p", common?: Gap, x?: Gap, y?: Gap, basis?: Basis, fallback?: Space) {
+  if (!x && !y) return lengthProps(kind, common, basis, fallback);
+  const horizontal = lengthProps(kind === "p" ? "px" : "gap-x", axis(onAxis(common, true), x), basis, fallback);
+  const vertical = lengthProps(kind === "p" ? "py" : "gap-y", axis(onAxis(common, false), y), basis, fallback);
+  return { className: [horizontal.className, vertical.className], style: { ...horizontal.style, ...vertical.style } };
+}
+
+export function gapProps(common?: Gap, x?: Gap, y?: Gap, basis?: Basis, fallback?: Space) {
+  return spacingProps("gap", common, x, y, basis, fallback);
+}
+
+export function widthProps(width?: Responsive<Width | (string & {})>, basis?: Basis, fallback?: Width) {
+  return lengthProps("width", width, basis, fallback);
 }
