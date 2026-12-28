@@ -33,6 +33,7 @@
   "CustomMarks": "사용자 지정 눈금",
   "CustomSlots": "사용자 지정 영역",
   "CustomTracks": "사용자 지정 칸",
+  "FluidTracks": "너비에 따라 달라지는 열과 간격",
   "CustomUnit": "사용자 지정 단위",
   "Danger": "위험",
   "Decorative": "장식용",
