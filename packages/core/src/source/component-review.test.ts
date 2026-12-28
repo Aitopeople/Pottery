@@ -423,3 +423,34 @@ it("tracks literal page inputs through a shared component without using branch g
   expect(part.usage).toBe("used");
   expect(part.archive).toBeUndefined();
 });
+
+it("withdraws archive plans for inline and external HTML modules, including bare relative src", () => {
+  const { write, scan } = project();
+  const old = scan().report.parts[0].archive!;
+  write("index.html", '<script type=module>import {Card} from "./src/components/Card"; render(Card)</script>');
+  write("demo/index.html", '<SCRIPT type="module" src="../src/components/Card.tsx?v=1"></SCRIPT>');
+  write("other.html", '<script type="module" src="src/components/Card.tsx"></script>');
+  expect(scan().edits.has(old)).toBe(false);
+  expect(scan().report.parts[0]).toMatchObject({ usage: "used", pages: ["demo/index.html", "index.html", "other.html"] });
+  write("index.html", '<script type="application/json">{"html":"<a>"}</script>');
+  write("other.html", "<!-- <script src='src/components/Card.tsx'></script> -->");
+  write("demo/index.html", "<script src='/src/main.tsx'></script>");
+  write("src/main.tsx", 'import {Card} from "./components/Card"; render(Card)');
+  expect(scan().report.parts[0].pages).toEqual(["demo/index.html", "src/main.tsx"]);
+  write("src/main.tsx", "");
+  expect(scan().report.parts[0].archive).toBeTruthy();
+});
+
+it.each([
+  ["index.html", "<script type=module>import(path)</script>"],
+  ["index.html", "<base href='/ui/'><script src='Card.tsx'></script>"],
+  ["src/page.astro", "---\nimport {Card} from './components/Card'\n---\n<Card/>"],
+  ["src/App.vue", "<script setup>import {Card} from './components/Card'</script>"],
+  ["src/App.svelte", "<script>import {Card} from './components/Card'</script>"],
+])("keeps unbounded entries out of automatic cleanup (%s)", (file, contents) => {
+  const { write, scan } = project();
+  write(file, contents);
+  expect(scan().report.uncertain).toContain(file);
+  expect(scan().report.parts[0].usage).toBe("uncertain");
+  expect(scan().edits.size).toBe(0);
+});
