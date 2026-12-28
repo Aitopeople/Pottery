@@ -376,7 +376,7 @@ function Directory() {
       <TableHeader><TableRow>{headers.map((h, i) => <TableHead key={h} scope="col" style={i === 0 ? pinned : undefined}
         align={i === headers.length - 1 ? "right" : "start"}>{h}</TableHead>)}</TableRow></TableHeader>
       <TableBody>{rows.map(p => <TableRow key={p.id}>
-        <TableHead scope="row" style={pinned} className="h-[2.25rem] bg-surface! border-e border-line-subtle text-body-sm">
+        <TableHead scope="row" style={pinned} className="h-[2.25rem] [--table-tint:var(--color-surface)] border-e border-line-subtle text-body-sm">
           <span className="flex w-max items-center gap-sm">
             <Avatar decorative size="sm" name={p.name} src={p.portrait} className="size-[1.625rem] bg-primary-subtle text-primary-fg" />
             <span className="max-w-[min(10rem,25vw)]">{p.name}</span>
