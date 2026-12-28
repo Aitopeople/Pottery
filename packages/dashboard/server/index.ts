@@ -1,5 +1,5 @@
 import { caseSource, evidenceStamp } from "./case-links.js";
-import { checkViews, readChecks, readReviews, reviewUpdate } from "./check-history.js";
+import { sourceRuns, checkViews, readChecks, readReviews, reviewUpdate } from "./check-history.js";
 import type { ReviewDecision } from "./check-view.js";
 import { readKeyboardRecords, readVerification } from "./verification-view.js";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
@@ -7,6 +7,7 @@ import { existsSync, lstatSync, globSync, readFileSync, statSync, watch, type FS
 import { basename, dirname, extname, join, normalize, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tokenDraft } from "./tokenDraft.js";
+import { literalRange, projectStyle } from "./project-style.js";
 import { replaceInLine } from "./edit.js";
 import type { ViteDevServer } from "vite";
 import {
@@ -494,7 +495,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
           return runs.length ? [[c.id, { ...record, runs }]] : [];
         }));
         const views = checkViews(config.root, lock?.components[item.name], item.contract?.verificationCases ?? [], stamp, checks, reviews, theme);
-        return { ...item, previews, keyboard, checks: views };
+        return { ...item, previews, keyboard, checks: views, sourceRuns: sourceRuns(config.systemDir, item.contract?.verificationCases ?? []) };
       }),
       ...await usage(),
       project: { root: config.root, name: config.root.split(/[\\/]/).pop() },
@@ -821,27 +822,64 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
         ["hardcoded", "arbitrary-value"].includes(f.rule) && wanted.has(JSON.stringify([f.file, f.line, f.column, f.text])));
       if (matches.length !== locations.length || wanted.size !== locations.length) stale();
       const changes = new Map<string, { abs: string; display: string; before: string; after: string }>();
-      const rows = new Set<string>();
-      let value: string | undefined;
-      for (const f of matches) {
-        const candidate = f.candidates?.find(c => c.token === token && c.from === c.to && c.replacement) ?? stale();
-        value ??= candidate.from;
-        const row = JSON.stringify([f.file, f.line]);
-        if (rows.has(row) || candidate.from !== value) stale();
-        rows.add(row);
-        const abs = assertWritableSource(config, f.file, scope);
-        if (!localPath(abs)) stale();
+      if (typeof token !== "string") stale();
+      const create = /^--project-[a-z][a-z0-9-]{0,47}$/.test(token);
+      const editFile = (file: string) => {
+        const abs = assertWritableSource(config, file, scope);
+        if (!localPath(abs) || isUnder(abs, config.systemDir)) stale();
         if (!changes.has(abs)) {
           const before = readFileSync(abs, "utf8");
-          changes.set(abs, { abs, display: f.file, before, after: before });
+          changes.set(abs, { abs, display: file, before, after: before });
         }
-        const edit = changes.get(abs)!;
+        return changes.get(abs)!;
+      };
+      const limits = new Map<string, number>();
+      let value: string | undefined;
+      // Work right to left so earlier columns never move under a later edit.
+      for (const f of matches.sort((a, b) => b.column - a.column)) {
+        const edit = editFile(f.file);
         const parts = edit.after.split(/(\r?\n)/);
         const i = 2 * (f.line - 1);
         const line = parts[i];
-        if (!line || !f.text || line.split(f.text).length !== 2) stale();
-        parts[i] = replaceInLine(line, f.column, f.text, candidate.replacement) ?? stale();
+        if (!line || !f.text) stale();
+        const key = JSON.stringify([f.file, f.line]);
+        const limit = limits.get(key) ?? Infinity;
+        let start: number, end: number, replacement: string;
+        if (create) {
+          const literal = literalRange(line, f) ?? stale();
+          if (f.property !== matches[0].property) stale();
+          value ??= literal.value;
+          if (literal.value !== value) stale();
+          ({ start, end } = literal);
+          replacement = "var(" + token + ")";
+        } else {
+          const candidate = f.candidates?.find(c => c.token === token && c.from === c.to && c.replacement) ?? stale();
+          value ??= candidate.from;
+          if (candidate.from !== value) stale();
+          start = f.column - 1;
+          if (!line.startsWith(f.text, start)) {
+            // Some older findings point to the containing attribute.
+            if (line.split(f.text).length !== 2 || limit !== Infinity) stale();
+            start = line.indexOf(f.text);
+          }
+          end = start + f.text.length;
+          replacement = candidate.replacement;
+        }
+        if (start < 0 || end > limit) stale();
+        limits.set(key, start);
+        parts[i] = line.slice(0, start) + replacement + line.slice(end);
         edit.after = parts.join("");
+      }
+      if (create) {
+        const global = config.styles.global.replaceAll("\\", "/").replace(/^\.\//, "");
+        if (!global.endsWith(".css") || !scope.has(global) || !projectStyle(matches[0])) stale();
+        const stylesheet = editFile(global);
+        for (const file of scope) {
+          const path = assertWritableSource(config, file, scope);
+          if (!localPath(path) || readFileSync(path, "utf8").includes(token)) stale();
+        }
+        const nl = stylesheet.before.includes("\r\n") ? "\r\n" : "\n";
+        stylesheet.after += nl + ":root { " + token + ": " + value + "; }" + nl;
       }
       const files = [...changes.values()];
       const hash = sha256(JSON.stringify(files));

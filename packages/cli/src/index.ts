@@ -40,6 +40,7 @@ import {
   type ReportFormat,
   type ThemeFile,
 } from "@ptry/core";
+import { caseFixture } from "./fixture.js";
 import { runAdd, runInit } from "./init.js";
 import { formatFind, formatInfo, formatJson } from "./lookup.js";
 import { describeItem, itemInfo, itemApi } from "./itemInfo.js";
@@ -334,6 +335,7 @@ cli
   .option("--plan", m.verify.plan)
   .option("--quick", m.verify.quick)
   .option("--case <id>", m.verify.caseHelp)
+  .option("--fixture", m.verify.fixture)
   .option("--resume <key>", m.verify.resume)
   .option("--reuse <key>", m.verify.development)
   .option("--stress", m.verify.stress)
@@ -341,20 +343,24 @@ cli
   .option("--set <set>", m.verify.set, { default: "pr" })
   .option("--effect <name>", m.verify.effect)
   .option("--format <format>", "text | json", { default: "text" })
-  .action(async (targets: string[], opts: { case?: string; changed?: boolean; plan?: boolean; quick?: boolean; resume?: string; stress?: boolean; base?: string; set: string; effect?: string; format: string }) => {
+  .action(async (targets: string[], opts: { fixture?: boolean; case?: string; changed?: boolean; plan?: boolean; quick?: boolean; reuse?: string; resume?: string; stress?: boolean; base?: string; set: string; effect?: string; format: string }) => {
     if (opts.set !== "pr" && opts.set !== "full") throw new Error(m.verify.badSet(opts.set));
     if (opts.format !== "text" && opts.format !== "json") throw new Error(m.verify.badFormat(opts.format));
     const { runVerify, planVerify, VerifySetupError } = await import("@ptry/dashboard");
     const root = process.cwd();
     // Progress goes to stderr and only to a terminal, so piped JSON stays clean.
     const progress = !opts.plan && opts.format === "text" && process.stderr.isTTY ? (done: number, total: number) => process.stderr.write(`\r${m.verify.progress(done, total)}`) : undefined;
+    if (opts.fixture && (!opts.case || targets.length || opts.changed || opts.base || opts.effect || opts.resume || opts.reuse))
+      throw Error(m.verify.fixture);
+    const fixture = opts.fixture && opts.case ? await caseFixture(root, opts.case) : undefined;
+    if (fixture) console.error(m.verify.reference);
     let report;
     try {
-      const args = { root, targets, caseId: opts.case, stress: opts.stress, changed: opts.changed, base: opts.base, set: opts.set,
+      const args = { root: fixture?.root ?? root, targets, caseId: opts.case, stress: opts.stress, changed: opts.changed, base: opts.base, set: opts.set,
         quick: opts.quick, resume: resumeKey(process.argv.slice(2)), reuse: resumeKey(process.argv.slice(2), "--reuse"), effect: opts.effect } as const;
       if (opts.plan) {
         const plan = await planVerify(args);
-        if (opts.format === "json") console.log(formatJson(plan));
+        if (opts.format === "json") console.log(formatJson(fixture ? { ...plan, referenceOnly: true } : plan));
         else {
           const mib = (bytes: number) => Math.ceil(bytes / 1048576);
           console.log(m.verify.estimate(plan.selected, plan.available, plan.estimatedRuns, plan.unknown.length));
@@ -388,10 +394,11 @@ cli
       };
       throw new Error(messages[error.reason]());
     } finally {
+      fixture?.dispose();
       if (progress) process.stderr.write("\r\x1b[K");
     }
     if (opts.format === "text" && opts.quick && !report.quick) console.log(m.verify.widened);
-    console.log(opts.format === "json" ? formatJson(report) : formatVerify(report));
+    console.log(opts.format === "json" ? formatJson(fixture ? { ...report, referenceOnly: true } : report) : formatVerify(report));
     process.exitCode = report.summary.errors > 0 ? 1 : 0;
   });
 

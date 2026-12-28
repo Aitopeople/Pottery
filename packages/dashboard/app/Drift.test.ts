@@ -122,7 +122,8 @@ it("groups local occurrences, de-duplicates source positions and only offers una
   const rows = [item, { ...item, line: 3 }, { ...item, line: 4 }] as unknown as CheckReport["findings"];
   expect(styleClusters([...rows.slice(0, 2), rows[0]])).toEqual([]);
   expect(styleClusters(rows)[0].token).toMatchObject({ token: "spacing.md" });
-  const conflict = styleClusters([...rows, { ...rows[0], column: 22 }])[0];
+  expect(styleClusters([...rows, { ...rows[0], column: 22 }])[0].token).toBeTruthy();
+  const conflict = styleClusters([...rows, { ...rows[0], column: 3 }])[0];
   expect(conflict.token).toBeFalsy();
   expect(conflict.reason).toBe("sameLine");
   expect(styleClusters(rows.map(r => ({ ...r, candidates: undefined })))[0].token).toBeFalsy();

@@ -131,6 +131,10 @@ Open **Component cleanup** (`#cleanup`) to trace connected pages and review orph
 
 ### Check the rendered screens
 
+For a minimal Vite install, `pnpm pottery verify --case grid.review-tracks --fixture --plan` lists the registry examples and conditions. Omit `--plan` to run with your installed Vite, Tailwind plugin and React dependencies. This disposable check uses registry defaults and removes temporary files and screenshots. Verify your own pages separately. In the design system checkout, `pnpm test:cases grid` records source test history for the dashboard.
+
+In Drift, open a repeated CSS value, choose the occurrences and name a project variable. Preview the diff before applying. The variable goes into the global stylesheet. Changes can undo the whole edit.
+
 ```bash
 pnpm add -D playwright
 pnpm exec playwright install chromium

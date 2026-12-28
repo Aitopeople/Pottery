@@ -60,7 +60,7 @@
               "validator": "case-probe",
               "conditions": ["baseline", "viewport:360 input:touch"],
               "expected": "Tracks and gaps respond at the configured boundaries",
-              "targets": ["grid.stories.tsx::Default"]
+              "targets": ["grid.stories.tsx::Default", "grid.stories.tsx::Container", "grid.stories.tsx::IndependentAxes", "grid.stories.tsx::CustomTracks", "grid.stories.tsx::FluidTracks"]
             }
           ]
         }
