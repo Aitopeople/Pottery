@@ -25,6 +25,14 @@ export default {
   },
 };
 
+export const SearchInput = {
+  args: {
+    className: "w-full max-w-[18rem]",
+    classNames: { input: "font-mono", popup: "rounded-lg" },
+    defaultValue: teams[0],
+  },
+};
+
 export const Default = {
   keyboardFlow: () => {
     const input = { role: "combobox", name: sample({ en: "Team", ko: "팀" }) };

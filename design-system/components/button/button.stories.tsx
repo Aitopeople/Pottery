@@ -185,7 +185,8 @@ export const LocalSurface = {
       <Button variant="soft" className="rounded-full">
         <PotteryIcon name="add" glyph={Plus} />{sample({ en: "Add to collection", ko: "컬렉션에 추가" })}
       </Button>
-      <Button variant="custom" className="bg-fg text-surface hover:not-data-disabled:underline active:not-data-disabled:opacity-80">
+      <Button variant="custom" targetSize="touch" className="shrink-0"
+        surfaceClassName="bg-fg text-surface hover:not-data-disabled:underline active:not-data-disabled:opacity-80">
         {sample({ en: "View collection", ko: "컬렉션 보기" })}<PotteryIcon name="right" glyph={ArrowRight} />
       </Button>
     </div>

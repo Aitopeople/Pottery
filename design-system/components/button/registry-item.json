@@ -31,7 +31,7 @@
           "id": "button.appearance",
           "search": ["버튼과 아이콘 크기", "Button and icon sizes", "아이콘 버튼", "icon button"],
           "exports": ["Button"],
-          "props": ["Button.variant", "Button.iconOnly", "Button.size", "Button.targetSize", "Button.surfaceClassName", "Button.flush", "Button.unstyled"],
+          "props": ["Button.variant", "Button.iconOnly", "Button.size", "Button.targetSize", "Button.className", "Button.surfaceClassName", "Button.flush", "Button.unstyled"],
           "mode": "extensible",
           "summary": "Size the surface and touch target independently while keeping one focusable control."
         }
@@ -112,7 +112,7 @@
         {
           "id": "button.example-surface",
           "capabilities": ["button.appearance"],
-          "summary": "Adjust one detail or replace the surface while retaining target size and focus.",
+          "summary": "Style the button root with className and the visible surface inside a touch target with surfaceClassName.",
           "target": "button.stories.tsx::LocalSurface"
         },
         {
@@ -166,7 +166,7 @@
         "export": "Button",
         "en": ["trigger an action", "icon button", "destructive button", "button with icon", "text button", "borderless button", "tinted button", "outline button", "row action", "bulk action button", "custom button surface", "touch target", "hit area", "icon size"],
         "ko": ["단일 동작", "아이콘 버튼", "위험 동작 버튼", "아이콘 포함 버튼", "텍스트 버튼", "테두리 없는 버튼", "연한 채움 버튼", "외곽선 버튼", "행 동작", "일괄 작업 버튼", "버튼 색상 변경", "버튼 스타일 변경", "터치 영역", "클릭 영역", "아이콘 크기", "클릭 반경"],
-        "when": {"en": "Choose primary, soft, secondary (outline), ghost, text or danger by purpose and repetition. Name iconOnly actions. For 44 or 48px targets use targetSize independently of size. Use className for details, custom for a local surface with size and focus, or unstyled for full control.", "ko": "반복 횟수와 목적에 맞게 채움·외곽선·투명·글자 강조를 고릅니다. 아이콘 전용 버튼에는 이름을 줍니다. targetSize로 44·48px 터치 영역을 따로 확보할 수 있습니다. 일부만 바꾸면 className, 크기와 초점을 유지하면 custom, 모든 모양을 직접 정하면 unstyled를 쓸 수 있습니다."}
+        "when": {"en": "Choose primary, soft, secondary (outline), ghost, text or danger by purpose and repetition. Name iconOnly actions. For 44 or 48px targets use targetSize independently of size. Use className on the root and surfaceClassName on the visible surface inside a touch target. The custom variant keeps size and focus. With unstyled, provide both.", "ko": "반복 횟수와 목적에 맞게 채움·외곽선·투명·글자 강조를 고릅니다. 아이콘 전용 버튼에는 이름을 줍니다. targetSize로 44·48px 터치 영역을 따로 확보할 수 있습니다. className은 루트에, surfaceClassName은 터치 영역 안의 보이는 표면에 적용합니다. custom은 크기와 초점을 유지합니다. unstyled에서는 둘 다 직접 지정합니다."}
       }
     ],
     "exports": ["Button"],

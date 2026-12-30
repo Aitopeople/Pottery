@@ -123,7 +123,13 @@ export function PageShell({ title, description, actions, filters, sidebar, separ
                   if (open && menu.current) setDirection(getComputedStyle(menu.current).direction === "rtl" ? "rtl" : "ltr");
                   setNavOpen(open);
                 }}>
-                  <SheetTrigger ref={menu} render={<Button iconOnly variant="ghost" aria-label={l.menu} className={cn("shrink-0", hiddenWide)} />}>
+                  <SheetTrigger ref={menu}
+                    onBlur={event => {
+                      if (navOpen || event.relatedTarget || event.currentTarget.getClientRects().length) return;
+                      const destination = finalFocus();
+                      if (destination !== true) destination.focus();
+                    }}
+                    render={<Button iconOnly variant="ghost" aria-label={l.menu} className={cn("shrink-0", hiddenWide)} />}>
                     <MenuIcon />
                   </SheetTrigger>
                   <SheetContent finalFocus={finalFocus} dir={direction} side={direction === "rtl" ? "right" : "left"} onClick={closeOnLink}>
@@ -178,7 +184,14 @@ export function PageShell({ title, description, actions, filters, sidebar, separ
       className,
     )} {...props}>
       {hasSidebar && (
-        <div data-slot="page-shell-sidebar" ref={sidebarElement} tabIndex={-1} className={cn("hidden", local ? "@min-[56rem]:block" : "lg:block", classNames?.sidebar)}>
+        <div data-slot="page-shell-sidebar" ref={sidebarElement} tabIndex={-1}
+          onBlurCapture={event => {
+            // A breakpoint can hide the focused link without another focus target.
+            if (!event.relatedTarget && !event.currentTarget.getClientRects().length && menu.current?.getClientRects().length) {
+              menu.current.focus();
+            }
+          }}
+          className={cn("hidden", local ? "@min-[56rem]:block" : "lg:block", classNames?.sidebar)}>
           {sidebar}
         </div>
       )}

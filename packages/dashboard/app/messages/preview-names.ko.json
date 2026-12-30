@@ -27,6 +27,7 @@
   "CalendarEntry": "날짜 제한과 직접 입력",
   "SeparateActions": "버튼별 강조를 다르게 지정한 그룹",
   "ActionChoices": "버튼 강조와 아이콘",
+  "SearchInput": "검색 입력란과 목록 꾸미기",
   "GroupedSearch": "그룹별 장소 선택",
   "OpenSteps": "순서와 무관한 단계 이동",
   "BranchChoices": "펼치기와 하위 항목 선택 분리",

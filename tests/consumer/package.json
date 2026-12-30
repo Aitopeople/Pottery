@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "measure:table": "node measure-table.mjs",
     "bundle": "tsc -p tsconfig.json --noEmit && vite build",
     "typecheck": "tsc --noEmit -p .",
     "pottery": "node ../../packages/cli/dist/index.js"

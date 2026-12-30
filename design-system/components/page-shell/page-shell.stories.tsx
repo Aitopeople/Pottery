@@ -343,7 +343,7 @@ function Workspace() {
   return (
     <div ref={workspace} className="text-body-sm text-fg">
       <Section as="header" columnGap="md" rowGap="xs" className="flex-row flex-wrap items-center border-b border-line py-xs">
-        <div className="flex w-full items-center gap-sm px-sm lg:w-[16rem] lg:border-e border-line">
+        <div className="flex w-full flex-wrap items-center gap-sm px-sm lg:w-[16rem] lg:border-e border-line">
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger render={<Button className="lg:hidden" targetSize="touch" variant="ghost" iconOnly aria-label={shellLabels()?.menu ?? "Open navigation"} />}>
               <Menu size={20} aria-hidden />
@@ -358,7 +358,7 @@ function Workspace() {
               <div className="min-h-0 flex-1">{nav}</div>
             </SheetContent>
           </Sheet>
-          <strong className="inline-flex items-center gap-xs text-heading-sm"><BookOpen aria-hidden size={20} className="text-primary-fg" />{label}</strong>
+          <strong className="inline-flex min-w-0 items-center gap-xs text-heading-sm wrap-anywhere"><BookOpen aria-hidden size={20} className="text-primary-fg" />{label}</strong>
           <Button ref={toggle} aria-label={sample({ en: "Side navigation", ko: "측면 탐색" })} aria-expanded={!collapsed}
             iconOnly variant="ghost" className="ms-auto hidden lg:inline-flex" onClick={() => collapse(!collapsed)}>
             <PanelLeft size={20} aria-hidden />

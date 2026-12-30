@@ -31,7 +31,7 @@ export function SidebarItem({ active, icon, children, className, ...props }: Rea
       data-slot="sidebar-item"
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex min-h-control-md items-center gap-xs rounded-md px-sm py-2xs text-body-sm pointer-coarse:min-h-touch text-fg-subtle outline-hidden hover:bg-surface-muted hover:text-fg aria-[current=page]:bg-primary-subtle aria-[current=page]:font-medium aria-[current=page]:text-primary-fg " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+        "flex min-h-control-md items-center gap-xs rounded-md px-sm py-2xs text-body-sm pointer-coarse:min-h-touch text-fg-subtle hover:bg-surface-muted hover:text-fg aria-[current=page]:bg-primary-subtle aria-[current=page]:font-medium aria-[current=page]:text-primary-fg " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
         icon != null && "group-data-rail/sidebar:justify-center group-data-rail/sidebar:px-0",
         className,
       )}

@@ -91,8 +91,11 @@ describe("Menubar keyboard", () => {
     await user.keyboard("{ArrowDown}");
     await screen.findByRole("menuitem", { name: "New order" });
     await user.keyboard("{ArrowRight}");
-    await screen.findByRole("menuitem", { name: "Compact" });
-    expect(screen.queryByRole("menuitem", { name: "New order" })).toBeNull();
+    // The next menu can mount before the previous one finishes closing.
+    await waitFor(() => {
+      expect(screen.getByRole("menuitem", { name: "Compact" })).toBeTruthy();
+      expect(screen.queryByRole("menuitem", { name: "New order" })).toBeNull();
+    });
     const disabled = screen.getByRole("menuitem", { name: "Archived" });
     expect(disabled.getAttribute("aria-disabled")).toBe("true");
     disabled.focus();

@@ -27,14 +27,14 @@ describe.runIf(existsSync(chromium.executablePath()))("Workshop workflows", { ti
       cpSync(join(repo, "design-system", file), join(copy.dir, "design-system", file), { recursive: true });
     }
     for (const file of ["package.json", "pottery.config.ts", "tsconfig.json", "vite.config.ts",
-      ".pottery/preview.tsx", "ai-label.html", "src"]) {
+      ".pottery/preview.tsx", "ai-label.html", "table-measure.html", "src"]) {
       cpSync(join(repo, "tests/consumer", file), join(root, file), { recursive: true });
     }
     server = await startDashboard({ root,
       port: 15300 + Math.floor(Math.random() * 200) });
     consumer = await createServer({
       root, cacheDir: join(tmpdir(), "workshop-vite"), server: { host: "127.0.0.1", port: 0, watch: null, hmr: false },
-      optimizeDeps: { entries: ["ai-label.html", "src/pages/workshop-review.stories.tsx"] },
+      optimizeDeps: { entries: ["ai-label.html", "table-measure.html", "src/pages/workshop-review.stories.tsx"] },
     });
     await consumer.listen();
     browser = await chromium.launch();
@@ -415,5 +415,180 @@ describe.runIf(existsSync(chromium.executablePath()))("Workshop workflows", { ti
     const next = await theme();
     expect(next.slice(0, 2)).toEqual(["light", "ltr"]);
     expect(next[2]).not.toBe(initial[2]);
+  });
+
+  it("moves between available sessions with one table stop and distinguishes zero from missing", async () => {
+    await open("insights", "Attendance");
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    const host = page.locator("[data-slot=table-container]");
+    expect(await host.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.evaluate(() => { document.documentElement.style.removeProperty("font-size"); });
+    const compare = button("Compare PM");
+    await compare.focus();
+    await press("Tab");
+    await focused(button("Mon AM 8"));
+    await press("ArrowDown");
+    await focused(button("Wed AM 5"));
+    await press("ArrowRight");
+    await press("ArrowUp");
+    await focused(button("Tue PM 0"));
+    await press("Enter");
+    expect(await page.getByRole("status").innerText()).toBe("Tue PM 0");
+    await press("Shift+Tab");
+    await focused(compare);
+    await press("Space");
+    expect(await button("Tue PM 0").count()).toBe(0);
+    await press("Tab");
+    await focused(button("Mon AM 8"));
+    await press("End");
+    await focused(button("Wed AM 5"));
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await page.locator(".recharts-line").first().waitFor();
+    expect(await page.locator(".recharts-line").count()).toBe(1);
+  });
+
+  it.each(["Asia/Seoul", "America/New_York"])("keeps calendar days separate from instants in %s", async timezoneId => {
+    await page.close();
+    page = await browser.newPage({ timezoneId, viewport: { width: 360, height: 780 }, reducedMotion: "reduce" });
+    page.on("pageerror", error => errors.push(error.message));
+    await open("insights", "Reservations");
+    const form = () => page.locator("form").evaluate(node => Object.fromEntries(new FormData(node as HTMLFormElement)));
+    const slots = page.getByRole("radio");
+    expect(await page.locator("fieldset label").allTextContents()).toEqual(["01:30 GMT-4", "01:30 GMT-5", "20:30 GMT-5"]);
+    await slots.first().check();
+    expect(await form()).toEqual({ day: "2026-11-01", instant: "2026-11-01T05:30:00Z" });
+    await press("ArrowDown");
+    expect(await form()).toEqual({ day: "2026-11-01", instant: "2026-11-01T06:30:00Z" });
+    await press("ArrowDown");
+    expect(await page.locator("output").innerText()).toContain("Nov 2");
+    expect((await form()).day).toBe("2026-11-01");
+    const trigger = page.locator("[data-slot=date-picker]");
+    await trigger.press("Enter");
+    const field = page.locator('input[type="date"]');
+    await field.fill("2026-03-08");
+    await field.press("Enter");
+    await focused(trigger);
+    expect(await form()).toEqual({ day: "2026-03-08" });
+    expect(await page.locator("fieldset label").allTextContents()).toEqual(["01:30 GMT-5", "03:30 GMT-4"]);
+  });
+
+  it("hands off the open menu to the selected destination without duplicate links", async () => {
+    await open("insights", "Navigation");
+    const menu = button("Open navigation");
+    const bookings = page.getByRole("link", { name: "Bookings" });
+    await menu.press("Enter");
+    await bookings.press("Enter");
+    await focused(menu);
+    await menu.press("Enter");
+    await page.getByRole("dialog").waitFor();
+    await press("Escape");
+    await focused(menu);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await focused(bookings);
+    await page.setViewportSize({ width: 360, height: 780 });
+    await focused(menu);
+    await press("Enter");
+    await page.getByRole("dialog").waitFor();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
+    await focused(bookings);
+    expect(await bookings.getAttribute("aria-current")).toBe("page");
+    expect(await page.getByRole("link").count()).toBe(2);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await menu.waitFor();
+    await focused(menu);
+    expect(await page.getByRole("link").count()).toBe(0);
+    await menu.press("Enter");
+    expect(await bookings.getAttribute("aria-current")).toBe("page");
+    expect(await page.getByRole("link").count()).toBe(2);
+  });
+
+  it("keeps earlier messages in view and protects an edit made while regenerating", async () => {
+    await open("history", "ReminderReview");
+    const log = page.getByRole("log");
+    const input = page.getByRole("textbox", { name: "Current reminder" });
+    const apply = button("Use suggestion");
+    const generate = button("Regenerate reminder");
+    await log.press("Home");
+    await expect.poll(() => log.evaluate(el => el.scrollTop)).toBe(0);
+    await button("Jump to new messages").waitFor();
+    await input.fill("Bring clay");
+    await generate.press("Enter");
+    await input.fill("Bring tools");
+    await button("Show sample response").press("Enter");
+    await apply.waitFor();
+    expect(await log.evaluate(el => el.scrollTop)).toBe(0);
+    expect(await page.locator("del").innerText()).toBe("Bring clay");
+    expect(await page.locator("ins").innerText()).toContain("Studio B");
+    expect(await apply.isDisabled()).toBe(true);
+    await button("Discard suggestion").press("Enter");
+    await focused(generate);
+    expect(await page.getByRole("status").innerText()).toBe("Suggestion discarded");
+    expect(await input.inputValue()).toBe("Bring tools");
+    await press("Enter");
+    await button("Show sample response").press("Enter");
+    await button("Jump to new messages").press("Enter");
+    await focused(log);
+    await expect.poll(() => log.evaluate(el => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThan(2);
+    await apply.press("Enter");
+    await focused(generate);
+    expect(await page.getByRole("status").innerText()).toBe("Suggestion applied");
+    expect(await input.inputValue()).toContain("Studio B");
+    await page.getByRole("link", { name: "View the timetable" }).press("Enter");
+    await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe("clay-schedule");
+  });
+
+  it.each(["page", "virtual"])("keeps the draft and selection across a large %s table", async mode => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const url = new URL("/table-measure.html?mode=" + mode + "&rows=10000", consumer.resolvedUrls!.local[0]);
+    await page.goto(url.href);
+    const check = page.getByRole("checkbox", { name: "Select R00001" });
+    await check.check();
+    const rows = page.locator("tbody tr:has(td[data-slot=table-cell])");
+    expect(await rows.count()).toBeLessThanOrEqual(50);
+    const edit = button("Edit Class for R00001");
+    const input = page.getByRole("textbox", { name: "Edit Class for R00001" });
+    await edit.press("Enter");
+    await input.fill("Draft");
+    if (mode === "page") {
+      await button("Next page").press("Enter");
+      await input.waitFor({ state: "detached" });
+      await button("Previous page").press("Enter");
+      await focused(button("Previous page"));
+    } else {
+      const host = page.locator("[data-slot=table-container]");
+      await host.evaluate(el => { el.scrollTop = el.scrollHeight; });
+      const last = button("Edit Class for R10000");
+      await last.waitFor({ state: "attached" });
+      // Measuring variable heights can extend the scroll range at first arrival.
+      await last.scrollIntoViewIfNeeded();
+      await expect.poll(() => last.evaluate(el => {
+        const { left, top, height } = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(left + 5, top + height / 2));
+      })).toBe(true);
+      expect(await input.evaluate(el => document.activeElement === el)).toBe(true);
+      await host.evaluate(el => { el.scrollTop = 0; });
+    }
+    expect(await input.inputValue()).toBe("Draft");
+    await input.press("Escape");
+    await focused(edit);
+    expect(await check.isChecked()).toBe(true);
+  });
+
+  it.each([["en", "Design", "Engineering"], ["ko", "디자인", "개발"]])("styles the actual %s search input and retains keyboard selection", async (lang, initial, next) => {
+    const url = new URL("/__pottery/preview", server.previewUrl);
+    url.search = new URLSearchParams({ lang, story: "src/components/ui/combobox.stories.tsx::SearchInput" }).toString();
+    await page.goto(url.href);
+    const input = page.getByRole("combobox", { name: lang === "ko" ? "팀" : "Team", exact: true });
+    await expect.poll(() => input.inputValue()).toBe(initial);
+    expect(await input.evaluate(el => el.classList.contains("font-mono"))).toBe(true);
+    await input.fill(next);
+    await page.getByRole("option", { name: next }).waitFor();
+    await input.press("ArrowDown");
+    await press("Enter");
+    await page.getByRole("listbox").waitFor({ state: "hidden" });
+    expect(await input.inputValue()).toBe(next);
+    expect(await input.evaluate(el => el.matches(":focus-visible"))).toBe(true);
   });
 });

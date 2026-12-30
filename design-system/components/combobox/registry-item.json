@@ -38,7 +38,7 @@
         {
           "id": "combobox.selection",
           "search": ["여러 항목 선택", "직원 여러 명 선택", "여러 명 선택", "다중 선택", "select multiple employees", "multi select", "select multiple items"],
-          "props": ["Combobox.options", "Combobox.multiple", "Combobox.renderSummary", "Combobox.filter", "Combobox.limit", "Combobox.status", "Combobox.renderOption", "Combobox.onListScroll", "Combobox.virtualized", "Combobox.renderList", "Combobox.onItemHighlighted"],
+          "props": ["Combobox.options", "Combobox.className", "Combobox.classNames", "Combobox.multiple", "Combobox.renderSummary", "Combobox.filter", "Combobox.limit", "Combobox.status", "Combobox.renderOption", "Combobox.onListScroll", "Combobox.virtualized", "Combobox.renderList", "Combobox.onItemHighlighted"],
           "exports": ["Combobox"],
           "mode": "built-in",
           "summary": "Filter options and select one or several values",
@@ -133,6 +133,7 @@
         }
       ],
       "examples": [
+        {"id":"combobox.example-input","capabilities":["combobox.selection"],"summary":"Size the group with className, style typed text with classNames.input and round the list with classNames.popup.","target":"combobox.stories.tsx::SearchInput"},
         {"id":"combobox.example-grouped-search","capabilities":["combobox.selection","combobox.bulk"],"summary":"Select available places by group","target":"combobox.stories.tsx::GroupedSearch"}
       ]
     },
@@ -143,7 +144,7 @@
       "base-ui": "beta"
     },
     "roles": [
-      {"export":"Combobox","en":["multi select","searchable multi select","filter options","searchable select","grouped options"],"ko":["다중 선택","검색 선택","여러 항목 선택","복수 선택","선택지 검색","그룹별 옵션"],"when":{"en":"Group or disable individual options. For remote results, set filter to false and supply status. Use virtualized only with indexed rendering and keyboard scrolling.","ko":"그룹이나 비활성 상태를 항목별로 정합니다. 서버 검색 결과는 filter를 끄고, 가상화 시에는 인덱스와 키보드 스크롤을 연결합니다."}},
+      {"export":"Combobox","en":["multi select","searchable multi select","filter options","searchable select","grouped options"],"ko":["다중 선택","검색 선택","여러 항목 선택","복수 선택","선택지 검색","그룹별 옵션"],"when":{"en":"Use className on the group, classNames.input on the text field and classNames.popup on the popup. Group or disable individual options. For remote results, set filter to false and supply status. Use virtualized only with indexed rendering and keyboard scrolling.","ko":"className은 그룹, classNames.input은 실제 입력란, classNames.popup은 팝업에 적용합니다. 그룹이나 비활성 상태를 항목별로 정합니다. 서버 검색 결과는 filter를 끄고, 가상화 시에는 인덱스와 키보드 스크롤을 연결합니다."}},
       {"export":"latestOptions","en":["cancel stale queries"],"ko":["이전 검색 취소"],"when":{"en":"Cancel stale searches and ignore late responses.","ko":"이전 검색 요청을 취소하고 늦게 도착한 응답을 무시합니다."}},
       {"export":"selectionScope","en":["select filtered options"],"ko":["검색 결과 전체 선택"],"when":{"en":"Select enabled options within a scope.","ko":"지정한 범위에서 선택 가능한 항목만 한꺼번에 변경합니다."}}
     ],
