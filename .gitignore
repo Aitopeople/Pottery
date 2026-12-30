@@ -9,6 +9,8 @@ coverage/
 *.log
 .DS_Store
 **/.pottery/cache/
+# Local task notes, preview captures and measurement files
+**/.pottery/work/
 # Copied from skills/ by the CLI build
 packages/cli/skills/
 # Generated at pack time from drift-rules.ts
