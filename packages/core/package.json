@@ -26,6 +26,10 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
+    "./discovery": {
+      "types": "./dist/find/discovery.d.ts",
+      "default": "./dist/find/discovery.js"
+    },
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"

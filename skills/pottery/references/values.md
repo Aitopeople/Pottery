@@ -14,7 +14,7 @@ Columns, widths, heights, ratios, position, and space that is a share of the win
 
 ## Large type and space
 
-`text-display-xl` and `text-display-lg` grow with the window, for what leads a page. `py-section` sets apart the sections of a long page, and `duration-reveal` is for content appearing on it. Use the scale that makes the reading order clear.
+`text-display-xl` and `text-display-lg` grow with the window, for what leads a page. `py-section` and the `fluid-section` spacing prop use `spacing.section`. The `section` prop value uses `layout.section-gap`. `duration-reveal` is for content appearing on the page. Use the scale that makes the reading order clear.
 
 ## Local expression
 

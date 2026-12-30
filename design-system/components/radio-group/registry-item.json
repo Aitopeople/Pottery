@@ -15,6 +15,7 @@
     "field"
   ],
   "files": [
+    {"path":"radio-group-rating.tsx","target":"radio-group-rating.tsx","type":"registry:ui"},
     {
       "path": "radio-group.base-ui.tsx",
       "target": "radio-group.tsx",
@@ -31,6 +32,7 @@
     "contract": {
       "version": 2,
       "capabilities": [
+        {"id":"radio-group.rating","exports":["Rating"],"mode":"composable","summary":"Choose a labeled rating with a caller-defined scale"},
         {
           "id": "radio-group.choice",
           "exports": ["RadioGroup", "RadioGroupItem"],
@@ -40,6 +42,7 @@
         }
       ],
       "verificationCases": [
+        {"id":"radio-group.rating-unit","capabilities":["radio-group.rating"],"given":"Choose a labeled rating with a caller-defined scale","action":"Run the referenced test.","expected":"submits a chosen fractional rating","evidence":{"kind":"unit","file":"radio-group-rating.test.tsx","test":"submits a chosen fractional rating"}},
         {
           "id": "radio-group.unit",
           "capabilities": ["radio-group.choice"],
@@ -86,24 +89,20 @@
           ]
         }
       ],
-      "examples": []
+      "examples": [
+        {"id":"radio-group.example-rating-scale","capabilities":["radio-group.rating"],"summary":"Choose a score on a custom scale","target":"radio-group.stories.tsx::RatingScale"}
+      ]
     },
+    "features": {"rating":{"files":["radio-group-rating.tsx"],"api":["Rating"],"capabilities":["radio-group.rating"],"standalone":{}}},
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"
     },
     "roles": [
-      {
-        "export": "RadioGroup",
-        "en": ["one visible choice", "single choice group", "mutually exclusive options"],
-        "ko": ["한 가지 선택", "펼친 단일 선택", "하나만 체크"],
-        "when": {"en": "Show all options and allow one choice. Consider Select when the list should stay collapsed.", "ko": "모든 선택지를 보여 주고 하나만 고르게 한다. 접힌 목록이 필요하면 Select를 검토한다."}
-      }
+      {"export":"RadioGroup","en":["one visible choice","single choice group","mutually exclusive options"],"ko":["한 가지 선택","펼친 단일 선택","하나만 체크"],"when":{"en":"Show all options and allow one choice. Consider Select when the list should stay collapsed.","ko":"모든 선택지를 보여 주고 하나만 고르게 한다. 접힌 목록이 필요하면 Select를 검토한다."}},
+      {"export":"Rating","en":["rating scale"],"ko":["평점"],"when":{"en":"Choose a labeled rating with a caller-defined scale.","ko":"직접 정한 척도에서 이름이 있는 평점 하나를 선택합니다."}}
     ],
-    "exports": [
-      "RadioGroup",
-      "RadioGroupItem"
-    ],
+    "exports": ["RadioGroup","RadioGroupItem","Rating"],
     "tokens": [
       "color.primary",
       "color.line.strong",

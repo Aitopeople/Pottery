@@ -33,6 +33,7 @@
       "capabilities": [
         {
           "id": "field.feedback",
+          "search": ["필드 오류", "field error"],
           "exports": ["Field", "FieldLabel", "FieldControl", "FieldDescription", "FieldError", "FormValue", "useFormReset"],
           "mode": "built-in",
           "summary": "Associate control, label, description and validity",

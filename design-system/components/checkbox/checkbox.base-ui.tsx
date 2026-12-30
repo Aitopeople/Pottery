@@ -1,3 +1,5 @@
+import { Minus, Check } from "lucide-react";
+import { PotteryIcon } from "@/lib/pottery-icons";
 import * as React from "react";
 import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
 import { cn } from "@/lib/utils";
@@ -18,13 +20,9 @@ export function Checkbox({ size = "md", unstyled, renderIndicator, classNames, c
         render={(indicatorProps, state) => (
           <span {...indicatorProps} aria-hidden>
             {renderIndicator ? renderIndicator({ indeterminate: state.indeterminate }) : state.indeterminate ? (
-              <svg viewBox="0 0 12 12" aria-hidden className={cn(!unstyled && "cn-icon", classNames?.icon)}>
-                <path d="M2.5 6h7" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-              </svg>
+              <PotteryIcon name="subtract" glyph={Minus} size="sm" unstyled={unstyled} className={cn(!unstyled && "cn-icon", classNames?.icon)} />
             ) : (
-              <svg viewBox="0 0 12 12" aria-hidden className={cn(!unstyled && "cn-icon", classNames?.icon)}>
-                <path d="M2.5 6.25 5 8.5l4.5-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <PotteryIcon name="check" glyph={Check} size="sm" unstyled={unstyled} className={cn(!unstyled && "cn-icon", classNames?.icon)} />
             )}
           </span>
         )}

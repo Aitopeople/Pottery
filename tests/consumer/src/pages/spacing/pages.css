@@ -1,0 +1,126 @@
+/* Each example owns its palette and typography. Pottery owns the layout. */
+.spacing-demo {
+  --ink: #15231f;
+  --paper: #faf9f4;
+  --rule: #c4c7ba;
+  --subtle: #4e5d56;
+  min-height: 100vh;
+  font-family: "Pretendard Variable", "Noto Sans KR", system-ui, sans-serif;
+  font-size: 1rem;
+  letter-spacing: -.025em;
+  background: var(--paper);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.spacing-demo button, .spacing-demo select { cursor: pointer }
+.spacing-demo :is(a,button,select):focus-visible { outline: 3px solid currentColor; outline-offset: 3px }
+.demo-mast, .demo-mast strong, .save-story, .shop-bar, .shop-name, .sales-heading, .sales-period, .kpi-line, .chart-label, .channel-row, .channel-row > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: .6rem;
+  row-gap: .5rem;
+  flex-wrap: wrap;
+}
+.demo-mast { padding-block: 1.1rem; border-bottom: 1px solid var(--rule) }
+.journal-logo { font: bold 2.3rem/1 Georgia, serif; letter-spacing: -.075em }
+.journal-number, .journal-time, .journal-label { font-size: .85rem; font-weight: 600; letter-spacing: .065em }
+.save-story { min-height: 2.5rem; min-width: 2.5rem; font-size: .875rem; justify-content: center }
+.journal-cover { padding-block: clamp(1.75rem, 4.3vw, 5rem) }
+.journal-heading { align-self: center; }
+.journal-heading h1 { font: 500 clamp(3rem, 5.7vw, 6.8rem)/1.15 "Batang", "바탕", Georgia, serif; letter-spacing: -.08em; margin-top: clamp(1rem, 2.3vw, 2rem) }
+.journal-heading h1 span { display: block }
+.journal-label { display: flex; align-items: center; gap: .8rem }
+.journal-label::before { content: ""; width: 1.8rem; height: 1px; background: currentColor }
+.journal-photo { position: relative; min-height: clamp(27rem, 40vw, 50rem); background: #37594b; color: white }
+.journal-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% center }
+.journal-intro { align-self: end; padding-bottom: 1rem; }
+.journal-intro p, .journal-body p { font-size: clamp(1rem, 1.3vw, 1.25rem); line-height: 1.85; color: var(--subtle); max-width: 54ch }
+.journal-intro a { display: inline-flex; align-items: center; gap: 1.5rem; border-bottom: 1px solid; padding-bottom: .45rem; font-size: .94rem; font-weight: 600 }
+.journal-body { border-top: 1px solid var(--rule); padding-block: clamp(2rem, 4.5vw, 5rem) var(--spacing-section) }
+.journal-time { margin-top: .55rem }
+.journal-body h2 { font-size: clamp(1.5rem, 2.5vw, 2.6rem); line-height: 1.3; margin-bottom: 1.5rem; letter-spacing: -.05em }
+@media (width < 48rem) {
+  .demo-mast { padding-block: .7rem }
+  .journal-logo { font-size: 1.85rem }
+  .journal-number { font-size: .75rem }
+  .journal-heading h1 { font-size: clamp(3rem,12.4vw,4rem) }
+  .journal-photo { min-height: auto; aspect-ratio: 1.35 }
+  .journal-intro { padding-bottom: 0 }
+  .journal-time { margin-top: 0 }
+}
+
+.print-store { --paper: #fff; --ink: #171616; --rule: #222; padding-bottom: 3rem }
+.shop-brand { font-size: clamp(1.6rem, 2.35vw, 2.25rem); font-weight: 900; letter-spacing: -.07em; line-height: 1.25; gap: 0 }
+.shop-brand span { color: #e33c13; margin-inline: .08em; line-height: 1.3 }
+.shop-edition { font: 600 .74rem/1.2 monospace; letter-spacing: .04em }
+.print-store h1 { font-size: clamp(2.1rem, 4.5vw, 4.75rem); font-weight: 750; letter-spacing: -.065em; line-height: 1.15; margin-block: clamp(2rem, 3.6vw, 4rem) 1.5rem }
+.print-store sup { font-size: .38em; top: -1em; margin-left: .4em; font-weight: 550; letter-spacing: -.03em }
+.shop-bar { margin-bottom: clamp(1rem, 2vw, 2rem); font-size: .9rem }
+.shop-filter { padding: .5rem 1rem; border: 1px solid var(--rule); border-radius: 2rem; font-weight: 550 }
+.shop-filter[aria-pressed=true] { background: var(--ink); color: var(--paper) }
+.shop-bar select { max-width: 100%; padding: .45rem .3rem; background: var(--paper); color: var(--ink) }
+.poster-mount { background: #f3f2ef; padding: 10% 15%; }
+.poster-art { display: block; width: 100%; box-shadow: 1px 3px 5px rgb(45 30 20 / .16), 6px 9px 20px rgb(45 30 20 / .09) }
+.shop-name { align-items: start; padding-top: .85rem; gap: .4rem }
+.shop-name h2 { font-size: 1.07rem; font-weight: 700; letter-spacing: -.02em }
+.shop-name p { font-size: .9rem; color: var(--subtle); margin-top: .15rem }
+.shop-name button { display: grid; place-items: center; min-height: 2rem; min-width: 2rem }
+.shop-name button[aria-pressed=true] { color: #c23110 }
+.empty-prints { padding-block: 4rem; text-align: center }
+@media (width < 32rem) {
+  .shop-filter { padding-inline: .75rem }
+  .shop-bar { font-size: .84rem }
+  .shop-name { padding-top: .55rem }
+  .shop-name h2 { font-size: .97rem }
+  .shop-edition { font-size: .65rem }
+}
+
+.sales-page {
+  --paper: #f4f6fa;
+  --panel: #fff;
+  --ink: #151f36;
+  --subtle: #56617a;
+  --rule: #dfe3eb;
+  --blue: #2950d2;
+  font-variant-numeric: tabular-nums;
+}
+.sales-page .demo-mast { padding-top: 0; padding-bottom: 1.25rem }
+.sales-page .demo-mast strong { font: 750 1.5rem/1.25 system-ui; letter-spacing: -.05em }
+.sales-page .demo-mast svg { color: var(--blue) }
+.sales-page .demo-mast span, .sales-note, .chart-label span, .sales-heading p { color: var(--subtle); font-size: .85rem }
+.sales-heading { padding-block: .6rem; gap: .8rem }
+.sales-heading h1 { font-size: clamp(1.55rem, 2.4vw, 2.3rem); line-height: 1.25; font-weight: 720; letter-spacing: -.045em }
+.sales-heading p { margin-top: .4rem }
+.sales-period { border-radius: .65rem; border: 1px solid var(--rule); padding: .2rem; gap: .1rem; background: var(--panel) }
+.sales-period button { padding: .46rem .96rem; font-size: .875rem; font-weight: 600; border-radius: .45rem; color: var(--subtle) }
+.sales-period [aria-pressed=true] { background: #284bce; color: white }
+.sales-panel { border: 1px solid var(--rule); background: var(--panel); border-radius: 1rem; padding: clamp(1rem, 2vw, 2rem) }
+.sales-panel h2 { font-size: 1.1rem; font-weight: 650; letter-spacing: -.04em }
+.kpi h2 { font-size: .9rem; font-weight: 500; color: var(--subtle) }
+.kpi strong { display: block; font-size: clamp(1.25rem, 2.2vw, 2.25rem); letter-spacing: -.045em; margin-block: .4rem .75rem }
+.kpi-line span { display: inline-flex; align-items:center; font-size: .86rem; font-weight: 650; gap: .15rem }
+.gain { color: #037258 }
+.loss { color: #b23323 }
+.chart-label { margin-bottom: 1.4rem }
+.revenue button { font-size: .875rem; color: var(--blue); margin-top: .6rem; text-decoration: underline; text-underline-offset: .2rem }
+.revenue ol { line-height: 1.7; font-size: .9rem }
+.parts { display: flex; gap: 3px; border-radius: .35rem; overflow: hidden; height: 1.1rem; margin-block: 2rem 1rem }
+.channel-row { padding-block: 1.18rem; font-size: .96rem }
+.channel-row + .channel-row { border-top: 1px solid var(--rule) }
+.channel-row span { width: .675rem; height: .675rem; border-radius: 50% }
+@media (width < 48rem) {
+  .kpi:first-child strong { font-size: 1.7rem }
+  .kpi:not(:first-child) svg[data-slot=sparkline] { display: none }
+  .channel-row { padding-block: .875rem }
+  .sales-period button { padding-inline: .65rem }
+}
+@media (prefers-color-scheme: dark) {
+  .spacing-demo { --paper: #161a18; --ink: #f5f4ed; --rule: #485149; --subtle: #c1c9c2 }
+  .print-store { --paper: #151515; --rule: #aaa }
+  .poster-mount { background: #292929 }
+  .shop-name button[aria-pressed=true] { color: #ff8069 }
+  .sales-page { --paper: #10131c; --panel: #1b2130; --rule: #404756; --blue: #a5bfff }
+  .sales-page .gain { color: #6addbb }
+  .sales-page .loss { color: #ffa18f }
+}

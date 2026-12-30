@@ -54,7 +54,11 @@ export interface ComponentState {
 
 export interface CatalogItem {
   previews?: string[];
+  roles?: import("@ptry/core").ComponentRole[];
   contract?: import("@ptry/core").ComponentContract;
+  features?: Record<string, import("@ptry/core").RegistryFeature>;
+  installedFeatures?: string[];
+  previewGroups?: import("@ptry/core").PreviewGroup[];
   checks?: Record<string, CheckView>;
   sourceRuns?: Record<string, { at: string; result: "passed" | "failed" | "missing" }>;
   keyboard?: Record<string, { at: string; runs: { target: string; condition: string; errors: number; reused: boolean }[] }>;
@@ -91,6 +95,7 @@ export interface StoryInfo {
 }
 
 export interface DashboardState {
+  discovery?: import("@ptry/core").DiscoveryGuide;
   catalog: CatalogItem[];
   /** Token path → number of project files that reference it. */
   usage: Record<string, number>;
@@ -132,7 +137,12 @@ export type LiveValue = PropValue | { kind: "undefined" | "function" | "node" | 
 
 /** A usage selected in inspect mode, as the preview iframe describes it. */
 export interface Selection {
-  layout?: { verticalSpace?: string; horizontalSpace?: string; width: string; minWidth?: string; maxWidth?: string; columns?: string; basis?: string; justifyItems?: string; rowGap?: string; columnGap?: string; height: string; display: string; gap: string; padding: string; margin: string; alignItems: string; justifyContent: string; textAlign: string };
+  chart?: {
+    series: { label: string; unit?: string; color: string }[];
+    position?: string; actual?: string; axis?: string; missing?: string; values: boolean;
+  };
+  icons?: { name: string; source: string; size: string; count: number }[];
+  layout?: { verticalSpace?: string; horizontalSpace?: string; width: string; minWidth?: string; maxWidth?: string; plannedColumns?: string; columns?: string; visibleColumns?: string; repeat?: string; insetStart?: string; insetEnd?: string; basis?: string; justifyItems?: string; rowGap?: string; columnGap?: string; height: string; display: string; gap: string; padding: string; margin: string; alignItems: string; justifyContent: string; textAlign: string };
   /** `src/pages/a.tsx:12:5` or `story:<file>::<Story>`. */
   src: string;
   module?: string;

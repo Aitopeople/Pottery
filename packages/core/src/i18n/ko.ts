@@ -24,7 +24,9 @@ export const ko: CoreMessages = {
     hardcoded: (subject, value) => `${subject}: ${value} — 직접 쓴 값이다. 공용 토큰이 적합한지 확인한다`,
     embeddedColor: (subject, value) => `${subject}: ${value} — 값 안에 색을 직접 썼다. 색 토큰을 쓴다`,
     pageColor: (name, value) => `${name}: ${value} — 이 페이지의 색이다. pottery/themes/<이름>.json에 적고 페이지 루트에 data-page-theme을 단다. 빌드가 대비를 확인하고 메뉴와 대화창에도 적용된다`,
-    gridSpan: (at, span, columns) => `${at}에서 GridItem이 ${columns}열 중 ${span}칸을 차지한다. 암시적 열이 생기지 않게 해당 구간의 span을 지정한다.`,
+    gridSpan: (at, span, columns, start = 1) => start > 1
+      ? `${at}에서 ${columns}열 중 ${start}열부터 ${span}칸을 차지해 범위를 넘습니다. 시작 열과 너비를 함께 확인하세요.`
+      : `${at}에서 GridItem이 ${columns}열 중 ${span}칸을 차지한다. 암시적 열이 생기지 않게 해당 구간의 span을 지정한다.`,
     navFocus: "메뉴가 여는 버튼보다 앞에 있어요. 열린 링크로 초점이 이동하고 Escape로 버튼에 돌아오는지 확인하세요.",
     motionChange: "재생 중 동작 줄이기 설정을 바꿨을 때 애니메이션이 반응하는지 확인하세요.",
     offscreenLoop: "화면 밖에서는 그리기와 함께 다음 프레임 요청도 멈추는지 확인하세요.",
@@ -62,7 +64,7 @@ export const ko: CoreMessages = {
     deprecatedComponent: (name) => `${josa(name, "은/는")} 폐기 예정이다: 제거되기 전에 대체 컴포넌트로 옮긴다`,
     fillerCopy: (text) => `${josa(`"${text}"`, "은/는")} 채움 문구다. 이 화면에 필요한 말을 쓰거나, sample({ en, ko })에 실제 같은 문구를 쓴다`,
     emojiIcon: (emoji, element) =>
-      `<${element}>의 "${emoji}" 이모지가 아이콘 노릇을 한다. 스크린 리더가 이모지 이름을 읽고, 플랫폼마다 모양이 다르다. lucide-react 아이콘에 aria-hidden을 주어 쓰거나 뺀다`,
+      `<${element}>의 "${emoji}" 이모지는 스크린 리더가 이름을 읽을 수 있고 플랫폼마다 모양이 다르다. 장식이라면 lucide-react 또는 원하는 아이콘에 aria-hidden을 주어 쓰거나 생략한다`,
     inventedMetric: (text) => `${josa(`"${text}"`, "은/는")} 아무도 재지 않은 수치를 내세운다. 제품이 하는 일을 쓰거나, 출처를 밝히고 수치는 데이터에서 넘긴다`,
     formattedNumberProp: (component, prop, shown, hint) =>
       `${component}의 ${prop}에 형식을 입힌 문자열(${shown})을 넘겼다. 원시 숫자${hint?.value !== undefined ? `(${prop}={${hint.value}})` : ""}를 넘기고 ${

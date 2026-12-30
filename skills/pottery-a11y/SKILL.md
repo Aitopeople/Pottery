@@ -32,7 +32,7 @@ It limits no layout. How a component meets it is in its spec.
 - **A3** Provide keyboard equivalents, visible focus in reading order, no positive `tabIndex` and focus return after overlays. For focus or language order changes run `pottery verify <targets> --set full`.
 - **A4** Check token pairs and actual contrast in both themes with `pottery verify` and changed media per A16. Reuse per `pottery` P10. Confirm required speech and IME behavior on the actual platform, beyond synthetic events.
 - **A5** Check content and actions through 200% browser zoom and separately at 320 CSS px, allowing reflow and changes of composition. Let parents shrink (`min-width: 0`) to prevent unintended page overflow. When tables or artwork need more width, use a named, focusable local scroller (`overflow-x: auto`) with keyboard exit.
-- **A6** Touch targets are at least 24×24 CSS pixels with space around them; on a screen used mostly by touch aim for 44×44.
+- **A6** For pointer targets below 24×24 CSS px check AA exceptions, including spacing. Aim for 44×44 on touch and follow the enhanced criterion for AAA.
 - **A7** People who ask for reduced motion see no movement they did not start.
 - **A8** Color is never the only signal: a status, an error or a link in text also has words, a named icon or an underline.
 - **A9** A change that appears without moving focus is announced, through Toast or a status region. A form error names the field and the fix, sits next to the field and is tied to it.

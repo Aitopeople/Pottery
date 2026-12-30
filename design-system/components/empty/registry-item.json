@@ -29,6 +29,7 @@
       "capabilities": [
         {
           "id": "empty.content",
+          "search": ["빈 상태", "Empty state"],
           "exports": ["Empty"],
           "mode": "built-in",
           "summary": "Compose an empty state with optional action",

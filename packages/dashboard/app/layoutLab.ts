@@ -16,7 +16,64 @@ export interface LayoutIssue {
   boxes: { x: number; y: number; width: number; height: number }[];
 }
 
+export const buttonKinds = ["primary", "secondary", "soft", "text", "ghost", "danger", "custom", "unstyled", "unknown"] as const;
+export interface ButtonSummary {
+  groups: { variant: typeof buttonKinds[number]; total: number; rows: number }[];
+  bordered: number;
+  rowBorders: number;
+  icons: number;
+  pressed: number;
+  expanded: number;
+  busy: number;
+  disabled: number;
+}
+
+function validButtons(s: ButtonSummary) {
+  if (!s || !Array.isArray(s.groups) || s.groups.length > buttonKinds.length) return false;
+  const kinds = new Set<string>();
+  let total = 0, rows = 0;
+  for (const group of s.groups) {
+    if (!group || !buttonKinds.includes(group.variant) || kinds.has(group.variant) ||
+      !Number.isSafeInteger(group.total) || group.total < 1 ||
+      !Number.isSafeInteger(group.rows) || group.rows < 0 || group.rows > group.total) return false;
+    kinds.add(group.variant);
+    total += group.total;
+    rows += group.rows;
+  }
+  return Number.isSafeInteger(total) && [s.bordered, s.rowBorders, s.icons, s.pressed, s.expanded, s.busy, s.disabled]
+    .every(n => Number.isSafeInteger(n) && n >= 0 && n <= total) &&
+    s.rowBorders <= Math.min(s.bordered, rows) && s.bordered - s.rowBorders <= total - rows;
+}
+
+const areas = ["header", "footer", "aside", "nav", "section", "group", "tree", "other"] as const;
+type Area = typeof areas[number];
+export interface CompositionSummary {
+  partial: boolean;
+  regions: { area: Area; width: number; height: number; row: number | null; column: number | null }[];
+  icons: {
+    area: Area; size: number; target: number; count: number;
+    surface?: number | null; gap?: number | null; matched?: number | null;
+    source?: "lucide" | "custom" | "other"; scale?: boolean | null;
+  }[];
+}
+
+function validComposition(s: CompositionSummary) {
+  const px = (n: number) => Number.isSafeInteger(n) && n >= 0;
+  return !!s && typeof s.partial === "boolean" &&
+    Array.isArray(s.regions) && s.regions.length <= 16 &&
+    s.regions.every(r => r && areas.includes(r.area) && px(r.width) && px(r.height) &&
+      (r.row === null || px(r.row)) && (r.column === null || px(r.column))) &&
+    Array.isArray(s.icons) && s.icons.length <= 16 &&
+    s.icons.every(i => i && areas.includes(i.area) && px(i.size) && px(i.target) && px(i.count) && i.count > 0 &&
+      (i.surface == null || px(i.surface)) && (i.gap == null || Number.isSafeInteger(i.gap)) &&
+      (i.matched == null || px(i.matched) && i.matched <= 5) &&
+      (i.source === undefined || ["lucide", "custom", "other"].includes(i.source)) &&
+      (i.scale == null || typeof i.scale === "boolean"));
+}
+
 export interface LayoutReport {
+  composition?: CompositionSummary;
+  buttons?: ButtonSummary;
   boundaries?: { partial: boolean; items: { container: boolean; boundary: number; measured: number; before: number }[] };
   id: string;
   revision: string;
@@ -56,6 +113,8 @@ export function linkedLab(hash: string, story: string): { lab: LabSettings; sche
 export function validReport(data: unknown, id: string, revision: string): data is LayoutReport {
   if (!data || typeof data !== "object") return false;
   const r = data as LayoutReport;
+  if (r.composition !== undefined && !validComposition(r.composition)) return false;
+  if (r.buttons !== undefined && !validButtons(r.buttons)) return false;
   const b = r.boundaries;
   if (b !== undefined && (!b || typeof b.partial !== "boolean" || !Array.isArray(b.items) || b.items.length > 24 ||
     !b.items.every(i => i && typeof i.container === "boolean" && Number.isFinite(i.boundary) && Number.isFinite(i.measured)

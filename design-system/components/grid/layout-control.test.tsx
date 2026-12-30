@@ -139,3 +139,13 @@ it("mixes CSS and token axes with overrides scoped to the appropriate breakpoint
   expect(box.style.getPropertyValue("--ptry-fluid-width-lg")).toBe("40vw");
   expect(box.style.getPropertyValue("--ptry-fluid-limit")).toBe("72ch");
 });
+
+it("keeps the start across span changes and resolves shares within a subgrid", () => {
+  const { container } = render(<Grid container columns={{ base: 4, lg: 16 }}>
+    <GridItem start={1} span={{ base: 4, lg: 14 }} rowSpan={2} subgrid><GridItem containerSpan={6}/></GridItem>
+  </Grid>);
+  const item = container.querySelector<HTMLElement>("[data-slot=grid-item]")!;
+  expect(item.style.getPropertyValue("--ptry-placement-lg")).toBe("1 / span 14");
+  expect(item.style.getPropertyValue("--ptry-rows")).toBe("2");
+  expect(item.firstElementChild!.className).toContain("@min-[56rem]/ptry-grid:col-span-7");
+});

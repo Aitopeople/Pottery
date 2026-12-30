@@ -1,8 +1,8 @@
 {
   "name": "button-group",
   "title": "Button Group",
-  "description": "Related buttons joined into a single group",
-  "i18n": { "ko": { "description": "관련 버튼을 하나로 붙인 묶음" } },
+  "description": "Group related buttons with or without shared edges",
+  "i18n": { "ko": { "description": "붙이거나 간격을 둘 수 있는 버튼 그룹" } },
   "registryDependencies": [
     "utils",
     "button"
@@ -26,6 +26,7 @@
         {
           "id": "button-group.actions",
           "exports": ["ButtonGroup"],
+          "props": ["ButtonGroup.joined"],
           "mode": "composable",
           "summary": "Arrange related actions in a named group",
           "caller": "Group related independent actions and choose their order."
@@ -55,7 +56,9 @@
           ]
         }
       ],
-      "examples": []
+      "examples": [
+        {"id":"button-group.example-separate","capabilities":["button-group.actions"],"summary":"Separate actions with independent emphasis","target":"button-group.stories.tsx::SeparateActions"}
+      ]
     },
     "owner": "@design-system",
     "maturity": {
@@ -66,7 +69,7 @@
         "export": "ButtonGroup",
         "en": ["joined buttons", "connected actions", "attached buttons"],
         "ko": ["붙인 버튼", "연결된 버튼", "버튼 한 묶음"],
-        "when": {"en": "Join related actions. Use ToggleGroup when users are choosing which options stay pressed.", "ko": "가까운 동작을 붙여 놓는다. 선택 상태를 관리하려면 ToggleGroup을 검토한다."}
+        "when": {"en": "Group related actions. Set joined to false for separate buttons. Use ToggleGroup when users are choosing which options stay pressed.", "ko": "관련 동작을 묶는다. joined를 끄면 버튼별 모양을 유지한다. 선택 상태를 관리하려면 ToggleGroup을 검토한다."}
       }
     ],
     "exports": [

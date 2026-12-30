@@ -11,6 +11,7 @@
     "utils",
     "pottery-provider"
   ],
+  "dependencies": ["lucide-react"],
   "files": [
     {
       "path": "trace.tsx",

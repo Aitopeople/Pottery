@@ -79,9 +79,9 @@
     "roles": [
       {
         "export": "DescriptionList",
-        "en": ["key value pairs", "read only attributes", "record details"],
-        "ko": ["항목과 값", "속성 이름과 값", "상세 정보 목록"],
-        "when": {"en": "Describe the properties of one subject. Use Table to compare several subjects across columns.", "ko": "한 대상의 속성을 읽는 용도다. 여러 대상을 열별로 대조하려면 Table을 쓴다."}
+        "en": ["key value pairs", "read only attributes", "record details", "labeled fields", "multiple values per label", "label and value"],
+        "ko": ["항목과 값", "속성 이름과 값", "상세 정보 목록", "항목별 상세 정보", "항목별 여러 값", "레이블과 값", "라벨과 값"],
+        "when": {"en": "Describe one subject. A DescriptionItem can contain a Wrap of links or a list. Consider Table for comparisons across records.", "ko": "한 대상의 속성을 보여 줍니다. 값이 여러 개면 DescriptionItem 안에 목록이나 Wrap으로 묶은 링크를 넣을 수 있습니다. 여러 대상의 속성을 비교할 때는 Table도 살펴보세요."}
       }
     ],
     "exports": [

@@ -4,6 +4,8 @@ A time input with separate parts for the hour, minute and, on a 12-hour clock, A
 
 ## Caller decisions
 
+Use minuteRounding to preserve a typed minute, floor it to the step or apply a custom rule. Keep time zone and date conversion in the calling application.
+
 Choose clock format, permitted times, time zone meaning and precision. Use DatePicker for a calendar day.
 
 ## Usage

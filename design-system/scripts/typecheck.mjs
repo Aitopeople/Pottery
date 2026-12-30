@@ -30,7 +30,7 @@ writeFileSync(project, JSON.stringify({
     noFallthroughCasesInSwitch: true,
     erasableSyntaxOnly: true,
   },
-  files: [...new Set(files)],
+  files: [...new Set(files), posix(join(systemDir, "test/table.types.tsx"))],
   include: [],
 }, null, 2));
 

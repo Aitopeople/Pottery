@@ -32,6 +32,7 @@
       "capabilities": [
         {
           "id": "error-summary.errors",
+          "search": ["오류 요약", "Error summary"],
           "exports": ["ErrorSummary"],
           "mode": "built-in",
           "summary": "Navigate from a summary to individual field errors",

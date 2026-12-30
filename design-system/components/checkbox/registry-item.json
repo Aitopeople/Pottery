@@ -3,7 +3,7 @@
   "title": "Checkbox",
   "description": "A checkbox with support for the indeterminate state",
   "i18n": { "ko": { "description": "체크박스. indeterminate 상태를 지원한다" } },
-  "dependencies": ["@base-ui/react"],
+  "dependencies": ["@base-ui/react", "lucide-react"],
   "registryDependencies": ["utils", "field"],
   "files": [
     { "path": "checkbox.base-ui.tsx", "target": "checkbox.tsx", "type": "registry:ui", "implementation": "base-ui" },

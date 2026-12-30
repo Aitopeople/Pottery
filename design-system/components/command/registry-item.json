@@ -29,6 +29,7 @@
       "capabilities": [
         {
           "id": "command.commands",
+          "search": ["명령 실행", "명령 검색", "run command", "search commands"],
           "exports": ["Command", "CommandInput", "CommandList", "CommandEmpty", "CommandGroup", "CommandItem", "CommandSeparator", "CommandDialog"],
           "mode": "built-in",
           "summary": "Search a set of named actions",

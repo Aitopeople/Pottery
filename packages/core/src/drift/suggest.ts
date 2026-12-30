@@ -115,7 +115,11 @@ export function suggestTokens(opts: {
       if (opts.category === "layout" && /^layout\.(inline|related|group|block|inset|column-gap)$/.test(t.path)) return false;
       // Icon and hit-area dimensions share Tailwind's spacing namespace. A matching
       // value alone does not make them appropriate for padding, margins or gaps.
-      if (opts.category === "spacing" && (t.path.startsWith("spacing.icon-") || t.path === "spacing.touch")) return false;
+      if (t.path.startsWith("spacing.icon-") || /^spacing\.touch(?:-|$)/.test(t.path)) {
+        // Reserve these for element sizes. A stylesheet declaration alone gives
+        // no evidence of a control, and a max bound describes available space.
+        if (opts.category === "spacing" || !opts.element || opts.property?.startsWith("max-")) return false;
+      }
       return !extra || !t.path.startsWith(`${extra}.`);
     });
   const out: Candidate[] = [];

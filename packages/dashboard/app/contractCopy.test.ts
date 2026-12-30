@@ -2,7 +2,7 @@ import { globSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { ComponentContract } from "@ptry/core";
 import { expect, it } from "vitest";
-import { conditionLabel, contractCopy, previewName } from "./contractCopy.ts";
+import { conditionLabel, contractCopy, previewName, styleName } from "./contractCopy.ts";
 
 it("has Korean display text for the bundled capabilities, verification cases and examples", () => {
   const cwd = resolve(import.meta.dirname, "../../../design-system");
@@ -50,4 +50,11 @@ it("preserves English source, unknown custom text and identifiers", () => {
   expect(previewName("Faded", "en")).toBe("Faded");
   expect(previewName("toString", "ko")).toBe("toString");
   expect(conditionLabel("viewport:360 input:touch", "ko")).toBe("360px 터치");
+});
+
+it("localizes table preview styles without changing unknown values", () => {
+  expect(styleName("overflowMode", "ko")).toBe("긴 텍스트");
+  expect(styleName("compact", "ko")).toBe("조밀하게");
+  expect(styleName("compact", "en")).toBe("compact");
+  expect(styleName("custom", "ko")).toBe("custom");
 });

@@ -141,6 +141,7 @@ function reportPlan(plan: InstallPlan, trial: boolean, checks: ReturnType<typeof
     const version = item.hold && item.previous ? ` · v${item.previous}` :
       item.previous && item.previous !== plan.version ? ` · v${item.previous} → v${plan.version}` : "";
     console.log(`\n${item.requested ? m.requested : m.dependency}  ${item.paths.map(path => path.join(" → ")).join(" · ")}${version}`);
+    for (const [key, sources] of Object.entries(item.featureSources ?? {})) console.log(`  + ${key} ← ${sources.join(", ")}`);
     if (item.hold) console.log(`  ! ${item.hold}`);
     if (item.dependencies) {
       for (const role of ["implementation", "shared", "examples"] as const) {
@@ -296,6 +297,7 @@ export async function runInit(
 export async function runAdd(root: string, names: string[], opts: InstallOptions & { system?: string; as?: string; dryRun?: boolean; json?: boolean }): Promise<void> {
   if (names.length === 0) throw new Error(t().add.needNames);
   if (opts.json && !opts.dryRun) throw new Error(t().add.dryOnly);
+  if (opts.with !== undefined && (names.length !== 1 || opts.as !== undefined || opts.examples)) throw Error(t().add.features);
   if ((opts.minimal && opts.examples) || (opts.as !== undefined && (opts.minimal || opts.examples))) throw new Error(t().add.modes);
   // Use one selection for previews, guarded installs and normal installs. Copies
   // remain independent projects with their own example and naming rules.
@@ -314,11 +316,16 @@ export async function runAdd(root: string, names: string[], opts: InstallOptions
     if (!opts.system) throw new Error(t().add.noConfig);
     requireSourceAlias(root);
     const raw: PotteryConfig = { system: { source: opts.system }, rsc: isNextProject(root) };
+    config = resolveConfig(root, raw);
     if (!opts.dryRun) {
+      // Resolve optional feature names before writing the first project file.
+      if (opts.with !== undefined) {
+        ensureSystemBuilt(config.systemDir);
+        planInstall(config, names, opts);
+      }
       writeFileSync(join(root, "pottery.config.ts"), configSource(raw, true));
       console.log(t().add.createdTrialConfig);
     }
-    config = resolveConfig(root, raw);
   }
   if (opts.dryRun) {
     if (!existsSync(join(config.components.registry, "index.json"))) throw new Error(t().add.dryRegistry);

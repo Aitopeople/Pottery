@@ -20,7 +20,7 @@ export const Default = {
   },
   render: () => (
     <Drawer>
-      <DrawerTrigger render={<Button variant="secondary" />}>{sample({ en: "Filters", ko: "필터" })}</DrawerTrigger>
+      <DrawerTrigger render={<Button variant="soft" />}>{sample({ en: "Filters", ko: "필터" })}</DrawerTrigger>
       <DrawerContent>
         <DrawerTitle>{sample({ en: "Filters", ko: "필터" })}</DrawerTitle>
         <DrawerDescription>{sample({ en: "Show only files edited in the past week.", ko: "지난 일주일 동안 수정한 파일만 표시해요." })}</DrawerDescription>
@@ -36,7 +36,7 @@ export const Open = {
   tags: ["short"],
   render: () => (
     <Drawer defaultOpen>
-      <DrawerTrigger render={<Button variant="secondary" />}>{sample({ en: "Sort", ko: "정렬" })}</DrawerTrigger>
+      <DrawerTrigger render={<Button variant="soft" />}>{sample({ en: "Sort", ko: "정렬" })}</DrawerTrigger>
       <DrawerContent>
         <DrawerTitle>{sample({ en: "Sort", ko: "정렬" })}</DrawerTitle>
         <DrawerDescription>{sample({ en: "The most recently edited files appear first.", ko: "최근에 수정한 파일부터 보여요." })}</DrawerDescription>

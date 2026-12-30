@@ -29,6 +29,7 @@
       "capabilities": [
         {
           "id": "card.surface",
+          "search": ["카드 표면", "Card surface", "상품 카드", "제품 카드", "product card"],
           "exports": ["Card", "CardHeader", "CardTitle", "CardDescription", "CardContent", "CardFooter"],
           "mode": "built-in",
           "summary": "Group related content with optional regions and independently aligned actions.",
@@ -36,6 +37,7 @@
         },
         {
           "id": "card.slot-styles",
+          "search": ["영역별 스타일", "카드 배경 이미지", "이미지 배경", "card background", "slot styles"],
           "exports": ["Card", "CardHeader", "CardContent", "CardFooter"],
           "mode": "extensible",
           "summary": "Style the frame and individual slots independently, including image backgrounds and overlays.",
@@ -44,6 +46,7 @@
         },
         {
           "id": "card.comparison",
+          "search": ["같은 높이 카드", "equal height cards"],
           "exports": ["CardGroup", "Card"],
           "mode": "composable",
           "summary": "Align corresponding regions or footers across cards in a responsive group.",

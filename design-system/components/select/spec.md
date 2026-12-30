@@ -12,6 +12,8 @@ Use `unstyled` to supply your own visual styles, including visible focus and sta
 
 ## Caller decisions
 
+Set group on adjacent options to give them a shared heading.
+
 Provide option labels, values, ordering, availability and initial selection. Specify the empty choice and how changes affect dependent values.
 
 ## Usage

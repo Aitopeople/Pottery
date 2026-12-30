@@ -25,12 +25,13 @@
 
 ---
 
-Pottery keeps a design system, the UI built from it and the checks between them in one workflow:
+Pottery copies UI source into your project. You decide what the page does and how it looks. The CLI and local dashboard help you find reusable behavior, preview changes and review differences with Drift.
 
-- **A design system to start from** includes tokens and 100 UI components, copied into your project as source you own. Use it as it is or make it your own.
-- **A CLI** that finds components by role, installs components, looks up tokens, and checks both the code (Drift) and the rendered screens (`verify`).
-- **A local dashboard** to edit tokens with a live preview, edit props on a page, and see where the code drifts from the system.
-- **Agent skills** that make a coding agent work the same way: look things up before writing them, use tokens, check its own screens.
+- **[Foundations](design-system/FOUNDATIONS.md)** provide defaults for typography, spacing, layout, color and interaction.
+- **[Components](docs/components.md)** give you 100 UI components. Start with the smallest behavior you need and add optional features as you go.
+- **[Patterns](docs/composition.md)** connect related capabilities and design decisions. Adapt them to any site or product.
+
+The [agent skills](skills/README.md) use these same references. The [documentation index](docs/README.md) separates current guides from earlier plans and evaluations.
 
 ## Quick start
 
@@ -69,11 +70,11 @@ and in `tsconfig.app.json`, under `compilerOptions`:
 
 ```bash
 pnpm add -D @ptry/cli @ptry/design-system
-pnpm pottery init --package @ptry/design-system --components button,table --examples
-pnpm add @base-ui/react
+pnpm pottery init --package @ptry/design-system --components button --examples
+pnpm add @base-ui/react lucide-react
 ```
 
-`init` writes `pottery.config.ts` and `src/styles/global.css` (Tailwind plus the design system's tokens), copies the components into `src/components/ui` with their stories, records them in `pottery.lock`, and installs the agent skills into `.claude/skills`. It ends by printing the packages the components need: here `@base-ui/react`, the last line above.
+`init` creates `pottery.config.ts` and `src/styles/global.css`, copies source into `src/components/ui`, records it in `pottery.lock` and installs agent skills in `.claude/skills`. The last command installs the packages for this Button example. Follow the dependency list printed for your selection. Omit `--examples` to skip preview stories.
 
 In a Next.js project `init` also sets `rsc: true` in `pottery.config.ts`, so an installed component that needs the browser starts with `"use client"` and a server page can render it. Create the app with a `src` folder and point `@/*` at `./src/*`; `init` stops and says what to change when it points elsewhere. Import `src/styles/global.css` in `src/app/layout.tsx` in place of the template's stylesheet. In a project configured earlier, add `rsc: true` yourself and review `pnpm pottery add <name> --dry-run` for the components you have.
 
@@ -99,13 +100,22 @@ export default function App() {
 
 With npm, write `npx pottery …` for `pnpm pottery …`. Add `--lang ko`, or set `POTTERY_LANG=ko`, for Korean output.
 
-pnpm 12 installs a version only once it has been public for a day. On the day of a Pottery release, `pnpm add` gets the version before it; the next day gets the new one.
+This README follows the repository. Check your installed CLI's `--help` and the [changelog](CHANGELOG.md) when using a published version.
 
 ## What you can do
 
-### Start from the component role
+### Find a capability and install only what you need
 
-Run `pnpm pottery find --kind component "data table"`, then `pnpm pottery info data-table --json --brief --spec` for capabilities and caller decisions. The product chooses the fields, order and disclosure content.
+```bash
+pnpm pottery find --kind component "chart legend" --json
+pnpm pottery info chart --api --json
+pnpm pottery info chart --json --brief --spec
+pnpm pottery add table --with sorting,selection --dry-run --json
+```
+
+The first search leads to `chart.legend` and the `ChartLegend` import. Use **Capabilities** to choose behavior, **Verification Cases** to check expectations and **Examples** for ideas. The brief with `--spec` includes related guidance where available.
+
+For [Table](design-system/components/table/spec.md), use `pnpm pottery add table` for native markup. The last command previews adding sorting and selection together. Remove `--dry-run` to install. Choose cells, controls and detail layouts in your project.
 
 ### Find the right component or token
 
@@ -115,7 +125,7 @@ pnpm pottery find --value 16px    # the token for a design value, exact matches 
 pnpm pottery info                 # versions, installed components, every token name, Drift rules
 ```
 
-Each hit says what to write (`import { DatePicker } from "@/components/ui/date-picker"`, `p-md`) and whether it is installed. When two hits are close, `find` says so instead of picking one. `info --json` is the shape agents read.
+Use the suggested import or token utility from each result. Check the installed files with `info <name> --api --json` before adding optional features.
 
 ### Check the code
 
@@ -138,12 +148,12 @@ In Drift, open a repeated CSS value, choose the occurrences and name a project v
 ```bash
 pnpm add -D playwright
 pnpm exec playwright install chromium
-pnpm pottery verify --changed
+pnpm pottery verify --changed --plan
 ```
 
 `verify` renders stories and pages in Chromium at the widths, colour schemes, and contrast in the design system's `devices.ts`, in Korean (pages once more with only `<html lang="ko">`, to find product text that stays English), pseudo-translated (English padded to the length a translation may reach) and with reduced motion. It reports axe violations (contrast included), runtime errors, sideways overflow and text cut off in its box, with a screenshot of each run in `.pottery/cache/verify`. `--changed` includes paired stories (with folder fallback for unmatched files), transitive consumers of local imports and re-exports, and possible callers with unresolved dynamic imports. A global stylesheet, preview setup, lockfile or project configuration change can select every story. Inspect `coverage.review` for uncertain dependencies. Name affected screens directly when an alias, external package or runtime data is outside this graph.
 
-Preview the cost with `pnpm pottery verify --changed --plan`. For intermediate feedback add `--quick` to the actual affected check. Complete the ordinary check before review. For deterministic inputs, `--resume <key>` keeps completed evidence in `.pottery/cache/verify-runs`. Change the key with external data, dependencies or environment. See [verification stages](CONTRIBUTING.md#choosing-checks-during-development).
+Check the planned scope before running `pnpm pottery verify --changed`. A shared change can select the whole project. Use an explicit story or case for a narrower development check. For intermediate feedback add `--quick` to the actual affected check. Complete the ordinary check before review. For deterministic inputs, `--resume <key>` keeps completed evidence in `.pottery/cache/verify-runs`. Change the key with external data, dependencies or environment. See [verification stages](CONTRIBUTING.md#choosing-checks-during-development).
 
 During ordinary and quick checks, `browserZoom:2` uses Chromium's own page zoom in a temporary profile. Install full Chromium with `pnpm exec playwright install chromium`. Layout is checked at 110%, 125%, 150% and 175% before the interaction. At 200% verify runs the example's flow, layout and axe. See `runs[].zoom` for measured widths and pixel ratios. Test access through intermediate interactions and responsive text changes by hand. A separate 320 CSS px check uses the default font. See [Resize Text](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html) and [Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html).
 
@@ -182,24 +192,26 @@ Steps are `click`, `fill` (`label`, `value`), `select` (`label`, `option`), `pre
 
 Choose **Compare light and dark modes** beside the theme switch. Both views share the story, Props and token draft. Try selecting a row or opening a menu independently in either view. See the [light and dark guidelines](design-system/DARK-MODE.md).
 
-The [surface guide](design-system/SURFACES.md) explains when to use space, fills, a single edge or elevation. In 0.5.5, choose a Card or Item `variant` explicitly to change one surface without restyling existing screens.
-
+The [surface guide](design-system/SURFACES.md) explains when to use space, fills, a single edge or elevation. Choose a Card or Item `variant` explicitly to change one surface without restyling existing screens.
 
 `pnpm pottery find --kind component "align card footers" --json` returns the `CardGroup` import and its selection guidance in `role.when`. Whole phrases can identify a specific export. Check the specs when only part of a longer request matches.
 
-In the 0.7.1 candidate, use `pnpm pottery info data-table --json --brief --spec` for the component role and caller decisions. To inspect changes, use the [component editor](docs/dashboard.md) to try styles and states, locate project imports and trace token definitions. See the [foundations](design-system/FOUNDATIONS.md) for surface, type and interaction guidance.
+Use **Find components by purpose** in the [component editor](docs/dashboard.md) to jump to a matching capability. Compare styles and states, locate project imports and trace token definitions.
 
+### Install and update components
 
 - Run `pnpm exec pottery info button --json --brief` for Button props, stories and dependencies. Replace `--brief` with `--values` to inspect allowed references and resolved values.
 - In a configured project, run `pnpm exec pottery add page-shell --minimal --dry-run --json`. Review callers, blockers and checks. Use `pnpm exec pottery add page-shell --minimal --expect <revision>` with the returned revision. If it changes, review a fresh plan.
 - If your app already owns `src/lib/utils.ts`, set `components.libDir` to `"src/pottery/lib"` before the first install and map `@/` to `src/`. Existing files stay where they are.
 - In a trusted checkout, inspect `pnpm exec pottery recovery --json`. After reviewing file actions, use `pnpm exec pottery recovery --apply <id>` to undo a pending or last completed component install or copy. Conflicts block the entire restore. Keep `.pottery/cache/install` private and local. It contains previous file contents. Package manager operations, skills and theme edits are separate.
-- New installs copy the implementation and its dependencies by default. Inspect the API with `pottery info table --api --json`. Use `pnpm exec pottery add page-shell --examples` to add them. Review merges of edited files yourself and typecheck the project.
+- Preview stories are optional. Add them with `pnpm exec pottery add table --examples`. Review local edits and typecheck the project after merging changes.
 
 Upgrading the packages leaves previously copied components in place. Run `pnpm pottery add card item` to refresh them. When the installer keeps an edited implementation, it also keeps that component's stories and lock entry. Compare local edits with the original in `.pottery/base` and merge the changes you need before using new variants.
 
 
 A component can also be held when a kept module lacks a named export or a declared prop used by new source. Review the named file and caller. A copy made with `--as` checks its dependencies before writing. If a write fails, Pottery attempts to roll back the copy and dependencies together. `--overwrite` on a copy only applies to the destination. Typecheck dynamic calls and local re-exports in your project.
+
+### Preview component and theme edits
 
 In **Components → Button → Primary → Props**, change a value and reset just that field. Fixed comparisons link to an editable story when available. Props edits stay in the preview.
 
@@ -252,44 +264,26 @@ Commit the theme, the generated file and the import. `pnpm pottery tokens check`
 
 If saving or undoing a theme, Props or Drift edit fails, the dashboard rolls back its own changes and preserves any intervening edits. Review files named in the error. If another dashboard changed the same project's history, stop the older server and reopen the project.
 
-Open **Components → Data Table → AllSelected → Tokens**. Change the cell padding and compare the preview with the original. Table shares this cell style. Shared tokens affect every use in the theme. Files change only when you apply the edits.
+With Table examples installed, open **Components → Table → AllSelected → Tokens**. Change the cell padding and compare the preview with the original. Compare the same style in another Table example. Shared tokens affect every use in the theme. Files change only when you apply the edits.
 
-`pnpm pottery dev` runs the dashboard on 127.0.0.1. **Theme** previews token edits and saves them to your project or linked design system when you apply them. **Components** and **Pages** render stories and pages at desktop widths or on real devices. **Pick element** edits a usage's props in the source. **Drift** shows findings and suggested fixes. **Changes** lets you inspect and revert dashboard edits. See the [dashboard guide](docs/dashboard.md).
+`pnpm pottery dev` runs the dashboard on 127.0.0.1. **Theme** previews token edits and saves them to your project or linked design system when you apply them. **Components** and **Pages** render stories and pages at desktop widths or simulated device sizes. **Pick element** edits a usage's props in the source. **Drift** shows findings and suggested fixes. **Changes** lets you inspect and revert dashboard edits. See the [dashboard guide](docs/dashboard.md).
 
 ### Give your agent the skills
 
-The table lists the skills in this repository. `pottery init` installs the skills bundled with your CLI version into `.claude/skills`.
+`pottery init` installs the skills bundled with the CLI. Start with [pottery](skills/pottery/SKILL.md) and choose the [procedure](skills/README.md) that fits the request. For a new page, establish the direction before adding effects. Use variants when exploring alternatives and add a case when a behavior needs repeatable evidence.
 
-| Skill | Kind | What it does |
-| --- | --- | --- |
-| `pottery` | knowledge | Reuse shared behavior, style each screen locally and verify the result |
-| `pottery-direction` | knowledge | Compose and inspect a draft directly. Structured comparison records are for formal evaluation |
-| `pottery-a11y` | knowledge | The accessibility floor, and which check proves each part: Drift, the token build, `pottery verify`, or a person |
-| `pottery-motion` | knowledge | Whether something should move at all, then the motion tokens and Base UI's starting and ending styles, checked slowed down and with reduced motion |
-| `pottery-copy` | knowledge | How every string is worded in Korean and English, in the design system's voice (`copy.json`); values through `@/lib/format` and `josa()` |
-| `pottery-immersive` | knowledge | Decides what an effect is for, stacks catalog effects, scroll scenes and pictures of the page's own, checks their cost against the page budget, and inspects the rendered filmstrip |
-| `pottery-shape` | procedure | A request → a brief in words (the job, who it is for, the brand, content and references, places and actions, limits); stops for your approval |
-| `pottery-variants` | procedure | When you want to choose: shows three first screens for the direction, or views that differ on one design question, with screenshots, and waits for you |
-| `pottery-extend` | procedure | Documents a missing part and its uses, then asks you to choose among reusing what exists, a one-off, a product recipe or a design-system change |
-| `pottery-build` | procedure | Approved brief, Figma frame, image or description → a page laid out for its content with registry components and tokens |
-| `pottery-states` | procedure | Every state off the normal path as its own story with realistic worst-case data, checked with `pottery verify` |
-| `pottery-review` | procedure | The design judged by what the page is for, then Drift, the floor, a copy pass and the rendered screens; fixes the cheapest way first and reports Fixed, Blocking, Recommended and Not verified |
-| `pottery-flow` | procedure | Guides open design decisions, multi-step work, shared changes and consequential actions through independent review. Resumes from `.pottery/work/<task>/` |
-
-Knowledge skills load when the agent's task matches them; procedure skills are steps you or an agent call. Check for missing or edited files with `pottery skills list --json`. Inspect `pottery skills update --dry-run --json` for files to install, skip or remove. Run `pottery skills update` to update all registered folders together. The CLI preserves local edits. If a file changes during installation, it stops and tries to undo only its own writes. For another agent, `pottery skills add --dir <its skills folder>` or `npx skills add Aitopeople/Pottery`.
-
-For approved text or layout changes on one screen, check that screen in the affected languages and at narrow width. For a new page, resolve missing business rules before editing. Build, states and review can share results when the inputs, targets and conditions still match.
-
-In the end-to-end flow, you approve the brief, choose a variant and respond to the final review. A concrete request can skip the brief, and a settled design can skip variants. A correction keeps the brief open until you approve it.
-
-Pottery 0.3.0 includes `pottery-variants`, `pottery-extend` and `pottery-flow`. In the initial refund comparison, the estimated API cost with flow was 2.45× the cost without it, above the proposed 1.5× target. In the latest pair, both runs used an independent reviewer and supported custom refund reasons. One pair is too little evidence to claim savings. See the [evaluation log](skills/evals/results/ledger.md) for the runs and limitations.
+For a local change, inspect the affected view and reuse the result in review. Widen the checks when a shared dependency changes or a failure needs investigation.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
 | `pottery init` | Adopt a design system: config, `global.css`, the chosen components (`--components`), the agent skills |
-| `pottery add <names>` | Install components; never overwrites a file you edited |
+| `pottery add <names>` | Copy source and its required files. Add `--examples` for previews |
+| `pottery add <name> --with <features>` | Select compatible features for one component. Preview with `--dry-run --json` |
+| `pottery info <name> --api --json` | Inspect exports, feature modules and dependencies |
+| `pottery info <name> --brief --spec --json` | Read the contract, specification and related guidance |
+| `pottery recovery --json` | Inspect local recovery records before restoring files |
 | `pottery add <name> --as <new-name>` | Copy one component under a new name as the start of a one-off: your own code, left out of `pottery.lock` |
 | `pottery build "<idea>"` | Find components for an idea and choose your own layout |
 | `pottery find <words>` | Look up components, tokens and the GLSL chunks for a custom effect by words, or a token by value (`--value 16px`) |
@@ -311,9 +305,11 @@ Copy [`design-system`](design-system) into its own repository, change its tokens
 
 ## Languages
 
-The dashboard and CLI speak English and Korean: the dashboard follows the browser language and has a switch on the rail; the CLI takes `--lang`, then `POTTERY_LANG`, then the system language. Components ship their built-in text in English, changed through a `labels` prop, and stories write sample text in both languages with `sample({ en, ko })`, which the preview shows in its current language. [docs/components.md](docs/components.md) has the details.
+The dashboard follows the browser language and offers a language switch. The CLI checks `--lang`, then `POTTERY_LANG`, then the system language. Preview stories use `sample({ en, ko })`. For product text, check the component's `labels` and locale support. Component specifications and agent instructions are maintained in English. See the [component guide](docs/components.md).
 
 ## Docs
+
+[Documentation index](docs/README.md) · [Contributing](CONTRIBUTING.md) · [Agent instructions](AGENTS.md)
 
 | Doc | What it covers |
 | --- | --- |
@@ -322,6 +318,7 @@ The dashboard and CLI speak English and Korean: the dashboard follows the browse
 | [docs/drift.md](docs/drift.md) | Every Drift rule, what it allows, and how a replacement is picked |
 | [docs/components.md](docs/components.md) | Sample text in two languages, built-in text and `labels`, why components take props instead of override classes, icons |
 | [design-system/MATURITY.md](design-system/MATURITY.md) | Component maturity levels and promotion gates |
+| [Component map](docs/component-map.ko.md) · [Composition decisions](docs/research/system-architecture.ko.md) | Finding and combining capabilities, implemented improvements and priorities (Korean) |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each release |
 
 ## Development

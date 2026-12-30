@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type * as React from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FileUpload } from "@/components/ui/file-upload";
+import { FileUpload, validateFiles } from "@/components/ui/file-upload";
 
 describe.each(["pick", "drop"])("FileUpload %s", (method) => {
   function submit(files: File[]) {
@@ -187,4 +187,14 @@ describe("FileUpload in a form", () => {
     render(<FileUpload defaultFiles={[new File([new Uint8Array(1024 * 1024 - 100)], "a.csv")]} />);
     expect(screen.getByRole("listitem").textContent).toContain("1.0 MB");
   });
+});
+
+it("applies aggregate quotas and duplicates to existing and incoming files", () => {
+  const a = new File(["aa"], "a");
+  const b = new File(["b"], "b");
+  const c = new File(["c"], "c");
+  const batch = validateFiles([a,b,c], {files:[a],fileKey:f=>f.name,maxFiles:2});
+  expect(batch.accepted.map(f=>f.name)).toEqual(["b"]);
+  expect(batch.error).toBeTruthy();
+  expect(validateFiles([a], {files:[b],maxTotalMB:2/1024/1024}).accepted).toEqual([]);
 });

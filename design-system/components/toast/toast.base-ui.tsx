@@ -1,3 +1,6 @@
+import { cn } from "@/lib/utils";
+import { X } from "lucide-react";
+import { PotteryIcon } from "@/lib/pottery-icons";
 import * as React from "react";
 import { Toast } from "@base-ui/react/toast";
 import { useLabels } from "@/components/ui/pottery-provider";
@@ -8,20 +11,26 @@ const allLabels = { en: defaultLabels, ko: koreanLabels };
 const ToastScope = React.createContext(false);
 
 /**
- * Wrap the app once. Toasts render in a fixed viewport at the bottom right.
+ * Wrap the app once. Toasts render in a fixed viewport at the bottom end by default.
  * `labels` is built-in text, in the current language by default; pass only the entries to change.
  */
-export function ToastProvider({ children, labels }: { children: React.ReactNode; labels?: Partial<typeof defaultLabels> }) {
+export function ToastProvider({ children, labels, position = "bottom-end", viewportClassName, ...provider }: React.ComponentProps<typeof Toast.Provider> & {
+  labels?: Partial<typeof defaultLabels>;
+  position?: "top-start" | "top-end" | "top-center" | "bottom-start" | "bottom-end" | "bottom-center";
+  viewportClassName?: string;
+}) {
   // A standalone example can also be mounted under the project's provider.
   // Keep its viewport, labels and keyboard shortcut in a single place.
   const nested = React.useContext(ToastScope);
   const l = useLabels(allLabels, labels);
   if (nested) return <>{children}</>;
   return (
-    <Toast.Provider>
+    <Toast.Provider {...provider}>
       <ToastScope.Provider value={true}>{children}</ToastScope.Provider>
       <Toast.Portal>
-        <Toast.Viewport className="cn-viewport" aria-label={l.viewport}>
+        <Toast.Viewport data-position={position} className={cn("cn-viewport",
+          position.startsWith("top") && "top-0 bottom-auto",
+          position.endsWith("start") && "ms-0 me-auto", position.endsWith("center") && "ms-auto me-auto", viewportClassName)} aria-label={l.viewport}>
           <ToastList labels={l} />
         </Toast.Viewport>
       </Toast.Portal>
@@ -60,9 +69,7 @@ function ToastList({ labels }: { labels: typeof defaultLabels }) {
             </div>
             {/* Base UI hides it from screen readers while a stack is collapsed; this list is always open. */}
             <Toast.Close className="cn-close" aria-label={labels.close} aria-hidden={false}>
-              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
-                <path d="m3 3 6 6M9 3l-6 6" strokeLinecap="round" />
-              </svg>
+              <PotteryIcon name="close" glyph={X} size="sm" />
             </Toast.Close>
           </Toast.Content>
         </Toast.Root>

@@ -245,3 +245,18 @@ it("keeps independent trigger, popup and calendar styles", async () => {
   expect((await screen.findByRole("dialog")).classList.contains("sheet")).toBe(true);
   expect(document.querySelector(".sheet .paper")).toBeTruthy();
 });
+
+it("uses the same blocked dates in the popup and native editor", async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<DatePicker defaultOpen directInput defaultValue={new Date(2026, 0, 10)}
+    minDate={new Date(2026, 0, 9)} isDateDisabled={date => date.getDate() === 11} onChange={onChange} />);
+  const apply = await screen.findByRole("button", { name: "Apply" });
+  const input = document.querySelector<HTMLInputElement>('input[type="date"]')!;
+  for (const day of ["08","11","12"]) {
+    input.value = "2026-01-" + day;
+    await user.click(apply);
+    if (day !== "12") expect(onChange).not.toHaveBeenCalled();
+  }
+  expect(onChange).toHaveBeenCalledWith(new Date(2026, 0, 12));
+});

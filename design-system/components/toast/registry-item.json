@@ -7,9 +7,7 @@
       "description": "작업 결과를 잠깐 알리고 사라지는 알림"
     }
   },
-  "dependencies": [
-    "@base-ui/react"
-  ],
+  "dependencies": ["@base-ui/react", "lucide-react"],
   "registryDependencies": [
     "utils",
     "pottery-provider",
@@ -34,6 +32,7 @@
       "capabilities": [
         {
           "id": "toast.notification",
+          "props": ["ToastProvider.position", "ToastProvider.viewportClassName", "ToastProvider.limit", "ToastProvider.timeout", "ToastProvider.toastManager"],
           "exports": ["ToastProvider", "useToast"],
           "mode": "built-in",
           "summary": "Announce transient information with optional action",
@@ -109,12 +108,7 @@
       "base-ui": "beta"
     },
     "roles": [
-      {
-        "export": "useToast",
-        "en": ["temporary notification", "brief feedback", "success notification", "temporary confirmation", "transient feedback"],
-        "ko": ["잠깐 알림", "완료 알림", "사라지는 알림", "일시 알림", "잠시 알리기"],
-        "when": {"en": "Trigger brief feedback inside ToastProvider. Keep persistent guidance in an Alert.", "ko": "ToastProvider 안에서 짧은 결과를 전한다. 계속 읽어야 하는 안내는 Alert로 남긴다."}
-      }
+      {"export":"useToast","en":["temporary notification","brief feedback","success notification","temporary confirmation","transient feedback","toast position"],"ko":["잠깐 알림","완료 알림","사라지는 알림","일시 알림","잠시 알리기","알림 위치"],"when":{"en":"Configure the outer ToastProvider for placement, lifetime, queue limit or manager. Nested providers share the existing viewport.","ko":"최상위 ToastProvider에서 위치·표시 시간·개수·관리자를 정합니다. 중첩된 영역은 기존 알림 영역을 공유합니다."}}
     ],
     "exports": [
       "ToastProvider",

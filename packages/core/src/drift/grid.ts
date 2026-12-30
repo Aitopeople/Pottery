@@ -23,7 +23,7 @@ function affectsTracks(classes: string, item: boolean) {
 }
 
 /** Numeric tracks cascade at md and lg. An unknown track stays unresolved until a later explicit value. */
-export function gridSize(open: Node, prop: "columns" | "span" | "containerSpan", literal: (name: string) => string | undefined, local = false, columns = [1, 2, 12]) {
+export function gridSize(open: Node, prop: "columns" | "span" | "containerSpan" | "start", literal: (name: string) => string | undefined, local = false, columns = [1, 2, 12]) {
   const item = prop !== "columns";
   const defaults = item ? [1, 1, 1] : local ? [1, 2, 12] : [4, 8, 12];
   const unknown = [NaN, NaN, NaN];
@@ -42,12 +42,15 @@ export function gridSize(open: Node, prop: "columns" | "span" | "containerSpan",
     p.type !== "ObjectProperty" || p.computed || overrides.test(p.key.name ?? p.key.value)))) return unknown;
   const source = attrs.findLast(a => a.name?.name === prop);
   if (!source) return defaults;
-  const expr = unwrapGrid(source.value?.expression);
+  const expr = unwrapGrid(source.value);
   if (expr?.type === "Identifier" && expr.name === "undefined") return defaults;
-  const number = (n: Node | undefined) => n?.type === "NumericLiteral" && Number.isInteger(n.value) && n.value > 0 && n.value <= 12 ? n.value : NaN;
-  if (expr?.type === "NumericLiteral") {
+  if (prop === "span" && expr?.type === "StringLiteral" && expr.value === "full") return defaults;
+  const number = (n: Node | undefined) => n?.type === "StringLiteral" &&
+    ((prop === "start" && n.value === "auto") || (prop === "span" && n.value === "full")) ? 1
+    : n?.type === "NumericLiteral" && Number.isInteger(n.value) && n.value > 0 && n.value <= 16 ? n.value : NaN;
+  if (expr?.type === "NumericLiteral" || (prop === "start" && expr?.type === "StringLiteral")) {
     // Match the numeric twelfths preset in GridItem. Literal spans remain uncapped.
-    if (prop === "containerSpan") return columns.map(count => Math.ceil(count * number(expr) / 12));
+    if (prop === "containerSpan") return columns.map(count => number(expr) <= 12 ? Math.ceil(count * number(expr) / 12) : NaN);
     return tracks.map(() => number(expr));
   }
   if (expr?.type !== "ObjectExpression") return unknown;

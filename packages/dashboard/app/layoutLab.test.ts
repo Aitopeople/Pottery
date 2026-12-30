@@ -27,7 +27,21 @@ describe("reproducible view settings", () => {
     expect(validReport(r, story, "2")).toBe(true);
     const item = { container: true, measured: 500, boundary: 480, before: 519 };
     expect(validReport({ ...r, boundaries: { partial: false, items: [item] } }, story, "2")).toBe(true);
+    const buttons = { groups: [{ variant: "soft", total: 4, rows: 3 }], bordered: 1, rowBorders: 0,
+      icons: 0, pressed: 2, expanded: 0, busy: 0, disabled: 1 };
+    expect(validReport({ ...r, buttons }, story, "2")).toBe(true);
+    const composition = { partial: false, regions: [{ area: "header", width: 360, height: 44, row: 4, column: null }],
+      icons: [{ area: "nav", size: 16, target: 44, count: 2 }] };
+    expect(validReport({ ...r, composition }, story, "2")).toBe(true);
     for (const override of [
+      { composition: { ...composition, regions: [{ ...composition.regions[0], area: "private text" }] } },
+      { composition: { ...composition, icons: [{ ...composition.icons[0], size: -1 }] } },
+      { composition: { ...composition, icons: [{ ...composition.icons[0], matched: 6 }] } },
+      { composition: { ...composition, icons: [{ ...composition.icons[0], source: "private text" }] } },
+      { composition: { ...composition, regions: Array(17).fill(composition.regions[0]) } },
+      { buttons: { ...buttons, rowBorders: 2 } },
+      { buttons: { ...buttons, groups: [{ variant: "private label", total: 1, rows: 0 }] } },
+      { buttons: { ...buttons, groups: [...buttons.groups, ...buttons.groups] } },
       { boundaries: { partial: false, items: [{ ...item, before: 2560 }] } },
       { boundaries: { partial: false, items: [{ ...item, measured: NaN }] } },
       { id: "other" }, { revision: "1" }, { failed: null }, { count: 0 }, { issues: [] },

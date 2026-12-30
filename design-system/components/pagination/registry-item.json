@@ -90,6 +90,6 @@
       }
     ],
     "exports": ["Pagination", "PaginationLinks"],
-    "tokens": ["color.primary.fg", "color.primary.subtle", "spacing.2xs", "spacing.xs", "spacing.control-sm", "color.fg.subtle", "text.body-sm"], "client": true
+    "tokens": ["color.primary.fg", "color.primary.subtle", "spacing.2xs", "spacing.xs", "spacing.control-sm", "spacing.touch", "color.fg.subtle", "text.body-sm"], "client": true
   }
 }

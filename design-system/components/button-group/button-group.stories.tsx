@@ -37,3 +37,13 @@ export const FocusVisible = {
     </ButtonGroup>
   ),
 };
+
+export const SeparateActions = {
+  render: () => (
+    <ButtonGroup joined={false} className="gap-xs" aria-label={sample({ en: "Draft actions", ko: "초안 작업" })}>
+      <Button variant="ghost">{sample({ en: "Cancel", ko: "취소" })}</Button>
+      <Button variant="soft">{sample({ en: "Preview", ko: "미리보기" })}</Button>
+      <Button>{sample({ en: "Publish", ko: "게시" })}</Button>
+    </ButtonGroup>
+  ),
+};

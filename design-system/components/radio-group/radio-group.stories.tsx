@@ -1,3 +1,4 @@
+import { Rating } from "@/components/ui/radio-group-rating";
 import { Field, FieldError } from "@/components/ui/field";
 import * as React from "react";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -72,4 +73,12 @@ export const Invalid = {
       <FieldError match>{sample({ en: "Choose a theme", ko: "테마를 선택해 주세요" })}</FieldError>
     </Field>
   ),
+};
+
+export const RatingScale = {
+  render: () => <Rating label={sample({ en: "Your rating", ko: "내 평점" })} defaultValue={3.5}
+    options={Array.from({ length: 10 }, (_, i) => {
+      const value = (i + 1) / 2;
+      return { value, label: sample({ en: `${value} out of 5`, ko: `5점 중 ${value}점` }) };
+    })} renderMark={value => String(value)} />,
 };

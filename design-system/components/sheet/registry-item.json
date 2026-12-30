@@ -33,6 +33,7 @@
       "capabilities": [
         {
           "id": "sheet.edge",
+          "search": ["측면 패널", "Side panel"],
           "exports": ["Sheet", "SheetTrigger", "SheetContent", "SheetTitle", "SheetDescription", "SheetFooter", "SheetClose"],
           "mode": "built-in",
           "summary": "Place a dismissible surface at a chosen edge",

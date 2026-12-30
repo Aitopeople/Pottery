@@ -82,7 +82,7 @@ it("checks the evaluation API against registry exports and preserves the popup s
   for (const [name, contract] of Object.entries(catalog)) {
     const file = JSON.parse(readFileSync(resolve(dir, name, "registry-item.json"), "utf8"));
     const components = [...contract.matchAll(/(?:^|, )([A-Z]\w+)(?:<T>)?(?=[ (,]|$)/g)]
-      .map(m => m[1]).filter(symbol => !["DataTableColumn", "DragMove"].includes(symbol));
+      .map(m => m[1]).filter(symbol => !["TableColumn", "DragMove"].includes(symbol));
     expect(components.length, name).toBeGreaterThan(0);
     for (const component of components) expect(file.meta.exports, name).toContain(component);
   }

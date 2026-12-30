@@ -8,6 +8,12 @@ Use `unstyled` to supply your own visual styles, including visible focus and sta
 
 ## Caller decisions
 
+Group or disable individual options. For remote results, set filter to false and supply status. Use virtualized only with indexed rendering and keyboard scrolling.
+
+Optional `latestOptions` (`--with request`) · Cancel stale searches and ignore late responses. Use `--with only:request` to install it on its own.
+
+Optional `selectionScope` (`--with selection`) · Select enabled options within a scope. Use `--with only:selection` to install it on its own.
+
 Define the allowed values, label identity and single or multiple selection. Use Autocomplete for a free answer, TagsInput for several free entries.
 
 ## Usage

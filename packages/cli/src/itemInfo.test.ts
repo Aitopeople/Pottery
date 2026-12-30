@@ -7,6 +7,20 @@ import { describeItem, itemInfo, itemApi } from "./itemInfo.js";
 
 const context = (await loadContext(resolve(import.meta.dirname, "../../../design-system")))!;
 
+it("links optional foundations and patterns in the chosen language without adding dependencies", () => {
+  const base = itemInfo(context, "chart", { brief: true });
+  expect(base.guidance).toBeUndefined();
+  for (const lang of ["ko", "en"] as const) withLocale(lang, () => {
+    const item = itemInfo(context, "chart", { brief: true, spec: true });
+    expect(item.dependencies).toEqual(base.dependencies);
+    expect(item.guidance).toContainEqual(expect.objectContaining({
+      kind: "foundations", title: lang === "ko" ? "데이터 시각화" : "Data visualization",
+      links: expect.arrayContaining(["chart.legend"]),
+    }));
+    expect(item.guidance?.find(t => t.kind === "patterns")?.links).toContain("sparkline.trend");
+  });
+});
+
 it("limits facts to the requested registry item and distinguishes editable prop options from token targets", () => {
   const item = itemInfo(context, "button", { values: true });
   expect(item.registryProps.Button).toContainEqual(expect.objectContaining({ name: "variant", options: expect.arrayContaining(["danger"]) }));

@@ -1,3 +1,5 @@
+import { branchSelection } from "@/components/ui/tree-propagation";
+import * as React from "react";
 import { Tree } from "@/components/ui/tree";
 import { sample } from "@/lib/sample";
 
@@ -66,3 +68,23 @@ export const SelectedInClosedBranch = {
     </div>
   ),
 };
+
+function CategoryChoices() {
+  const [ids, select] = React.useState<string[]>([]);
+  return <Tree items={categories} defaultExpanded={["fashion"]} expansionTrigger="icon"
+    aria-label={sample({ en: "Categories", ko: "분류" })} selectedIds={ids}
+    onSelectedIdsChange={(next, node) => select(branchSelection(categories, ids, node.id,
+      next.includes(node.id), { parents: true, descendants: true }))} />;
+}
+
+export const BranchChoices = { render: () => <CategoryChoices /> };
+
+function BrowseBranches() {
+  const [selected, select] = React.useState("top");
+  return <Tree items={categories} defaultExpanded={["fashion"]} selected={selected}
+    aria-label={sample({ en: "Categories", ko: "카테고리" })} className="max-w-[18rem]"
+    expansionTrigger="icon" disclosureSide="end" indent="1rem" rowClassName="min-h-9 pointer-coarse:min-h-touch"
+    onSelect={node => select(node.id)} />;
+}
+
+export const TrailingDisclosure = { tags: ["reflow"], render: () => <BrowseBranches /> };

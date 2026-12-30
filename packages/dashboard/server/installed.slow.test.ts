@@ -1,6 +1,6 @@
 // Installed, compiled classes and the real preview. A jsdom story test cannot see a 28px shift.
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { testRun } from "../../../scripts/test-temp.mjs";
 import { join, resolve } from "node:path";
 import { buildThemeIndex, checkTsx, generateTokens, readTokenSource, resolveRules } from "@ptry/core";
@@ -15,7 +15,8 @@ const example = join(repo, "tests/consumer");
 
 // Measure actual implicit CSS tracks, independently of the static rule. Keep these deliberate
 // violations out of the registry and outside screens that users can install.
-const pairs = Array.from({ length: 144 }, (_, i) => ({ columns: 1 + Math.floor(i / 12), span: 1 + i % 12 }));
+const trackLimit = 16;
+const pairs = Array.from({ length: trackLimit ** 2 }, (_, i) => ({ columns: 1 + Math.floor(i / trackLimit), span: 1 + i % trackLimit }));
 const gridProof = [
   'import { Grid, GridItem } from "@/components/ui/grid";',
   'export default { title: "Tests/Grid tracks", component: Grid };',
@@ -43,10 +44,19 @@ describe.runIf(existsSync(chromium.executablePath()))("UI installed by the relea
       cpSync(join(example, file), join(root, file), { recursive: true });
     }
     execFileSync(process.execPath, [join(repo, "packages/cli/dist/index.js"), "add", "--examples",
-      "data-table", "table", "overflow", "filter-bar", "tags-input", "menubar", "popover", "textarea", "drag-drop", "card", "grid", "stat", "tabs", "drawer", "sheet", "scroll-area", "chart", "toast", "tooltip",
-      "direction", "editable", "dialog"], { cwd: root });
+      "table", "overflow", "filter-bar", "tags-input", "menubar", "popover", "textarea", "drag-drop", "card", "grid", "stat", "tabs", "drawer", "sheet", "scroll-area", "chart", "toast", "tooltip",
+      "direction", "editable", "dialog", "sparkline"], { cwd: root });
     mkdirSync(join(root, "src/pages"), { recursive: true });
     writeFileSync(join(root, "src/pages/grid-proof.stories.tsx"), gridProof, { flag: "wx" });
+    // Run the identical marks and data with only the outer sizing component replaced.
+    const charts = readFileSync(join(root, "src/components/ui/chart.stories.tsx"), "utf8");
+    writeFileSync(join(root, "src/pages/native-proof.stories.tsx"), `
+      import { ResponsiveContainer } from "recharts";
+      function NativeSize({ children, height = 240, responsive }) {
+        return <figure data-native-proof className="text-label-sm">{responsive === false ? children :
+          <ResponsiveContainer width="100%" height={height} {...responsive}>{children}</ResponsiveContainer>}</figure>;
+      }
+      ` + charts.replaceAll("<ChartContainer", "<NativeSize").replaceAll("</ChartContainer>", "</NativeSize>"), { flag: "wx" });
     server = await startDashboard({ root, port: 14000 + 2 * Math.floor(Math.random() * 250) });
     browser = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
   }, 90_000);
@@ -93,6 +103,171 @@ describe.runIf(existsSync(chromium.executablePath()))("UI installed by the relea
   }
   const issues = () => page.evaluate<VerifyFinding[]>("window.__POTTERY_LAYOUT__()");
   const check = async () => expect((await issues()).filter(i => i.severity === "error")).toEqual([]);
+
+  it("renders all twelve Recharts families at phone width", { timeout: 120_000 }, async () => {
+    for (const name of [
+      "StepLine", "HorizontalGroups", "DailyArea", "LayeredMeasures", "LabelledPie", "BubbleQuadrants",
+      "RadarProfiles", "RadialProgress", "FunnelStages", "StorageTreemap", "FlowLinks", "SunburstLevels",
+    ]) {
+      await open("chart::" + name, 360);
+      const plot = page.locator("figure[data-slot=chart]");
+      expect(await plot.getAttribute("aria-label"), name).toBeTruthy();
+      const marks = plot.locator("svg :is(path,rect):visible");
+      await marks.first().waitFor();
+      expect(await plot.evaluate(el => el.scrollWidth <= el.clientWidth + 1), name).toBe(true);
+      if (name === "BubbleQuadrants") expect(await plot.locator("svg rect:visible").count()).toBe(3);
+      if (name === "FlowLinks") expect(await plot.innerText()).toContain("빗물");
+      const expected = await marks.count();
+      const baseline = page.locator("figure[data-native-proof]");
+      await open("pages/native-proof::" + name, 360);
+      await baseline.locator("svg :is(path,rect):visible").first().waitFor();
+      expect(await baseline.locator("svg :is(path,rect):visible").count(), name).toBe(expected);
+    }
+  });
+
+  it("keeps item meaning and the accessible paths for linked and nested charts", { timeout: 60_000 }, async () => {
+    for (const [name, words] of [
+      ["DoubleRing", ["지난달", "휴대폰", "42%", "이번 달", "55%"]], ["RadialProgress", ["소설", "35%"]],
+      ["BubbleQuadrants", ["걷기", "1.2 km"]], ["RangeBars", ["15–18 °C"]],
+    ] as const) {
+      await open("chart::" + name, 360);
+      await page.locator("figure svg.recharts-surface").first().focus();
+      const tip = page.locator(".recharts-tooltip-wrapper [role=status]");
+      for (const word of words) await expect.poll(() => tip.innerText()).toContain(word);
+    }
+    await open("chart::FunnelStages", 360);
+    const surface = page.locator("figure svg.recharts-surface").first();
+    const tip = page.locator(".recharts-tooltip-wrapper").first();
+    await surface.focus();
+    for (const value of ["500", "375", "240", "180"]) {
+      if (value !== "500") await page.keyboard.press("ArrowRight");
+      await expect.poll(() => tip.innerText()).toContain(value);
+    }
+    await open("chart::BubbleQuadrants", 360);
+    await page.getByRole("button", { name: "달리기" }).press("Enter");
+    await surface.focus();
+    await expect.poll(() => tip.innerText()).toContain("3.8 km");
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => tip.innerText()).toContain("5.4 km");
+    for (const name of ["FolderMap", "FolderRings"]) {
+      await open("chart::" + name, 360);
+      const branch = page.getByRole("button", { name: "전자 자료" });
+      await branch.press("Enter");
+      const up = page.getByRole("button", { name: "상위로" });
+      await expect.poll(() => up.evaluate(el => el === document.activeElement)).toBe(true);
+      await page.keyboard.press("Enter");
+      await expect.poll(() => branch.evaluate(el => el === document.activeElement)).toBe(true);
+    }
+    await open("chart::LinkedBrush", 360);
+    const bars = page.locator(".recharts-bar-rectangle");
+    await expect.poll(() => bars.count()).toBe(5);
+    await page.getByRole("button", { name: "확대" }).click();
+    await expect.poll(() => bars.count()).toBe(3);
+    await bars.nth(1).hover();
+    const orders = page.locator("figure").last().locator(".recharts-tooltip-wrapper [role=status]");
+    await expect.poll(() => orders.getAttribute("aria-label")).toBe("수");
+    await page.getByRole("button", { name: "다음" }).click();
+    await bars.nth(1).hover();
+    await expect.poll(() => orders.getAttribute("aria-label")).toBe("목");
+    await page.getByRole("button", { name: "초기화" }).click();
+    await expect.poll(() => bars.count()).toBe(5);
+  });
+
+  it("keeps chart controls usable across remounts, interrupted motion and branch changes", { timeout: 60_000 }, async () => {
+    await open("chart::PersistentCursor", 360);
+    const cursor = page.getByRole("slider", { name: "요일 탐색" });
+    await cursor.press("ArrowRight");
+    await page.getByRole("button", { name: "차트 자체 크기 조절" }).click();
+    await page.getByRole("button", { name: "역순" }).click();
+    expect(await cursor.getAttribute("aria-valuetext")).toContain("화 · 24");
+    await expect.poll(() => page.locator(".recharts-bar-rectangle").count()).toBe(5);
+    await cursor.press("ArrowLeft");
+    expect(await cursor.getAttribute("aria-valuetext")).toContain("수 · 21");
+
+    await open("chart::MotionUpdates", 360);
+    const update = page.getByRole("button", { name: "데이터 갱신" });
+    await update.click();
+    const frame = page.locator("[data-slot=chart-frame]");
+    await expect.poll(() => frame.innerText()).toContain("월요일 · 24회");
+    expect(await frame.innerText()).toContain("진행 0");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await open("chart::MotionUpdates", 360);
+    const tally = async (label: string) => Number((await frame.innerText()).match(new RegExp(label + " (\\d+)"))?.[1]);
+    await expect.poll(() => tally("완료")).toBeGreaterThan(0);
+    const cancelled = await tally("중단");
+    await update.click();
+    await expect.poll(() => tally("진행")).toBeGreaterThan(0);
+    await update.click();
+    await expect.poll(() => tally("중단")).toBeGreaterThan(cancelled);
+    await expect.poll(() => tally("진행")).toBe(0);
+    expect(await frame.innerText()).toContain("월요일 · 21회");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
+    const focused = () => page.evaluate(() => document.activeElement?.textContent);
+    for (const name of ["FolderMap", "FolderRings"]) {
+      await open("chart::" + name, 360);
+      await page.getByRole("button", { name: "인쇄물" }).press("ArrowDown");
+      expect(await focused()).toBe("전자 자료");
+      await page.keyboard.press("Enter");
+      await expect.poll(focused).toBe("상위로");
+      await page.keyboard.press("Tab");
+      expect(await focused()).toBe("도서");
+      await page.keyboard.press("End");
+      await page.keyboard.press("Enter");
+      expect(await page.getByRole("button", { name: "저널" }).getAttribute("aria-pressed")).toBe("true");
+      await page.keyboard.press("Escape");
+      await expect.poll(focused).toBe("전자 자료");
+    }
+    await open("chart::FlowLinks", 360);
+    await page.getByRole("button", { name: /빗물.*55/ }).press("End");
+    const link = page.getByRole("button", { name: /수돗물.*청소/ });
+    await expect.poll(focused).toContain("수돗물 → 청소");
+    await page.keyboard.press("Enter");
+    expect(await link.getAttribute("aria-pressed")).toBe("true");
+    await page.keyboard.press("Escape");
+    expect(await link.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("inspects compact plots by keyboard and selects the tapped source point", { timeout: 30_000 }, async () => {
+    await page.close();
+    await openPage(true);
+    for (const [name, next, last] of [["SelectableTrend", "6일", "9일"], ["SelectableBars", "5일", "7일"]]) {
+      await open("sparkline::" + name, 360);
+      const cursor = page.getByRole("slider");
+      await page.keyboard.press("Tab");
+      expect(await cursor.evaluate(el => el.matches(":focus-visible") && getComputedStyle(el).outlineStyle !== "none")).toBe(true);
+      await page.keyboard.press("ArrowRight");
+      expect(await cursor.getAttribute("aria-valuetext")).toContain(next);
+      await page.keyboard.press("Enter");
+      const selected = page.locator("strong");
+      await expect.poll(() => selected.innerText()).toContain(next);
+      await page.keyboard.press("Escape");
+      expect(await cursor.innerText()).toBe("");
+      const box = (await cursor.boundingBox())!;
+      await page.touchscreen.tap(box.x + box.width - 3, box.y + box.height / 2);
+      await expect.poll(() => selected.innerText()).toContain(last);
+    }
+  });
+
+  it("selects the tapped chart point before hover and keeps table controls equivalent", { timeout: 30_000 }, async () => {
+    await page.close();
+    await openPage(true);
+    await open("chart::LinkedTemperatures", 360);
+    const point = page.locator("circle.recharts-line-dot").nth(3);
+    await point.waitFor();
+    const dot = (await point.boundingBox())!;
+    await page.touchscreen.tap(dot.x + dot.width / 2, dot.y + dot.height / 2);
+    const time = page.getByRole("button", { name: "12:00", exact: true });
+    await expect.poll(() => time.getAttribute("aria-pressed")).toBe("true");
+    await page.getByRole("button", { name: "확대", exact: true }).tap();
+    await expect.poll(() => page.locator("tbody tr").count()).toBe(4);
+    expect(await time.getAttribute("aria-pressed")).toBe("true");
+    await time.focus();
+    await page.keyboard.press("Enter");
+    await expect.poll(() => time.getAttribute("aria-pressed")).toBe("false");
+    await page.getByRole("button", { name: "초기화" }).tap();
+    await expect.poll(() => page.locator("tbody tr").count()).toBe(8);
+  });
 
   it.each(["dialog::Default", "sheet::Right"])("keeps focus inside %s when an open panel shrinks", { timeout: 36_000 }, async story => {
     await open(story, 360, 800, 200);
@@ -312,7 +487,7 @@ describe.runIf(existsSync(chromium.executablePath()))("UI installed by the relea
     })).toBe(true);
   });
 
-  it("matches grid-span findings to browser tracks for all 144 pairs and a narrowing row", { timeout: 40_000 }, async () => {
+  it("matches grid-span findings to browser tracks for all 256 pairs and a narrowing row", { timeout: 40_000 }, async () => {
     const theme = buildThemeIndex(generateTokens(readTokenSource(join(dir, "design-system"))));
     const result = checkTsx(gridProof, {
       file: "src/pages/grid-proof.stories.tsx", theme, rules: resolveRules(), spec: new Map(), localVars: new Set(),
@@ -329,7 +504,7 @@ describe.runIf(existsSync(chromium.executablePath()))("UI installed by the relea
       expect(narrow[row], `columns=${columns} span=${span}`).toBe(Math.max(columns, span));
       if (narrow[row] > columns) implicit.push(row + 4);
     }
-    expect(implicit).toHaveLength(66);
+    expect(implicit).toHaveLength(trackLimit * (trackLimit - 1) / 2);
     expect(findings.map(f => f.line)).toEqual([...implicit, pairs.length + 4]);
     expect(findings.at(-1)?.message).toContain("md");
     expect(narrow.at(-1)).toBe(4);
@@ -485,10 +660,10 @@ describe.runIf(existsSync(chromium.executablePath()))("UI installed by the relea
     const host = page.locator("[data-slot=table-container]");
     const pinned = () => host.locator("th").nth(1).evaluate(el => getComputedStyle(el).position);
     // Too narrow to show the pinned column beside the widest other one: the pin is released.
-    await open("data-table::Adjustable", 360, 760, 200);
+    await open("table::Adjustable", 360, 760, 200);
     expect(await pinned()).not.toBe("sticky");
     for (const direction of ["ltr", "rtl"]) {
-      await open("data-table::Adjustable", 440, 760, 200);
+      await open("table::Adjustable", 440, 760, 200);
       await host.focus();
       await host.evaluate((el, dir) => {
         el.dir = dir;

@@ -10,7 +10,7 @@ Define terms, values, their order and missing-value wording. Use Table to compar
 
 ## Usage
 
-- Use it on a detail page or in a side panel to show what a record is: a few to a dozen terms, each with one value.
+- One term can describe a group. For several contributors, a DescriptionItem can contain a list or a Wrap of links, each keeping a name with its count. Pass null for an absent group so the empty label remains available.
 - Write terms as short nouns ("Email", "Joined"); write values as people read them, through `@/lib/format` for numbers, money and dates.
 - Pass nothing for a value that was never entered: it shows a dash, read as "Not provided". Don't write "N/A" or "-" yourself.
 - `span="full"` for a long value (an address, a note) that reads badly in half a row.

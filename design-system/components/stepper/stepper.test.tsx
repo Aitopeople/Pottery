@@ -84,3 +84,26 @@ it("keeps vertical steps and local label styling at every width", () => {
   expect(screen.getByRole("list").className).not.toContain("flex-row");
   expect(screen.getByText("Choose").classList.contains("text-center")).toBe(true);
 });
+
+it("restores focus to the requested step unless the caller already moved focus", async () => {
+  const user = userEvent.setup();
+  const view = (current: number) => <><Stepper steps={["A", "B", "C"]} current={current} onStepSelect={() => {}} /><input /></>;
+  const { rerender } = render(view(2));
+  await user.tab();
+  await user.keyboard("{Enter}");
+  rerender(view(0));
+  expect(document.activeElement).toBe(screen.getAllByRole("listitem")[0]);
+  rerender(view(2));
+  await user.click(screen.getAllByRole("button")[0]);
+  screen.getByRole("textbox").focus();
+  rerender(view(0));
+  expect(document.activeElement).toBe(screen.getByRole("textbox"));
+});
+
+it("supports non-linear steps with independent current errors and disabled states", () => {
+  render(<Stepper navigation="all" current={0} steps={[{label:"Start",error:"Missing"}, {label:"Later",completed:true},{label:"Locked",disabled:true}]}
+    onStepSelect={() => {}} />);
+  expect(screen.getByText("Missing")).toBeTruthy();
+  expect(screen.getAllByRole("button")).toHaveLength(1);
+  expect(screen.getByRole("button").textContent).toContain("Later");
+});

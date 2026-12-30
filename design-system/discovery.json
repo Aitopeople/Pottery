@@ -1,0 +1,297 @@
+{
+  "groups": [
+    {"en":"Layout","ko":"배치","items":["aspect-ratio","box","center","container","flex","grid","page-shell","resizable","scroll-area","section","separator","simple-grid","spacer","stack","wrap"]},
+    {"en":"Actions","ko":"동작","items":["button","button-group","command","context-menu","drag-drop","dropdown-menu","menubar","overflow","toggle","toggle-group","toolbar"]},
+    {"en":"Inputs","ko":"입력","items":["autocomplete","date-picker","date-range-picker","editable","field","fieldset","file-upload","filter-bar","form","input","input-group","input-otp","label","number-field","password-field","tags-input","textarea","time-field"]},
+    {"en":"Selection","ko":"선택","items":["calendar","checkbox","checkbox-group","combobox","native-select","radio-group","select","slider","switch"]},
+    {"en":"Navigation","ko":"탐색","items":["breadcrumb","carousel","navigation-menu","pagination","sidebar","stepper","tabs","tree"]},
+    {"en":"Data display","ko":"정보 표시","items":["accordion","avatar","badge","card","code-block","collapsible","description-list","item","kbd","masked-value","stat","table","timeline","typography"]},
+    {"en":"Data visualization","ko":"데이터 시각화","items":["chart","meter","sparkline"]},
+    {"en":"Feedback","ko":"상태와 피드백","items":["alert","empty","error-summary","progress","skeleton","spinner","toast"]},
+    {"en":"Overlays","ko":"보조 창","items":["alert-dialog","dialog","drawer","hover-card","popover","sheet","tooltip"]},
+    {"en":"Communication","ko":"메시지와 출처","items":["attachment","bubble","marker","message","message-scroller","trace"]},
+    {"en":"Language and direction","ko":"언어와 읽기 방향","items":["direction","pottery-provider"]}
+  ],
+  "topics": [
+    {
+      "kind": "foundations",
+      "id": "layout",
+      "title": {
+        "en": "Layout & rhythm",
+        "ko": "배치와 간격"
+      },
+      "text": {
+        "en": "Start with 4 px for controls and 8 px between groups. Let parents space siblings and surfaces own their padding. Choose a local rhythm when the content needs it.",
+        "ko": "조작부는 4px, 그룹 간격은 8px 단위부터 시작합니다. 형제 간격은 부모가, 안쪽 여백은 각 영역이 맡습니다. 콘텐츠에 맞춰 다른 간격도 쓸 수 있습니다."
+      },
+      "links": [
+        "section.spacing",
+        "grid.tracks",
+        "stack.layout",
+        "container.gutter"
+      ]
+    },
+    {
+      "kind": "foundations",
+      "id": "text",
+      "title": {
+        "en": "Text & hierarchy",
+        "ko": "글자와 위계"
+      },
+      "text": {
+        "en": "Choose a heading for its place in the document. Adjust type, line length and visual emphasis separately.",
+        "ko": "문서 구조에 맞게 제목 단계를 정합니다. 글자 크기, 한 줄의 길이와 강조는 따로 조절합니다."
+      },
+      "links": [
+        "typography.text",
+        "container.width",
+        "card.slot-styles"
+      ]
+    },
+    {
+      "kind": "foundations",
+      "id": "surface",
+      "title": {
+        "en": "Color, surfaces & states",
+        "ko": "색상과 상태 표현"
+      },
+      "text": {
+        "en": "Give surfaces and text distinct theme roles. Use a label or shape as well as color for important states. An outline is optional.",
+        "ko": "표면과 글자에 서로 다른 테마 역할을 부여합니다. 중요한 상태는 색과 함께 문구나 형태로도 구별합니다. 외곽선은 필요할 때만 씁니다."
+      },
+      "links": [
+        "card.surface",
+        "badge.label",
+        "button.outcome"
+      ]
+    },
+    {
+      "kind": "foundations",
+      "id": "controls",
+      "title": {
+        "en": "Icons & interaction",
+        "ko": "아이콘과 조작 영역"
+      },
+      "text": {
+        "en": "Size the icon, visible surface and target independently. Adapt to the input method. Give icon-only actions an accessible name and visible focus.",
+        "ko": "아이콘, 보이는 표면, 누름 영역을 따로 정합니다. 입력 방식에 맞게 조절하고 아이콘만 있는 동작에도 이름과 초점 표시를 제공합니다."
+      },
+      "links": [
+        "button.appearance",
+        "button.activation",
+        "toolbar.controls"
+      ]
+    },
+    {
+      "kind": "foundations",
+      "id": "focus",
+      "title": {
+        "en": "Focus & keyboard",
+        "ko": "초점과 키보드"
+      },
+      "text": {
+        "en": "Keep the current task reachable. After closing a panel return to its trigger or a useful nearby control if the trigger disappeared.",
+        "ko": "현재 작업에 키보드로 접근할 수 있게 합니다. 창을 닫으면 호출한 곳으로, 호출한 요소가 사라졌다면 작업을 이어 갈 곳으로 초점을 돌려줍니다."
+      },
+      "links": [
+        "dialog.focus",
+        "popover.anchor",
+        "tabs.boundaries"
+      ]
+    },
+    {
+      "kind": "foundations",
+      "id": "motion",
+      "title": {
+        "en": "Motion & playback",
+        "ko": "움직임과 재생"
+      },
+      "text": {
+        "en": "Offer control over autoplay and preserve information with reduced motion. Keep animation optional.",
+        "ko": "자동 재생을 제어할 수 있게 하고 움직임을 줄여도 정보가 남도록 합니다. 애니메이션은 선택 사항입니다."
+      },
+      "links": [
+        "carousel.slides",
+        "chart.motion"
+      ]
+    },
+    {
+      "kind": "foundations",
+      "id": "locale",
+      "title": {
+        "en": "Language & direction",
+        "ko": "언어와 읽기 방향"
+      },
+      "text": {
+        "en": "Keep dates consistent between server and browser. Choose display time zone and reading direction independently.",
+        "ko": "서버와 브라우저에서 같은 날짜를 표시합니다. 시간대와 읽기 방향은 각각 선택합니다."
+      },
+      "links": [
+        "pottery-provider.locale",
+        "direction.reading-order",
+        "time-field.time"
+      ]
+    },
+    {
+      "kind": "foundations",
+      "id": "values",
+      "title": {
+        "en": "Data visualization",
+        "ko": "데이터 시각화"
+      },
+      "text": {
+        "en": "Name units and comparison periods. Pair color with a key or text, and distinguish missing values from zero.",
+        "ko": "단위와 비교 기간을 밝힙니다. 색과 함께 범례나 글자를 쓰고, 값이 없는 경우와 0을 구별합니다."
+      },
+      "links": [
+        "chart.legend",
+        "chart.scale",
+        "chart.values",
+        "stat.units"
+      ]
+    },
+    {
+      "kind": "patterns",
+      "id": "query",
+      "title": {
+        "en": "Search, filter or run",
+        "ko": "검색과 필터, 명령 실행"
+      },
+      "text": {
+        "en": "Keep free text when suggestions are optional. Store an ID for a listed choice. Filter a collection or run a command only when that is the intended result.",
+        "ko": "목록 밖의 답도 가능하면 입력한 글을 유지합니다. 정해진 값은 ID로 저장합니다. 결과를 좁히려면 필터를, 작업을 실행하려면 명령 검색을 선택합니다."
+      },
+      "links": [
+        "filter-bar.search",
+        "autocomplete.suggestions",
+        "combobox.selection",
+        "filter-bar.filters",
+        "command.commands"
+      ]
+    },
+    {
+      "kind": "patterns",
+      "id": "select",
+      "title": {
+        "en": "Select across pages",
+        "ko": "여러 항목 선택"
+      },
+      "text": {
+        "en": "Decide whether all means visible rows or every match. Keep stable IDs across pages and show how to undo the selection.",
+        "ko": "전체 선택이 현재 페이지인지 검색 결과 전체인지 정합니다. 페이지가 바뀌어도 ID로 선택을 유지하고 해제 방법을 알립니다."
+      },
+      "links": [
+        "combobox.bulk",
+        "table.selection",
+        "tree.propagation"
+      ]
+    },
+    {
+      "kind": "patterns",
+      "id": "form",
+      "title": {
+        "en": "Submit & recover",
+        "ko": "제출과 오류 복구"
+      },
+      "text": {
+        "en": "Keep entered values on failure. Link each message to its control. Reveal a hidden field before moving focus there.",
+        "ko": "제출이 실패하면 입력값을 남기고 오류를 해당 입력에 연결합니다. 숨은 입력은 먼저 드러낸 뒤 초점을 옮깁니다."
+      },
+      "links": [
+        "form.submission",
+        "field.feedback",
+        "error-summary.errors",
+        "tabs.panels"
+      ]
+    },
+    {
+      "kind": "patterns",
+      "id": "edit",
+      "title": {
+        "en": "Edit without losing context",
+        "ko": "편집과 초안 보존"
+      },
+      "text": {
+        "en": "Edit a single value in place or open more space for a longer task. Decide when a draft is saved, discarded or retained across navigation.",
+        "ko": "한 값은 그 자리에서 고치거나 긴 작업에는 넓은 공간을 열 수 있습니다. 이동할 때 초안을 저장할지, 버릴지, 유지할지 정합니다."
+      },
+      "links": [
+        "editable.edit",
+        "table.editing",
+        "sheet.edge"
+      ]
+    },
+    {
+      "kind": "patterns",
+      "id": "navigate",
+      "title": {
+        "en": "Keep your place",
+        "ko": "탐색 위치 유지"
+      },
+      "text": {
+        "en": "If the navigation collapses, keep the current destination visible when reopened. Hand focus back when the viewport changes.",
+        "ko": "메뉴가 접혔다가 열려도 현재 위치를 찾을 수 있게 합니다. 화면 폭이 달라지면 보이는 탐색 요소에 초점을 넘깁니다."
+      },
+      "links": [
+        "sidebar.navigation",
+        "tree.reveal",
+        "page-shell.regions"
+      ]
+    },
+    {
+      "kind": "patterns",
+      "id": "detail",
+      "title": {
+        "en": "Show detail or children",
+        "ko": "상세 정보와 하위 항목"
+      },
+      "text": {
+        "en": "Use a panel for more information about one record. Expand child rows when they share the parent columns. Keep selection independent.",
+        "ko": "한 항목을 더 설명할 때는 패널을, 같은 열을 쓰는 하위 항목에는 계층 행을 고려합니다. 펼치기와 선택은 따로 조작할 수 있게 합니다."
+      },
+      "links": [
+        "table.detail",
+        "table.hierarchy",
+        "collapsible.disclosure",
+        "sheet.edge"
+      ]
+    },
+    {
+      "kind": "patterns",
+      "id": "compare",
+      "title": {
+        "en": "Compare trends and values",
+        "ko": "추세와 정확한 값 비교"
+      },
+      "text": {
+        "en": "Use a small trend for direction, a chart for relationships, or rows for precise comparison. Keep the time range and missing data consistent when combining them.",
+        "ko": "방향은 작은 추세선으로, 관계는 차트로, 정확한 비교는 표로 보여 줄 수 있습니다. 함께 쓸 때 기간과 결측값의 의미를 맞춥니다."
+      },
+      "links": [
+        "sparkline.trend",
+        "chart.plot.line",
+        "chart.legend",
+        "chart.values",
+        "table.structure"
+      ]
+    },
+    {
+      "kind": "patterns",
+      "id": "feedback",
+      "title": {
+        "en": "Loading, empty or failed",
+        "ko": "대기와 빈 결과, 실패"
+      },
+      "text": {
+        "en": "Distinguish a pending request from no matches and a failure. Preserve useful input and offer a way to adjust or retry.",
+        "ko": "조회 중, 결과 없음, 실패를 구별합니다. 입력은 유지하고 조건을 바꾸거나 다시 시도할 방법을 제공합니다."
+      },
+      "links": [
+        "skeleton.placeholder",
+        "empty.content",
+        "alert.notice",
+        "filter-bar.filters"
+      ]
+    }
+  ]
+}

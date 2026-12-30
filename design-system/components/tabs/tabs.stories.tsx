@@ -1,3 +1,4 @@
+import { TabsScroll } from "@/components/ui/tabs-scroll";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import { sample } from "@/lib/sample";
 
@@ -91,4 +92,18 @@ export const Fitted = {
   ...Default,
   args: { ...Default.args, layout: "fit" },
   tags: ["reflow", "narrow"],
+};
+
+export const ScrollableTabs = {
+  render: () => {
+    const months = Array.from({ length: 12 }, (_, i) => sample({ en: `Month ${i + 1}`, ko: `${i + 1}월` }));
+    return <Tabs defaultValue={months[0]} className="max-w-[20rem]">
+      <TabsScroll previous={sample({ en: "Back", ko: "이전" })} next={sample({ en: "More", ko: "다음" })}>
+        <TabsList layout="scroll" aria-label={sample({ en: "Month", ko: "월" })}>
+          {months.map(m => <TabsTab key={m} value={m}>{m}</TabsTab>)}
+        </TabsList>
+      </TabsScroll>
+      {months.map(m => <TabsPanel key={m} value={m}>{m} · {sample({ en: "Schedule", ko: "일정" })}</TabsPanel>)}
+    </Tabs>;
+  },
 };

@@ -31,6 +31,7 @@
       "capabilities": [
         {
           "id": "editable.edit",
+          "search": ["인라인 편집", "Inline editing"],
           "exports": ["Editable"],
           "mode": "built-in",
           "summary": "Switch between display and editing with pending and failure feedback",

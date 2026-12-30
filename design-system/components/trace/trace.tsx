@@ -1,3 +1,5 @@
+import { Check, Ellipsis, X } from "lucide-react";
+import { PotteryIcon } from "@/lib/pottery-icons";
 import * as React from "react";
 import { useLabels } from "@/components/ui/pottery-provider";
 import { cn } from "@/lib/utils";
@@ -14,7 +16,12 @@ const defaultLabels = { done: "Done", running: "In progress", error: "Failed", p
 const koreanLabels: typeof defaultLabels = { done: "완료", running: "진행 중", error: "실패", pending: "대기" };
 const allLabels = { en: defaultLabels, ko: koreanLabels };
 
-const ICON = { done: "✓", running: "…", error: "!", pending: "" } as const;
+const ICON = {
+  done: <PotteryIcon name="check" glyph={Check} size="sm" />,
+  running: <PotteryIcon name="progress" glyph={Ellipsis} size="sm" />,
+  error: <PotteryIcon name="error" glyph={X} size="sm" />,
+  pending: null,
+};
 const TONE = {
   done: "border-success-line bg-success-subtle text-success-fg",
   running: "border-primary bg-primary-subtle text-primary-fg",

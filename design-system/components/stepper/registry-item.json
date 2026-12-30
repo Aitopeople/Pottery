@@ -11,6 +11,7 @@
     "utils",
     "pottery-provider"
   ],
+  "dependencies": ["lucide-react"],
   "files": [
     {
       "path": "stepper.tsx",
@@ -29,6 +30,7 @@
       "capabilities": [
         {
           "id": "stepper.steps",
+          "props": ["Stepper.steps", "Stepper.navigation", "Stepper.current", "Stepper.onStepSelect"],
           "exports": ["Stepper"],
           "mode": "built-in",
           "summary": "Represent progress, errors and optional step navigation",
@@ -98,6 +100,7 @@
         }
       ],
       "examples": [
+        {"id":"stepper.example-open-steps","capabilities":["stepper.steps"],"summary":"Revisit available steps in any order","target":"stepper.stories.tsx::OpenSteps"},
         {
           "id": "stepper.example-vertical-rail",
           "capabilities": ["stepper.steps"],
@@ -111,12 +114,7 @@
       "base-ui": "beta"
     },
     "roles": [
-      {
-        "export": "Stepper",
-        "en": ["multi step workflow", "current step"],
-        "ko": ["다단계 작업", "현재 단계 표시"],
-        "when": {"en": "Show the current step in a sequence. Use Timeline to review past events.", "ko": "순서가 있는 작업에서 현재 단계를 표시한다. 완료된 사건을 읽는 경우에는 Timeline을 쓴다."}
-      }
+      {"export":"Stepper","en":["multi step workflow","current step","nonlinear steps"],"ko":["다단계 작업","현재 단계 표시","비선형 단계"],"when":{"en":"Use navigation=\"all\" for free movement. Set completed, error, disabled, hint and selectable per step. The page owns validation and may explicitly place focus.","ko":"단계별 완료·오류·설명·잠금과 이동 가능 여부를 따로 정합니다. 자유 이동은 navigation=\"all\"로 켭니다."}}
     ],
     "exports": [
       "Stepper"

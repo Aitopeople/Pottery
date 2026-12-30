@@ -31,7 +31,7 @@ export const Default = {
   },
   render: () => (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="secondary" />}>{sample({ en: "More actions", ko: "더보기" })}</DropdownMenuTrigger>
+      <DropdownMenuTrigger render={<Button variant="ghost" />}>{sample({ en: "More actions", ko: "더보기" })}</DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuItem>{sample({ en: "Rename", ko: "이름 변경" })}</DropdownMenuItem>
         <DropdownMenuItem>{sample({ en: "Duplicate", ko: "복제" })}</DropdownMenuItem>
@@ -46,7 +46,7 @@ export const Open = {
   tags: ["narrow", "short", "reflow"],
   render: () => (
     <DropdownMenu defaultOpen>
-      <DropdownMenuTrigger render={<Button variant="secondary" />}>{sample({ en: "More actions", ko: "더보기" })}</DropdownMenuTrigger>
+      <DropdownMenuTrigger render={<Button variant="ghost" />}>{sample({ en: "More actions", ko: "더보기" })}</DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuItem>{sample({ en: "Duplicate", ko: "복제" })}</DropdownMenuItem>
         <DropdownMenuItem>{sample({ en: "Rename", ko: "이름 변경" })}</DropdownMenuItem>
@@ -60,7 +60,7 @@ export const Open = {
 export const Disabled = {
   render: () => (
     <DropdownMenu defaultOpen>
-      <DropdownMenuTrigger render={<Button variant="secondary" />}>{sample({ en: "More actions", ko: "더보기" })}</DropdownMenuTrigger>
+      <DropdownMenuTrigger render={<Button variant="ghost" />}>{sample({ en: "More actions", ko: "더보기" })}</DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuItem>{sample({ en: "Rename", ko: "이름 변경" })}</DropdownMenuItem>
         <DropdownMenuItem disabled>{sample({ en: "Share (offline)", ko: "공유 (오프라인)" })}</DropdownMenuItem>
@@ -76,7 +76,7 @@ export const Choices = {
   tags: ["narrow"],
   render: () => (
     <DropdownMenu defaultOpen>
-      <DropdownMenuTrigger render={<Button variant="secondary" />}>{sample({ en: "View", ko: "보기" })}</DropdownMenuTrigger>
+      <DropdownMenuTrigger render={<Button variant="soft" />}>{sample({ en: "View", ko: "보기" })}</DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuCheckboxItem defaultChecked>{sample({ en: "Show archived files", ko: "보관한 파일 표시" })}</DropdownMenuCheckboxItem>
         <DropdownMenuCheckboxItem>{sample({ en: "Show file size", ko: "파일 크기 표시" })}</DropdownMenuCheckboxItem>
@@ -106,7 +106,7 @@ export const Submenu = {
   },
   render: () => (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="secondary" />}>{sample({ en: "More actions", ko: "더보기" })}</DropdownMenuTrigger>
+      <DropdownMenuTrigger render={<Button variant="ghost" />}>{sample({ en: "More actions", ko: "더보기" })}</DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuItem>{sample({ en: "Rename", ko: "이름 변경" })}</DropdownMenuItem>
         <DropdownMenuSub>

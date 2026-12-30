@@ -29,6 +29,24 @@ export const Default = {
   ),
 };
 
+export const GroupedLinks = {
+  tags: ["reflow"],
+  render: () => (
+    <Sidebar className="h-auto">
+      <SidebarContent aria-label={sample({ en: "Library", ko: "자료실" })} className="gap-lg py-md">
+        <SidebarGroup label={<h2>{sample({ en: "Recent", ko: "최근 문서" })}</h2>} labelClassName="text-fg-subtle">
+          <SidebarItem href="#research">{sample({ en: "Research notes", ko: "조사 기록" })}</SidebarItem>
+          <SidebarItem href="#agenda">{sample({ en: "Agenda", ko: "회의 안건" })}</SidebarItem>
+        </SidebarGroup>
+        <SidebarGroup label={<h2>{sample({ en: "Team files", ko: "팀 문서" })}</h2>}>
+          <SidebarItem href="#plan" active>{sample({ en: "Work plan", ko: "작업 계획" })}</SidebarItem>
+          <SidebarItem href="#archive">{sample({ en: "Archive", ko: "보관함" })}</SidebarItem>
+        </SidebarGroup>
+      </SidebarContent>
+    </Sidebar>
+  ),
+};
+
 export const FocusVisible = {
   render: () => (
     <div className="h-[16rem] overflow-hidden rounded-md border border-line">

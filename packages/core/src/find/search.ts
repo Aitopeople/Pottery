@@ -1,3 +1,4 @@
+import { targetFor } from "./discovery.js";
 import { toMs, toPx } from "../drift/suggest.js";
 import { getLocale, localized } from "../i18n/index.js";
 import { colorDistance, colorKey } from "../tokens/color.js";
@@ -36,6 +37,8 @@ export interface FindHit {
   mode?: "light" | "dark";
   deprecated?: boolean;
   replacement?: string;
+  /** Stable metadata link, not an import name. */
+  capability?: string;
   /** Components. */
   installed?: boolean;
   maturity?: string;
@@ -334,9 +337,10 @@ function componentHit(component: CatalogComponent, alias: string, score: number,
   const best = component.exports.filter((e) => inLib.has(e)).reduce<{ name?: string; n: number }>((b, e) => (matched(e) > b.n ? { name: e, n: matched(e) } : b), { n: 0 });
   const first = symbol ?? best.name ?? component.exports[0];
   const home = first === undefined ? undefined : modules.find(([, names]) => names.includes(first));
-  const from = home ? home[0] : `${alias}/${component.name}`;
-  // From a lib file: what else that file gives. Otherwise the component's other exports, without the lib ones.
-  const also = (home ? home[1] : component.exports.filter((e) => !inLib.has(e))).filter((e) => e !== first);
+  const ui = first && Object.entries(component.uiModules ?? {}).find(([, names]) => names.includes(first));
+  const from = home ? home[0] : `${alias}/${ui ? ui[0] : component.name}`;
+  const siblings = home ? home[1] : ui ? ui[1] : component.uiModules ? [] : component.exports.filter(e => !inLib.has(e));
+  const also = siblings.filter(e => e !== first);
   return {
     kind: "component",
     id: component.name,
@@ -383,9 +387,17 @@ function chunkHit(chunk: CatalogChunk, score: number, locale?: "en" | "ko"): Fin
   };
 }
 
-function ambiguity(hits: { id: string; score: number }[]): Pick<FindResult, "ambiguous" | "alternatives"> {
+function ambiguity(hits: { id: string; score: number; doc: Doc }[], query: QueryWord[]): Pick<FindResult, "ambiguous" | "alternatives"> {
   if (hits.length < 2 || hits[0].score <= 0) return { ambiguous: false, alternatives: [] };
-  const floor = hits[0].score * AMBIGUITY_RATIO;
+  let floor = hits[0].score * AMBIGUITY_RATIO;
+  // A request can name both a control and a token. A word in descriptive prose
+  // should not silently settle which one to edit. Preserve literal and role wins.
+  const [first, second] = hits;
+  if (first.score < EXACT_BONUS && first.score - second.score <= WEIGHT.description &&
+    ((first.doc.component && second.doc.token) || (first.doc.token && second.doc.component)) &&
+    [first, second].every(hit => wordScores(hit.doc, query).namesHit.size > 0)) {
+    floor = Math.min(floor, second.score);
+  }
   if (hits[1].score < floor) return { ambiguous: false, alternatives: [] };
   return { ambiguous: true, alternatives: hits.filter((h) => h.score >= floor).map((h) => h.id) };
 }
@@ -505,16 +517,19 @@ export function find(catalog: FindCatalog, query: string, options: FindOptions =
     const match = request && doc.component?.roles ? matchRole(doc.component, request) : undefined;
     const entry = match?.role;
     const role = entry ? { export: entry.export, when: entry.when[options.locale ?? getLocale()] } : undefined;
-    const strength = (named || role) && !doc.exact.has(whole) ? EXACT_BONUS : match?.bonus ?? 0;
+    const target = doc.component && (!literal || exact)
+      ? targetFor(doc.component.targets, query, role?.export) : undefined;
+    const specific = target?.exports.find(name => doc.component!.exports.includes(name));
+    const strength = (named || role || specific) && !doc.exact.has(whole) ? EXACT_BONUS : match?.bonus ?? 0;
     const bonus = strength * (doc.deprecated ? DEPRECATED_FACTOR : 1);
     const text = scoreDoc(doc, parsed, whole);
     const lexical = text + bonus;
-    return { id: doc.id, doc, symbol: exact ?? role?.export, role, text, lexical, score: lexical, named, samePurpose: match?.samePurpose };
+    return { id: doc.id, doc, symbol: exact ?? role?.export ?? specific, capability: target?.id, role, text, lexical, score: lexical, named, samePurpose: match?.samePurpose };
   });
   // A coherent role phrase takes precedence over words scattered across
   // aliases. Use lexical evidence to order equally relevant role suggestions.
   const byPurpose = request?.requested && candidates.some(hit => hit.samePurpose)
-    && !candidates.some(hit => hit.role || hit.named);
+    && !candidates.some(hit => hit.role || hit.named || hit.capability);
   if (byPurpose) {
     for (const hit of candidates) {
       hit.score = hit.samePurpose
@@ -541,7 +556,7 @@ export function find(catalog: FindCatalog, query: string, options: FindOptions =
     .sort((a, b) => b.score - a.score || b.lexical - a.lexical);
   const hits = ranked
     .slice(0, limit)
-    .map(({ doc, score, role, symbol }) =>
+    .map(({ doc, score, role, symbol, capability }) =>
       doc.token
         ? tokenHit(doc.token, score, hints, options.locale)
           : doc.effect
@@ -550,10 +565,10 @@ export function find(catalog: FindCatalog, query: string, options: FindOptions =
               ? catalogItemHit("recipe", doc.recipe, catalog.alias, score, options.locale)
               : doc.chunk
                 ? chunkHit(doc.chunk, score, options.locale)
-                : componentHit(doc.component!, catalog.alias, score, options.locale, hints, symbol, role),
+                : { ...componentHit(doc.component!, catalog.alias, score, options.locale, hints, symbol, role), ...(capability && { capability }) },
     );
   // Judged on the full ranking, so --limit 1 still says when the pick was a coin toss.
-  return { query, ...(options.kind ? { kind: options.kind } : {}), ...ambiguity(ranked), hits };
+  return { query, ...(options.kind ? { kind: options.kind } : {}), ...ambiguity(ranked, parsed), hits };
 }
 
 // ── Reverse lookup by value ────────────────────────────────────────────────────────────────────────

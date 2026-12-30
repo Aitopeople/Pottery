@@ -32,6 +32,7 @@
       "capabilities": [
         {
           "id": "toolbar.controls",
+          "search": ["도구 모음", "Toolbar controls"],
           "exports": ["Toolbar", "ToolbarButton", "ToolbarGroup", "ToolbarSeparator"],
           "mode": "built-in",
           "summary": "Coordinate keyboard movement between related controls",

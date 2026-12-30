@@ -86,11 +86,21 @@
 
 `pottery maturity --format json`은 이들을 `immersive` 아래에 보여 주고, 기준마다 요구되는 `level`을 적는다. `summary.immersive`가 이들을 세고, `summary.blocking`에 포함된다.
 
-## 0.5.9 개발본 · 2026-12-14
+## 기본 레지스트리 현황
+
+현재 Base UI 등록 정보 기준으로 UI 컴포넌트 100개 중 beta는 85개, experimental은 15개다. 별도로 집계하는 공용 모듈 중 `utils`는 stable, `motion-base`와 `effects`는 experimental이다.
+
+이 수치는 선언된 API 성숙도를 나타낸다. 구현 개선 이력과 작업 우선순위는 [컴포넌트 현황](../docs/component-map.ko.md)에서 따로 관리한다. 저장소를 빌드한 뒤 `design-system` 폴더에서 `node ../packages/cli/dist/index.js maturity button`으로 개별 기준을 확인할 수 있다. 전체 현황이 필요한 경우에만 이름 자리에 `--all`을 넣는다.
+
+## 과거 집계
+
+아래 결과는 각 시점의 레지스트리, 검토 기준과 문서 언어를 반영한다. 현재 기본 컴포넌트 명세는 영문 `spec.md` 하나로 관리한다.
+
+### 0.5.9 개발본 · 2026-12-14
 
 등록 항목 103개 중 기계 검사 대상은 100개다. beta 86개는 디자인 검토 대기다. stable 1개는 utils다. 실험 단계 16개를 포함해 기존 등급을 유지한다. 아래는 당시의 집계다.
 
-## 기본 세트 현황 (2026-12-08)
+### 기본 세트 · 2026-12-08
 
 컴포넌트 87개: beta 86개, stable 1개(`utils`). UI 컴포넌트는 모두 experimental → beta의 기계 기준을 통과하고(`pottery maturity`), 디자인 리뷰가 기록된 컴포넌트는 아직 없다:
 

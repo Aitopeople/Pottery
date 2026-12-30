@@ -5,6 +5,16 @@
  */
 import {
   Accessibility,
+  ArrowDown,
+  ArrowUp,
+  Check,
+  ChevronDown,
+  Columns2,
+  Minus,
+  Pipette,
+  Plus,
+  SlidersHorizontal,
+  X,
   CopyCheck,
   ChevronRight,
   Crosshair,
@@ -32,8 +42,8 @@ import {
 } from "lucide-react";
 
 /** A lucide icon with this dashboard's default size and stroke; callers can still override both. */
-const icon = (Glyph: LucideIcon, size: number, strokeWidth = 1.75) => {
-  const Icon = (p: LucideProps) => <Glyph size={size} strokeWidth={strokeWidth} aria-hidden {...p} />;
+const icon = (Glyph: LucideIcon, size: 12 | 16 | 20) => {
+  const Icon = (p: LucideProps) => <Glyph size={size} strokeWidth={36 / size} aria-hidden {...p} />;
   Icon.displayName = `${Glyph.displayName ?? "Lucide"}Icon`;
   return Icon;
 };
@@ -48,26 +58,38 @@ export const CleanupIcon = icon(CopyCheck, 20);
 export const HistoryIcon = icon(History, 20);
 export const InfoIcon = icon(Info, 20);
 
-// Preview toolbar (18px)
-export const MoonIcon = icon(Moon, 18);
-export const SunIcon = icon(Sun, 18);
-export const DesktopIcon = icon(Monitor, 18);
-export const PhoneIcon = icon(Smartphone, 18);
-export const ExpandIcon = icon(Maximize2, 18);
-export const CollapseIcon = icon(Minimize2, 18);
-export const RotateIcon = icon(RotateCwSquare, 18);
+// Preview toolbar (16px)
+export const MoonIcon = icon(Moon, 16);
+export const SunIcon = icon(Sun, 16);
+export const DesktopIcon = icon(Monitor, 16);
+export const PhoneIcon = icon(Smartphone, 16);
+export const ExpandIcon = icon(Maximize2, 16);
+export const CollapseIcon = icon(Minimize2, 16);
+export const RotateIcon = icon(RotateCwSquare, 16);
 /** The OS puts "reduce motion" under accessibility; the toggle emulates that setting. */
-export const ReduceMotionIcon = icon(Accessibility, 18);
-export const ReplayIcon = icon(RefreshCw, 18);
+export const ReduceMotionIcon = icon(Accessibility, 16);
+export const ReplayIcon = icon(RefreshCw, 16);
 
 // Small controls and the project tree (12–16px)
 export const InspectIcon = icon(Crosshair, 16);
-export const ResetIcon = icon(RotateCcw, 14);
-export const ChevronIcon = icon(ChevronRight, 12, 2);
-export const FolderIcon16 = icon(Folder, 16, 1.6);
-export const FolderOpenIcon16 = icon(FolderOpen, 16, 1.6);
-export const FileIcon16 = icon(File, 16, 1.6);
-export const SearchIcon = icon(Search, 16, 1.6);
+export const ResetIcon = icon(RotateCcw, 16);
+export const ChevronIcon = icon(ChevronRight, 12);
+export const FolderIcon16 = icon(Folder, 16);
+export const FolderOpenIcon16 = icon(FolderOpen, 16);
+export const FileIcon16 = icon(File, 16);
+export const SearchIcon = icon(Search, 16);
+
+export const CompareIcon = icon(Columns2, 16);
+export const SettingsIcon = icon(SlidersHorizontal, 16);
+export const CloseIcon = icon(X, 16);
+export const CheckIcon = icon(Check, 12);
+export const SelectIcon = icon(ChevronDown, 16);
+export const DecreaseIcon = icon(Minus, 12);
+export const IncreaseIcon = icon(Plus, 12);
+export const PickColorIcon = icon(Pipette, 16);
+export const MoveUpIcon = icon(ArrowUp, 12);
+export const MoveDownIcon = icon(ArrowDown, 12);
+export const RemoveIcon = icon(X, 12);
 
 export const Logo = () => (
   <svg width="30" height="30" viewBox="0 0 32 32" fill="currentColor" aria-hidden>

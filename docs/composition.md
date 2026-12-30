@@ -10,15 +10,25 @@ Pottery keeps a product consistent in what people rely on, and leaves what a pag
 
 See the [contract guide](components.md#reading-a-component-contract) for capabilities, verification cases and optional examples. Compose from the request. Match behavior before reusing a shared part. A missing capability can be composed, styled or implemented locally. A design difference can remain visible to review after the team decides to keep it.
 
-## Three layers
+## Find a part by purpose
+
+Search for a smaller behavior with `pottery find --kind component "wrap repeated items"`. Read `roles[].when` in `pottery info wrap --api --json` or the capabilities panel. These are optional suggestions. A credit line may work as prose. For individually linked names, try a Wrap of links inside a DescriptionItem. Keep each count with its name.
+
+If people compare several fields across records, a Table can share a selected range with a chart. For a short list of named values, ChartValueList from chart-values may suffice. Use local markup freely. Observe whether relationships remain clear in the existing preview.
+
+## Foundations, Components and Patterns
+
+The [catalog](../design-system/discovery.json) links shared guidance to individual capabilities. Search with `pottery find --kind component "chart legend" --json`. The `capability` ID identifies the matching behavior. Use the returned import for code and read `guidance` in `pottery info chart --json --brief --spec` for relevant decisions. Patterns add no dependencies.
+
+## Who decides what
 
 | Layer | What it holds | How firm | Who decides |
 | --- | --- | --- | --- |
-| Foundation | Tokens, themes, motion and accessibility | Keep accessible behavior and choose local values freely | System and page |
+| Foundations | Tokens, themes, motion and accessibility | Keep accessible behavior and choose local values freely | System and page |
 | Components | Buttons, fields, dialogs, tables: what they mean, the keyboard, focus, states | Open at the points they name: variants, sizes, slots, tokens, a copy of your own | The design system for behavior, the caller for content, order and use |
-| Composition | What leads, how the page is divided, how dense it is, where things stand, its rhythm and character | Free | The page, from its content and purpose |
+| Patterns | How actions work together, such as search, selection and recovery | Optional guidance | The product team |
 
-The first two make the third safe. A page of its own still has readable text, a working keyboard and the product's colors, because those come from below.
+The page sets the visual hierarchy, density, rhythm and character. Keep text readable and keyboard behavior predictable throughout.
 
 ## What a page may do without asking
 
@@ -43,23 +53,20 @@ Use local values and new parts freely. Preserve keyboard behavior, focus and con
 
 ## The order of work
 
-1. **Direction.** Choose a composition from the brief. Reserve structured comparisons for formal evaluations.
-2. **Layout.** What stands where, at desktop and on a phone. Effects may be opened from here on, for how something is made.
-3. **Parts and tokens.** A component for each role that has one; plain HTML for the rest.
-4. **Review.** Check the draft, states, accessibility, Drift and Verify. Formal evaluations include independent critique.
+1. Establish what users need to see and do. Compare alternatives if a decision is open.
+2. Choose the layout at relevant widths. Consider effects after the direction is clear.
+3. Compose reusable behavior, tokens, semantic HTML and local styles.
+4. Check the changed interactions and reuse existing evidence. For a failure, widen the investigation to the affected callers.
 
 ## Moving from an earlier version
 
-Nothing has to change. Installed files, props, commands and JSON fields work as before.
+Copied files remain in the project after a package upgrade. Compare the files in a dry run before merging changes.
 
-| Before | Now |
-| --- | --- |
-| Automation reading the previous `pottery build --json` ranking | Handle a null `recommendation` for composition. References offer `recommendation.sections` with per-section commands. Request a complete page explicitly. |
-| `PageShell` always set the space around and between its parts | The same by default. `spacing="none"` is new; run `pottery add page-shell --dry-run` to see the change next to your edits |
-| Drift reported `py-[12vh]`, `inset-[3rem]` and token backgrounds on Stack or Grid | It does not. No new error or warning takes their place, and exceptions written for them can go |
-| `pottery-immersive` I0 and I10, `pottery` P16, `pottery-extend` E11 and `pottery-flow` F12 | Moved; `skills/retired-rules.json` says where. The numbers are not used again |
-| Twelve skills | Thirteen, with `pottery-direction`. `pottery skills update` installs it and keeps files you edited |
+- For automation, read `idea`, `approach` and `components` from `pottery build "<idea>" --json`. Choose the page composition in the product.
+- For existing DataTable code, compare the [Table API](../design-system/components/table/spec.md) and preview the features needed by the caller. A package update leaves existing imports unchanged.
+- For `PageShell`, use `spacing="none"` when the page owns the outer and inner spacing.
+- Preview agent changes with `pottery skills update --dry-run --json`. Skill sources are maintained in English. Check localized output separately.
 
 ## How it is checked
 
-`pnpm test` keeps the skills agents read under 10,000 words together and 1,000 each, holds both languages to three sentences a rule, and fails if a skill makes a frame a requirement again. The [diversity benchmark](../skills/evals/diversity/README.md) builds twelve pages with different jobs and compares how alike they come out.
+See [development checks](../CONTRIBUTING.md#choosing-checks-during-development) for targeted verification. The [diversity benchmark](../skills/evals/diversity/README.md) is available for a separate comparison of generated layouts.

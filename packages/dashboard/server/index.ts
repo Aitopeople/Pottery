@@ -437,7 +437,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
   const readCatalog = () => {
     try {
       const index = readRegistryIndex(config.components.registry);
-      return [...index.items, ...index.recipes ?? [], ...index.effects ?? []].map((item) => {
+      const entries = [...index.items, ...index.recipes ?? [], ...index.effects ?? []].map((item) => {
         const impl = item.implementations[config.components.primitives] ? config.components.primitives : Object.keys(item.implementations)[0];
         const built = readRegistryItem(config.components.registry, index.version, impl, item.name);
         const contract = readContract(built.meta.pottery.contract);
@@ -450,13 +450,17 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
           exports: item.exports,
           tokens: built.meta.pottery.tokens,
           contract,
+          roles: built.meta.pottery.roles,
+          features: built.meta.pottery.features,
+          previewGroups: built.meta.pottery.previewGroups,
           specLocale: guide.locale,
           designReview: built.meta.pottery.reviews?.design,
           spec: guide.source,
         };
       });
+      return { entries, discovery: index.discovery };
     } catch {
-      return [];
+      return { entries: [], discovery: undefined };
     }
   };
 
@@ -482,8 +486,10 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
     const reviews = localPath(reviewFile) ? readReviews(existsSync(reviewFile) ? readFileSync(reviewFile, "utf8") : undefined) : undefined;
     const stamp = checks.records.length || Object.keys(history).length ? evidenceStamp(config) : undefined;
     const theme = reviewTheme(source);
+    const { entries, discovery } = catalog();
     return {
-      catalog: catalog().map(item => {
+      discovery,
+      catalog: entries.map(item => {
         const previews = Object.keys(lock?.components[item.name]?.files ?? {}).filter(path => /\.stories\.[jt]sx?$/.test(path));
         const keyboard = Object.fromEntries((item.contract?.verificationCases ?? []).flatMap(c => {
           const record = history[c.id];
@@ -495,7 +501,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
           return runs.length ? [[c.id, { ...record, runs }]] : [];
         }));
         const views = checkViews(config.root, lock?.components[item.name], item.contract?.verificationCases ?? [], stamp, checks, reviews, theme);
-        return { ...item, previews, keyboard, checks: views, sourceRuns: sourceRuns(config.systemDir, item.contract?.verificationCases ?? []) };
+        return { ...item, installedFeatures: lock?.components[item.name]?.features, previews, keyboard, checks: views, sourceRuns: sourceRuns(config.systemDir, item.contract?.verificationCases ?? []) };
       }),
       ...await usage(),
       project: { root: config.root, name: config.root.split(/[\\/]/).pop() },
@@ -581,7 +587,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
     "POST /api/verification/review": async req => {
       const request = await readBody<ReviewDecision>(req);
       if (configProblem || !localPath(reviewFile) || typeof request?.id !== "string") throw new HttpError(409, t().staleCleanup);
-      const item = catalog().find(item => item.name === request.id.split(".")[0]);
+      const item = catalog().entries.find(item => item.name === request.id.split(".")[0]);
       const entry = item && readLock(config.root)?.components[item.name];
       const before = existsSync(reviewFile) ? readFileSync(reviewFile, "utf8") : undefined;
       const view = checkViews(config.root, entry, item?.contract?.verificationCases ?? [], undefined, readChecks(config.root), readReviews(before), reviewTheme())[request.id];

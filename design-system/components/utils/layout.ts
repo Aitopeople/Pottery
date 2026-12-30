@@ -22,6 +22,7 @@ const classes = {
     "inset": "gap-(--layout-inset) md:gap-(--layout-inset) lg:gap-(--layout-inset) @min-[42rem]:gap-(--layout-inset) @min-[56rem]:gap-(--layout-inset)",
     "column-gap": "gap-(--layout-column-gap) md:gap-(--layout-column-gap) lg:gap-(--layout-column-gap) @min-[42rem]:gap-(--layout-column-gap) @min-[56rem]:gap-(--layout-column-gap)",
     "section": "gap-(--layout-section-gap) md:gap-(--layout-section-gap) lg:gap-(--layout-section-gap) @min-[42rem]:gap-(--layout-section-gap) @min-[56rem]:gap-(--layout-section-gap)",
+    "fluid-section": "gap-section md:gap-section lg:gap-section @min-[42rem]:gap-section @min-[56rem]:gap-section",
   },
   "gap-x": {
     "none": "gap-x-0 md:gap-x-0 lg:gap-x-0 @min-[42rem]:gap-x-0 @min-[56rem]:gap-x-0",
@@ -41,6 +42,7 @@ const classes = {
     "inset": "gap-x-(--layout-inset) md:gap-x-(--layout-inset) lg:gap-x-(--layout-inset) @min-[42rem]:gap-x-(--layout-inset) @min-[56rem]:gap-x-(--layout-inset)",
     "column-gap": "gap-x-(--layout-column-gap) md:gap-x-(--layout-column-gap) lg:gap-x-(--layout-column-gap) @min-[42rem]:gap-x-(--layout-column-gap) @min-[56rem]:gap-x-(--layout-column-gap)",
     "section": "gap-x-(--layout-section-gap) md:gap-x-(--layout-section-gap) lg:gap-x-(--layout-section-gap) @min-[42rem]:gap-x-(--layout-section-gap) @min-[56rem]:gap-x-(--layout-section-gap)",
+    "fluid-section": "gap-x-section md:gap-x-section lg:gap-x-section @min-[42rem]:gap-x-section @min-[56rem]:gap-x-section",
   },
   "gap-y": {
     "none": "gap-y-0 md:gap-y-0 lg:gap-y-0 @min-[42rem]:gap-y-0 @min-[56rem]:gap-y-0",
@@ -60,6 +62,7 @@ const classes = {
     "inset": "gap-y-(--layout-inset) md:gap-y-(--layout-inset) lg:gap-y-(--layout-inset) @min-[42rem]:gap-y-(--layout-inset) @min-[56rem]:gap-y-(--layout-inset)",
     "column-gap": "gap-y-(--layout-column-gap) md:gap-y-(--layout-column-gap) lg:gap-y-(--layout-column-gap) @min-[42rem]:gap-y-(--layout-column-gap) @min-[56rem]:gap-y-(--layout-column-gap)",
     "section": "gap-y-(--layout-section-gap) md:gap-y-(--layout-section-gap) lg:gap-y-(--layout-section-gap) @min-[42rem]:gap-y-(--layout-section-gap) @min-[56rem]:gap-y-(--layout-section-gap)",
+    "fluid-section": "gap-y-section md:gap-y-section lg:gap-y-section @min-[42rem]:gap-y-section @min-[56rem]:gap-y-section",
   },
   "p": {
     "none": "p-0 md:p-0 lg:p-0 @min-[42rem]:p-0 @min-[56rem]:p-0",
@@ -79,6 +82,7 @@ const classes = {
     "inset": "p-(--layout-inset) md:p-(--layout-inset) lg:p-(--layout-inset) @min-[42rem]:p-(--layout-inset) @min-[56rem]:p-(--layout-inset)",
     "column-gap": "p-(--layout-column-gap) md:p-(--layout-column-gap) lg:p-(--layout-column-gap) @min-[42rem]:p-(--layout-column-gap) @min-[56rem]:p-(--layout-column-gap)",
     "section": "p-(--layout-section-gap) md:p-(--layout-section-gap) lg:p-(--layout-section-gap) @min-[42rem]:p-(--layout-section-gap) @min-[56rem]:p-(--layout-section-gap)",
+    "fluid-section": "p-section md:p-section lg:p-section @min-[42rem]:p-section @min-[56rem]:p-section",
   },
   "px": {
     "none": "px-0 md:px-0 lg:px-0 @min-[42rem]:px-0 @min-[56rem]:px-0",
@@ -98,6 +102,7 @@ const classes = {
     "inset": "px-(--layout-inset) md:px-(--layout-inset) lg:px-(--layout-inset) @min-[42rem]:px-(--layout-inset) @min-[56rem]:px-(--layout-inset)",
     "column-gap": "px-(--layout-column-gap) md:px-(--layout-column-gap) lg:px-(--layout-column-gap) @min-[42rem]:px-(--layout-column-gap) @min-[56rem]:px-(--layout-column-gap)",
     "section": "px-(--layout-section-gap) md:px-(--layout-section-gap) lg:px-(--layout-section-gap) @min-[42rem]:px-(--layout-section-gap) @min-[56rem]:px-(--layout-section-gap)",
+    "fluid-section": "px-section md:px-section lg:px-section @min-[42rem]:px-section @min-[56rem]:px-section",
   },
   "py": {
     "none": "py-0 md:py-0 lg:py-0 @min-[42rem]:py-0 @min-[56rem]:py-0",
@@ -117,6 +122,7 @@ const classes = {
     "inset": "py-(--layout-inset) md:py-(--layout-inset) lg:py-(--layout-inset) @min-[42rem]:py-(--layout-inset) @min-[56rem]:py-(--layout-inset)",
     "column-gap": "py-(--layout-column-gap) md:py-(--layout-column-gap) lg:py-(--layout-column-gap) @min-[42rem]:py-(--layout-column-gap) @min-[56rem]:py-(--layout-column-gap)",
     "section": "py-(--layout-section-gap) md:py-(--layout-section-gap) lg:py-(--layout-section-gap) @min-[42rem]:py-(--layout-section-gap) @min-[56rem]:py-(--layout-section-gap)",
+    "fluid-section": "py-section md:py-section lg:py-section @min-[42rem]:py-section @min-[56rem]:py-section",
   },
   "align": {
     "start": "items-start md:items-start lg:items-start @min-[42rem]:items-start @min-[56rem]:items-start",
@@ -225,14 +231,24 @@ export function spacingClasses(kind: "gap" | "p", common?: Responsive<Space>, x?
 }
 
 /** A single padding utility lets px-0 override the whole automatic gutter. */
-export function gutterClasses(value: "auto" | Responsive<Space>, basis: Basis = "viewport") {
-  if (value === "none") return "";
-  const auto = value === "auto" || (typeof value === "object" && !value.base);
-  return [
-    auto && "px-(--ptry-gutter) [--ptry-gutter:var(--layout-gutter-narrow)]",
-    auto && (basis === "container" ? "@min-[56rem]:[--ptry-gutter:var(--layout-gutter)]" : "lg:[--ptry-gutter:var(--layout-gutter)]"),
-    value !== "auto" && layoutClass("px", value, basis),
-  ];
+export function gutterProps(value: Gap = "auto", basis: Basis = "viewport") {
+  const slots = typeof value === "string" ? { base: value } : value;
+  const resolve = (v?: string) => v === "auto" ? "var(--ptry-gutter)" : v;
+  const auto = !slots.base || slots.base === "auto";
+  const padding = lengthProps("px", {
+    base: auto || value === "none" ? undefined : slots.base,
+    md: resolve(slots.md), lg: resolve(slots.lg),
+  }, basis);
+  const tokens = auto || slots.md === "auto" || slots.lg === "auto";
+  return {
+    className: [
+      auto && "px-(--ptry-gutter)",
+      tokens && "[--ptry-gutter:var(--layout-gutter-narrow)]",
+      tokens && (basis === "container" ? "@min-[56rem]:[--ptry-gutter:var(--layout-gutter)]" : "lg:[--ptry-gutter:var(--layout-gutter)]"),
+      padding.className,
+    ],
+    style: padding.style,
+  };
 }
 
 // CSS handles classes. Only inline shorthands need their first top-level value.

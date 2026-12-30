@@ -349,6 +349,14 @@ describe("responsive Grid spans", () => {
     return { issues: result.findings.filter(f => f.rule === "grid-span"), review: result.review };
   };
 
+  it("checks the last occupied line, retaining literal spans and twelve-based shares", () => {
+    expect(grid('<G columns={16}><Cell start={9} containerSpan={6}/><Cell span="full"/></G>')).toEqual({ issues: [], review: [] });
+    expect(grid('<G columns={16}><Cell start={{base:2,md:"auto"}} span={{base:15,md:16}}/></G>').issues).toEqual([]);
+    const conflict = grid('<G container columns={{base:4,lg:16}}><Cell start={{lg:5}} span={{lg:13}}/></G>');
+    expect(conflict.issues[0]?.message).toContain("lg");
+    expect(grid('<G columns={4}><Cell start={5}/></G>').issues).toHaveLength(1);
+  });
+
   it("compares local spans only to their own tracks, including numeric presets", () => {
     expect(grid('<G container columns={{base:1,md:2,lg:3}}><Cell containerSpan={6}/></G>').issues).toEqual([]);
     expect(grid('<G container columns={{base:1,md:2,lg:3}}><Cell span={{lg:6}}/></G>').issues).toHaveLength(1);

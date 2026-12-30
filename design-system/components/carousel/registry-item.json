@@ -3,9 +3,7 @@
   "title": "Carousel",
   "description": "Slides you browse horizontally",
   "i18n": { "ko": { "description": "가로로 넘겨 보는 슬라이드" } },
-  "dependencies": [
-    "embla-carousel-react@^8.6.0"
-  ],
+  "dependencies": ["embla-carousel-react@^8.6.0", "lucide-react"],
   "registryDependencies": [
     "utils",
     "pottery-provider",
@@ -29,6 +27,8 @@
       "capabilities": [
         {
           "id": "carousel.slides",
+          "search": ["슬라이드 이동", "Slide navigation"],
+          "props": ["Carousel.options", "Carousel.renderControls", "Carousel.onIndexChange", "Carousel.loop"],
           "exports": ["Carousel", "CarouselItem"],
           "mode": "built-in",
           "summary": "Navigate an ordered sequence with optional looping",
@@ -106,12 +106,7 @@
       "base-ui": "beta"
     },
     "roles": [
-      {
-        "export": "Carousel",
-        "en": ["slide navigation", "image slides", "horizontal slideshow"],
-        "ko": ["사진 넘기기", "가로 슬라이드", "슬라이드 탐색"],
-        "when": {"en": "Page through peer items one slide at a time. Provide controls for users who cannot swipe.", "ko": "동등한 항목을 한 장씩 넘긴다. 넘기는 동작을 버튼으로도 제공한다."}
-      }
+      {"export":"Carousel","en":["slide navigation","image slides","horizontal slideshow","custom slide controls"],"ko":["사진 넘기기","가로 슬라이드","슬라이드 탐색","슬라이드 이동 버튼"],"when":{"en":"Pass Embla options and replace controls independently. The index refers to a snap point. Keep navigation accessible for the chosen slide layout.","ko":"이동 단위와 조작부를 따로 설정합니다. 인덱스는 이동 지점 기준입니다."}}
     ],
     "exports": [
       "Carousel",

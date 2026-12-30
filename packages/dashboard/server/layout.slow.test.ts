@@ -20,6 +20,99 @@ describe.runIf(existsSync(chromium.executablePath()))("rendered layout contracts
   });
   afterAll(() => browser?.close());
 
+  it("counts button styles and row borders only on request without reporting labels or affecting findings", async () => {
+    await page.setContent(`<main id="root"><ul><li>
+      <button data-slot="button" data-variant="secondary" style="border:none">Private name</button>
+      <button data-slot="button" data-unstyled style="border:1px solid red" aria-pressed="true">Another</button>
+      </li></ul><button data-slot="button" data-variant="custom" style="border:0" data-icon-only>One</button>
+      <header style="display:flex;gap:4px 12px"><button style="width:44px;height:36px;padding:0"><svg width="16" height="16" aria-hidden="true"></svg>Local</button>
+      <button hidden><svg width="55" height="55"></svg></button></header><div hidden><button data-slot="button">Hidden</button></div></main>`);
+    await page.addScriptTag({ type: "module", content: source + `
+      window.samples = [];
+      window.ask = setupLayoutLab(r => window.samples.push(r), () => "active");
+      window.ask({type:"pottery:lab", id:"active", revision:"base"});
+    ` });
+    await page.waitForFunction("window.samples?.length");
+    const base = await page.evaluate("window.samples[0]") as { count: number };
+    expect(base).not.toHaveProperty("buttons");
+    expect(base).not.toHaveProperty("composition");
+    await page.evaluate("window.ask({type:'pottery:lab', id:'active', revision:'on', buttons:true})");
+    await page.waitForFunction("window.samples.at(-1).buttons");
+    const report = await page.evaluate("window.samples.at(-1)");
+    expect(report).toMatchObject({ count: base.count, buttons: {
+      groups: [{ variant: "secondary", total: 1, rows: 1 }, { variant: "unstyled", total: 1, rows: 1 },
+        { variant: "custom", total: 1, rows: 0 }], bordered: 1, rowBorders: 1, pressed: 1, icons: 1,
+    } });
+    expect(JSON.stringify(report)).not.toContain("Private name");
+    await page.locator("[aria-pressed]").evaluate(el => el.setAttribute("aria-pressed", "false"));
+    await page.waitForFunction("window.samples.at(-1).buttons.pressed === 0");
+    await page.evaluate("window.ask({type:'pottery:lab',id:'active',revision:'regions',composition:true})");
+    await page.waitForFunction("window.samples.at(-1).composition");
+    const observed = await page.evaluate("window.samples.at(-1)");
+    expect(observed).toMatchObject({ count: base.count, composition: {
+      partial: false, regions: [{ area: "header", row: 4, column: 12 }],
+      icons: [{ area: "header", size: 16, target: 36, count: 1 }],
+    } });
+    expect(JSON.stringify(observed)).not.toContain("Private name");
+    await page.locator("header svg").first().evaluate(el => el.setAttribute("width", "20"));
+    await page.waitForFunction("window.samples.at(-1).composition.icons[0].size === 20");
+    await page.locator("header").evaluate(el => {
+      document.documentElement.style.setProperty("--spacing-icon-lg", "1.25rem");
+      el.innerHTML = '<button data-slot="button" style="width:44px;height:44px;padding:0"><span data-slot="button-surface" style="display:inline-flex;width:36px;height:36px"><svg class="lucide" width="20" height="20"></svg></span></button><button>Next</button>';
+      el.querySelector("button")!.focus();
+    });
+    await page.waitForFunction("window.samples.at(-1).composition.icons[0].matched === 5");
+    expect(await page.evaluate("window.samples.at(-1).composition.icons[0]")).toMatchObject({
+      source: "lucide", size: 20, scale: true, surface: 36, target: 44, gap: 12,
+    });
+    await page.locator("header button").first().evaluate(el => {
+      el.style.position = "relative";
+      el.insertAdjacentHTML("afterend", '<div style="position:fixed;inset:0;z-index:100"></div>');
+    });
+    await page.waitForFunction("window.samples.at(-1).composition.icons[0].matched === 0");
+    await page.evaluate("window.ask({type:'pottery:lab'})");
+  });
+
+  it("reports only chart descriptions and persistent data alternatives", async () => {
+    const runtime = readFileSync(new URL("../runtime/inspect.js", import.meta.url), "utf8");
+    await page.setContent(`<section data-slot="chart-frame" data-chart-position="end"
+      data-chart-series='[{"label":"Heat","unit":"°C","color":"teal","records":[123]}]'>
+      <figure data-slot="chart"><div role="status"><dl data-slot="chart-values-list"></dl></div></figure>
+      </section>`);
+    const read = () => page.evaluate(`${browserModule(runtime)}.then(({ chartInfo }) =>
+      chartInfo({ child: { tag: 5, stateNode: document.querySelector("figure") } })
+    )`);
+    expect(await read()).toEqual({ series: [{ label: "Heat", color: "teal", unit: "°C" }], position: "end", values: false });
+    await page.locator("section").evaluate(el => {
+      el.setAttribute("style", "display:flex");
+      el.querySelector("figure")!.style.cssText = "width:100px;height:80px;margin:0";
+      el.insertAdjacentHTML("beforeend", '<aside data-slot="chart-key"><span data-chart-values="legend">42</span></aside>');
+    });
+    expect(await read()).toMatchObject({ position: "end", actual: "right", values: true });
+    await page.locator("section").evaluate(el => el.setAttribute("style", "display:block"));
+    expect(await read()).toMatchObject({ position: "end", actual: "bottom", values: true });
+    await page.locator("section").evaluate(el => {
+      el.setAttribute("data-chart-series", "{");
+      el.append(document.createElement("table"));
+    });
+    expect(await read()).toMatchObject({ series: [], values: true });
+  });
+
+  it("groups visible icons by source and displayed size without counting unmarked artwork", async () => {
+    const runtime = readFileSync(new URL("../runtime/inspect.js", import.meta.url), "utf8");
+    const icon = '<svg class="lucide" data-pottery-icon="check" data-pottery-source="lucide" width="16" height="16"></svg>';
+    await page.setContent(`<section>${icon}${icon}<span hidden>${icon}</span>
+      <svg width="12" height="12" data-pottery-icon="check" data-pottery-source="custom"></svg>
+      <svg width="20" height="20"></svg></section>`);
+    const groups = await page.evaluate(`${browserModule(runtime)}.then(({ measuredIcons }) =>
+      measuredIcons({ child: { tag: 5, stateNode: document.querySelector("section") } })
+    )`);
+    expect(groups).toEqual([
+      { name: "check", source: "lucide", size: "16 × 16", count: 2 },
+      { name: "check", source: "custom", size: "12 × 12", count: 1 },
+    ]);
+  });
+
   it("measures actual child spacing separately from the CSS gap", async () => {
     const runtime = readFileSync(new URL("../runtime/inspect.js", import.meta.url), "utf8");
     await page.setContent(`<div data-slot="description-list"><dl style="display:grid;grid-template-columns:1fr 1fr;gap:0 13px">
@@ -46,6 +139,20 @@ describe.runIf(existsSync(chromium.executablePath()))("rendered layout contracts
     expect(await check(`<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
       <section data-slot="section">A</section><section data-slot="section" style="margin-top:12px">B</section>
       </div>`)).toEqual([]);
+  });
+
+  it("resolves percent gaps against usable width and shows planned columns and logical padding", async () => {
+    const sample = (width: number, gap: string) => `<div data-slot="grid" dir="rtl" data-grid-tracks="4 8 16"
+      style="display:grid;--ptry-grid-at:0;grid-template-columns:repeat(4,minmax(0,1fr));height:12px;
+      width:${width}px;padding-inline:15px 25px;column-gap:${gap}"></div>`;
+    expect(await check(sample(200, "34%"))).toContainEqual(expect.objectContaining({ rule: "grid-gaps" }));
+    expect(await check(sample(60, "21px"))).toContainEqual(expect.objectContaining({ rule: "grid-gaps" }));
+    expect(await check(sample(60, "22%"))).toEqual([]);
+    const runtime = readFileSync(new URL("../runtime/inspect.js", import.meta.url), "utf8");
+    const metrics = await page.evaluate(`${browserModule(runtime)}.then(({ measuredLayout }) =>
+      measuredLayout({ child: { tag: 5, stateNode: document.querySelector("[data-slot=grid]") } })
+    )`);
+    expect(metrics).toMatchObject({ plannedColumns: "4", columns: "4", basis: "viewport", insetStart: "15px", insetEnd: "25px" });
   });
 
   it("reports compounded section gaps and implicit grid tracks as optional reviews", async () => {

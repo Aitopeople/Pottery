@@ -40,6 +40,17 @@ export const Sizes = {
   ),
 };
 
+export const FluidEdges = {
+  tags: ["reflow", "narrow"],
+  render: () => <div className="@container">
+    <Container size="none" respondTo="container" gutter="clamp(1rem, 6cqi, 5rem)" className="bg-surface-muted">
+      <div className="bg-surface py-md text-center text-body-sm">
+        {sample({ en: "The outer padding follows this panel.", ko: "바깥 여백이 이 영역의 너비에 맞춰 변합니다." })}
+      </div>
+    </Container>
+  </div>,
+};
+
 export const ReadingWidth = {
   tags: ["reflow", "narrow"],
   render: () => (

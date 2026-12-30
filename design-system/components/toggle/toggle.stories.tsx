@@ -1,3 +1,5 @@
+import { Bookmark } from "lucide-react";
+import { PotteryIcon } from "@/lib/pottery-icons";
 import { Toggle } from "@/components/ui/toggle";
 import { sample } from "@/lib/sample";
 
@@ -20,9 +22,7 @@ export const Default = {
 export const IconOnly = {
   render: () => (
     <Toggle iconOnly aria-label={sample({ en: "Bookmark", ko: "북마크" })}>
-      <svg aria-hidden width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5">
-        <path d="M4 2h10v14l-5-3-5 3Z" />
-      </svg>
+      <PotteryIcon name="bookmark" glyph={Bookmark} />
     </Toggle>
   ),
 };

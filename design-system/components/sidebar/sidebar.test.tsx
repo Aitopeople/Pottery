@@ -40,3 +40,8 @@ describe("Sidebar keyboard", () => {
     expect(document.activeElement).toBe(screen.getByRole("link", { name: "Product list" }));
   });
 });
+
+it("keeps icon links named in a trailing rail", () => {
+  render(<Sidebar rail side="end"><SidebarItem href="/" icon="H" active>Home</SidebarItem></Sidebar>);
+  expect(screen.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBe("page");
+});

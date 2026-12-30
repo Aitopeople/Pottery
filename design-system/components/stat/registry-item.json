@@ -36,6 +36,7 @@
         },
         {
           "id": "stat.units",
+          "search": ["단위 표시", "Display units"],
           "exports": ["Stat", "StatGroup", "formatStatValue", "statChange"],
           "mode": "built-in",
           "summary": "Format other currencies and percentage points",

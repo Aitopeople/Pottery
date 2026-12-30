@@ -7,9 +7,7 @@
       "description": "시·분을 키보드로 입력하거나 터치로 고르는 시간 입력. 12시간제와 24시간제, 분 단위를 고를 수 있다"
     }
   },
-  "dependencies": [
-    "@base-ui/react@^1.9.0"
-  ],
+  "dependencies": ["@base-ui/react@^1.9.0", "lucide-react"],
   "registryDependencies": [
     "utils",
     "pottery-provider",
@@ -36,6 +34,8 @@
       "capabilities": [
         {
           "id": "time-field.time",
+          "search": ["시간 입력", "Time entry"],
+          "props": ["TimeField.minuteRounding"],
           "exports": ["TimeField"],
           "mode": "built-in",
           "summary": "Enter time with configurable hour format and minute increments",
@@ -106,12 +106,7 @@
     },
     "interactive": true,
     "roles": [
-      {
-        "export": "TimeField",
-        "en": ["time entry", "pick hours and minutes"],
-        "ko": ["시간 입력", "시각 선택", "시 분 입력"],
-        "when": {"en": "Collect hours and minutes. Leave the date and time zone interpretation to the caller.", "ko": "시와 분을 받는다. 날짜나 시간대 해석은 사용처가 정한다."}
-      }
+      {"export":"TimeField","en":["time entry","pick hours and minutes","minute rounding"],"ko":["시간 입력","시각 선택","시 분 입력","분 단위 반올림"],"when":{"en":"Use minuteRounding to preserve a typed minute, floor it to the step or apply a custom rule. Keep time zone and date conversion in the calling application.","ko":"분 입력을 유지하거나 간격에 맞춰 내림 또는 직접 계산합니다. 날짜와 시간대 해석은 사용처가 정합니다."}}
     ],
     "exports": [
       "TimeField"

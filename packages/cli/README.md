@@ -1,105 +1,64 @@
 # @ptry/cli
 
-The `pottery` command: adopt a design system in a product, check it for Drift, and open the local dashboard.
+Use `pottery` to adopt a design system, find a capability, copy source you own and review changes in a local dashboard. See the [project setup](https://github.com/Aitopeople/Pottery#quick-start) for React, Tailwind CSS and the `@/` alias.
 
-```bash
+## Start in an app
+
+```sh
 pnpm add -D @ptry/cli @ptry/design-system
-pnpm pottery init --package @ptry/design-system --components button,table
-pnpm pottery check
-pnpm pottery dev
+pnpm pottery init --package @ptry/design-system --components button --examples
+pnpm add @base-ui/react lucide-react
 ```
 
-| Command | What it does |
+Import `src/styles/global.css` in your app. The last command installs the dependencies for this selection. For other components follow the list printed by the CLI. Omit `--examples` for the implementation alone. Use `pnpm pottery dev` to start the local dashboard.
+
+## Find and compose behavior
+
+```sh
+pnpm pottery find --kind component "chart legend" --json
+pnpm pottery find --kind component "검색어 지우기" --lang ko --json
+pnpm pottery find --value 16px --json
+pnpm pottery info chart --api --json
+pnpm pottery info chart --brief --spec --lang ko --json
+```
+
+For the first query, a matching entry in `hits` includes these fields.
+
+```json
+{
+  "kind": "component",
+  "id": "chart",
+  "capability": "chart.legend",
+  "write": "import { ChartLegend } from \"@/components/ui/chart-legend\""
+}
+```
+
+- Use `id` for component lookup. Use the optional `capability` to open a behavior and `write` for the import or token utility. Check alternatives when a result is ambiguous.
+- Use `info <name> --api --json` for exports, props, features and installed features. Use `--brief --spec` for the contract, related `guidance` and specification. Foundations and Patterns help choose capabilities. Examples are optional compositions.
+- Use `info --json` for project settings, components, token names and Drift rules. Add `--values` when you need token values. Check `--help` against the installed CLI before scripting.
+- The CLI uses `--lang en` or `--lang ko`, then `POTTERY_LANG`, then the system language. Check `spec.locale` for the actual specification language.
+
+## Preview installation
+
+```sh
+pnpm pottery add table --with sorting,selection --dry-run --json
+pnpm pottery add filter-bar --with only:search --dry-run --json
+pnpm pottery add button --examples --dry-run --json
+```
+
+Review `checks` for affected files and local changes. To apply a reviewed selection, repeat it without `--dry-run` and pass `--expect <revision>` with the returned revision. Install required packages separately. Select features for one component at a time. Keep `--with`, `--examples` and `--as` in separate commands. The standalone search above exposes `SearchField`. Use `pottery recovery --json` to inspect recovery records before making a restoration decision.
+
+## Choose the scope of a check
+
+| Command | Purpose |
 | --- | --- |
-| `init` | Config file, tokens import in your global CSS, preview setup, and the components you name |
-| `add <names…>` | Install more components and record them in `pottery.lock` |
-| `build "<idea>"` | Find components and inspect their capabilities before composing a page |
-| `check` | Drift check (`--format text\|json\|sarif\|github`, `--baseline`); exit 1 on errors |
-| `dev` | Dashboard on 127.0.0.1:4100 with live preview, theme editing and inspect mode |
-| `info` | Project facts: versions, config, installed and available components, token names and how to write them, Drift rules (`--json`, `--values`) |
-| `find <words…>` | Look up tokens and components in English or Korean, or tokens by value (`--value 16px`, `--kind token\|component\|effect\|recipe\|chunk`, `--limit`, `--json`) |
-| `tokens build`, `registry build`, `maturity` | For design-system repositories |
+| `pottery check` | Inspect source with Drift. Use `--design` to include design suggestions. |
+| `pottery verify --changed --plan` | Inspect targets and cost without launching a browser. |
+| `pottery verify --case card.rows --plan` | Inspect the scope of one case. Remove `--plan` for a partial development check. |
+| `pottery verify --changed` | Exercise affected previews. Check coverage for skipped or missing targets. |
+| `pottery skills list` | Inspect bundled agent procedures. |
+| `pottery tokens check` | Check a package project's saved theme without writing. |
 
-Output is in English or Korean: `--lang en|ko`, else `POTTERY_LANG`, else the system language.
+Browser checks require Playwright and Chromium. For machine-readable verification output, use `--format json`. A shared change can select the whole project, so check the plan before launching browsers. For design-system development, use `tokens build`, `registry build` and `maturity` from your design-system directory.
 
-## For agents: `info --json` and `find --json`
-
-Both are read-only, offline and deterministic. Run them in a product project (with `pottery.config.ts`) or inside a design-system repository (`config` is then `null` and no component is installed). The JSON keeps one record per line. `schema` changes only when a field is removed or changes meaning; new fields may appear.
-
-`pottery info --json` (abbreviated; about 35 KB for `tests/consumer`):
-
-```jsonc
-{
-  "schema": 1,
-  "pottery": "0.1.0",
-  "project": {
-    "root": "/work/shop",
-    "packageManager": {"name":"pnpm","version":"12.26.0"},
-    "packages": {"react":"19.3.1","tailwindcss":"4.3.5","@base-ui/react":"1.9.0","vite":"8.4.1","motion":null},
-    "pathAlias": {"@/*":["./src/*"]}
-  },
-  "config": {
-    "file": "pottery.config.ts",
-    "components": {"dir":"src/components/ui","alias":"@/components/ui"},
-    "globalCss": "src/styles/global.css",
-    "previewSetup": ".pottery/preview.tsx",
-    "drift": {"include":["src/**/*.{ts,tsx,css}"]},
-    "locales": ["en","ko"]                      // only when utils (sample()) is installed
-  },
-  "system": {"source":"../../design-system","package":null,"dir":"../../design-system","name":"@ptry/design-system","version":"0.1.0","implementation":"base-ui"},
-  "components": {
-    "installed": [
-      {"name":"button","version":"0.1.0","maturity":"beta","modified":[],"missing":[]}
-    ],
-    "available": [
-      {"name":"date-picker","title":"Date Picker","description":"A date input that opens a calendar when pressed","ko":"입력 칸을 누르면 달력이 열리는 날짜 선택","maturity":"beta","exports":["DatePicker"]}
-    ]
-  },
-  "tokens": {
-    "namespaces": [
-      {
-        "namespace": "color",
-        "write": ["bg-{name}","text-{name}","border-{name}"],   // {name} from names, {var} is the CSS variable
-        "names": ["surface","fg","line","primary","on-primary","focus"],
-        "writeFor": {"text-{name}":["fg","on-primary"],"border-{name}":["line"],"outline-{name}":["focus"]},
-        "values": {"primary":{"light":"#2e6eec","dark":"#4f8bff"}}   // only with --values
-      },
-      {"namespace":"transition-duration","write":["duration-{name}"],"names":["instant","fast","normal","slow"]},
-      {"namespace":"motion","write":["({var})"],"names":["scale-enter","scale-press","offset-enter","slide"]}
-    ],
-    "deprecated": [{"path":"color.old-blue","replacement":"color.primary.default"}]
-  },
-  "rules": {
-    "tokenRequired": [
-      {"category":"color","severity":"warn","properties":["color","background-color","border-color"]},
-      {"category":"motion","severity":"warn","properties":["transition","transition-duration","animation-duration","transition-timing-function","animation-timing-function"]}
-    ],
-    "severity": {"hardcoded":"warn","arbitrary-value":"warn","raw-html":"warn"},
-    "rawHtml": ["button","input","select","textarea","dialog"],
-    "verify": ["pottery check"]                 // in a design system: tokens build, registry build, maturity
-  },
-  "commands": [{"name":"find [...query]","description":"Look up tokens and components by words (English or Korean), or tokens by value (--value 16px)"}]
-}
-```
-
-`pottery find <words…> --json` and `pottery find [words…] --value <v> --json`:
-
-```jsonc
-{
-  "query": "primary button background",
-  "kind": "token",                 // only with --kind; value lookups always search tokens
-  "value": "16px",                 // only with --value
-  "ambiguous": true,               // the second hit scores within 10% of the first (or, by value, several tokens tie)
-  "alternatives": ["color.primary.default","button"],
-  "hits": [
-    {"kind":"token","id":"color.primary.default","write":"bg-primary","also":["text-primary","border-primary"],"description":"Primary action background and link text","score":20,"value":"#2e6eec","dark":"#4f8bff"},
-    {"kind":"component","id":"button","write":"import { Button } from \"@/components/ui/button\"","description":"An action button in primary, secondary, ghost and danger variants","score":19,"installed":true,"maturity":"beta"},
-    {"kind":"token","id":"spacing.sm","write":"p-sm","also":["gap-sm","m-sm"],"score":0.5,"value":"12px","match":"nearest","distance":"-4px"}
-  ]
-}
-```
-
-Text search scores add up each word's best match (name 10, title or export 8, what the namespace styles 5, description 4, spec 1.5); Korean words match descriptions by substring and reach names through a built-in glossary. Value lookups compare lengths in px (rem × 16), colors in OKLab (`ΔE`), durations in ms and easings by their four numbers; `match` is `exact` or `nearest` (within about 25% for lengths, 30% for durations, ΔE 0.06 for colors), and their `score` runs from 1 (equal) down to 0.5 (at the tolerance). Words given with `--value` rank tokens that share the value (`pottery find padding --value 16px`). Component tokens are left out of value lookups: product code applies semantic tokens.
-
-
-Docs: https://github.com/Aitopeople/Pottery#readme
+[Dashboard](https://github.com/Aitopeople/Pottery/blob/main/docs/dashboard.md) · [Component contracts](https://github.com/Aitopeople/Pottery/blob/main/docs/components.md) · [Agent skills](https://github.com/Aitopeople/Pottery/tree/main/skills)

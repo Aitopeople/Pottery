@@ -1,6 +1,6 @@
 [
-  { "id": "row-detail", "ko": "표에서 행을 펼쳐 상세 내역 보기", "en": "expand a row to inspect order details", "expected": ["data-table"] },
-  { "id": "sort-table", "ko": "열 제목으로 표를 정렬하고 싶어요", "en": "sort a table by the order total", "expected": ["data-table"] },
+  { "id": "row-detail", "ko": "표에서 행을 펼쳐 상세 내역 보기", "en": "expand a row to inspect order details", "expected": ["table"] },
+  { "id": "sort-table", "ko": "열 제목으로 표를 정렬하고 싶어요", "en": "sort a table by the order total", "expected": ["table"] },
   { "id": "remove-filter", "ko": "적용한 필터를 하나씩 지우기", "en": "remove one of the active filters", "expected": ["filter-bar"] },
   { "id": "custom-tags", "ko": "없는 태그를 직접 입력해서 추가", "en": "enter several custom tags from scratch", "expected": ["tags-input"] },
   { "id": "pick-many", "ko": "선택지를 검색해서 여러 항목을 고르기", "en": "search options and select multiple people", "expected": ["combobox"] },

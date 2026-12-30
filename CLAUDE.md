@@ -1,5 +1,5 @@
 # Working in the Pottery repository
 
-Follow the shared project instructions below, including the workspace, monitoring and cleanup rules for large release checks.
+Start with the [documentation index](docs/README.md) for current guides. Follow the shared instructions below for project skills, verification and release checks.
 
 @AGENTS.md

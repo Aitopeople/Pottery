@@ -33,6 +33,7 @@
       "capabilities": [
         {
           "id": "popover.anchor",
+          "search": ["기준점 배치", "Anchor placement"],
           "exports": ["Popover", "PopoverTrigger", "PopoverContent", "PopoverTitle", "PopoverDescription", "PopoverClose"],
           "mode": "built-in",
           "summary": "Place interactive content relative to a trigger",

@@ -13,7 +13,9 @@
     "button",
     "field"
   ],
+  "dependencies": ["lucide-react"],
   "files": [
+    {"path":"filter-bar-search.tsx","target":"filter-bar-search.tsx","type":"registry:ui"},
     {
       "path": "filter-bar.tsx",
       "target": "filter-bar.tsx",
@@ -29,8 +31,10 @@
     "contract": {
       "version": 2,
       "capabilities": [
+        {"id":"filter-bar.search","search": ["검색창", "Search field", "검색어 지우기", "검색어 삭제", "접히는 검색창", "clear search", "clear query", "expand search"],"exports":["SearchField"],"mode":"composable","summary":"Expand search on demand and clear the query independently"},
         {
           "id": "filter-bar.filters",
+          "search": ["필터 적용", "필터 초기화", "필터링", "apply filters", "reset filters"],
           "exports": ["FilterBar"],
           "mode": "composable",
           "summary": "Combine search, filters and request feedback",
@@ -38,6 +42,7 @@
         }
       ],
       "verificationCases": [
+        {"id":"filter-bar.search-unit","capabilities":["filter-bar.search"],"given":"Expand search on demand and clear the query independently","action":"Run the referenced test.","expected":"restores focus when an empty search collapses","evidence":{"kind":"unit","file":"filter-bar-search.test.tsx","test":"restores focus when an empty search collapses"}},
         {
           "id": "filter-bar.unit",
           "capabilities": ["filter-bar.filters"],
@@ -84,6 +89,7 @@
         }
       ],
       "examples": [
+        {"id":"filter-bar.example-compact-search","capabilities":["filter-bar.search"],"summary":"Expand and clear a query","target":"filter-bar.stories.tsx::CompactSearch"},
         {
           "id": "filter-bar.example-centered-search",
           "capabilities": ["filter-bar.filters"],
@@ -92,21 +98,16 @@
         }
       ]
     },
+    "features": {"search":{"files":["filter-bar-search.tsx"],"api":["SearchField"],"capabilities":["filter-bar.search"],"standalone":{}}},
     "owner": "@design-system",
     "maturity": {
       "base-ui": "experimental"
     },
     "roles": [
-      {
-        "export": "FilterBar",
-        "en": ["applied filters", "apply filters", "filter controls", "remove filters", "clear filters"],
-        "ko": ["필터 모음", "필터 적용", "적용한 필터", "필터 바", "필터 제거", "필터 지우기"],
-        "when": {"en": "Choose live or submitted filters. The product owns the query and URL.", "ko": "즉시 반영과 직접 적용 중에서 고른다. 조회와 주소는 제품이 정한다."}
-      }
+      {"export":"FilterBar","en":["applied filters","apply filters","filter controls","remove filters","clear filters"],"ko":["필터 모음","필터 적용","적용한 필터","필터 바","필터 제거","필터 지우기"],"when":{"en":"Choose live or submitted filters. The product owns the query and URL.","ko":"즉시 반영과 직접 적용 중에서 고른다. 조회와 주소는 제품이 정한다."}},
+      {"export":"SearchField","en":["collapsible search"],"ko":["접히는 검색창"],"when":{"en":"Expand search on demand and clear the query independently.","ko":"검색창을 펼치고 검색어 지우기와 닫기를 각각 처리합니다."}}
     ],
-    "exports": [
-      "FilterBar"
-    ],
+    "exports": ["FilterBar","SearchField"],
     "tokens": [
       "spacing.sm",
       "spacing.xs",

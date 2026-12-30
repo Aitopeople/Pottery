@@ -1,3 +1,5 @@
+import { X, Search, Plus, ArrowRight, Pause, Play } from "lucide-react";
+import { PotteryIcon } from "@/lib/pottery-icons";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { sample } from "@/lib/sample";
@@ -7,12 +9,56 @@ export default {
   component: Button,
   args: { size: "md", variant: "primary", flush: false, disabled: false, loading: false, children: sample({ en: "Save", ko: "저장" }) },
   argTypes: {
-    variant: { options: ["primary", "secondary", "ghost", "danger"] },
+    variant: { options: ["primary", "soft", "secondary", "ghost", "text", "danger", "custom"] },
     size: { options: ["sm", "md", "lg"] },
+    targetSize: { options: ["auto", "surface", "touch", "spacious"] },
   },
 };
 
 export const Primary = { tags: ["density-aware"], args: { variant: "primary" } };
+export const ActionChoices = {
+  render: () => (
+    <div className="flex flex-wrap items-center gap-sm">
+      <Button><PotteryIcon name="add" glyph={Plus} />{sample({ en: "Add", ko: "추가" })}</Button>
+      <Button variant="soft">{sample({ en: "Continue", ko: "계속" })}<PotteryIcon name="right" glyph={ArrowRight} /></Button>
+      <Button variant="secondary">{sample({ en: "Compare", ko: "비교" })}</Button>
+      <Button variant="text">{sample({ en: "Show details", ko: "상세 보기" })}</Button>
+      <Button variant="ghost" iconOnly aria-label={sample({ en: "Search", ko: "검색" })}><PotteryIcon name="search" glyph={Search} /></Button>
+      <Button variant="ghost" iconOnly aria-label={sample({ en: "Close", ko: "닫기" })}><PotteryIcon name="close" glyph={X} /></Button>
+    </div>
+  ),
+};
+function RowActions() {
+  const [running, setRunning] = useState([true, false, true]);
+  const names = sample({ en: ["Opening", "Interview", "Credits"], ko: ["오프닝", "인터뷰", "엔딩"] });
+  const allRunning = running.every(Boolean);
+  return <div className="grid w-full max-w-[30rem] gap-sm text-body-sm">
+    <div className="flex flex-wrap items-center justify-between gap-xs">
+      <strong>{sample({ en: "Exports", ko: "영상 내보내기" })}</strong>
+      <Button variant="text" size="sm" onClick={() => setRunning(running.map(() => !allRunning))}>
+        {allRunning ? sample({ en: "Pause all", ko: "모두 일시정지" }) : sample({ en: "Resume all", ko: "모두 재개" })}
+      </Button>
+    </div>
+    <ul className="divide-y divide-line">
+      {names.map((name, i) => {
+        const active = running[i];
+        const action = active ? sample({ en: "Pause", ko: "일시정지" }) : sample({ en: "Resume", ko: "재개" });
+        return <li key={name} className="flex flex-wrap items-center gap-sm py-xs">
+          <span className="me-auto">{name}</span>
+          <span className="text-fg-subtle">{active ? sample({ en: "Running", ko: "진행 중" }) : sample({ en: "Paused", ko: "일시정지됨" })}</span>
+          <Button size="sm" variant={active ? "ghost" : "soft"} aria-label={action + " · " + name}
+            onClick={() => setRunning(prev => prev.map((value, index) => index === i ? !value : value))}>
+            {active ? <PotteryIcon name="pause" glyph={Pause} /> : <PotteryIcon name="play" glyph={Play} />}
+            {action}
+          </Button>
+        </li>;
+      })}
+    </ul>
+  </div>;
+}
+
+export const RepeatedActions = { render: () => <RowActions /> };
+
 export const Secondary = { args: { variant: "secondary" } };
 export const Ghost = { args: { variant: "ghost" } };
 export const Flush = { args: { variant: "ghost", flush: true } };
@@ -32,20 +78,13 @@ export const IconOnly = {
   render: () => (
     <div className="flex flex-wrap items-center gap-sm">
       <Button iconOnly size="sm" variant="ghost" aria-label={sample({ en: "Close", ko: "닫기" })}>
-        <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <path d="m3 3 10 10M13 3 3 13" />
-        </svg>
+        <PotteryIcon name="close" glyph={X} />
       </Button>
-      <Button iconOnly variant="secondary" aria-label={sample({ en: "Search", ko: "검색" })}>
-        <svg aria-hidden width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <circle cx="7.5" cy="7.5" r="5.5" />
-          <path d="m12 12 4 4" />
-        </svg>
+      <Button iconOnly targetSize="touch" variant="secondary" aria-label={sample({ en: "Search", ko: "검색" })}>
+        <PotteryIcon name="search" glyph={Search} size="lg" />
       </Button>
-      <Button iconOnly size="lg" aria-label={sample({ en: "Add", ko: "추가" })}>
-        <svg aria-hidden width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <path d="M10 3v14M3 10h14" />
-        </svg>
+      <Button iconOnly size="lg" targetSize="spacious" aria-label={sample({ en: "Add", ko: "추가" })}>
+        <PotteryIcon name="add" glyph={Plus} size="xl" />
       </Button>
     </div>
   ),
@@ -57,7 +96,7 @@ export const StateMatrix = {
   tags: ["density-aware"],
   render: () => (
     <div className="flex flex-col gap-md">
-      {(["primary", "secondary", "ghost", "danger"] as const).map(variant => (
+      {(["primary", "secondary", "soft", "text", "ghost", "danger"] as const).map(variant => (
         <div key={variant} className="flex flex-wrap items-center gap-sm">
           <Button variant={variant}>{sample({ en: "Save", ko: "저장" })}</Button>
           <Button variant={variant} loading>{sample({ en: "Saving…", ko: "저장 중…" })}</Button>
@@ -138,6 +177,19 @@ export const SaveRetried = {
     { press: "Tab" }, { expectFocus: start().click }, { press: "Enter" },
     { expectFocus: { role: "button", name: retryLabel() } }, { press: "Enter" }, { expectFocus: start().click },
   ],
+};
+
+export const LocalSurface = {
+  render: () => (
+    <div className="flex flex-wrap items-center gap-sm">
+      <Button variant="soft" className="rounded-full">
+        <PotteryIcon name="add" glyph={Plus} />{sample({ en: "Add to collection", ko: "컬렉션에 추가" })}
+      </Button>
+      <Button variant="custom" className="bg-fg text-surface hover:not-data-disabled:underline active:not-data-disabled:opacity-80">
+        {sample({ en: "View collection", ko: "컬렉션 보기" })}<PotteryIcon name="right" glyph={ArrowRight} />
+      </Button>
+    </div>
+  ),
 };
 
 export const PrintMark = {

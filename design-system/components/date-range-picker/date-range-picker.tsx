@@ -1,3 +1,5 @@
+import { Calendar as CalendarIcon } from "lucide-react";
+import { PotteryIcon } from "@/lib/pottery-icons";
 import * as React from "react";
 import { Field as BaseField } from "@base-ui/react/field";
 import { Button } from "@/components/ui/button";
@@ -81,6 +83,14 @@ export interface DateRangeBasis {
 }
 
 export interface DateRangePickerProps {
+  minDate?: Date;
+  maxDate?: Date;
+  isDateDisabled?: (day: Date) => boolean;
+  /** Check inner days too. Opt in for spans that cannot cross unavailable days. */
+  excludeDisabled?: boolean;
+  calendarProps?: Pick<CalendarProps, "components" | "classNames" | "numberOfMonths" | "showOutsideDays" | "weekStartsOn" | "footer" | "modifiers" | "modifiersClassNames">;
+  /** Return a localized error, or nothing for a valid interval. */
+  validateRange?: (range: DateRangeValue) => string | undefined;
   /** The chosen period, when controlled. Explicit null or undefined clears it. */
   value?: DateRangeValue | null;
   /** The period on first render, when uncontrolled. */
@@ -226,12 +236,29 @@ function DateRangePickerControl({ ids, ...props }: DateRangePickerProps & { ids:
   }
   const outside = (d: Date | undefined) => !!d && (
     !Number.isFinite(d.getTime()) ||
+    (!!props.minDate && day(d) < day(props.minDate)) ||
+    (!!props.maxDate && day(d) > day(props.maxDate)) || !!props.isDateDisabled?.(d) ||
     (!!startMonth && d < new Date(startMonth.getFullYear(), startMonth.getMonth(), 1)) ||
     (!!endMonth && d >= new Date(endMonth.getFullYear(), endMonth.getMonth() + 1, 1))
   );
-  const selectable = ({ from, to }: DateRangeValue) => !outside(from) && !outside(to) && from <= to;
+  const issue = (value: DateRangeValue) => {
+    const { from, to } = value;
+    if (outside(from) || outside(to)) return l.outOfRange;
+    if (from > to) return l.endBeforeStart;
+    const error = props.validateRange?.(value);
+    if (error) return error;
+    if (props.excludeDisabled && props.isDateDisabled) {
+      for (let d = addDays(from, 1); d < to; d = addDays(d, 1)) {
+        if (props.isDateDisabled(d)) return l.outOfRange;
+      }
+    }
+  };
   const commit = (r: DateRangeValue | null, close: boolean) => {
-    if (r && !selectable(r)) return;
+    const problem = r && issue(r);
+    if (problem) {
+      setError({ field: "to", message: problem });
+      return;
+    }
     if (!controlled) setInner(r);
     showRange(r);
     onChange?.(r);
@@ -261,6 +288,11 @@ function DateRangePickerControl({ ids, ...props }: DateRangePickerProps & { ids:
     setMonth(from);
     if (!to) {
       setDraft({ from });
+      return null;
+    }
+    const problem = issue({ from, to });
+    if (problem) {
+      setError({ field: "to", message: problem });
       return null;
     }
     if (apply && !sameRange(range, { from, to })) commit({ from, to }, close);
@@ -330,10 +362,7 @@ function DateRangePickerControl({ ids, ...props }: DateRangePickerProps & { ids:
       <span id={valueId} className="min-w-0 wrap-anywhere">
         {text ?? l.placeholder}
       </span>
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden className="shrink-0 text-fg-subtle">
-        <rect x="2.5" y="3.5" width="11" height="10" rx="1.5" />
-        <path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" strokeLinecap="round" />
-      </svg>
+      <PotteryIcon name="calendar" glyph={CalendarIcon} className="shrink-0 text-fg-subtle" />
     </PopoverTrigger>
   );
 
@@ -356,7 +385,7 @@ function DateRangePickerControl({ ids, ...props }: DateRangePickerProps & { ids:
               {presetList.map((preset) => {
                 const r = preset.range(today);
                 return (
-                  <Button key={preset.label} disabled={!selectable(r)} variant="ghost" size="sm" aria-pressed={sameRange(range, r)} onClick={() => commit(r, true)}>
+                  <Button key={preset.label} disabled={!!issue(r)} variant="ghost" size="sm" aria-pressed={sameRange(range, r)} onClick={() => commit(r, true)}>
                     {/* Left-aligned in the column: the label fills the button instead of overriding its centring. */}
                     <span className="w-full text-start">{preset.label}</span>
                   </Button>
@@ -401,6 +430,8 @@ function DateRangePickerControl({ ids, ...props }: DateRangePickerProps & { ids:
             </p>
             <div className="min-w-0">
               <Calendar
+                {...props.calendarProps}
+                disabled={outside}
                 className={classNames?.calendar}
                 mode="range"
                 locale={locale}

@@ -28,13 +28,15 @@
       "capabilities": [
         {
           "id": "kbd.keys",
-          "exports": ["Kbd"],
+          "props": ["Kbd.variant","KbdShortcut.keys","KbdShortcut.variant"],
+          "exports": ["Kbd", "KbdShortcut"],
           "mode": "built-in",
           "summary": "Mark keyboard input inline",
           "caller": "Supply the actual key sequence for the platform."
         }
       ],
       "verificationCases": [
+        {"id":"kbd.composition-unit","capabilities":["kbd.keys"],"given":"Mark keyboard input inline","action":"Run the referenced test.","expected":"Keeps repeated keys readable with independent emphasis","evidence":{"kind":"unit","file":"kbd.test.tsx","test":"keeps repeated keys readable with independent emphasis"}},
         {
           "id": "kbd.review-keys",
           "capabilities": ["kbd.keys"],
@@ -58,13 +60,16 @@
           ]
         }
       ],
-      "examples": []
+      "examples": [
+        {"id":"kbd.example-hints","capabilities":["kbd.keys"],"summary":"Shortcut hints with different emphasis","target":"kbd.stories.tsx::ShortcutHints"}
+      ]
     },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"
     },
     "roles": [
+      {"export":"KbdShortcut","en":["search shortcut","shortcut keys"],"ko":["검색 단축키","단축키 조합"],"when":{"en":"Group one hint per key and keep command activation separate.","ko":"각 키를 나눠 표시합니다. 실제 동작은 명령을 실행하는 쪽에 연결합니다."}},
       {
         "export": "Kbd",
         "en": ["keyboard shortcut hint", "key combination"],
@@ -73,9 +78,11 @@
       }
     ],
     "exports": [
-      "Kbd"
+      "Kbd",
+      "KbdShortcut"
     ],
     "tokens": [
+      "color.line.subtle", "color.surface.default", "color.fg.subtle",
       "font.mono",
       "color.line.strong",
       "spacing.2xs",

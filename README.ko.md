@@ -25,12 +25,13 @@
 
 ---
 
-Pottery는 디자인 시스템과 그걸로 만든 UI, 그리고 둘이 어긋나지 않게 하는 검사를 한 흐름으로 묶어요.
+Pottery는 UI 소스를 프로젝트에 복사해요. 화면의 용도와 디자인은 직접 정하고, CLI와 로컬 대시보드에서 필요한 기능을 찾거나 변경 결과를 미리 볼 수 있어요. 공통 기준과 달라진 부분은 Drift에서 확인하고 의도한 차이는 유지하세요.
 
-- **바로 쓸 수 있는 디자인 시스템**에는 토큰과 UI 컴포넌트 100개가 있다. 프로젝트에 소스로 복사해 팀이 직접 고칠 수 있다.
-- **CLI**는 필요한 역할에 맞는 컴포넌트를 먼저 찾아요. 맞는 컴포넌트나 토큰을 찾아 주고, 코드(Drift)와 렌더된 화면(`verify`)을 검사해요.
-- **로컬 대시보드**: 토큰을 고치면서 바로 미리 보고, 페이지에서 props를 고칠 수 있어요. 코드가 디자인 시스템에서 벗어난 곳도 보여 줘요.
-- **에이전트 스킬**: 코딩 에이전트도 같은 방식으로 일해요. 쓰기 전에 찾아보고, 토큰을 쓰고, 만든 화면을 스스로 검사해요.
+- **[설계 기준](design-system/FOUNDATIONS.ko.md)**에서 글꼴, 간격, 배치, 색상과 상호작용의 기본값을 확인해요.
+- **[컴포넌트](docs/component-map.ko.md)** 100개에서 필요한 동작을 찾고 선택 기능을 조합해요.
+- **[활용 패턴](docs/composition.ko.md)**에서 관련 기능과 선택 기준을 살펴보고 만들려는 웹사이트에 맞게 응용해요.
+
+[에이전트 스킬](skills/README.md)도 같은 자료를 참고해요. [문서 안내](docs/README.md)에서 현재 가이드와 과거 계획·평가 기록을 구분해 볼 수 있어요.
 
 ## 빠른 시작
 
@@ -71,8 +72,8 @@ export default defineConfig({
 
 ```bash
 pnpm add -D @ptry/cli @ptry/design-system
-pnpm pottery init --package @ptry/design-system --components button,table --examples
-pnpm add @base-ui/react
+pnpm pottery init --package @ptry/design-system --components button --examples
+pnpm add @base-ui/react lucide-react
 ```
 
 `init`이 하는 일은 이래요.
@@ -81,7 +82,7 @@ pnpm add @base-ui/react
 - 고른 컴포넌트를 스토리와 함께 `src/components/ui`에 복사하고 `pottery.lock`에 기록해요.
 - 에이전트 스킬을 `.claude/skills`에 설치해요.
 
-마지막에는 컴포넌트에 필요한 패키지를 알려 줘요. 위 예시에서는 `@base-ui/react`라서 세 번째 줄로 설치했어요.
+세 번째 줄은 위 Button 예시에 필요한 패키지를 설치해요. 선택한 기능에 따라 `init`이 알려 주는 패키지를 설치하세요. 미리보기 예시가 필요 없으면 `--examples`를 빼세요.
 
 Next.js 프로젝트에서는 `init`이 `pottery.config.ts`에 `rsc: true`도 넣어요. 그러면 브라우저에서 실행해야 하는 컴포넌트가 `"use client"`로 시작해서 서버 페이지에서 바로 쓸 수 있어요. 앱은 `src` 폴더를 쓰도록 만들고 `@/*`가 `./src/*`를 가리키게 해 주세요. 다른 곳을 가리키면 `init`이 멈추고 무엇을 바꿀지 알려 줘요. `src/app/layout.tsx`에서는 템플릿의 스타일시트 대신 `src/styles/global.css`를 불러와 주세요. 전에 설정한 프로젝트라면 `rsc: true`를 직접 넣고, 설치한 컴포넌트는 `pnpm pottery add <이름> --dry-run`으로 바뀌는 내용을 먼저 확인해 주세요.
 
@@ -101,7 +102,7 @@ Next.js 프로젝트에서는 `init`이 `pottery.config.ts`에 `rsc: true`도 �
 import { Button } from "@/components/ui/button";
 
 export default function App() {
-  return <Button>Save</Button>;
+  return <Button>저장</Button>;
 }
 ```
 
@@ -109,13 +110,22 @@ export default function App() {
 
 npm을 쓴다면 `pnpm pottery …` 대신 `npx pottery …`로 실행하면 돼요. 결과를 한국어로 보려면 `--lang ko`를 붙이거나 `POTTERY_LANG=ko`를 설정해 주세요.
 
-pnpm 12는 공개된 지 하루가 지난 버전만 설치해요. 그래서 Pottery 새 버전이 나온 날에는 `pnpm add`가 그 전 버전을 설치하고, 다음 날부터 새 버전을 설치해요.
+이 문서는 저장소의 현재 코드를 기준으로 해요. 배포된 버전을 쓸 때는 설치한 CLI의 `--help`와 [변경 기록](CHANGELOG.md)을 함께 확인하세요.
 
 ## 할 수 있는 일
 
-### 필요한 역할부터 찾기
+### 필요한 기능만 찾아서 설치하기
 
-`pnpm pottery find --kind component "데이터 표"`로 부품을 찾고 `pnpm pottery info data-table --json --brief --spec --lang ko`로 지원 기능과 사용자가 결정할 내용을 확인하세요. 열 이름과 순서, 어떤 정보를 펼칠지는 제품이 정해요.
+```bash
+pnpm pottery find --kind component "차트 범례" --lang ko --json
+pnpm pottery info chart --api --json
+pnpm pottery info chart --json --brief --spec --lang ko
+pnpm pottery add table --with sorting,selection --dry-run --json
+```
+
+첫 번째 명령은 `chart.legend`와 `ChartLegend`를 가져오는 경로를 알려 줘요. **지원 기능**에서 필요한 동작을 고르고, **검증 케이스**에서 기대 동작을 확인하세요. **구성 예시**는 응용할 때 참고해요. `--brief --spec`으로 조회하면 연결된 설계 기준과 활용 패턴도 볼 수 있어요.
+
+[Table](design-system/components/table/spec.md)은 `pnpm pottery add table`로 기본 표를 설치할 수 있어요. 마지막 명령은 정렬과 행 선택을 함께 추가할 때 바뀔 파일을 보여 줘요. 실제로 설치하려면 `--dry-run`을 빼세요. 셀과 버튼, 상세 영역은 원하는 대로 구성하세요.
 
 ### 맞는 컴포넌트와 토큰 찾기
 
@@ -125,7 +135,7 @@ pnpm pottery find --value 16px    # 디자인 값에 맞는 토큰을 찾아요.
 pnpm pottery info                 # 버전, 설치한 컴포넌트, 토큰 이름, Drift 규칙을 보여 줘요
 ```
 
-찾은 결과마다 코드에 무엇을 쓰면 되는지(`import { DatePicker } from "@/components/ui/date-picker"`, `p-md`)와 설치했는지 알려 줘요. 비슷한 결과가 둘이면 하나를 골라 주지 않고, 애매하다고 알려 줘요. 에이전트는 `info --json` 결과를 읽어요.
+검색 결과에서 가져올 모듈이나 토큰 사용법을 확인하세요. 선택 기능을 추가하기 전에는 `info <이름> --api --json`으로 설치된 파일을 살펴볼 수 있어요.
 
 ### 코드 검사하기
 
@@ -144,12 +154,14 @@ pnpm pottery check
 ```bash
 pnpm add -D playwright
 pnpm exec playwright install chromium
-pnpm pottery verify --changed
+pnpm pottery verify --changed --plan
 ```
 
 최소 설치한 Vite 프로젝트에서 `pnpm pottery verify --case grid.review-tracks --fixture --plan`으로 원본 예시와 검사 조건을 확인해요. `--plan`을 빼면 프로젝트의 Vite, Tailwind 플러그인과 React 의존성을 사용해 검사하고 임시 파일과 스크린샷을 지워요. 프로젝트에서 수정한 화면은 별도로 검증하세요. 디자인 시스템 저장소에서 `pnpm test:cases grid`를 실행하면 대시보드에 원본 테스트 이력이 표시돼요.
 
 Drift에서 반복된 CSS 값의 사용 위치를 고르고 프로젝트 변수 이름을 입력하세요. 변경 내용을 미리 본 뒤 적용하면 전역 스타일시트에 변수가 추가돼요. 변경 이력에서 한 번에 되돌릴 수 있어요.
+
+공용 파일이 바뀌면 전체 프로젝트가 선택될 수 있어요. 계획에서 범위를 확인한 뒤 `pnpm pottery verify --changed`를 실행하세요. 개발 중에는 스토리나 검증 케이스 하나를 지정해 범위를 좁힐 수 있어요.
 
 `verify`는 스토리와 페이지를 Chromium에서 여러 조건으로 띄워요.
 
@@ -160,7 +172,7 @@ Drift에서 반복된 CSS 값의 사용 위치를 고르고 프로젝트 변수 
 
 그리고 접근성 위반(axe, 대비 포함), 실행 오류, 가로로 넘친 화면, 칸 안에서 잘린 글자를 알려 줘요. 실행할 때마다 스크린샷을 `.pottery/cache/verify`에 남겨요. `--changed`는 바꾼 파일에 대응하는 예제와 페이지(대응 파일이 없으면 같은 폴더), 로컬 import·재내보내기를 거쳐 쓰는 화면과 동적 참조 등으로 영향이 불확실한 화면도 포함해요. 공통 스타일, 미리보기 설정, 잠금 파일과 프로젝트 설정을 바꾸면 전체가 선택될 수 있어요. `coverage.review`에서 불확실한 참조를 확인하세요. 추적하지 못한 별칭, 외부 패키지나 실행 중 데이터의 영향은 해당 화면을 직접 지정해 검사하세요.
 
-`pnpm pottery verify --changed --plan`으로 비용을 먼저 살펴보세요. 중간 확인은 `--quick`으로 하고 리뷰 전에는 일반 검사를 완료하세요. 입력이 고정된 경우 처음부터 `--resume <키>`를 붙이면 완료한 근거를 `.pottery/cache/verify-runs`에 보존해요. 외부 데이터·의존성·환경이 바뀌면 키도 변경하세요. [검증 단계](CONTRIBUTING.md#choosing-checks-during-development)에서 차이를 볼 수 있어요.
+중간 확인은 `--quick`으로 하고 리뷰 전에는 일반 검사를 완료하세요. 입력이 고정된 경우 처음부터 `--resume <키>`를 붙이면 완료한 근거를 `.pottery/cache/verify-runs`에 보존해요. 외부 데이터·의존성·환경이 바뀌면 키도 변경하세요. [검증 단계](CONTRIBUTING.md#choosing-checks-during-development)에서 차이를 볼 수 있어요.
 
 일반 검사와 빠른 검사에서 `browserZoom:2`는 임시 프로필로 Chromium의 실제 페이지를 확대해요. `pnpm exec playwright install chromium`으로 전체 Chromium을 설치하세요. 110%, 125%, 150%, 175%에서 동작 전 배치를 확인하고 200%에서 예제의 동작, 배치와 axe 검사를 실행해요. 측정한 너비와 픽셀 비율은 `runs[].zoom`에 있어요. 중간 단계의 동작과 반응형 글자 크기 변화는 직접 확인하세요. 320 CSS px 리플로는 기본 글자 크기로 따로 검사해요. [글자 크기 조절](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html)과 [리플로](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html)를 참고하세요.
 
@@ -199,24 +211,26 @@ export const RowActions = {
 
 미리보기의 해·달 버튼 옆에서 **라이트·다크 모드 비교**를 켜 보세요. 같은 스토리의 Props와 토큰 편집이 두 화면에 함께 반영돼요. 행 선택이나 메뉴 열기는 각 화면에서 따로 해 볼 수 있어요. [라이트·다크 디자인 기준](design-system/DARK-MODE.ko.md)에서 상태별 표현과 배경의 차이를 확인할 수 있어요.
 
-[표면과 경계 기준](design-system/SURFACES.ko.md)에서 제목과 여백, 배경색, 선 한 겹, 그림자를 언제 쓰는지 확인하세요. 0.5.5에서는 Card와 Item의 `variant`를 명시해 기존 화면을 바꾸지 않고도 경계를 선택할 수 있어요.
-
+[표면과 경계 기준](design-system/SURFACES.ko.md)에서 제목과 여백, 배경색, 선 한 겹, 그림자를 언제 쓰는지 확인하세요. Card와 Item의 `variant`를 명시해 기존 화면을 바꾸지 않고도 경계를 선택할 수 있어요.
 
 `pnpm pottery find --kind component "카드 하단 정렬" --lang ko --json`은 `CardGroup`의 가져오기 구문과 `role.when`에 선택 기준을 반환합니다. 등록된 표현과 일치할 때 해당 내보내기를 추천합니다. 긴 요청과 일부 낱말이 겹친 후보는 명세를 읽고 고르세요.
 
-0.7.1 개발본에서는 `pnpm pottery info data-table --json --brief --spec --lang ko`로 역할과 사용자 결정 사항을 확인하세요. [컴포넌트 편집기](docs/dashboard.md)에서 스타일과 상태를 바꿔 보고, 사용처와 토큰의 원래 정의를 확인할 수 있습니다. [표면과 글자, 조작 기준](design-system/FOUNDATIONS.ko.md)도 함께 보세요.
+[컴포넌트 편집기](docs/dashboard.md)의 **용도로 컴포넌트 찾기**에서 필요한 기능으로 바로 이동하세요. 스타일과 상태를 비교하고 사용처와 토큰 정의를 확인할 수 있어요.
 
+### 컴포넌트 설치와 업데이트
 
 - `pnpm exec pottery info button --json --brief`로 Button의 Props와 스토리, 의존성만 좁혀 봅니다. 허용 참조와 실제 값이 필요하면 `--brief` 대신 `--values`를 사용하세요.
 - 설정이 있는 프로젝트에서 `pnpm exec pottery add page-shell --minimal --dry-run --json`으로 호출부, 보류 이유와 후속 검사를 확인하세요. 반환된 revision을 `pnpm exec pottery add page-shell --minimal --expect <revision>`에 넣어 적용합니다. 계획이 달라지면 다시 검토하세요.
 - 앱에 이미 `src/lib/utils.ts`가 있다면 첫 설치 전에 `components.libDir`을 `"src/pottery/lib"`로 지정하고 `@/`를 `src/`에 연결하세요. 기존 파일은 이동하지 않습니다.
 - 신뢰하는 작업 폴더에서 `pnpm exec pottery recovery --json`으로 복구할 파일을 확인하세요. `pnpm exec pottery recovery --apply <id>`는 중단됐거나 마지막으로 완료된 컴포넌트 설치 또는 복사 한 건을 되돌립니다. 충돌이 하나라도 있으면 전체 복구를 보류합니다. `.pottery/cache/install`에는 변경 전 파일 내용이 있으므로 로컬에만 보관하세요. 패키지 매니저 작업과 스킬·테마 변경은 별도로 관리합니다.
-- 기본 설치는 구현에 필요한 파일만 복사해요. `pottery info table --api --json`으로 API를 확인하고, 스토리가 필요할 때 `pnpm exec pottery add page-shell --examples`로 예시를 추가합니다. 수정한 파일의 병합은 직접 결정하고 프로젝트 타입 검사를 실행하세요.
+- 기본 설치는 구현에 필요한 파일만 복사해요. `pottery info table --api --json`으로 API를 확인하고, 스토리가 필요할 때 `pnpm exec pottery add table --examples`로 예시를 추가해요. 수정한 파일의 병합은 직접 결정하고 프로젝트 타입 검사를 실행하세요.
 
 이미 복사한 컴포넌트는 패키지만 올려도 바뀌지 않아요. `pnpm pottery add card item`으로 다시 가져오세요. 직접 고친 구현을 유지할 때는 해당 컴포넌트의 스토리와 설치 기록도 함께 유지해요. 새 변형을 쓰기 전에 `.pottery/base`의 원본과 팀이 수정한 부분을 비교하고 필요한 변경을 병합하세요.
 
 
 기존 모듈에 새 코드가 쓰는 내보내기나 명시된 속성이 없어도 설치를 보류할 수 있습니다. 안내에 나온 파일과 호출부를 함께 확인하세요. `--as` 복사는 의존 파일을 먼저 확인하며, 쓰기에 실패하면 복사본과 의존 파일을 함께 복구합니다. 이때 `--overwrite`는 복사 대상에만 적용됩니다. 동적 호출과 프로젝트의 재내보내기는 타입 검사로 확인하세요.
+
+### 컴포넌트와 테마 변경 미리 보기
 
 **컴포넌트 → Button → Primary → Props**에서 속성을 바꾸고 항목별로 되돌려 보세요. 비교용 예시에 편집 가능한 다른 예시가 연결돼 있으면 바로 이동할 수 있어요. Props 변경은 미리보기에만 반영돼요. 실제 페이지의 JSX를 고칠 때는 **요소 선택**을 사용하세요.
 
@@ -269,7 +283,7 @@ import "@fontsource-variable/hahmlet";
 
 테마·Props·Drift 수정과 되돌리기를 저장할 때 파일이나 이력 기록에 실패하면 이번 변경을 복구해요. 그사이 직접 고친 파일은 보존하므로 오류에 표시된 파일을 확인하세요. 다른 대시보드에서 같은 프로젝트의 이력을 바꿨다면 이전 서버를 닫고 프로젝트를 다시 여세요.
 
-**컴포넌트 → Data Table → AllSelected → 토큰**에서 셀 안쪽 여백을 바꿔 원본과 비교해 보세요. 셀 스타일을 바꾸면 Table에도 적용돼요. 공용 토큰을 바꾸면 그 토큰을 참조하는 모든 곳에 영향을 줘요. 적용하기 전에는 파일이 바뀌지 않아요.
+Table 구성 예시를 설치한 뒤 **컴포넌트 → Table → AllSelected → 토큰**에서 셀 안쪽 여백을 바꿔 원본과 비교해 보세요. 다른 Table 예시에서도 같은 셀 스타일을 확인해 보세요. 공용 토큰을 바꾸면 그 토큰을 참조하는 모든 곳에 영향을 줘요. 적용하기 전에는 파일이 바뀌지 않아요.
 
 `pnpm pottery dev`로 내 컴퓨터(127.0.0.1)에서 대시보드를 띄워요.
 
@@ -282,38 +296,20 @@ import "@fontsource-variable/hahmlet";
 
 ### 에이전트에게 스킬 주기
 
-표에는 이 저장소의 스킬을 정리했다. `pottery init`은 설치한 CLI 버전에 포함된 스킬을 `.claude/skills`에 설치한다. 각 스킬은 영문 `SKILL.md`를 사용한다. 에이전트는 요청한 언어로 답하고, 화면은 제품의 언어 설정을 따른다.
+`pottery init`은 설치한 CLI에 포함된 스킬을 프로젝트에 복사해요. [pottery](skills/pottery/SKILL.md)에서 시작해 요청에 맞는 [절차](skills/README.md)를 선택하세요. 새 페이지는 먼저 구성 방향을 정한 다음 효과를 검토해요. 여러 안을 비교하고 싶을 때 시안을 만들고, 동작을 반복해서 확인해야 할 때 검증 케이스를 추가해요.
 
-| 스킬 | 종류 | 하는 일 |
-| --- | --- | --- |
-| `pottery` | 지식 | 공용 동작을 재사용하고 화면의 구성과 스타일은 자유롭게 정해요. 바뀐 화면에서 결과를 확인해요 |
-| `pottery-direction` | 지식 | 화면의 의도와 구성을 잡고 초안을 확인해요. 정식 평가를 요청할 때만 여러 안과 기록이 필요해요 |
-| `pottery-a11y` | 지식 | 꼭 지켜야 할 접근성 기준과, 각 기준을 무엇으로 확인하는지 알려 줘요: Drift, 토큰 빌드, `pottery verify`, 또는 사람 |
-| `pottery-motion` | 지식 | 먼저 움직일 필요가 있는지 정해요. 모션 토큰과 Base UI의 시작·끝 스타일로 만들고, 느리게 돌려 보고 동작 줄이기에서도 확인해요 |
-| `pottery-copy` | 지식 | 모든 문구를 디자인 시스템의 말투(`copy.json`)에 맞춰 한국어와 영어로 써요. 숫자와 조사는 `@/lib/format`과 `josa()`로 처리해요 |
-| `pottery-immersive` | 지식 | 효과가 무엇을 위한 것인지 정하고 카탈로그 효과, 스크롤 장면, 페이지만의 그림을 쓴다. 비용이 페이지 예산 안에 드는지 확인하고 필름스트립에서 렌더링 결과를 살핀다 |
-| `pottery-shape` | 절차 | 요청을 말로 된 브리프로 정리해요(할 일, 쓰는 사람, 브랜드와 내용과 참고 자료, 장소와 행동, 한계). 승인을 받을 때까지 기다려요 |
-| `pottery-variants` | 절차 | 직접 고르고 싶을 때 써요. 방향을 정할 때는 첫 화면 셋을, 그다음에는 디자인 질문 하나를 놓고 시안을 스크린샷으로 비교해 보여 주고 선택을 기다려요 |
-| `pottery-extend` | 절차 | 필요한 부품과 쓰임을 기록한다. 기존 부품 사용, 일회성 부품, 제품 안에서 공유하는 레시피, 디자인 시스템 변경 중에서 사용자가 고른다 |
-| `pottery-build` | 절차 | 승인한 브리프, Figma 프레임, 이미지, 설명을 내용에 맞게 배치한 페이지로 만들어요. 레지스트리 컴포넌트와 토큰을 써요 |
-| `pottery-states` | 절차 | 정상 흐름에서 벗어난 상태를 하나씩, 현실적인 최악의 데이터로 스토리를 만들고 `pottery verify`로 확인해요 |
-| `pottery-review` | 절차 | 먼저 페이지의 목적에 비춰 디자인을 보고, Drift, 접근성 기준, 문구, 렌더된 화면을 봐요. 가장 쉬운 방법부터 고치고, 고친 것·막힌 것·권하는 것·확인하지 못한 것으로 나눠 알려 줘요 |
-| `pottery-flow` | 절차 | 열린 디자인 결정, 여러 단계의 작업, 공용 변경과 영향이 큰 동작을 독립 리뷰까지 진행한다. `.pottery/work/<작업>/`의 기록에서 이어 간다 |
-
-지식 스킬은 에이전트가 하는 일과 맞을 때 자동으로 불러와요. 절차 스킬은 사람이나 에이전트가 직접 불러 쓰는 단계예요. `pottery skills list --json`으로 직접 편집했거나 누락된 파일을 확인하세요. `pottery skills update --dry-run --json`으로 설치할 파일과 건너뛰거나 제거할 파일을 먼저 보고 `pottery skills update`로 적용할 수 있어요. 등록된 폴더를 함께 갱신하고, 직접 수정한 파일은 그대로 둬요. 설치 중 파일이 바뀌면 작업을 멈추고 이번에 쓴 파일만 복구해요. 다른 에이전트에서 쓰려면 `pottery skills add --dir <그 에이전트의 스킬 폴더>`나 `npx skills add Aitopeople/Pottery`를 실행해 주세요.
-
-한 화면에서 확정된 문구나 배치를 바꾸면 해당 언어와 좁은 화면에서 그 화면을 확인한다. 새 페이지는 빠진 업무 규칙을 확인한 뒤 만든다. 입력과 검사 대상, 조건이 같으면 만들기와 상태, 리뷰에서 같은 검사 결과를 쓸 수 있다.
-
-전체 흐름에서는 사용자가 브리프를 승인하고 시안을 선택한 뒤 최종 리뷰에 답한다. 구체적인 요청은 브리프를, 디자인 선택이 끝난 요청은 시안을 건너뛸 수 있다. 브리프를 수정하면 사용자가 승인할 때까지 기다린다.
-
-0.3.0에는 `pottery-variants`, `pottery-extend`, `pottery-flow`를 포함한다. 초기 환불 비교에서 흐름을 사용한 API 환산 비용은 생략했을 때의 2.45배로 제안값 1.5배를 넘었다. 최근 짝지어 실행한 두 결과 모두 독립 리뷰를 거쳤고 환불 사유 직접 입력을 지원했다. 한 쌍의 결과만으로 비용 절감을 판단하기는 어렵다. 실행별 결과와 한계는 [평가 기록](skills/evals/results/ledger.md)에 있다.
+한 화면을 수정했다면 바뀐 부분을 확인하고 검토에서도 그 결과를 재사용하세요. 공용 코드가 바뀌었거나 실패 원인을 찾아야 할 때 검사 범위를 넓혀요.
 
 ## 명령
 
 | 명령 | 하는 일 |
 | --- | --- |
 | `pottery init` | 디자인 시스템을 가져와요: 설정, `global.css`, 고른 컴포넌트(`--components`), 에이전트 스킬 |
-| `pottery add <이름>` | 컴포넌트를 설치해요. 직접 고친 파일은 덮어쓰지 않아요 |
+| `pottery add <이름>` | 소스와 필요한 파일을 복사해요. 예시도 가져오려면 `--examples`를 붙이세요 |
+| `pottery add <이름> --with <기능>` | 한 컴포넌트의 선택 기능을 조합해요. `--dry-run --json`으로 변경 사항을 미리 봐요 |
+| `pottery info <이름> --api --json` | 내보내는 API, 기능별 모듈과 의존성을 확인해요 |
+| `pottery info <이름> --brief --spec --json` | 지원 기능, 검증 케이스, 구성 예시와 관련 지침을 읽어요 |
+| `pottery recovery --json` | 파일을 복구하기 전에 로컬 복구 기록을 확인해요 |
 | `pottery add <이름> --as <새 이름>` | 컴포넌트 하나를 새 이름으로 복사해 일회성 컴포넌트의 출발점으로 삼아요. 복사본은 제품의 코드이고 `pottery.lock`에 기록하지 않아요 |
 | `pottery build "<아이디어>"` | 관련 컴포넌트를 찾아요. 구성과 배치는 직접 정해요 |
 | `pottery find <낱말>` | 컴포넌트, 토큰, 효과를 만들 때 쓰는 GLSL 조각을 낱말로 찾거나, 값으로 토큰을 찾아요(`--value 16px`) |
@@ -339,12 +335,14 @@ import "@fontsource-variable/hahmlet";
 
 - 대시보드는 브라우저 언어를 따르고, 왼쪽 레일에서 바꿀 수 있어요.
 - CLI는 `--lang`을 먼저 보고, 없으면 `POTTERY_LANG`, 그다음 시스템 언어를 따라요.
-- 컴포넌트에 들어 있는 기본 문구는 영어예요. `labels` prop으로 바꿀 수 있어요.
+- 제품 문구는 컴포넌트별 `labels`와 로캘 지원 범위를 확인하세요. 컴포넌트 명세와 에이전트 지침 원본은 영어로 관리해요.
 - 스토리의 예시 문구는 `sample({ en, ko })`로 두 언어를 함께 써요. 미리보기는 지금 고른 언어로 보여 줘요.
 
 자세한 내용은 [docs/components.md](docs/components.md)에 있어요(영어).
 
 ## 문서
+
+[문서 안내](docs/README.md) · [기여 가이드](CONTRIBUTING.md) · [에이전트 작업 지침](AGENTS.md)
 
 | 문서 | 내용 |
 | --- | --- |
@@ -363,7 +361,7 @@ import "@fontsource-variable/hahmlet";
 | `packages/cli` | `pottery` 명령 |
 | `packages/dashboard` | 로컬 대시보드와 `pottery verify`의 렌더러 |
 | `design-system` | 기본 디자인 시스템의 토큰 원본, UI 컴포넌트 100개와 지원 항목 3개, Drift 규칙, 기기 목록 |
-| `skills` | CLI에 들어가는 에이전트 스킬과 한국어판, 스킬 효과를 재는 `evals` |
+| `skills` | CLI에 포함되는 영문 스킬과 참고 문서, 스킬 효과를 측정하는 `evals` |
 | `tests/consumer` | 현재 레지스트리를 설치해 검증하는 테스트 전용 환경이에요 |
 
 Node 22.18 이상과 pnpm 12에서 이렇게 시작해요.

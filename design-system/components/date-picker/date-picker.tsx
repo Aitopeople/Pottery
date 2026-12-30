@@ -1,3 +1,5 @@
+import { Calendar as CalendarIcon } from "lucide-react";
+import { PotteryIcon } from "@/lib/pottery-icons";
 import * as React from "react";
 import { Field as BaseField } from "@base-ui/react/field";
 import { Calendar, type CalendarProps } from "@/components/ui/calendar";
@@ -13,6 +15,12 @@ const text = { en: { placeholder: "Pick a date", clear: "Clear" }, ko: { placeho
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export interface DatePickerProps {
+  minDate?: Date;
+  maxDate?: Date;
+  isDateDisabled?: (day: Date) => boolean;
+  calendarProps?: Pick<CalendarProps, "components" | "classNames" | "numberOfMonths" | "showOutsideDays" | "weekStartsOn" | "footer" | "modifiers" | "modifiersClassNames">;
+  /** Optional native date editor in the popup. */
+  directInput?: boolean;
   /** Pass undefined to clear a controlled date. Omit value to keep local state. */
   value?: Date;
   defaultValue?: Date;
@@ -62,7 +70,15 @@ function DatePickerControl({ ids, ...props }: DatePickerProps & { ids: FieldIds 
   const date = controlled ? value : inner;
   const trigger = React.useRef<HTMLButtonElement>(null);
   useFormReset(trigger, () => setInner(defaultValue));
+  const input = React.useRef<HTMLInputElement>(null);
+  const dayKey = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const blocked = (d: Date) => !!(
+    (startMonth && dayKey(d) < Date.UTC(startMonth.getFullYear(), startMonth.getMonth(), 1)) ||
+    (endMonth && dayKey(d) >= Date.UTC(endMonth.getFullYear(), endMonth.getMonth() + 1, 1)) ||
+    (props.minDate && dayKey(d) < dayKey(props.minDate)) || (props.maxDate && dayKey(d) > dayKey(props.maxDate)) ||
+    props.isDateDisabled?.(d));
   const choose = (next: Date | undefined) => {
+    if (next && blocked(next)) return;
     if (!controlled) setInner(next);
     // Pressing the chosen day again keeps it: nothing changed.
     if (next?.getTime() !== date?.getTime()) onChange?.(next);
@@ -70,6 +86,18 @@ function DatePickerControl({ ids, ...props }: DatePickerProps & { ids: FieldIds 
   };
   const language = useLocale(locale && languageOf(locale.code));
   const { placeholder, clear } = useLabels(text, { placeholder: props.placeholder, clear: labels?.clear }, language);
+  const apply = () => {
+    const field = input.current;
+    if (!field) return;
+    const parsed = field.valueAsDate;
+    const value = parsed && new Date(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate());
+    if (!value || blocked(value)) {
+      field.setCustomValidity(language === "ko" ? "선택 가능한 날짜를 입력해 주세요." : "Enter an available date.");
+      field.reportValidity();
+      return;
+    }
+    choose(value);
+  };
   const tag = locale?.code ?? (language === "ko" ? "ko-KR" : "en-US");
   // The chosen day is local midnight, so no time zone applies: one would move it to the day before.
   const format = (d: Date) => new Intl.DateTimeFormat(tag, { dateStyle: "medium" }).format(d);
@@ -106,10 +134,7 @@ function DatePickerControl({ ids, ...props }: DatePickerProps & { ids: FieldIds 
         className={cn("min-h-control-md w-full min-w-0 rounded-md border border-line-strong bg-surface px-sm text-body-sm transition-colors placeholder:text-fg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg in-data-invalid:border-danger-fg flex items-center justify-between text-left", date ? "text-fg" : "text-fg-subtle", className, classNames?.trigger)}
       >
         <span id={valueId} className="min-w-0 wrap-anywhere">{shown}</span>
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden className="shrink-0 text-fg-subtle">
-          <rect x="2.5" y="3.5" width="11" height="10" rx="1.5" />
-          <path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" strokeLinecap="round" />
-        </svg>
+        <PotteryIcon name="calendar" glyph={CalendarIcon} className="shrink-0 text-fg-subtle" />
       </PopoverTrigger>
       <PopoverContent
         fit
@@ -118,7 +143,16 @@ function DatePickerControl({ ids, ...props }: DatePickerProps & { ids: FieldIds 
         aria-labelledby={ariaLabel ? undefined : labelId}
         className={cn("flex flex-col gap-sm", classNames?.popup)}
       >
+        {props.directInput && <div className="flex flex-wrap gap-xs">
+          <input ref={input} type="date" aria-label={placeholder}
+            defaultValue={date && [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join("-")}
+            onChange={e => e.currentTarget.setCustomValidity("")}
+            onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); apply(); } }} />
+          <Button type="button" variant="soft" size="sm" onClick={apply}>{language === "ko" ? "적용" : "Apply"}</Button>
+        </div>}
         <Calendar
+          {...props.calendarProps}
+          disabled={blocked}
           className={classNames?.calendar}
           mode="single"
           required

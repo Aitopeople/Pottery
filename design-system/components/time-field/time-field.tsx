@@ -1,3 +1,5 @@
+import { Clock } from "lucide-react";
+import { PotteryIcon } from "@/lib/pottery-icons";
 import * as React from "react";
 import { Field as BaseField } from "@base-ui/react/field";
 import { Button } from "@/components/ui/button";
@@ -39,6 +41,8 @@ export interface TimeFieldProps {
   hourCycle?: 12 | 24;
   /** Minutes move by this step with the arrow keys, and a typed minute is rounded down to it. 1 by default. */
   minuteStep?: number;
+  /** For typed minutes. Custom results must be whole minutes in 0..59. */
+  minuteRounding?: "floor" | "preserve" | ((minutes: number, step: number) => number);
   /** Language of the text, the default hour cycle and where AM/PM goes (before the hour in Korean). The PotteryProvider's or the page's by default. */
   locale?: FormatLocale;
   /** Submits the time as `"HH:mm"` under this name in a form. */
@@ -183,7 +187,11 @@ function TimeFieldControl({
       typed.current = null;
       return typeDigit(part, digit);
     }
-    const finish = (v: number) => (part === "minute" ? Math.floor(v / step) * step : v);
+    const finish = (v: number) => {
+      if (part !== "minute" || props.minuteRounding === "preserve") return v;
+      const result = typeof props.minuteRounding === "function" ? props.minuteRounding(v, step) : Math.floor(v / step) * step;
+      return Number.isInteger(result) && result >= 0 && result <= 59 ? result : v;
+    };
     if (done) {
       typed.current = null;
       if (n < min) return update({ ...parts, [part]: null });
@@ -301,7 +309,7 @@ function TimeFieldControl({
         tabIndex={disabled ? -1 : 0}
         aria-label={l[part]}
         aria-valuemin={min}
-        aria-valuemax={max}
+        aria-valuemax={part === "minute" && props.minuteRounding && props.minuteRounding !== "floor" ? 59 : max}
         aria-valuenow={v === null ? undefined : isPeriod ? (v === "am" ? 0 : 1) : (v as number)}
         aria-valuetext={v === null ? l.empty : shown}
         aria-disabled={disabled || undefined}
@@ -350,10 +358,7 @@ function TimeFieldControl({
       ))}
       <Popover>
         <PopoverTrigger disabled={disabled} render={<Button iconOnly size="sm" variant="ghost" className="ms-auto" aria-label={l.choose} />}>
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
-            <circle cx="8" cy="8" r="6.5" />
-            <path d="M8 4v4l3 2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <PotteryIcon name="clock" glyph={Clock} />
         </PopoverTrigger>
         {!disabled && (
           <PopoverContent fit align="end" aria-label={l.choose} className="flex flex-col gap-sm">

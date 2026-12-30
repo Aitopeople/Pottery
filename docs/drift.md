@@ -2,6 +2,12 @@
 
 Run `pottery check` for actionable findings. Errors exit 1. Use the dashboard’s Design suggestions or `pottery check --design` to include local values, styling, native controls, direct WebGL and default budget advice. Explicit project rule levels still apply. The tables describe the full audit.
 
+## Review in context
+
+Use the [dashboard](dashboard.md#review-drift-findings) to trace a finding to its usage. A local choice can stay in the page, a repeated value can become a project token and an actual defect can be fixed at its source. [Patterns](composition.md) and examples offer possible combinations. Following one is optional.
+
+Source findings and rendered evidence answer different questions. Use `pottery verify --changed --plan` to inspect the scope of a browser check. Keep actual browser zoom results separate from optional root text scaling and other stress observations.
+
 ## Where a value goes
 
 A value written where it is used (`bg-[#f4d35e]`, `p-[13px]`) is Drift. A page can keep it locally. To share a decision, choose its scope.

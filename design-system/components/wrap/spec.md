@@ -12,6 +12,7 @@ Choose the items, gap and distribution across lines. For aligned columns use Gri
 
 - Use for tag or chip lists whose count changes, and for groups of small buttons that may not fit on one line.
 - By default, items are centred vertically on each line.
+- A direct child is the unit that moves. Keep a name and its count in the same child when they belong together. Set rowGap and columnGap separately if useful. Let a long name break inside the child.
 - For a single row that should not wrap, use HStack. For equal-width cells, use SimpleGrid.
 
 ## Variants

@@ -2,11 +2,41 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { api, ApiError, type CatalogItem, type DashboardState, type PreviewResult, type ResolvedToken } from "./api.ts";
-import { previewOwner, catalogFor, impactStories, matchesToken, relatedFiles, tokenGroups, tokenUsage } from "./catalog.ts";
+import { api, ApiError, type CatalogItem, type DashboardState, type PreviewResult, type StoryEntry, type ResolvedToken } from "./api.ts";
+import { catalogPreviews, groupStories, matchingRoles, previewOwner, catalogFor, impactStories, matchesToken, relatedFiles, tokenGroups, tokenUsage } from "./catalog.ts";
+
+it("links specific commands without using example titles or evidence as a search index", () => {
+  const items = [{ name: "chart", title: "Chart", contract: {
+    capabilities: [{ id: "chart.legend", exports: ["ChartLegend"], summary: "Series labels", search: ["차트 범례", "chart legend"] }],
+    examples: [{ summary: "restricted layout" }],
+  }}] as unknown as CatalogItem[];
+  for (const query of ["차트범례", "chart legend", "ChartLegend", "chart.legend"]) {
+    expect(matchingRoles(items, query)[0].capability).toBe("chart.legend");
+  }
+  expect(matchingRoles(items, "restricted layout")).toEqual([]);
+});
+
+it("groups by installed owner and keeps unrelated files with the same title separate", () => {
+  const catalog = [{ name: "card", title: "Card", previews: ["owned"] }] as CatalogItem[];
+  const stories = [{ title: "Data Display/Card", file: "owned" }, { title: "Custom/Renamed", file: "owned" },
+    { title: "Data display/Card", file: "local" }] as StoryEntry[];
+  const groups = groupStories(stories, catalog);
+  expect([...groups.keys()]).toEqual(["Data Display"]);
+  expect(groups.get("Data Display")?.map(g => g.stories.length)).toEqual([2, 1]);
+});
 import { useTokenEditor } from "./screens/TokenEditor.tsx";
 
 const token = (path: string) => ({ path, namespace: path.split(".")[0] }) as ResolvedToken;
+
+it("keeps bilingual purpose suggestions separate from evidence and supports older catalogs", () => {
+  const role = { export: "Wrap", ko: ["링크 줄바꿈"], en: ["wrap links"], when: { ko: "링크를 묶습니다.", en: "Group links." } };
+  const items = [{ name: "old" }, { name: "wrap", title: "Wrap", roles: [role] }] as CatalogItem[];
+  for (const q of ["링크줄바꿈", "링크 줄바꿈", "WRAP-links", "links wrap"]) {
+    expect(matchingRoles(items, q).map(r => r.role)).toEqual([role]);
+  }
+  expect(matchingRoles(items, "   ")).toEqual([]);
+  expect(matchingRoles(items, "unknown")).toEqual([]);
+});
 
 it("picks Default or the first installed component story, never a page with a matching name", () => {
   const items = [{ name: "table", title: "Table" }, { name: "data-table", title: "Data Table" }] as CatalogItem[];
@@ -173,6 +203,9 @@ it("looks up installed previews by path and keeps execution records off a local 
   const source = { name: "card", title: "Card", previews: ["ui/card.stories.tsx"], contract: { version: 1 }, keyboard: {} } as CatalogItem;
   const story = { file: "ui/card.stories.tsx", title: "Editorial", name: "Default", id: "ui/card.stories.tsx::Default" };
   expect(previewOwner([source], story)).toBe(source);
+  const custom = { ...story, file: "local/card.stories.tsx", title: "Card", id: "local" };
+  expect(catalogPreviews([source], [custom]).has("card")).toBe(false);
+  expect(catalogPreviews([source], [custom, story]).get("card")).toBe(story.id);
   const local = previewOwner([source], { ...story, file: "local/card.stories.tsx", title: "Card" });
   expect(local?.contract).toBeUndefined();
   expect(local?.keyboard).toBeUndefined();

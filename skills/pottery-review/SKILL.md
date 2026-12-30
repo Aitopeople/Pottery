@@ -25,7 +25,7 @@ Request, base, changed paths, decisions and rendered targets.
 - **R7** Propose copy edits with before, after and reason. Apply only authorized changes.
 - **R8** Compare the same preview, data and conditions. For deliberate overlaps, compare the painted subject and control positions at narrow widths. Tap each control and activate it by keyboard to catch obscured actions.
 - **R9** Challenge the riskiest passing claim using `pottery` P14.
-- **R10** For shaders, updates and tables see [evidence](references/evidence.md).
+- **R10** In existing previews, can readers match repeated values and actions to their subjects and follow a selection across views? Report observed confusion, never punctuation or component choice alone. For navigation, actions, shaders, updates and tables see [evidence](references/evidence.md).
 - **R11** An unfamiliar layout or omission of PageShell is not a defect. Check changed reusable parts against `pottery-extend` E6, trace imports, dynamic use and public exports, and flag suspected orphans for review without deleting them.
 
 ## Steps

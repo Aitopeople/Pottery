@@ -6,6 +6,8 @@ A form field showing a period, with a popover to pick it from presets, by typing
 
 ## Caller decisions
 
+Share bounds and validateRange between calendar and presets. Enable excludeDisabled to inspect interior days. For long intervals consider an indexed availability check.
+
 Define inclusive bounds, valid intervals and what to do with an incomplete range. Use DatePicker for one date.
 
 ## Usage

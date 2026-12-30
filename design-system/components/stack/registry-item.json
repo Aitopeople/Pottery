@@ -14,6 +14,7 @@
       "capabilities": [
         {
           "id": "stack.layout",
+          "search": ["스택 간격", "Stack spacing"],
           "exports": ["Stack", "HStack", "VStack"],
           "mode": "built-in",
           "summary": "Arrange siblings in rows or columns with responsive spacing, wrapping and local alignment."

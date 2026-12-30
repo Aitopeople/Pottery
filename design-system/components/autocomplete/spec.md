@@ -4,6 +4,8 @@ A free-text input that suggests matching values while you type.
 
 ## Caller decisions
 
+Suggestions keep string identity. Override matching, row content or availability separately.
+
 Choose suggestions and whether to request more. Use Combobox when only listed options are valid.
 
 ## Usage

@@ -146,3 +146,53 @@ describe("Tree selection from outside", () => {
     expect(document.activeElement).toBe(screen.getByRole("treeitem", { name: "B" }));
   });
 });
+
+it("keeps disclosure independent of row selection and marks a collapsed path", async () => {
+  const onSelect = vi.fn();
+  const user = userEvent.setup();
+  render(<Tree items={items} selected="top" expansionTrigger="icon" onSelect={onSelect} />);
+  const parent = item("Fashion");
+  await user.click(parent.querySelector("[data-tree-toggle]")!);
+  expect(onSelect).not.toHaveBeenCalled();
+  expect(parent.hasAttribute("data-selected-descendant")).toBe(true);
+  await user.click(parent);
+  expect(onSelect).toHaveBeenCalledWith(items[0]);
+  expect(parent.getAttribute("aria-expanded")).toBe("false");
+});
+
+it("keeps controlled multi-selection independent of expanding an unloaded branch", async () => {
+  const user = userEvent.setup();
+  const change = vi.fn();
+  const select = vi.fn();
+  render(<Tree items={[{ id:"a", label:"A", hasChildren:true },{id:"b",label:"B"}]} expanded={[]}
+    selectedIds={["b"]} onSelectedIdsChange={select} onExpandedChange={change} expansionTrigger="icon" />);
+  await user.click(item("A"));
+  expect(select).toHaveBeenCalledWith(["b","a"], expect.objectContaining({id:"a"}));
+  await user.keyboard("{ArrowRight}");
+  expect(change).toHaveBeenCalledWith(["a"],expect.objectContaining({id:"a"}),true);
+  expect(item("A").getAttribute("aria-expanded")).toBe("false");
+});
+
+it("mounts only the window and keeps End reachable", async () => {
+  const user = userEvent.setup();
+  render(<Tree items={Array.from({length:250},(_,i)=>({ id:String(i),label:"Node "+i }))}
+    windowing={{height:120,rowHeight:40,overscan:1}} />);
+  expect(screen.getAllByRole("treeitem").length).toBeLessThan(10);
+  await user.tab();
+  await user.keyboard("{End}");
+  expect(document.activeElement).toBe(item("Node 249"));
+});
+
+it("keeps trailing disclosure independent from row selection", async () => {
+  const user = userEvent.setup();
+  const select = vi.fn();
+  render(<Tree items={items} disclosureSide="end" indent="1rem" expansionTrigger="icon" onSelect={select} />);
+  const caret = item("Fashion").querySelector("[data-tree-toggle]")!;
+  expect(caret.classList.contains("order-last")).toBe(true);
+  await user.click(caret);
+  expect(select).not.toHaveBeenCalled();
+  expect(item("Tops")).toBeTruthy();
+  await user.click(item("Fashion"));
+  expect(select).toHaveBeenCalledOnce();
+  expect(item("Fashion").getAttribute("aria-expanded")).toBe("true");
+});

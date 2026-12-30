@@ -1,3 +1,4 @@
+import { MoveDownIcon, MoveUpIcon, RemoveIcon } from "../icons.tsx";
 import { useId, useRef, useState } from "react";
 import type { Edits, ResolvedToken } from "../api.ts";
 import { Hint, NumberInput, Select } from "../controls.tsx";
@@ -110,9 +111,9 @@ function FontControls({ label, value, change, presets }: {
               const name = familyName(item);
               return <li key={i} tabIndex={-1}>
                 <span>{i + 1}</span><span>{name}</span>
-                <button type="button" disabled={!i} aria-label={m.moveUp(name)} onClick={e => move(stack, i, i - 1, e.currentTarget.closest("ol"))}>↑</button>
-                <button type="button" disabled={i === stack.length - 1} aria-label={m.moveDown(name)} onClick={e => move(stack, i, i + 1, e.currentTarget.closest("ol"))}>↓</button>
-                <button type="button" disabled={stack.length === 1} aria-label={m.removeFont(name)} onClick={e => move(stack, i, -1, e.currentTarget.closest("ol"))}>×</button>
+                <button type="button" disabled={!i} aria-label={m.moveUp(name)} onClick={e => move(stack, i, i - 1, e.currentTarget.closest("ol"))}><MoveUpIcon /></button>
+                <button type="button" disabled={i === stack.length - 1} aria-label={m.moveDown(name)} onClick={e => move(stack, i, i + 1, e.currentTarget.closest("ol"))}><MoveDownIcon /></button>
+                <button type="button" disabled={stack.length === 1} aria-label={m.removeFont(name)} onClick={e => move(stack, i, -1, e.currentTarget.closest("ol"))}><RemoveIcon /></button>
               </li>;
             })}
           </ol>

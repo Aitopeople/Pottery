@@ -114,7 +114,7 @@ A~E가 기본·조합 UI 100개다. CardGroup처럼 한 등록 항목에 여러 
 | `verificationCases[]` | ID, 기능 참조, 조건, 조작, 기대 결과, 방식, 근거 위치와 적용 환경 |
 | `examples[]` | ID, 관련 기능, 영문 설명, 보여 주는 선택, 실행 대상 또는 문서 참조. 빈 배열 허용 |
 
-아래는 [Card의 기존 단위 검사](../../design-system/components/card/card.test.tsx#L22)와 [Profile 구성](../../design-system/components/card/card.stories.tsx#L198)을 연결한 부분 예시다. 필드 형태는 시범에서 검증한다.
+아래는 [Card의 기존 단위 검사](https://github.com/Aitopeople/Pottery/blob/bf435891a630248caf6bd2bde5bba8b82c3c88c4/design-system/components/card/card.test.tsx#L22)와 [Profile 구성](https://github.com/Aitopeople/Pottery/blob/bf435891a630248caf6bd2bde5bba8b82c3c88c4/design-system/components/card/card.stories.tsx#L198)을 연결한 부분 예시다. 필드 형태는 시범에서 검증한다.
 
 ```json
 {

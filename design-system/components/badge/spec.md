@@ -4,6 +4,8 @@ Shows a single status or category in a short word. Always include text so color 
 
 ## Caller decisions
 
+Optional `Chip` (`--with chip`) · Select or remove a chip with separate controls. Use `--with only:chip` to install it on its own.
+
 Choose the text and meaning of each tone from the product vocabulary. Include a readable label and keep actions separate.
 
 ## Usage

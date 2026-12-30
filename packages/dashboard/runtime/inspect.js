@@ -166,11 +166,72 @@ function childSpacing(box) {
 }
 
 // Only report a single host. Fragments and portals have no shared CSS box.
-export function measuredLayout(fiber) {
+function singleHost(fiber) {
   let f = fiber.child;
   while (f && !f.sibling && f.tag !== HOST && f.tag !== 4) f = f.child;
   if (!f || f.sibling || f.tag !== HOST || !(f.stateNode instanceof Element)) return;
-  const el = f.stateNode;
+  return f.stateNode;
+}
+
+// Observe annotated defaults and overrides only. Unmarked artwork or other icon
+// libraries carry no policy judgement. Group duplicates such as table headers.
+export function measuredIcons(fiber) {
+  const root = singleHost(fiber);
+  if (!root) return;
+  const selector = "[data-pottery-icon][data-pottery-source]";
+  const nodes = root.matches(selector) ? [root] : root.querySelectorAll(selector);
+  if (!nodes.length) return;
+  const groups = new Map();
+  for (const node of nodes) {
+    const name = node.dataset.potteryIcon;
+    const source = node.dataset.potterySource === "lucide" && node.classList.contains("lucide") ? "lucide" : "custom";
+    const { width, height } = node.getBoundingClientRect();
+    const style = getComputedStyle(node);
+    if (!width || !height || style.visibility !== "visible" || style.opacity === "0") continue;
+    // Rotating icons keep their CSS size even when their bounding rectangle grows.
+    const size = Math.round(parseFloat(style.width) || width) + " × " + Math.round(parseFloat(style.height) || height);
+    const key = JSON.stringify([name, source, size]);
+    const item = groups.get(key);
+    if (item) item.count++;
+    else groups.set(key, { name, source, size, count: 1 });
+  }
+  if (groups.size) return Array.from(groups.values());
+}
+
+// Report declared metadata only for the selected chart. No inference from colors,
+// private Recharts state or the absence of an annotated alternative.
+export function chartInfo(fiber) {
+  const root = singleHost(fiber);
+  const frame = root?.closest("[data-slot=chart-frame]");
+  const host = frame ?? root?.closest("[data-slot=chart-group],[data-slot=chart]");
+  if (!host) return;
+  const { chartSeries, chartAxis, chartMissing, chartPosition } = host.dataset;
+  let series = [];
+  if (chartSeries) {
+    try {
+      const parsed = JSON.parse(chartSeries);
+      if (Array.isArray(parsed)) series = parsed.filter(s => typeof s?.label === "string" && typeof s.color === "string")
+        .map(({ label, color, unit }) => ({ label, color, unit: typeof unit === "string" ? unit : undefined }));
+    } catch { /* A locally edited attribute can be incomplete. */ }
+  }
+  const values = host.matches("[data-slot=chart-group]") ||
+    [...host.querySelectorAll("[data-slot=chart-group],table,[data-slot=chart-values-list],[data-chart-values]")]
+      .some(el => !el.closest("[role=status],[role=tooltip],.recharts-tooltip-wrapper,[hidden],[aria-hidden=true]"));
+  const legend = host.querySelector("[data-slot=chart-key]")?.getBoundingClientRect();
+  const plot = host.querySelector("[data-slot=chart]")?.getBoundingClientRect();
+  let actual;
+  if (legend?.width && legend.height && plot?.width && plot.height) {
+    if (legend.bottom <= plot.top) actual = "top";
+    else if (legend.top >= plot.bottom) actual = "bottom";
+    else if (legend.right <= plot.left) actual = "left";
+    else if (legend.left >= plot.right) actual = "right";
+  }
+  return { series, axis: chartAxis, missing: chartMissing, position: chartPosition, actual, values };
+}
+
+export function measuredLayout(fiber) {
+  const el = singleHost(fiber);
+  if (!el) return;
   // A local Grid, StatGroup or CardGroup wraps the grid in a query container.
   const grid = el.firstElementChild;
   const wrapped = grid && (
@@ -182,10 +243,24 @@ export function measuredLayout(fiber) {
   const box = wrapped ? grid : el;
   const css = getComputedStyle(box);
   const { width, minWidth, maxWidth, height, display, gap, rowGap, columnGap, padding, margin, alignItems, justifyContent, textAlign } = css;
-  const gridInfo = display.endsWith("grid") ? {
-    columns: String((css.gridTemplateColumns.match(/[\d.]+px/g) || []).length),
-    justifyItems: css.justifyItems, ...(box.dataset.responsive ? { basis: box.dataset.responsive } : {}),
-  } : {};
+  const gridInfo = {};
+  if (display.endsWith("grid")) {
+    const tracks = css.gridTemplateColumns.match(/[\d.]+px/g) || [];
+    const point = css.getPropertyValue("--ptry-grid-at").trim();
+    const planned = box.hasAttribute("data-grid-cascade") ? Number(css.getPropertyValue("--ptry-tracks"))
+      : point && Number(box.dataset.gridTracks?.split(" ")[Number(point)]);
+    if (planned > 0) gridInfo.plannedColumns = String(planned);
+    if (tracks.length) gridInfo.columns = String(tracks.length);
+    if (box.dataset.repeat === "auto-fit") gridInfo.visibleColumns = String(tracks.filter(t => parseFloat(t) > 0).length);
+    if (box.dataset.repeat) gridInfo.repeat = box.dataset.repeat;
+    if (box.dataset.slot === "grid") gridInfo.basis = box.dataset.responsive || "viewport";
+    else if (box.dataset.responsive) gridInfo.basis = box.dataset.responsive;
+    gridInfo.justifyItems = css.justifyItems;
+  }
+  if (["grid", "container", "simple-grid", "page-shell-content"].includes(box.dataset.slot)) {
+    gridInfo.insetStart = css.paddingInlineStart;
+    gridInfo.insetEnd = css.paddingInlineEnd;
+  }
   return { width, minWidth, maxWidth, height, display, gap, rowGap, columnGap, padding, margin, alignItems, justifyContent, textAlign, ...gridInfo, ...(/(grid|flex)$/.test(display) && childSpacing(box)) };
 }
 
@@ -195,7 +270,7 @@ function describe(fiber, instances) {
   const src = props[SRC];
   const out = {};
   for (const [k, v] of Object.entries(props)) if (!k.startsWith("data-pottery-")) out[k] = serialize(v);
-  return { src, layout: measuredLayout(fiber), module: props[MOD], component: displayName(fiber), props: out, instances: instances ?? fibersBySrc(src).length };
+  return { src, icons: measuredIcons(fiber), chart: chartInfo(fiber), layout: measuredLayout(fiber), module: props[MOD], component: displayName(fiber), props: out, instances: instances ?? fibersBySrc(src).length };
 }
 
 // --- Overlay ------------------------------------------------------------------------------------

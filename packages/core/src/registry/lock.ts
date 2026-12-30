@@ -15,6 +15,7 @@ export interface LockEntry {
   kind?: "effect" | "recipe";
   /** Explicitly omitted by a minimal install, as distinct from a lost or edited file. */
   examples?: "omitted";
+  features?: string[];
   files: Record<string, string>;
 }
 

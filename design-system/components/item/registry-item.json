@@ -13,6 +13,7 @@
     "button"
   ],
   "files": [
+    {"path":"item-list.tsx","target":"item-list.tsx","type":"registry:ui"},
     {
       "path": "item.tsx",
       "target": "item.tsx",
@@ -28,6 +29,7 @@
     "contract": {
       "version": 2,
       "capabilities": [
+        {"id":"item.list","exports":["ItemList"],"mode":"composable","summary":"Group records with independent content, headers and optional windowing"},
         {
           "id": "item.parts",
           "exports": ["Item", "ItemMedia", "ItemContent", "ItemTitle", "ItemDescription", "ItemActions"],
@@ -37,6 +39,7 @@
         }
       ],
       "verificationCases": [
+        {"id":"item.list-unit","capabilities":["item.list"],"given":"Group records with independent content, headers and optional windowing","action":"Run the referenced test.","expected":"renders a bounded window with stable row positions","evidence":{"kind":"unit","file":"item-list.test.tsx","test":"renders a bounded window with stable row positions"}},
         {
           "id": "item.review-parts",
           "capabilities": ["item.parts"],
@@ -68,6 +71,7 @@
         }
       ],
       "examples": [
+        {"id":"item.example-track-list","capabilities":["item.list","item.parts"],"summary":"Group named records in a semantic list","target":"item.stories.tsx::TrackList"},
         {
           "id": "item.example-profile",
           "capabilities": ["item.parts"],
@@ -82,26 +86,16 @@
         }
       ]
     },
+    "features": {"list":{"files":["item-list.tsx"],"api":["ItemList"],"capabilities":["item.list"],"standalone":{}}},
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"
     },
     "roles": [
-      {
-        "export": "Item",
-        "en": ["list row", "row with actions", "media row"],
-        "ko": ["목록 한 줄", "아이콘과 설명 행", "목록 동작"],
-        "when": {"en": "Separate the content and actions of one row. Keep any row link separate from nested controls.", "ko": "한 행의 내용과 동작을 나눈다. 행 안의 버튼과 행 전체 링크가 중첩되지 않게 한다."}
-      }
+      {"export":"Item","en":["list row","row with actions","media row"],"ko":["목록 한 줄","아이콘과 설명 행","목록 동작"],"when":{"en":"Separate the content and actions of one row. Keep any row link separate from nested controls.","ko":"한 행의 내용과 동작을 나눈다. 행 안의 버튼과 행 전체 링크가 중첩되지 않게 한다."}},
+      {"export":"ItemList","en":["windowed list"],"ko":["가상 목록"],"when":{"en":"Group records with independent content, headers and optional windowing.","ko":"목록 제목과 내용을 조합하고 필요할 때만 고정 높이 가상화를 켭니다."}}
     ],
-    "exports": [
-      "Item",
-      "ItemMedia",
-      "ItemContent",
-      "ItemTitle",
-      "ItemDescription",
-      "ItemActions"
-    ],
+    "exports": ["Item","ItemMedia","ItemContent","ItemTitle","ItemDescription","ItemActions","ItemList"],
     "tokens": [
       "spacing.md",
       "radius.md",

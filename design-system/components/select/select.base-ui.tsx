@@ -1,3 +1,5 @@
+import { ChevronsUpDown, Check } from "lucide-react";
+import { PotteryIcon } from "@/lib/pottery-icons";
 import * as React from "react";
 import { Select as BaseSelect } from "@base-ui/react/select";
 import { useLabels } from "@/components/ui/pottery-provider";
@@ -9,6 +11,7 @@ const text = { en: { placeholder: "Select" }, ko: { placeholder: "선택" } };
 export interface SelectOption {
   /** Short value shown in the closed trigger and used for typeahead. */
   label: string;
+  group?: string;
   description?: string;
   icon?: React.ReactNode;
   value: string;
@@ -59,21 +62,18 @@ export function Select({ options, placeholder: hint, unstyled, triggerIcon, item
       <BaseSelect.Trigger id={props.id} aria-labelledby={props["aria-labelledby"]} aria-describedby={props["aria-describedby"]} aria-invalid={props["aria-invalid"]} data-slot="select" data-size={props.size ?? "md"} aria-label={props["aria-label"]} autoFocus={props.autoFocus} className={cn(!unstyled && "cn-trigger", classNames?.trigger, className)}>
         <BaseSelect.Value className={cn(!unstyled && "cn-value", classNames?.value)} placeholder={placeholder} />
         <BaseSelect.Icon aria-hidden className={cn(!unstyled && "cn-icon", classNames?.icon)}>
-          {triggerIcon === undefined ? <svg className={unstyled ? undefined : "size-icon-md shrink-0"} viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path d="m5 6.5 3-3 3 3M5 9.5l3 3 3-3" strokeLinecap="round" strokeLinejoin="round" />
-          </svg> : triggerIcon}
+          {triggerIcon === undefined ? <PotteryIcon name="select" glyph={ChevronsUpDown} unstyled={unstyled} className={unstyled ? undefined : "shrink-0"} /> : triggerIcon}
         </BaseSelect.Icon>
       </BaseSelect.Trigger>
       <RegionPortal of={BaseSelect.Portal}>
         <BaseSelect.Positioner className={cn(!unstyled && "cn-positioner", classNames?.positioner)} sideOffset={4}>
           <BaseSelect.Popup data-slot="select-popup" className={cn(!unstyled && "cn-popup", classNames?.popup)}>
             <BaseSelect.List className={cn(!unstyled && "cn-list", classNames?.list)}>
-              {options.map((option) => (
+              {groups(options).map(({ label, entries }) => {
+                const nodes = entries.map((option) => (
                 <BaseSelect.Item key={option.value} value={option.value} label={option.label} disabled={option.disabled} className={cn(!unstyled && "cn-item", classNames?.item)}>
                   <BaseSelect.ItemIndicator aria-hidden className={cn(!unstyled && "cn-item-indicator", classNames?.itemIndicator)}>
-                    {itemIndicator === undefined ? <svg className={unstyled ? undefined : "size-icon-sm shrink-0"} viewBox="0 0 12 12" aria-hidden>
-                      <path d="M2.5 6.25 5 8.5l4.5-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-                    </svg> : itemIndicator}
+                    {itemIndicator === undefined ? <PotteryIcon name="check" glyph={Check} size="sm" unstyled={unstyled} className={unstyled ? undefined : "shrink-0"} /> : itemIndicator}
                   </BaseSelect.ItemIndicator>
                   <span className={cn(!unstyled && "cn-item-text", classNames?.itemText)}>
                     {option.icon && <span aria-hidden="true" className={cn(!unstyled && "cn-item-icon", classNames?.itemIcon)}>{option.icon}</span>}
@@ -81,11 +81,26 @@ export function Select({ options, placeholder: hint, unstyled, triggerIcon, item
                     {option.description && <span className={cn(!unstyled && "cn-description", classNames?.description)}>{option.description}</span>}
                   </span>
                 </BaseSelect.Item>
-              ))}
+                ));
+                return label ? <BaseSelect.Group key={entries[0].value}>
+                  <BaseSelect.GroupLabel className="px-sm py-xs text-label-sm text-fg-subtle">{label}</BaseSelect.GroupLabel>
+                  {nodes}
+                </BaseSelect.Group> : nodes;
+              })}
             </BaseSelect.List>
           </BaseSelect.Popup>
         </BaseSelect.Positioner>
       </RegionPortal>
     </BaseSelect.Root>
   );
+}
+
+function groups(options: SelectOption[]) {
+  const result: { label?: string; entries: SelectOption[] }[] = [];
+  for (const option of options) {
+    const last = result.at(-1);
+    if (!last || last.label !== option.group) result.push({ label: option.group, entries: [option] });
+    else last.entries.push(option);
+  }
+  return result;
 }

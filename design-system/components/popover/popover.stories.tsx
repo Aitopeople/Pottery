@@ -19,7 +19,7 @@ export const Default = {
   },
   render: () => (
     <Popover>
-      <PopoverTrigger render={<Button variant="secondary" />}>{sample({ en: "Who can view this file?", ko: "누가 볼 수 있나요?" })}</PopoverTrigger>
+      <PopoverTrigger render={<Button variant="soft" />}>{sample({ en: "Who can view this file?", ko: "누가 볼 수 있나요?" })}</PopoverTrigger>
       <PopoverContent>
         <PopoverTitle>{sample({ en: "Invited people only", ko: "초대받은 사람만" })}</PopoverTitle>
         <PopoverDescription>
@@ -34,7 +34,7 @@ export const Open = {
   tags: ["reflow"],
   render: () => (
     <Popover defaultOpen>
-      <PopoverTrigger render={<Button variant="secondary" />}>{sample({ en: "Link expiration", ko: "링크 만료일" })}</PopoverTrigger>
+      <PopoverTrigger render={<Button variant="soft" />}>{sample({ en: "Link expiration", ko: "링크 만료일" })}</PopoverTrigger>
       <PopoverContent>
         <PopoverTitle>{sample({ en: "Expires on Dec 15", ko: "12월 15일 만료" })}</PopoverTitle>
         <PopoverDescription>{sample({ en: "After this date, create a new link to share the file.", ko: "만료 후에는 새 링크를 만들어 파일을 공유해 주세요." })}</PopoverDescription>
@@ -47,7 +47,7 @@ export const Open = {
 export const Fit = {
   render: () => (
     <Popover defaultOpen>
-      <PopoverTrigger render={<Button variant="secondary" />}>{sample({ en: "Label color", ko: "라벨 색" })}</PopoverTrigger>
+      <PopoverTrigger render={<Button variant="soft" />}>{sample({ en: "Label color", ko: "라벨 색" })}</PopoverTrigger>
       <PopoverContent fit>
         <PopoverTitle>{sample({ en: "Label color", ko: "라벨 색" })}</PopoverTitle>
         <PopoverDescription>{sample({ en: "Blue · Green · Gray", ko: "파랑 · 초록 · 회색" })}</PopoverDescription>

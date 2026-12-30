@@ -1,3 +1,9 @@
+import * as React from "react";
+import { BookOpen, FileText, Folder, Menu, PanelLeft, Search, X } from "lucide-react";
+import { KbdShortcut } from "@/components/ui/kbd";
+import { useNavigationHandoff } from "@/components/ui/navigation-handoff";
+import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Tree } from "@/components/ui/tree";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -272,3 +278,119 @@ export const EmbeddedWorkspace = {
     </div>
   ),
 };
+
+export const ContentRhythm = {
+  tags: ["reflow", "narrow"],
+  render: () => <PageShell width="wide" gutter="clamp(1rem, 5vw, 5rem)"
+    sectionGap={{ base: "block", md: "section", lg: "fluid-section" }}
+    title={sample({ en: "Open studio", ko: "열린 작업실" })}>
+    {sample({ en: ["10:00  Clay preparation", "11:30  Wheel throwing", "14:00  Glazing"],
+      ko: ["10:00  흙 준비", "11:30  물레 성형", "14:00  유약 바르기"] }).map(label =>
+      <Section key={label} className="border-t border-line pt-sm text-body-md">{label}</Section>)}
+  </PageShell>,
+};
+
+function Workspace() {
+  const docs = [
+    { id: "plan", label: sample({ en: "Release plan", ko: "출시 계획" }), text: sample({ en: "Invite the first group on Monday.", ko: "월요일에 첫 참여자를 초대합니다." }) },
+    { id: "notes", label: sample({ en: "Meeting notes", ko: "회의 기록" }), text: sample({ en: "Review the survey together on Friday.", ko: "금요일에 설문 결과를 함께 검토합니다." }) },
+  ];
+  const [current, select] = React.useState("plan");
+  const [open, setOpen] = React.useState(false);
+  const [collapsed, collapse] = React.useState(false);
+  const [query, search] = React.useState("");
+  const [expanded, expand] = React.useState(["team"]);
+  const toggle = React.useRef<HTMLButtonElement>(null);
+  const input = React.useRef<HTMLInputElement>(null);
+  const workspace = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const root = workspace.current!;
+    const doc = root.ownerDocument;
+    const handle = (event: KeyboardEvent) => {
+      if (open || event.defaultPrevented || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;
+      if (doc.activeElement !== doc.body && !root.contains(doc.activeElement)) return;
+      event.preventDefault();
+      input.current?.focus();
+    };
+    doc.addEventListener("keydown", handle);
+    return () => doc.removeEventListener("keydown", handle);
+  }, [open]);
+  const close = React.useCallback(() => setOpen(false), []);
+  const finalFocus = useNavigationHandoff(open, toggle, close);
+  const folder = sample({ en: "Product", ko: "제품 기획" });
+  const label = sample({ en: "Documents", ko: "문서" });
+  const find = sample({ en: "Find documents", ko: "문서 검색" });
+  const active = docs.find(doc => doc.id === current)!;
+  const results = docs.filter(doc => doc.label.toLowerCase().includes(query.trim().toLowerCase()));
+  function visit(id: string) {
+    select(id);
+    search("");
+    setOpen(false);
+  }
+  const nav = (
+    <Sidebar className="w-full border-0">
+      <SidebarContent aria-label={label} className="gap-lg py-md">
+        <SidebarGroup label={<h2>{sample({ en: "Team documents", ko: "팀 문서" })}</h2>} labelClassName="px-xs">
+          <Tree aria-label={label} items={[{ id: "team", label: folder, children: docs }]}
+            selected={current} expanded={expanded} onExpandedChange={expand}
+            disclosureSide="end" indent="1rem" rowClassName="min-h-9 pointer-coarse:min-h-touch"
+            onSelect={node => { if (!node.children) visit(node.id); }}
+            renderNode={node => <>{node.children ? <Folder size={16} aria-hidden /> : <FileText size={16} aria-hidden />}{node.label}</>} />
+        </SidebarGroup>
+      </SidebarContent>
+    </Sidebar>
+  );
+  return (
+    <div ref={workspace} className="text-body-sm text-fg">
+      <Section as="header" columnGap="md" rowGap="xs" className="flex-row flex-wrap items-center border-b border-line py-xs">
+        <div className="flex w-full items-center gap-sm px-sm lg:w-[16rem] lg:border-e border-line">
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger render={<Button className="lg:hidden" targetSize="touch" variant="ghost" iconOnly aria-label={shellLabels()?.menu ?? "Open navigation"} />}>
+              <Menu size={20} aria-hidden />
+            </SheetTrigger>
+            <SheetContent side="left" finalFocus={finalFocus} className="p-0">
+              <div className="flex items-center justify-between gap-sm p-xs">
+                <SheetTitle>{label}</SheetTitle>
+                <SheetClose render={<Button targetSize="touch" variant="ghost" iconOnly aria-label={shellLabels()?.close ?? "Close navigation"} />}>
+                  <X size={20} aria-hidden />
+                </SheetClose>
+              </div>
+              <div className="min-h-0 flex-1">{nav}</div>
+            </SheetContent>
+          </Sheet>
+          <strong className="inline-flex items-center gap-xs text-heading-sm"><BookOpen aria-hidden size={20} className="text-primary-fg" />{label}</strong>
+          <Button ref={toggle} aria-label={sample({ en: "Side navigation", ko: "측면 탐색" })} aria-expanded={!collapsed}
+            iconOnly variant="ghost" className="ms-auto hidden lg:inline-flex" onClick={() => collapse(!collapsed)}>
+            <PanelLeft size={20} aria-hidden />
+          </Button>
+        </div>
+        <label className="mx-sm flex min-w-0 flex-1 items-center gap-xs rounded-md bg-surface-subtle px-sm focus-within:outline-2 focus-within:outline-focus lg:ms-auto lg:max-w-[18rem]">
+          <Search size={16} aria-hidden className="shrink-0 text-fg-subtle" />
+          <input ref={input} className="min-h-9 min-w-0 flex-1 bg-transparent text-base outline-none pointer-coarse:min-h-touch" type="search"
+            aria-label={find} placeholder={find} aria-keyshortcuts="Control+k Meta+k" value={query} onChange={e => search(e.target.value)} />
+          <KbdShortcut className="hidden md:inline-flex" variant="subtle" keys={["Ctrl", "K"]} />
+        </label>
+      </Section>
+      <div className="flex min-h-[16rem]">
+        {!collapsed && <div className="hidden w-[16rem] shrink-0 lg:block">{nav}</div>}
+        <Section gap="sm" className="min-w-0 flex-1 p-md">
+          {query.trim() ? <>
+            <h2 className="font-semibold">{sample({ en: "Search results", ko: "검색 결과" })}</h2>
+            {results.map(doc => <Button key={doc.id} className="self-start" variant="text" onClick={() => { visit(doc.id); input.current?.focus(); }}>{doc.label}</Button>)}
+            {!results.length && <p role="status">{sample({ en: "No matching documents.", ko: "일치하는 문서가 없어요." })}</p>}
+          </> : <>
+            <p className="text-fg-subtle">{folder}</p>
+            <h2 className="text-heading-md font-semibold">{active.label}</h2>
+            <p>{active.text}</p>
+          </>}
+        </Section>
+      </div>
+      <Section as="footer" gap="xs" className="flex-row flex-wrap justify-between border-t border-line px-md py-xs text-fg-subtle">
+        <span>{sample({ en: "Team library", ko: "팀 자료실" })}</span>
+        <span>{sample({ en: "Read only", ko: "읽기 전용" })}</span>
+      </Section>
+    </div>
+  );
+}
+
+export const WorkspaceNavigation = { tags: ["reflow"], render: () => <Workspace /> };

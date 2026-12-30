@@ -1,3 +1,5 @@
+import { ChevronDown } from "lucide-react";
+import { PotteryIcon } from "@/lib/pottery-icons";
 import * as React from "react";
 import { NavigationMenu as Base } from "@base-ui/react/navigation-menu";
 import { cn } from "@/lib/utils";
@@ -27,9 +29,7 @@ export function NavigationMenuTrigger({ className, children, ...props }: WithCla
     <Base.Trigger className={cn("cn-trigger", className)} {...props}>
       {children}
       <Base.Icon className="flex text-fg-subtle">
-        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
-          <path d="m3 4.5 3 3 3-3" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <PotteryIcon name="down" glyph={ChevronDown} size="sm" />
       </Base.Icon>
     </Base.Trigger>
   );

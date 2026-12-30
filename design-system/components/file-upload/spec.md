@@ -4,6 +4,8 @@ A drop zone that also opens the file dialog, with a list of the chosen files.
 
 ## Caller decisions
 
+Set count and aggregate limits independently. Own the file array when coordinating transfers and supply fileKey to identify duplicates.
+
 Determine accepted file types, limits, upload service and retry semantics. Compose bulk import steps locally with Dialog and a progress indicator.
 
 ## Usage

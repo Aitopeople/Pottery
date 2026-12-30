@@ -8,13 +8,15 @@ Gives a list row a consistent structure: media, title and description, actions.
 
 ## Caller decisions
 
+Optional `ItemList` (`--with list`) · Group records with independent content, headers and optional windowing. Use `--with only:list` to install it on its own.
+
 Choose the leading content, primary label, supporting detail and action. Use Table for aligned attributes across multiple records.
 
 ## Usage
 
 - Use for rows in a short list of people, files or integrations, each with a title, an optional description and an action or two.
 - Put an Avatar or icon in `ItemMedia`, the text in `ItemContent` (`ItemTitle`, `ItemDescription`), and Buttons in `ItemActions`.
-- Use Table or Data Table when rows are compared across columns. Use Card for a standalone block that is not part of a list.
+- Use Table when rows are compared across columns. Use Card for a standalone block that is not part of a list.
 - The title and description wrap in full. Actions move onto the next line when space runs out.
 
 ## Variants

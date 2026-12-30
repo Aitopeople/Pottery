@@ -1,7 +1,7 @@
 {
   "$generated": {
     "by": "pottery",
-    "sha256": "11728686172d7b33870088813cebf5c8ec66e71fedeba8b0c61192cf9de4b852"
+    "sha256": "84451f7909226fe08c261cc08ca018cee1513ff5d521aeee031127465c7093fd"
   },
   "color": {
     "surface": {
@@ -1110,6 +1110,20 @@
         }
       }
     },
+    "touch-lg": {
+      "$type": "dimension",
+      "$value": "48px",
+      "$description": "Roomy touch target",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "넉넉한 터치 영역"
+            }
+          }
+        }
+      }
+    },
     "icon-sm": {
       "$type": "dimension",
       "$value": "12px",
@@ -1147,6 +1161,20 @@
           "i18n": {
             "ko": {
               "description": "아이콘 크기 lg"
+            }
+          }
+        }
+      }
+    },
+    "icon-xl": {
+      "$type": "dimension",
+      "$value": "24px",
+      "$description": "Large action icon canvas",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "강조 동작 아이콘 크기"
             }
           }
         }

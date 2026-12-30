@@ -1,5 +1,14 @@
 export const en = {
   lab: {
+    composition: "Icons and spacing", regionSizes: "Region size and CSS gap (px)", svgSizes: "Icon / surface / control (px)",
+    customIcon: "Custom icon", otherSize: "Outside icon scale", boxOverlap: "Box overlap", neighborGap: "Nearest sibling gap", focusPoints: "Focused points",
+    rowGap: "Row gap", columnGap: "Column gap", sampled: "Showing a limited sample.", emptyComposition: "No matching regions or controls with SVGs.",
+    unavailableComposition: "Measurements unavailable", compositionHint: "SVG long edge and short sides of the surface and control. Focus an icon control to sample its center and four edges without clicking. Gaps cover adjacent siblings only. The sample cannot predict browser touch adjustments or activation. Observations do not affect findings.",
+    areas: { header: "Header", footer: "Footer", nav: "Navigation", aside: "Aside", group: "Group", tree: "Tree", section: "Section", other: "Other" },
+    actions: "Button usage", actionsHint: "Rendered Pottery buttons only, including offscreen rows. Styles and four-sided borders are counted separately. Counts never affect findings.",
+    allButtons: "All", rowButtons: "In rows or lists", border: "Visible borders (est.)", iconsOnly: "Icon only",
+    pressed: "Pressed", expanded: "Expanded", busyCount: "Busy", disabledCount: "Disabled", missingButtons: "Button data unavailable",
+    kinds: { primary: "Filled", secondary: "Outline", soft: "Tinted", text: "Text", ghost: "Ghost", danger: "Danger", custom: "Custom surface", unstyled: "Unstyled", unknown: "Unspecified" },
     guides: "Guides", reveal: "Show location", guideHint: "Blue lines show matching slots and columns. Dashed outlines show scroll regions.",
     name: "Check layout", width: "Width", height: "Height", narrow: "Narrow", short: "Short",
     sample: "Sample text language", long: "Long text", rtl: "Right to left", compact: "Compact", large: "Root font 200%", observe: "Stress observation · Run verify for browser zoom",
@@ -92,6 +101,15 @@ export const en = {
 
 export const ko: typeof en = {
   lab: {
+    composition: "아이콘과 간격", regionSizes: "영역 크기와 CSS 간격 (px)", svgSizes: "아이콘 / 표면 / 조작부 (px)",
+    customIcon: "사용자 아이콘", otherSize: "아이콘 토큰 외 크기", boxOverlap: "영역 겹침", neighborGap: "인접 간격", focusPoints: "초점 영역 표본",
+    rowGap: "행 간격", columnGap: "열 간격", sampled: "일부 항목만 표시합니다.", emptyComposition: "해당 영역이나 SVG를 포함한 조작부가 없어요.",
+    unavailableComposition: "측정값을 확인할 수 없어요.", compositionHint: "아이콘은 긴 변, 표면과 조작부는 짧은 변입니다. 아이콘 버튼에 초점을 두면 클릭 없이 중앙과 네 가장자리를 확인합니다. 간격은 바로 옆 조작부 기준입니다. 브라우저의 터치 보정과 실제 실행 여부는 알 수 없습니다. 판정에는 영향이 없습니다.",
+    areas: { header: "헤더", footer: "푸터", nav: "탐색", aside: "보조 영역", group: "그룹", tree: "트리", section: "섹션", other: "기타" },
+    actions: "버튼 사용 현황", actionsHint: "스크롤 아래를 포함해 렌더링된 포터리 버튼만 셉니다. 지정한 스타일과 실제 사방 테두리는 따로 집계하며 점검 결과에 반영하지 않습니다.",
+    allButtons: "전체", rowButtons: "행·목록 안", border: "사방 테두리 추정", iconsOnly: "아이콘 전용",
+    pressed: "선택됨", expanded: "펼침", busyCount: "처리 중", disabledCount: "비활성", missingButtons: "버튼 정보를 확인할 수 없어요",
+    kinds: { primary: "채움", secondary: "외곽선", soft: "옅은 채움", text: "글자 강조", ghost: "투명", danger: "위험", custom: "표면 지정", unstyled: "전체 직접 지정", unknown: "미지정" },
     guides: "정렬선", reveal: "위치 보기", guideHint: "파란 선은 대응하는 영역과 열의 경계, 점선은 스크롤할 수 있는 영역입니다.",
     name: "화면 점검", width: "너비", height: "높이", narrow: "좁은 화면", short: "낮은 화면",
     sample: "예제 언어", long: "긴 문구", rtl: "오른쪽에서 왼쪽으로", compact: "조밀하게", large: "루트 글자 200%", observe: "극한 조건 관측 · 브라우저 확대는 verify에서 검사해요",

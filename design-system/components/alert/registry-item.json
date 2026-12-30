@@ -6,6 +6,7 @@
   "registryDependencies": [
     "utils"
   ],
+  "dependencies": ["lucide-react"],
   "files": [
     {
       "path": "alert.tsx",
@@ -24,6 +25,7 @@
       "capabilities": [
         {
           "id": "alert.notice",
+          "search": ["상태 안내", "Status notice"],
           "exports": ["Alert", "AlertTitle", "AlertDescription"],
           "mode": "built-in",
           "summary": "Present contextual status with a tone",

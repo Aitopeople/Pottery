@@ -27,6 +27,14 @@
       "version": 2,
       "capabilities": [
         {
+          "id": "simple-grid.repeat",
+          "props": ["SimpleGrid.columnWidth", "SimpleGrid.columnGap", "SimpleGrid.repeat", "SimpleGrid.minChildWidth"],
+          "exports": ["SimpleGrid"],
+          "mode": "built-in",
+          "summary": "Keep empty columns or share spare width across occupied columns",
+          "caller": "Choose auto-fill for stable track widths or auto-fit for stretching."
+        },
+        {
           "id": "simple-grid.columns",
           "exports": ["SimpleGrid"],
           "mode": "built-in",
@@ -35,6 +43,18 @@
         }
       ],
       "verificationCases": [
+        {
+          "id": "simple-grid.repeat-unit",
+          "capabilities": ["simple-grid.repeat"],
+          "given": "SimpleGrid in the simple-grid.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Keeps the requested minimum in both repeat modes",
+          "evidence": {
+            "kind": "unit",
+            "file": "simple-grid.test.tsx",
+            "test": "keeps the requested minimum in both repeat modes"
+          }
+        },
         {
           "id": "simple-grid.review-columns",
           "capabilities": ["simple-grid.columns"],
@@ -58,6 +78,13 @@
         }
       ],
       "examples": [
+        {"id":"simple-grid.example-column-flow","capabilities":["simple-grid.repeat"],"summary":"Read down each column in document order","target":"simple-grid.stories.tsx::ColumnFlow"},
+        {
+          "id": "simple-grid.example-repeat",
+          "capabilities": ["simple-grid.repeat"],
+          "summary": "Space after the last item",
+          "target": "simple-grid.stories.tsx::SparseTracks"
+        },
         {
           "id": "simple-grid.example-cards",
           "capabilities": ["simple-grid.columns"],
@@ -71,12 +98,7 @@
       "base-ui": "beta"
     },
     "roles": [
-      {
-        "export": "SimpleGrid",
-        "en": ["equal width columns", "auto fit grid", "evenly sized tracks"],
-        "ko": ["같은 너비 배치", "균등 열", "같은 폭 반복"],
-        "when": {"en": "Fit equal tracks into the space available. Choose Grid for explicit spans.", "ko": "같은 너비의 칸을 가용 폭에 맞춰 채운다. 항목별 열 수를 지정하려면 Grid를 쓴다."}
-      }
+      {"export":"SimpleGrid","en":["equal width columns","auto fit grid","evenly sized tracks","column flow"],"ko":["같은 너비 배치","균등 열","같은 폭 반복","다단 배치"],"when":{"en":"For top-to-bottom flow use columnWidth instead of grid tracks. CSS columns use columnGap and child margins for vertical rhythm. Preserve meaningful reading order.","ko":"columnWidth로 위에서 아래로 읽는 다단 배치를 선택합니다. 열 사이는 columnGap, 단 안의 간격은 자식 여백으로 조절합니다."}}
     ],
     "classNameAccepts": {"SimpleGrid": ["padding", "background", "border", "radius", "shadow", "color", "typography", "opacity", "outline", "motion"]},
     "exports": [

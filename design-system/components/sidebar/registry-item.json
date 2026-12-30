@@ -1,10 +1,10 @@
 {
   "name": "sidebar",
   "title": "Sidebar",
-  "description": "Left-hand menu. Collapses into a Drawer below lg",
+  "description": "Grouped side navigation with optional rail and responsive focus transfer",
   "i18n": {
     "ko": {
-      "description": "왼쪽 메뉴. lg 미만에서는 Drawer로 접는다"
+      "description": "측면 탐색 그룹, 선택형 축소 메뉴와 반응형 초점 이동"
     }
   },
   "registryDependencies": [
@@ -15,6 +15,9 @@
       "path": "sidebar.tsx",
       "target": "sidebar.tsx",
       "type": "registry:ui"
+    },
+    {
+      "path": "navigation-handoff.ts", "target": "navigation-handoff.ts", "type": "registry:ui"
     },
     {
       "path": "sidebar.stories.tsx",
@@ -28,7 +31,9 @@
       "capabilities": [
         {
           "id": "sidebar.navigation",
-          "exports": ["Sidebar", "SidebarHeader", "SidebarContent", "SidebarGroup", "SidebarItem", "SidebarFooter"],
+          "search": ["측면 탐색", "Side navigation"],
+          "props": ["Sidebar.rail", "Sidebar.side", "SidebarGroup.labelClassName"],
+          "exports": ["Sidebar", "SidebarHeader", "SidebarContent", "SidebarGroup", "SidebarItem", "SidebarFooter", "useNavigationHandoff"],
           "mode": "built-in",
           "summary": "Group navigation beside primary content",
           "caller": "Define routes, current location, permitted destinations and persistence."
@@ -69,19 +74,17 @@
           ]
         }
       ],
-      "examples": []
+      "examples": [
+        {"id":"sidebar.example-groups","capabilities":["sidebar.navigation"],"summary":"Separate group headings and current links","target":"sidebar.stories.tsx::GroupedLinks"}
+      ]
     },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"
     },
     "roles": [
-      {
-        "export": "Sidebar",
-        "en": ["side navigation", "collapsing sidebar", "left navigation"],
-        "ko": ["왼쪽 탐색 메뉴", "접히는 사이드바", "측면 탐색"],
-        "when": {"en": "Keep repeated navigation at the side. Provide a way to open the drawer on narrow screens.", "ko": "반복 탐색을 측면에 둔다. 좁은 화면에서는 Drawer로 전환할 수 있는 진입점을 둔다."}
-      }
+      {"export":"useNavigationHandoff","en":["responsive navigation focus","mobile navigation panel"],"ko":["사이드바 초점 복귀","모바일 메뉴 전환"],"when":{"en":"Use the wide destination when a narrow panel closes on resize.","ko":"폭이 넓어져 패널을 닫을 때 보이는 탐색 항목으로 초점을 옮깁니다."}},
+      {"export":"Sidebar","en":["side navigation","collapsing sidebar","left navigation","navigation rail"],"ko":["왼쪽 탐색 메뉴","접히는 사이드바","측면 탐색","아이콘 탐색 레일"],"when":{"en":"Choose a logical side and enable rail independently. SidebarItem keeps the label accessible when an icon replaces visible text.","ko":"측면과 축소 여부를 따로 정합니다. 아이콘이 있는 항목은 축소해도 이름을 유지합니다."}}
     ],
     "exports": [
       "Sidebar",
@@ -89,7 +92,8 @@
       "SidebarContent",
       "SidebarGroup",
       "SidebarItem",
-      "SidebarFooter"
+      "SidebarFooter",
+      "useNavigationHandoff"
     ],
     "tokens": [
       "color.surface.subtle",
@@ -105,7 +109,8 @@
       "spacing.md",
       "spacing.xs",
       "spacing.2xs",
-      "spacing.3xs",
+      "spacing.control-md",
+      "spacing.touch",
       "radius.md",
       "text.body-md",
       "text.body-sm",

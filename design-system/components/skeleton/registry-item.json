@@ -28,6 +28,7 @@
       "capabilities": [
         {
           "id": "skeleton.placeholder",
+          "search": ["공간 예약", "Reserve space"],
           "exports": ["Skeleton"],
           "mode": "built-in",
           "summary": "Reserve space while content loads",

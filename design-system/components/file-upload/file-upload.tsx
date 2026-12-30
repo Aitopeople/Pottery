@@ -1,3 +1,5 @@
+import { X } from "lucide-react";
+import { PotteryIcon } from "@/lib/pottery-icons";
 import * as React from "react";
 import { FormValue, useFormReset } from "@/components/ui/form-value";
 import { useLabels } from "@/components/ui/pottery-provider";
@@ -9,6 +11,9 @@ const defaultLabels = {
   anyType: "Any file type",
   maxSize: (mb: number) => `Up to ${mb} MB`,
   tooBig: (names: string, mb: number) => `${names}: larger than ${mb} MB`,
+  count: (max: number) => `Select up to ${max} files.`,
+  total: (mb: number) => `Keep the total within ${mb} MB.`,
+  duplicate: "This file has already been selected.",
   tooMany: "Choose only one file.",
   wrongType: (names: string, accept: string) => `${names}: choose a file of type ${accept}.`,
   remove: (name: string) => `Remove ${name}`,
@@ -18,6 +23,9 @@ const koreanLabels: typeof defaultLabels = {
   anyType: "모든 형식",
   maxSize: (mb) => `최대 ${mb}MB`,
   tooBig: (names, mb) => `${names}: ${mb}MB보다 커요.`,
+  count: max => `파일은 최대 ${max}개까지 선택할 수 있어요.`,
+  total: mb => `전체 용량을 ${mb}MB 이내로 줄여 주세요.`,
+  duplicate: "이미 선택한 파일이에요.",
   tooMany: "파일을 한 개만 선택해 주세요.",
   wrongType: (names, accept) => `${names}: ${accept} 형식을 선택해 주세요.`,
   remove: (name) => `${name} 삭제`,
@@ -28,6 +36,11 @@ export interface FileUploadProps {
   accept?: string;
   multiple?: boolean;
   maxSizeMB?: number;
+  maxFiles?: number;
+  maxTotalMB?: number;
+  fileKey?: (file: File) => string;
+  files?: File[];
+  renderFile?: (file: File, index: number) => React.ReactNode;
   onFilesChange?: (files: File[]) => void;
   /** Files already attached when the form opens. They skip new-file checks. */
   defaultFiles?: File[];
@@ -50,7 +63,7 @@ const formatSize = (bytes: number) => {
 };
 
 /** Apply the same limits to files picked, dropped, or supplied to an import dialog. Without `locale` the messages follow the page's language. */
-export function validateFiles(incoming: File[], { accept, multiple = true, maxSizeMB, labels, locale }: FileUploadProps & { locale?: FormatLocale }) {
+export function validateFiles(incoming: File[], { accept, multiple = true, maxSizeMB, labels, locale, files = [], maxFiles, maxTotalMB, fileKey }: FileUploadProps & { locale?: FormatLocale }) {
   const l = { ...allLabels[formatLocale(locale)], ...labels };
   const accepted: File[] = [];
   if (!multiple && incoming.length > 1) return { accepted, error: l.tooMany };
@@ -69,19 +82,38 @@ export function validateFiles(incoming: File[], { accept, multiple = true, maxSi
     else accepted.push(file);
   }
   const errors = [];
+  const previous = multiple ? files : [];
+  const seen = new Set(fileKey ? previous.map(fileKey) : []);
+  let total = previous.reduce((sum, file) => sum + file.size, 0);
+  const added: File[] = [];
+  for (const file of accepted) {
+    const key = fileKey?.(file);
+    if (key !== undefined && seen.has(key)) errors.push(l.duplicate);
+    else if (maxFiles !== undefined && previous.length + added.length >= maxFiles) errors.push(l.count(maxFiles));
+    else if (maxTotalMB !== undefined && total + file.size > maxTotalMB * 1024 * 1024) errors.push(l.total(maxTotalMB));
+    else {
+      if (key !== undefined) seen.add(key);
+      total += file.size;
+      added.push(file);
+    }
+  }
   if (wrongType.length && accept) errors.push(l.wrongType(wrongType.join(", "), accept));
   if (tooBig.length && maxSizeMB !== undefined) errors.push(l.tooBig(tooBig.join(", "), maxSizeMB));
-  return { accepted, error: errors.join(" ") || undefined };
+  return { accepted: added, error: [...new Set(errors)].join(" ") || undefined };
 }
 
-export function FileUpload({ accept, multiple = true, maxSizeMB, onFilesChange, defaultFiles, name, required, autoFocus, disabled, labels, className }: FileUploadProps) {
+export function FileUpload({ accept, multiple = true, maxSizeMB, maxFiles, maxTotalMB, fileKey, files: controlled, renderFile, onFilesChange, defaultFiles, name, required, autoFocus, disabled, labels, className }: FileUploadProps) {
   const l = useLabels(allLabels, labels);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const zoneRef = React.useRef<HTMLButtonElement>(null);
   const removeRefs = React.useRef<(HTMLButtonElement | null)[]>([]);
   // Index of the remove button to focus once the list re-renders; -1 means the drop zone.
   const refocus = React.useRef<number>(undefined);
-  const [files, setFiles] = React.useState<File[]>(() => (multiple ? defaultFiles : defaultFiles?.slice(0, 1)) ?? []);
+  const [inner, setInner] = React.useState<File[]>(() => (multiple ? defaultFiles : defaultFiles?.slice(0, 1)) ?? []);
+  const files = controlled ?? inner;
+  const setFiles = (next: File[]) => {
+    if (!controlled) setInner(next);
+  };
   const [dragging, setDragging] = React.useState(false);
   const [error, setError] = React.useState<string | undefined>();
 
@@ -94,7 +126,9 @@ export function FileUpload({ accept, multiple = true, maxSizeMB, onFilesChange, 
     valueRef.current.files = transfer.files;
   }, [files, name]);
   useFormReset(zoneRef, () => {
-    setFiles((multiple ? defaultFiles : defaultFiles?.slice(0, 1)) ?? []);
+    const reset = (multiple ? defaultFiles : defaultFiles?.slice(0, 1)) ?? [];
+    setFiles(reset);
+    if (controlled) onFilesChange?.(reset);
     setError(undefined);
   });
 
@@ -102,7 +136,7 @@ export function FileUpload({ accept, multiple = true, maxSizeMB, onFilesChange, 
   const locked = () => !!inputRef.current?.matches(":disabled");
   const add = (list: FileList | null) => {
     if (!list?.length || locked()) return;
-    const { accepted, error } = validateFiles(Array.from(list), { accept, multiple, maxSizeMB, labels: l });
+    const { accepted, error } = validateFiles(Array.from(list), { accept, multiple, maxSizeMB, labels: l, maxFiles, maxTotalMB, fileKey, files });
     setError(error);
     if (!accepted.length) return;
     const next = multiple ? [...files, ...accepted] : accepted;
@@ -169,9 +203,9 @@ export function FileUpload({ accept, multiple = true, maxSizeMB, onFilesChange, 
         <ul className="flex flex-col gap-2xs">
           {files.map((f, i) => (
             <li key={f.name + f.size + "-" + i} className="flex flex-wrap items-center justify-between gap-sm rounded-md border border-line px-sm py-xs text-body-sm">
-              <span className="min-w-0 wrap-anywhere text-fg">{f.name}</span>
+              {renderFile ? renderFile(f, i) : <span className="min-w-0 wrap-anywhere text-fg">{f.name}</span>}
               <span className="ml-auto flex max-w-full items-center gap-xs text-fg-subtle">
-                {formatSize(f.size)}
+                {!renderFile && formatSize(f.size)}
                 <button
                   ref={(el) => {
                     removeRefs.current[i] = el;
@@ -182,9 +216,7 @@ export function FileUpload({ accept, multiple = true, maxSizeMB, onFilesChange, 
                   aria-label={l.remove(f.name)}
                   onClick={() => remove(i)}
                 >
-                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
-                    <path d="m3 3 6 6M9 3l-6 6" strokeLinecap="round" />
-                  </svg>
+                  <PotteryIcon name="close" glyph={X} size="sm" />
                 </button>
               </span>
             </li>

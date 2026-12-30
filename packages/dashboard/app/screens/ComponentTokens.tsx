@@ -3,7 +3,7 @@ import type { CatalogItem, DashboardState, ResolvedToken } from "../api.ts";
 import { impactStories, relatedFiles, tokenUsage, matchesToken, tokenGroups } from "../catalog.ts";
 import { Hint } from "../controls.tsx";
 import { ChevronIcon, ResetIcon, SearchIcon } from "../icons.tsx";
-import { useT } from "../i18n.tsx";
+import { useLocale } from "../i18n.tsx";
 import { AdvancedRow, ComponentReference } from "./Theme.tsx";
 import { TokenOrigin } from "./TokenOrigin.tsx";
 import type { useTokenEditor } from "./TokenEditor.tsx";
@@ -25,7 +25,7 @@ export function ComponentTokens({ state, item, editor, previewId, onPreview, fil
   state: DashboardState; item: CatalogItem; editor: Editor; previewId: string;
   onPreview: (path: string, id: string, trigger: HTMLButtonElement) => void;
 }) {
-  const { components: m, theme } = useT();
+  const { t: { components: m, theme }, locale } = useLocale();
   const { tokens, edits, setEdit } = editor;
   const source = state.tokens.semantic;
   const { query = "", onlyEdits = false } = filters ?? {};
@@ -135,7 +135,7 @@ export function ComponentTokens({ state, item, editor, previewId, onPreview, fil
   return (
     <fieldset className="component-tokens" disabled={editor.busy}>
       {styleOnly && <section className="ed-section">
-        <h3>{theme.sections.density}</h3>
+        <h3>{locale === "ko" ? "테마 전체 밀도" : "Theme density"}</h3>
         <div className="state-list" role="group" aria-label={theme.sections.density}>
           {(["regular", "compact"] as const).map(density => (
             <button type="button" key={density} aria-pressed={(editor.patch.density ?? state.seeds.density) === density}
@@ -144,7 +144,7 @@ export function ComponentTokens({ state, item, editor, previewId, onPreview, fil
                 if (density === state.seeds.density) delete next.density;
                 else next.density = density;
                 return next;
-              })}>{density === "compact" ? "Compact" : "Regular"}</button>
+              })}>{locale === "ko" ? (density === "compact" ? "조밀하게" : "기본") : (density === "compact" ? "Compact" : "Regular")}</button>
           ))}
         </div>
         <p className="ed-note">{m.densityNote}</p>
@@ -180,7 +180,7 @@ export function ComponentTokens({ state, item, editor, previewId, onPreview, fil
           {visibleGroups.map(([key, items], index) => (
             <details key={`${key}-${filtering}`} open={filtering || index === 0} className="token-group">
               <summary>
-                <ChevronIcon size={15} />
+                <ChevronIcon />
                 {theme.namespaces[key as keyof typeof theme.namespaces] ?? theme.motionGroups[key as keyof typeof theme.motionGroups] ?? key}
                 <span>{items.length}</span>
                 {items.some((t) => edits[t.path] !== undefined) && <span className="badge-dot" />}

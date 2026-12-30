@@ -1,3 +1,5 @@
+import { selectionScope } from "@/components/ui/combobox-selection";
+import * as React from "react";
 import { Combobox } from "@/components/ui/combobox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { sample } from "@/lib/sample";
@@ -75,3 +77,20 @@ export const MultipleWithValue = {
   tags: ["reflow"],
   args: { ...Multiple.args, defaultValue: ["design", "engineering", "marketing", "research"] },
 };
+
+function GroupedPlaces() {
+  const [picked, setPicked] = React.useState(["park"]);
+  const options = [
+    { group: sample({ en: "Outdoor", ko: "야외" }), label: sample({ en: "Park", ko: "공원" }), value: "park" },
+    { group: sample({ en: "Outdoor", ko: "야외" }), label: sample({ en: "Beach", ko: "해변" }), value: "beach" },
+    { group: sample({ en: "Indoor", ko: "실내" }), label: sample({ en: "Hall (closed)", ko: "전시장 (휴관)" }), value: "hall", disabled: true },
+  ];
+  const scope = selectionScope(picked, options);
+  return <div className="grid gap-sm">
+    <label><input type="checkbox" checked={scope.all} onChange={e => setPicked(scope.set(e.target.checked))} /> {sample({ en: "All available places", ko: "이용 가능한 곳 모두 선택" })}</label>
+    <Combobox multiple options={options} value={picked} onValueChange={setPicked}
+      aria-label={sample({ en: "Places", ko: "장소" })} renderSummary={rows => sample({ en: `${rows.length} selected`, ko: `${rows.length}곳 선택` })} />
+  </div>;
+}
+
+export const GroupedSearch = { render: () => <GroupedPlaces /> };

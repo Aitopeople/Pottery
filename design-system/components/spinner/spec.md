@@ -37,6 +37,7 @@ Keep the busy control in place and its label readable. Check the same state with
 
 ## Spacing
 
+- The default is Lucide LoaderCircle. Override the `loading` key in `PotteryIcons` and forward the class name to preserve motion and sizing.
 - Size is `spacing.md` (`sm`), `spacing.lg` (`md`) or `spacing.xl` (`lg`).
 - The color is `color.primary` (current color), rotating with `animate.spin`.
 

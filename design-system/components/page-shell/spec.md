@@ -6,13 +6,14 @@ Use classNames to style main, header, actions, filters, content and sidebar inde
 
 AppSurface isolates an existing shell with a sticky header. Keep body portals outside it and test the topmost dialog control and focus return.
 
-PageShell provides a main landmark, responsive content width, gutters and section spacing. It can also place navigation beside the content and move it into a panel on smaller screens. It is one layout among many, not the starting point of a page: a page may just as well be its own `<main>` with sections laid out in grid and flex.
+PageShell provides a main landmark, responsive content width, gutters and section spacing. It can also place navigation beside the content and move it into a panel on smaller screens. On widening, focus returns to a visible current destination, a link or the wide wrapper. Escape while narrow returns focus to the menu. For independent navigation use useNavigationHandoff from the navigation-handoff module. When a logo resembles the collapse icon, group the brand with identity and place the toggle by the area it controls. A site header or footer can live outside this main landmark. It is one layout among many, not the starting point of a page: a page may just as well be its own `<main>` with sections laid out in grid and flex.
 
 ## Usage
 
 - Use it when what it does fits the page: centred content under a heading, or navigation that folds into a panel. When the page leads with a picture, a map, a player, a conversation or a text, lay it out directly.
 - If the host already provides a `<main>`, use a Container or arrange sections directly.
-- Use `width` for the space the content needs. Override the cap with responsive `maxWidth` and set `gutter` independently for header, filters and body. The shell applies the gutters and section gaps; pass `spacing="none"` when the content sets its own rhythm.
+- Use `width` for the space the content needs. Override the cap with responsive `maxWidth`. A shared `gutter` accepts automatic padding, tokens and CSS lengths for the header, filters and body. Full width omits automatic body padding. A supplied body gutter still applies.
+- `sectionGap` sets the gap between direct content children independently of header and filter spacing. The default is `section` (layout.section-gap). Choose `fluid-section` (spacing.section) for a viewport-based rhythm or pass a CSS length. Use `spacing="none"` to remove page defaults. An explicit sectionGap still applies. See ContentRhythm.
 - Keep one page heading. Pass `title` to render an `<h1>` in the built-in header, or supply that heading in the body when its position or structure is part of the content.
 
 ## Caller decisions

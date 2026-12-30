@@ -1,13 +1,38 @@
 import { josa } from "./josa.ts";
 
+const iconNamesKo: Record<string, string> = {
+  zoomIn: "확대", zoomOut: "축소", reset: "초기화",
+  search: "검색", filter: "필터", close: "닫기", add: "추가", subtract: "빼기", check: "체크", dot: "선택점",
+  up: "위", down: "아래", left: "왼쪽", right: "오른쪽", select: "선택", sort: "정렬",
+  sortAsc: "오름차순", sortDesc: "내림차순", play: "재생", pause: "일시정지", stop: "정지",
+  edit: "편집", grip: "이동 손잡이", bookmark: "북마크", menu: "메뉴", showPassword: "비밀번호 표시",
+  hidePassword: "비밀번호 숨기기", calendar: "달력", clock: "시계", file: "파일", pending: "대기",
+  info: "안내", warning: "주의", error: "오류", progress: "진행 중", loading: "불러오는 중",
+};
+
 export const en = {
+  chart: "Chart information", axis: "Axis and units", legend: "Legend placement", missing: "Missing values",
+  legendActual: "Visible legend position", equivalent: "Values, list or table", detected: "Found", unknown: "Not confirmed",
+  position: (key: string) => key,
   summary: {
     array: (n: number) => `Array, ${n} ${n === 1 ? "item" : "items"}`,
     node: "React element",
     object: "Object",
     function: "Function",
   },
-  verticalSpace: "Measured vertical space", horizontalSpace: "Measured horizontal space",
+  containerBasis: "Container", viewportBasis: "Viewport",
+  measurements: {
+    width: "Width", minWidth: "Minimum width", maxWidth: "Maximum width",
+    height: "Height", display: "Display", gap: "Gap",
+    rowGap: "Row gap", columnGap: "Column gap", padding: "Padding",
+    margin: "Margin", alignItems: "Block alignment", justifyContent: "Content alignment",
+    textAlign: "Text alignment", justifyItems: "Cell alignment", plannedColumns: "Planned columns",
+    columns: "Computed columns", visibleColumns: "Nonzero columns", repeat: "Repeat",
+    basis: "Responsive basis", insetStart: "Start padding", insetEnd: "End padding",
+    verticalSpace: "Measured vertical space", horizontalSpace: "Measured horizontal space",
+  },
+  icons: "Rendered icons", customIcon: "Custom",
+  iconName: (key: string) => key,
   layout: "Rendered layout", breakpoint: "Edit breakpoint", inherit: "Inherit",
   defaultValue: "Default",
   storyArgs: (file: string, story: string) => `${file} · ${story} story args`,
@@ -31,13 +56,28 @@ export const en = {
 };
 
 export const ko: typeof en = {
+  chart: "차트 정보", axis: "축과 단위", legend: "범례 배치", missing: "결측값 표시",
+  legendActual: "현재 범례 위치", equivalent: "수치·목록·표", detected: "감지됨", unknown: "미확인",
+  position: key => new Map([["top","위"], ["bottom","아래"], ["start","시작 쪽"], ["end","끝 쪽"], ["left","왼쪽"], ["right","오른쪽"]]).get(key) ?? key,
   summary: {
     array: (n) => `배열 ${n}개`,
     node: "React 요소",
     object: "객체",
     function: "함수",
   },
-  verticalSpace: "실측 세로 간격", horizontalSpace: "실측 가로 간격",
+  containerBasis: "컨테이너", viewportBasis: "화면",
+  measurements: {
+    width: "너비", minWidth: "최소 너비", maxWidth: "최대 너비",
+    height: "높이", display: "배치 방식", gap: "간격",
+    rowGap: "행 간격", columnGap: "열 간격", padding: "안쪽 여백",
+    margin: "바깥 여백", alignItems: "교차축 정렬", justifyContent: "내용 정렬",
+    textAlign: "텍스트 정렬", justifyItems: "셀 정렬", plannedColumns: "설정 열 수",
+    columns: "계산된 열 수", visibleColumns: "폭이 있는 열 수", repeat: "열 반복 방식",
+    basis: "반응형 기준", insetStart: "시작 여백", insetEnd: "끝 여백",
+    verticalSpace: "실측 세로 간격", horizontalSpace: "실측 가로 간격",
+  },
+  icons: "표시된 아이콘", customIcon: "사용자 지정",
+  iconName: (key) => Object.hasOwn(iconNamesKo, key) ? iconNamesKo[key] : key,
   layout: "실제 배치", breakpoint: "편집할 구간", inherit: "이전 구간 유지",
   defaultValue: "기본값",
   storyArgs: (file, story) => `${file} · ${story} 예제 args`,

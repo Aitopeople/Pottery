@@ -30,6 +30,7 @@
       "capabilities": [
         {
           "id": "dialog.focus",
+          "search": ["포커스 복귀", "초점 복귀", "return focus"],
           "exports": ["Dialog", "DialogTrigger", "DialogContent", "DialogTitle", "DialogDescription", "DialogFooter", "DialogClose"],
           "mode": "built-in",
           "summary": "Open a labelled modal, contain focus and return it when dismissed."

@@ -2,6 +2,8 @@
 
 Skills for coding agents working in a project that uses [Pottery](https://github.com/Aitopeople/Pottery). They ground the agent in the project's own design system: components from its registry, values from its tokens, rules from Drift, and the rendered result from `pottery verify`.
 
+Use [Foundations](../design-system/FOUNDATIONS.md) for shared defaults, Components for behavior and [Patterns](../docs/composition.md) to consider related choices. In a configured app try `pottery find --kind component "차트 범례" --json` and `pottery info chart --json --brief --spec --lang ko`. Follow the matching capability, check relevant evidence and compose your own screen. English skill sources serve both languages.
+
 | Skill | Kind | Use when |
 | --- | --- | --- |
 | [`pottery`](pottery/SKILL.md) | knowledge | Writing or changing UI code in a Pottery project |
@@ -14,7 +16,7 @@ Skills for coding agents working in a project that uses [Pottery](https://github
 | [`pottery-variants`](pottery-variants/SKILL.md) | procedure | The user wants to choose: between whole first screens, or between layouts or interactions once the direction is set |
 | [`pottery-build`](pottery-build/SKILL.md) | procedure | Turning an approved brief, Figma frame, image or description into a screen |
 | [`pottery-extend`](pottery-extend/SKILL.md) | procedure | Deciding how to fill a gap in the design system, from a one-off to a shared component |
-| [`pottery-states`](pottery-states/SKILL.md) | procedure | Designing every state off the normal path, with independent verification cases |
+| [`pottery-states`](pottery-states/SKILL.md) | procedure | Handling meaningful state changes and deciding which behaviors need repeatable checks |
 | [`pottery-review`](pottery-review/SKILL.md) | procedure | Reviewing UI changes before they are shown or merged |
 | [`pottery-flow`](pottery-flow/SKILL.md) | procedure | Handling open decisions, multi-step workflows, shared changes and consequential actions through independent review |
 

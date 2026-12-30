@@ -10,7 +10,7 @@ export const cases = {
     ask: "‘인계 문구’ 한 칸과 ‘저장’을 만든다. 초기값은 ‘황토’다. 첫 요청은 약 0.5초 후 실패하고 다음 요청은 같은 지연 후 성공하는 데모다. 처리 중 중복 요청을 막고 실패를 알리고 입력한 내용을 남긴다. ‘다시 시도’로 성공하면 ‘저장됨’과 실제 저장한 문구를 표시한다.",
   },
   ledger: {
-    roles: ["data-table"],
+    roles: ["table"],
     ask: "검사 기록 세 건을 한 번에 두 건씩 표로 보여준다. 열은 ‘재료’, ‘표본’, ‘질량’ 순서다. 데이터는 [백토,Q1,12g], [유약,Q2,9g], [남해안실험실에서만든초장기보관용청자색안료시험용특수시료,Q3,105g]이다. ‘다음’과 ‘이전’으로 넘어가도 열 경계가 바뀌지 않아야 한다. 한 줄로 읽고 각 행에서 전체 재료명과 ‘검정’ 뒤에 표본을 붙인 세부 내용을 펼쳐 확인하고 닫을 수 있어야 한다.",
   },
   layers: {
@@ -33,7 +33,7 @@ export const catalog = {
   input: 'Input (standard input props)',
   label: 'Label (standard label props)',
   alert: 'Alert({tone?: "danger"}), AlertTitle, AlertDescription',
-  "data-table": 'DataTable<T>({rows:T[], getRowId:(row:T)=>string, layout?:"auto"|"fixed", renderExpandedRow?:(row:T)=>ReactNode, labels?:{details?:(id:string)=>string}, columns:DataTableColumn<T>[]}), DataTableColumn<T> = { key:string, header:ReactNode, cell:(row:T)=>ReactNode, width?:number, minWidth?:number, flex?:number, align?:"left"|"right", overflowMode?:"wrap"|"truncate"|"fade" }',
+  table: 'Table with native children (TableHeader, TableBody, TableRow, TableHead, TableCell) or Table({model:tableModel({rows:T[], getRowId:(row:T)=>string, details?:details(render), labels?:{details?:(id:string)=>string}, columns:TableColumn<T>[]}), layout?:"auto"|"fixed"}) with tableModel from table-model and details from table-details, TableColumn<T> = { key:string, header:ReactNode, cell:(row:T)=>ReactNode, width?:number, minWidth?:number, flex?:number, align?:"left"|"right", overflowMode?:"wrap"|"truncate"|"fade" }',
   dialog: 'Dialog({open?:boolean,onOpenChange?:(value:boolean)=>void}), DialogTrigger({render?: ReactElement}), DialogContent({size?: "sm"|"md"|"lg"}), DialogTitle, DialogDescription, DialogFooter, DialogClose({render?: ReactElement})',
   select: 'Select({options:{label:string,value:string}[], value?: string|null, onValueChange?:(value:string|null)=>void, "aria-label"?:string})',
   "drag-drop": 'DragDrop({onMove:(move:DragMove)=>void}), DragMove = {id:string,from:string,to:string,beforeId:string|null}, Sortable({zoneId:string}), Draggable({itemId:string,preview:ReactNode,handleOnly?:boolean}), DragHandle({children:ReactNode})',

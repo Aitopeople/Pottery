@@ -7,6 +7,11 @@ const text = { en: { empty: "No suggestions" }, ko: { empty: "추천 결과가 �
 
 export interface AutocompleteProps {
   items: string[];
+  filter?: false | ((item: string, query: string) => boolean);
+  limit?: number;
+  renderOption?: (item: string) => React.ReactNode;
+  isOptionDisabled?: (item: string) => boolean;
+  status?: React.ReactNode;
   placeholder?: string;
   emptyText?: string;
   disabled?: boolean;
@@ -31,6 +36,8 @@ export function Autocomplete({ items, placeholder, emptyText, className, disable
   return (
     <BaseAutocomplete.Root
       items={items}
+      filter={props.filter === false ? null : props.filter}
+      limit={props.limit}
       disabled={disabled}
       defaultOpen={defaultOpen}
       value={value}
@@ -54,11 +61,11 @@ export function Autocomplete({ items, placeholder, emptyText, className, disable
       <RegionPortal of={BaseAutocomplete.Portal}>
         <BaseAutocomplete.Positioner className="cn-positioner" sideOffset={4}>
           <BaseAutocomplete.Popup className="cn-popup">
-            <BaseAutocomplete.Empty className="cn-empty">{l.empty}</BaseAutocomplete.Empty>
+            {props.status != null ? <div role="status">{props.status}</div> : <BaseAutocomplete.Empty className="cn-empty">{l.empty}</BaseAutocomplete.Empty>}
             <BaseAutocomplete.List className="cn-list">
               {(item: string) => (
-                <BaseAutocomplete.Item key={item} value={item} className="cn-item">
-                  {item}
+                <BaseAutocomplete.Item key={item} disabled={props.isOptionDisabled?.(item)} value={item} className="cn-item">
+                  {props.renderOption ? props.renderOption(item) : item}
                 </BaseAutocomplete.Item>
               )}
             </BaseAutocomplete.List>

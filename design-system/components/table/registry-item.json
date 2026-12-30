@@ -1,21 +1,64 @@
 {
   "name": "table",
   "title": "Table",
-  "description": "Structural parts of a data table (Table, TableHeader, TableBody, TableRow, TableHead, TableCell)",
+  "description": "Compose native table parts, managed records or a TanStack v9 instance for filtering, grouping, selection, editing and virtualization.",
   "i18n": {
     "ko": {
-      "description": "데이터 표의 구조 요소(Table, TableHeader, TableBody, TableRow, TableHead, TableCell)"
+      "description": "기본 표, 행 모델, TanStack v9 인스턴스를 선택하고 필터, 그룹화, 선택, 편집, 가상화 등을 조합합니다."
     }
   },
-  "registryDependencies": [
-    "utils", "avatar", "badge", "input", "native-select"
-  ],
+  "registryDependencies": ["utils", "sparkline", "avatar", "badge", "grid", "input", "native-select", "stack", "typography", "pottery-provider", "checkbox", "skeleton", "button", "pagination"],
   "files": [
+    { "path": "table-presentation.tsx", "target": "table-presentation.tsx", "type": "registry:ui" },
+    { "path": "table-icons.tsx", "target": "table-icons.tsx", "type": "registry:ui" },
+    { "path": "table-view.ts", "target": "table-view.ts", "type": "registry:ui" },
+    { "path": "table-tanstack.tsx", "target": "table-tanstack.tsx", "type": "registry:ui" },
+    { "path": "table-filtering.ts", "target": "table-filtering.ts", "type": "registry:ui" },
+    { "path": "table-globalFiltering.ts", "target": "table-globalFiltering.ts", "type": "registry:ui" },
+    { "path": "table-pagination.ts", "target": "table-pagination.ts", "type": "registry:ui" },
+    { "path": "table-faceting.ts", "target": "table-faceting.ts", "type": "registry:ui" },
+    { "path": "table-grouping.ts", "target": "table-grouping.ts", "type": "registry:ui" },
+    { "path": "table-aggregation.ts", "target": "table-aggregation.ts", "type": "registry:ui" },
+    { "path": "table-visibility.ts", "target": "table-visibility.ts", "type": "registry:ui" },
+    { "path": "table-columnOrdering.ts", "target": "table-columnOrdering.ts", "type": "registry:ui" },
+    { "path": "table-columnSizing.ts", "target": "table-columnSizing.ts", "type": "registry:ui" },
+    { "path": "table-resizing.ts", "target": "table-resizing.ts", "type": "registry:ui" },
+    { "path": "table-columnPinning.ts", "target": "table-columnPinning.ts", "type": "registry:ui" },
+    { "path": "table-rowPinning.ts", "target": "table-rowPinning.ts", "type": "registry:ui" },
+    { "path": "table-cellSelection.ts", "target": "table-cellSelection.ts", "type": "registry:ui" },
+    { "path": "table-cellSpanning.ts", "target": "table-cellSpanning.ts", "type": "registry:ui" },
+    { "path": "table-rowSorting.ts", "target": "table-rowSorting.ts", "type": "registry:ui" },
+    { "path": "table-rowSelection.ts", "target": "table-rowSelection.ts", "type": "registry:ui" },
+    { "path": "table-rowExpanding.ts", "target": "table-rowExpanding.ts", "type": "registry:ui" },
     {
       "path": "table.tsx",
       "target": "table.tsx",
       "type": "registry:ui"
     },
+    {
+      "path": "table-parts.tsx",
+      "target": "table-parts.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "table-engine.ts",
+      "target": "table-engine.ts",
+      "type": "registry:ui"
+    },
+    { "path": "table-types.ts", "target": "table-types.ts", "type": "registry:ui" },
+    { "path": "table-model.tsx", "target": "table-model.tsx", "type": "registry:ui" },
+    { "path": "table-sorting.tsx", "target": "table-sorting.tsx", "type": "registry:ui" },
+    { "path": "table-selection.tsx", "target": "table-selection.tsx", "type": "registry:ui" },
+    { "path": "table-matching.ts", "target": "table-matching.ts", "type": "registry:ui" },
+    { "path": "table-expansion.ts", "target": "table-expansion.ts", "type": "registry:ui" },
+    { "path": "table-tree.ts", "target": "table-tree.ts", "type": "registry:ui" },
+    { "path": "table-details.ts", "target": "table-details.ts", "type": "registry:ui" },
+    { "path": "table-sizing.tsx", "target": "table-sizing.tsx", "type": "registry:ui" },
+    { "path": "table-ordering.tsx", "target": "table-ordering.tsx", "type": "registry:ui" },
+    { "path": "table-preferences.ts", "target": "table-preferences.ts", "type": "registry:ui" },
+    { "path": "table-editing.tsx", "target": "table-editing.tsx", "type": "registry:ui" },
+    { "path": "table-feedback.ts", "target": "table-feedback.ts", "type": "registry:ui" },
+    { "path": "table-virtual.tsx", "target": "table-virtual.tsx", "type": "registry:ui" },
     {
       "path": "table.stories.tsx",
       "target": "table.stories.tsx",
@@ -23,24 +66,543 @@
     }
   ],
   "meta": {
+    "previewGroups": [
+      {"en": "Structure and width", "ko": "구조와 너비", "previews": ["Default", "Records", "Fixed", "Scrollable", "Faded", "Adjustable"], "style": true},
+      {"en": "Selection and sorting", "ko": "선택과 정렬", "previews": ["Selectable", "AllSelected", "MatchingResults", "Sortable", "Sorted", "SortByTotal", "GroupedRecords"]},
+      {"en": "Loading and results", "ko": "로딩과 결과", "previews": ["LoadingFirstPage", "Loading", "Empty", "Server", "ServerSortPending"]},
+      {"en": "Panels and actions", "ko": "상세 패널과 행 동작", "previews": ["Expandable", "Expanded", "JobControls"]},
+      {"en": "Hierarchy and editing", "ko": "계층과 인라인 편집", "previews": ["ProjectHours", "InlineHours", "InvalidHours"]},
+      {"en": "Virtual scrolling", "ko": "가상 스크롤", "previews": ["WindowedRows", "WindowedDetails", "WindowedMerges"]},
+      {"en": "Data and interaction", "ko": "데이터와 상호작용", "previews": ["EmployeeDirectory","ComposedRecords","TeamTotals","ColumnControls","CellRanges","MergedCells","PinnedRecords"]}
+    ],
+    "features": {
+      "icons": { "files": ["table-icons.tsx"], "api": ["SortIcon", "Disclosure"], "requires": [], "capabilities": ["table.sorting", "table.detail"] },
+      "presentation": { "providers": ["model", "tanstack"], "files": ["table-view.ts", "table-presentation.tsx"], "api": ["Presentation", "TableColumn"], "requires": [], "capabilities": ["table.composition"] },
+      "tanstack": { "files": ["table-tanstack.tsx"], "api": ["tanStackModel","tableFeatures","useTable","EnginePresentation"], "inputs": ["engine", "columns", "editing", "details", "expansion", "feedback", "virtualRows", "labels", "highlightOnHover", "classNames"], "requires": ["presentation", "icons"], "capabilities": ["table.engine"] },
+      "filtering": { "files": ["table-filtering.ts"], "api": ["columnFilters"], "requires": ["tanstack"], "capabilities": ["table.filters"] },
+      "globalFiltering": { "files": ["table-globalFiltering.ts"], "api": ["globalSearch"], "requires": ["filtering"], "capabilities": ["table.search"] },
+      "pagination": { "files": ["table-pagination.ts"], "api": ["rowPages"], "requires": ["tanstack"], "capabilities": ["table.pages"] },
+      "faceting": { "files": ["table-faceting.ts"], "api": ["facets"], "requires": ["tanstack"], "capabilities": ["table.facets"] },
+      "grouping": { "files": ["table-grouping.ts"], "api": ["groups"], "requires": ["tanstack"], "capabilities": ["table.groups"] },
+      "aggregation": { "files": ["table-aggregation.ts"], "api": ["aggregates"], "requires": ["tanstack"], "capabilities": ["table.aggregates"] },
+      "visibility": { "files": ["table-visibility.ts"], "api": ["visibleColumns"], "requires": ["tanstack"], "capabilities": ["table.visibility"] },
+      "columnOrdering": { "files": ["table-columnOrdering.ts"], "api": ["columnOrder"], "requires": ["tanstack"], "capabilities": ["table.column-order"] },
+      "columnSizing": { "files": ["table-columnSizing.ts"], "api": ["columnSizes"], "requires": ["tanstack"], "capabilities": ["table.column-sizes"] },
+      "resizing": { "files": ["table-resizing.ts"], "api": ["columnResize"], "requires": ["columnSizing"], "capabilities": ["table.resize"] },
+      "columnPinning": { "files": ["table-columnPinning.ts"], "api": ["pinnedColumns"], "requires": ["columnSizing"], "capabilities": ["table.pin-columns"] },
+      "rowPinning": { "files": ["table-rowPinning.ts"], "api": ["pinnedRows"], "requires": ["tanstack"], "capabilities": ["table.pin-rows"] },
+      "cellSelection": { "files": ["table-cellSelection.ts"], "api": ["cellRanges"], "requires": ["tanstack"], "capabilities": ["table.ranges"] },
+      "cellSpanning": { "files": ["table-cellSpanning.ts"], "api": ["cellSpans"], "requires": ["tanstack"], "capabilities": ["table.spans"] },
+      "rowSorting": { "files": ["table-rowSorting.ts"], "api": ["rowSort"], "requires": ["tanstack"], "capabilities": ["table.sort-policy"] },
+      "rowSelection": { "files": ["table-rowSelection.ts"], "api": ["rowSelect", "matchingPage"], "requires": ["tanstack"], "capabilities": ["table.select-policy", "table.matching"] },
+      "rowExpanding": { "files": ["table-rowExpanding.ts"], "api": ["rowExpand"], "requires": ["tanstack"], "capabilities": ["table.expand-policy"] },
+      "model": { "files": ["table-model.tsx", "table-engine.ts", "table-types.ts"], "api": ["tableModel"], "inputs": ["rows", "columns", "getRowId", "labels", "classNames", "highlightOnHover"], "requires": ["presentation"], "capabilities": ["table.model", "table.rows", "table.content"] },
+      "sorting": { "files": ["table-sorting.tsx"], "api": ["sorting", "nextSort"], "inputs": ["mode", "multiple", "enabled", "value", "defaultValue", "onChange"], "requires": ["model", "icons"], "capabilities": ["table.sorting", "table.priorities", "table.remote"] },
+      "selection": { "files": ["table-selection.tsx"], "api": ["selection"], "inputs": ["canSelect", "disabled", "matching", "value", "defaultValue", "onChange"], "requires": ["model"], "capabilities": ["table.selection"] },
+      "matching": { "files": ["table-matching.ts"], "api": ["matching"], "inputs": ["queryKey", "value", "onChange"], "requires": ["selection"], "capabilities": ["table.matching"] },
+      "expansion": { "files": ["table-expansion.ts"], "api": ["expansion"], "inputs": ["canExpand", "value", "defaultValue", "onChange"], "requires": ["presentation", "icons"], "capabilities": ["table.detail", "table.hierarchy"] },
+      "tree": { "files": ["table-tree.ts"], "api": ["tree"], "inputs": ["getSubRows"], "requires": ["model", "expansion"], "capabilities": ["table.hierarchy"] },
+      "details": { "files": ["table-details.ts"], "api": ["details"], "inputs": ["render", "layout"], "requires": ["expansion"], "capabilities": ["table.detail"] },
+      "ordering": { "files": ["table-ordering.tsx"], "api": ["ordering"], "inputs": ["enabled", "value", "defaultValue", "onChange"], "requires": ["model"], "capabilities": ["table.order"] },
+      "sizing": { "files": ["table-sizing.tsx"], "api": ["sizing"], "inputs": ["value", "defaultValue", "onChange"], "requires": ["model"], "capabilities": ["table.tracks"] },
+      "editing": { "files": ["table-editing.tsx"], "api": ["editing"], "requires": ["presentation"], "capabilities": ["table.editing"] },
+      "preferences": { "files": ["table-preferences.ts"], "api": ["useTablePreferences"], "inputs": ["key"], "requires": [], "capabilities": ["table.preferences"] },
+      "virtualRows": { "files": ["table-virtual.tsx"], "api": ["virtualRows"], "requires": ["presentation"], "capabilities": ["table.window"] },
+      "feedback": { "files": ["table-feedback.ts"], "api": ["feedback"], "inputs": ["loading", "loadingRows", "empty"], "requires": ["presentation"], "capabilities": ["table.rows", "table.remote"] }
+    },
     "contract": {
       "version": 2,
       "capabilities": [
+        { "id": "table.composition", "exports": ["Table"], "mode": "composable", "summary": "Apply the same editing, detail, feedback and windowing options to records or a live engine.", "props": ["Table.model"] },
         {
           "id": "table.structure",
-          "exports": ["Table", "TableHeader", "TableBody", "TableRow", "TableHead", "TableCell", "TableCaption"],
+          "search": ["표 머리글과 행", "Table structure"],
+          "exports": [
+            "Table",
+            "TableHeader",
+            "TableBody",
+            "TableRow",
+            "TableHead",
+            "TableCell",
+            "TableCaption"
+          ],
           "mode": "composable",
           "summary": "Compose tabular headers, rows and optional expandable details",
           "caller": "Choose the headers, order, values, alignment, and disclosure content."
-        }
+        },
+        {
+          "id": "table.model",
+          "exports": [
+            "Table"
+          ],
+          "mode": "composable",
+          "summary": "Connect custom headers, merged cells and summaries to ordered rows and actions.",
+          "props": [
+            "Table.model"
+          ],
+          "uses": [
+            "table.structure",
+            "table.rows"
+          ]
+        },
+        {
+          "id": "table.viewport",
+          "exports": [
+            "Table",
+            "TableCaption"
+          ],
+          "mode": "built-in",
+          "summary": "Scroll locally with a named region, a sticky header and optional reserved rows.",
+          "props": [
+            "Table.maxHeight",
+            "Table.stickyHeader",
+            "Table.reserveRows",
+            "Table.layout"
+          ]
+        },
+        {
+          "id": "table.cells",
+          "exports": [
+            "Table",
+            "TableHead",
+            "TableCell"
+          ],
+          "mode": "built-in",
+          "summary": "Align cells, keep text on one line or disclose clipped strings, and pin cells to either edge.",
+          "props": [
+            "Table.density",
+            "Table.overflowMode",
+            "TableCell.overflowMode",
+            "TableCell.align",
+            "TableCell.sticky",
+            "TableCell.stickyOffset",
+            "TableHead.sticky",
+            "TableHead.stickyOffset"
+          ],
+          "caller": "Match header and body offsets. With rows and columns the table measures widths and releases pins automatically."
+        },
+        {
+          "id": "table.interactions",
+          "exports": [
+            "TableRow",
+            "TableHead",
+            "TableCell"
+          ],
+          "mode": "caller-owned",
+          "summary": "Compose controls, merged cells and detail rows with native table semantics.",
+          "props": [
+            "TableRow.selected",
+            "TableRow.highlightOnHover"
+          ],
+          "caller": "Manage state yourself or connect custom markup to selection, sorting and expansion through the row model."
+        },
+        {
+          "id": "table.priorities",
+          "exports": [
+            "Table"
+          ],
+          "mode": "built-in",
+          "summary": "Sort by multiple columns with visible priorities or preserve server order.",
+          "props": [
+            "Table.model"
+          ]
+        },
+        {
+          "id": "table.order",
+          "exports": [
+            "Table"
+          ],
+          "mode": "built-in",
+          "summary": "Move columns by dragging, selecting two handles or using the keyboard.",
+          "props": [
+            "Table.model"
+          ]
+        },
+        {
+          "id": "table.editing",
+          "search": ["셀 편집", "행 편집", "edit table cells"],
+          "exports": [
+            "Table"
+          ],
+          "mode": "built-in",
+          "summary": "Validate, save or cancel cell drafts and keep them across filters and pages.",
+          "props": [
+            "Table.model"
+          ]
+        },
+        {
+          "id": "table.hierarchy",
+          "search": ["계층 행", "Tree rows"],
+          "exports": [
+            "Table"
+          ],
+          "mode": "built-in",
+          "summary": "Expand nested records and sort within each group.",
+          "props": [
+            "Table.model"
+          ]
+        },
+        {
+          "id": "table.window",
+          "search": ["행 가상화", "virtualized table"],
+          "exports": [
+            "Table"
+          ],
+          "mode": "built-in",
+          "summary": "Window measured rows and split long merged cells into bounded sections.",
+          "props": [
+            "Table.model",
+            "Table.maxHeight"
+          ]
+        },
+        {
+          "id": "table.matching",
+          "exports": [
+            "Table"
+          ],
+          "mode": "built-in",
+          "summary": "Represent all matching results by query key and excluded IDs.",
+          "props": [
+            "Table.model"
+          ]
+        },
+        {
+          "id": "table.preferences",
+          "exports": [
+            "Table"
+          ],
+          "mode": "built-in",
+          "summary": "Restore column order and widths with an optional local storage key.",
+          "props": [
+            "Table.model"
+          ]
+        },
+        {
+          "id": "table.rows",
+          "exports": [
+            "Table"
+          ],
+          "mode": "built-in",
+          "summary": "Render records by stable ID with loading and empty states.",
+          "props": [
+            "Table.model"
+          ]
+        },
+        {
+          "id": "table.selection",
+          "search": ["행 선택", "row selection"],
+          "exports": [
+            "Table"
+          ],
+          "mode": "built-in",
+          "summary": "Select eligible rows individually or on the current page.",
+          "props": [
+            "Table.model"
+          ],
+          "caller": "Choose eligible rows and apply bulk actions to the intended IDs."
+        },
+        {
+          "id": "table.sorting",
+          "search": ["표 정렬", "열 정렬", "정렬 가능한 표", "sort table", "sortable table"],
+          "exports": [
+            "Table"
+          ],
+          "mode": "built-in",
+          "summary": "Sort a column by its underlying value with stable ties and missing values last.",
+          "props": [
+            "Table.model"
+          ],
+          "caller": "Use sortable and sortValue for rendered cells. Leave action columns unsorted."
+        },
+        {
+          "id": "table.tracks",
+          "exports": [
+            "Table"
+          ],
+          "mode": "built-in",
+          "summary": "Size, resize, hide and pin columns while keeping the remaining cells reachable.",
+          "props": [
+            "Table.model",
+            "Table.layout",
+            "Table.stickyHeader"
+          ]
+        },
+        {
+          "id": "table.detail",
+          "search": ["상세 행", "행 상세", "표 상세 행", "row details"],
+          "exports": [
+            "Table"
+          ],
+          "mode": "built-in",
+          "summary": "Expand details by row ID independently of selection.",
+          "props": [
+            "Table.model"
+          ]
+        },
+        {
+          "id": "table.content",
+          "exports": [
+            "Table"
+          ],
+          "mode": "composable",
+          "summary": "Render custom content and controls in any data cell.",
+          "props": [
+            "Table.model"
+          ],
+          "caller": "Provide cell renderers, accessible names, text equivalents and action handlers."
+        },
+        {
+          "id": "table.remote",
+          "exports": [
+            "Table"
+          ],
+          "mode": "caller-owned",
+          "summary": "Control sort and supply rows in server order. The table emits the next request and preserves the supplied order.",
+          "props": [
+            "Table.model"
+          ],
+          "caller": "Keep the current rows during a request and apply only the latest response. Built-in sorting cycles through both directions and none. For two directions only, handle the empty array explicitly."
+        },
+        { "id": "table.engine", "exports": ["Table"], "mode": "composable", "summary": "Connect a live TanStack instance and retain its exact API in a custom layout.", "props": ["Table.model"] },
+        { "id": "table.filters", "search": ["열 필터", "column filter"], "exports": ["Table"], "mode": "composable", "summary": "Filter rows by column with built-in or custom predicates.", "props": ["Table.model"] },
+        { "id": "table.search", "search": ["통합 검색", "global filtering"], "exports": ["Table"], "mode": "composable", "summary": "Search across eligible columns.", "props": ["Table.model"] },
+        { "id": "table.pages", "search": ["표 페이지네이션", "table pagination"], "exports": ["Table"], "mode": "composable", "summary": "Navigate local pages or control server pagination.", "props": ["Table.model"] },
+        { "id": "table.facets", "exports": ["Table"], "mode": "composable", "summary": "Read unique values, counts and ranges for filter controls.", "props": ["Table.model"] },
+        { "id": "table.groups", "exports": ["Table"], "mode": "composable", "summary": "Group records by one or more columns.", "props": ["Table.model"] },
+        { "id": "table.aggregates", "exports": ["Table"], "mode": "composable", "summary": "Compute summaries for a set of rows or each group.", "props": ["Table.model"] },
+        { "id": "table.visibility", "exports": ["Table"], "mode": "composable", "summary": "Control visible columns by ID.", "props": ["Table.model"] },
+        { "id": "table.column-order", "exports": ["Table"], "mode": "composable", "summary": "Change column order with the native engine state.", "props": ["Table.model"] },
+        { "id": "table.column-sizes", "exports": ["Table"], "mode": "composable", "summary": "Read and update constrained column widths.", "props": ["Table.model"] },
+        { "id": "table.resize", "exports": ["Table"], "mode": "composable", "summary": "Resize columns during a drag or on release.", "props": ["Table.model"] },
+        { "id": "table.pin-columns", "exports": ["Table"], "mode": "composable", "summary": "Pin columns at the start or end of the visible columns.", "props": ["Table.model"] },
+        { "id": "table.pin-rows", "exports": ["Table"], "mode": "composable", "summary": "Keep selected records in the top or bottom row region.", "props": ["Table.model"] },
+        { "id": "table.ranges", "exports": ["Table"], "mode": "composable", "summary": "Select individual cells or ranges and read their values.", "props": ["Table.model"] },
+        { "id": "table.spans", "exports": ["Table"], "mode": "composable", "summary": "Merge cells across rows and columns using data rules.", "props": ["Table.model"] },
+        { "id": "table.sort-policy", "exports": ["Table"], "mode": "composable", "summary": "Configure comparisons, sort direction, removal and multi-sort limits.", "props": ["Table.model"] },
+        { "id": "table.select-policy", "exports": ["Table"], "mode": "composable", "summary": "Choose single, range or descendant selection policies.", "props": ["Table.model"] },
+        { "id": "table.expand-policy", "exports": ["Table"], "mode": "composable", "summary": "Expand all groups or control expansion with remote data.", "props": ["Table.model"] }
       ],
       "verificationCases": [
         {
+          "id": "table.window-merge",
+          "capabilities": ["table.window", "table.spans", "table.detail"],
+          "given": "Ten thousand records have overlapping vertical merges.",
+          "action": "Pin the last row and open the first detail.",
+          "expected": "Only nearby sections and pinned rows mount. The original span stays intact.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-tanstack.test.tsx",
+            "test": "bounds overlapping vertical merges across ten thousand records without changing the logical span"
+          }
+        },
+        {
+          "id": "table.draft-page",
+          "capabilities": ["table.editing", "table.search", "table.pages"],
+          "given": "A cell is being edited in a paginated table.",
+          "action": "Filter it out, return, save, change pages and retry a failed save.",
+          "expected": "Drafts and pending saves follow their record. Restoring a draft keeps focus on the current control.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-tanstack.test.tsx",
+            "test": "restores a draft after filtering and paging without moving focus or duplicating a pending save"
+          }
+        },
+        {
+          "id": "table.composed-behavior",
+          "capabilities": ["table.composition", "table.window", "table.detail", "table.editing", "table.sort-policy"],
+          "given": "A live table has a thousand time entries.",
+          "action": "Open a detail, edit a value and sort the records.",
+          "expected": "The draft and panel stay with their record while the visible range stays bounded.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-tanstack.test.tsx",
+            "test": "keeps the draft and detail with their record after sorting a windowed engine"
+          }
+        },
+        {
+          "id": "table.engine-behavior",
+          "capabilities": [
+            "table.engine",
+            "table.filters",
+            "table.search",
+            "table.pages",
+            "table.facets",
+            "table.pin-columns",
+            "table.sort-policy",
+            "table.select-policy"
+          ],
+          "given": "The directory has 64 employees.",
+          "action": "Filter by division after changing pages.",
+          "expected": "Matching rows start on the first page and option counts reflect the other filters.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-tanstack.test.tsx",
+            "test": "resets the directory page and updates status counts after division filtering"
+          }
+        },
+        {
+          "id": "table.groups-behavior",
+          "capabilities": [
+            "table.groups",
+            "table.aggregates",
+            "table.expand-policy"
+          ],
+          "given": "Rows share a team.",
+          "action": "Group the rows by team.",
+          "expected": "The totals include every record exactly once.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-tanstack.test.tsx",
+            "test": "groups flat records and computes group and table aggregates"
+          }
+        },
+        {
+          "id": "table.visibility-behavior",
+          "capabilities": [
+            "table.visibility",
+            "table.column-order",
+            "table.column-sizes",
+            "table.resize",
+            "table.pin-columns"
+          ],
+          "given": "Three columns are visible.",
+          "action": "Hide one column and reorder the rest.",
+          "expected": "Headers and values stay aligned after resizing.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-tanstack.test.tsx",
+            "test": "keeps cells aligned with pinned and reordered headers after hiding and resizing"
+          }
+        },
+        {
+          "id": "table.ranges-behavior",
+          "capabilities": [
+            "table.ranges"
+          ],
+          "given": "A cell has focus.",
+          "action": "Extend the selection by one column.",
+          "expected": "The anchor keeps focus during extension. An arrow alone moves focus.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-tanstack.test.tsx",
+            "test": "extends a cell range with the keyboard and keeps focus"
+          }
+        },
+        {
+          "id": "table.spans-behavior",
+          "capabilities": [
+            "table.spans"
+          ],
+          "given": "Adjacent records have the same team.",
+          "action": "Render the team column with row spanning.",
+          "expected": "One cell spans both records without a duplicate label.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-tanstack.test.tsx",
+            "test": "omits covered cells for data driven row and column spans"
+          }
+        },
+        {
+          "id": "table.pin-rows-behavior",
+          "capabilities": [
+            "table.pin-rows",
+            "table.sort-policy",
+            "table.select-policy"
+          ],
+          "given": "A row is pinned at each edge.",
+          "action": "Sort the records and select a different row.",
+          "expected": "Pinned rows occur once and single selection replaces the old row.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-tanstack.test.tsx",
+            "test": "retains pinned regions and respects single selection and sort policy"
+          }
+        },
+        {
+          "id": "table.editing-preview",
+          "capabilities": [
+            "table.editing",
+            "table.hierarchy"
+          ],
+          "given": "Only child hours can be edited.",
+          "action": "Edit the hours and submit an out-of-range number.",
+          "expected": "The error stays next to the field and the project total is unchanged.",
+          "evidence": {
+            "kind": "browser",
+            "targets": [
+              "table.stories.tsx::InlineHours",
+              "table.stories.tsx::InvalidHours"
+            ]
+          }
+        },
+        {
+          "id": "table.window-preview",
+          "capabilities": [
+            "table.window",
+            "table.detail"
+          ],
+          "given": "The activity log contains 10,000 records.",
+          "action": "Expand the first record and scroll through the list.",
+          "expected": "The expanded panel stays with its record without mounting the full list.",
+          "evidence": {
+            "kind": "browser",
+            "targets": [
+              "table.stories.tsx::WindowedDetails"
+            ]
+          }
+        },
+        {
+          "id": "table.window-detail",
+          "capabilities": [
+            "table.window",
+            "table.detail"
+          ],
+          "given": "A bounded list has 1,000 records.",
+          "action": "Open two panels and close the first.",
+          "expected": "Only nearby rows mount. Detail rows have their own measured heights and positions.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-records.test.tsx",
+            "test": "measures detail rows without mounting every record or shifting the next row's identity"
+          }
+        },
+        {
+          "id": "table.engine-switch",
+          "capabilities": [
+            "table.model",
+            "table.sorting",
+            "table.selection",
+            "table.detail",
+            "table.editing",
+            "table.order"
+          ],
+          "given": "A sorted table has a selection, an open panel and a focused draft.",
+          "action": "Swap sorting and selection for column ordering, then restore them.",
+          "expected": "The same row stays selected and expanded. Sort, draft and focus survive the swap.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-records.test.tsx",
+            "test": "keeps selection, expansion, sort, an active editor and focus across module changes"
+          }
+        },
+        {
+          "id": "table.edge-text",
+          "capabilities": ["table.cells"],
+          "given": "An auto layout contains text and a button.",
+          "action": "Pin cells at both edges and disable text wrapping.",
+          "expected": "Logical offsets apply and the button stays interactive.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table.test.tsx",
+            "test": "pins cells at logical offsets and keeps nowrap separate from disclosure"
+          }
+        },
+        {
           "id": "table.unit",
-          "capabilities": ["table.structure"],
-          "given": "Table in the table.test.tsx fixture",
-          "action": "Run the referenced test.",
-          "expected": "Reserves space for a local vertical scrollbar only when height is bounded",
+          "capabilities": ["table.viewport"],
+          "given": "The height is bounded or unbounded.",
+          "action": "Toggle the height limit.",
+          "expected": "Only a bounded table reserves scrollbar space.",
           "evidence": {
             "kind": "unit",
             "file": "table.test.tsx",
@@ -49,10 +611,10 @@
         },
         {
           "id": "table.keyboard",
-          "capabilities": ["table.structure"],
-          "given": "A keyboard flow is defined for the selected preview",
-          "action": "Run the declared key sequence",
-          "expected": "All focus and state assertions in that flow hold",
+          "capabilities": ["table.structure", "table.interactions"],
+          "given": "A project row supports selection and details.",
+          "action": "Tab past selection, open details with Enter and close with Escape.",
+          "expected": "Focus returns to the row disclosure.",
           "evidence": {
             "kind": "keyboard",
             "targets": ["table.stories.tsx::Expandable"]
@@ -78,14 +640,348 @@
               "targets": ["table.stories.tsx::Scrollable"]
             }
           ]
+        },
+        {
+          "id": "table.model-unit",
+          "capabilities": ["table.model", "table.selection", "table.sorting"],
+          "given": "A custom table has grouped headers and a merged footer.",
+          "action": "Select a row and reverse the sort order.",
+          "expected": "The same row stays selected and the summary keeps its value.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table.test.tsx",
+            "test": "combines merged cells with engine sorting and selection in one native table"
+          }
+        },
+        {
+          "id": "table.priorities-unit",
+          "capabilities": ["table.priorities"],
+          "given": "Rows tie on the first sort key.",
+          "action": "Add a second key and switch to server order.",
+          "expected": "Only ties use the next key and supplied server rows keep their order.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-records.test.tsx",
+            "test": "sorts ties by priority and leaves controlled multi-sort rows in server order"
+          }
+        },
+        {
+          "id": "table.order-unit",
+          "capabilities": ["table.order"],
+          "given": "Some fields are hidden or pinned.",
+          "action": "Move a visible column twice.",
+          "expected": "Focus follows the moved column and pinned groups stay separate.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-records.test.tsx",
+            "test": "reorders visible peers while preserving pins, hidden keys and keyboard focus"
+          }
+        },
+        {
+          "id": "table.editing-unit",
+          "capabilities": ["table.editing"],
+          "given": "An editable cell rejects the first save.",
+          "action": "Correct the value, sort and retry.",
+          "expected": "The draft stays with its row and focus returns to the edit button.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-records.test.tsx",
+            "test": "retains an invalid or rejected draft across sorting and restores focus after retry"
+          }
+        },
+        {
+          "id": "table.hierarchy-unit",
+          "capabilities": ["table.hierarchy"],
+          "given": "A parent has two child rows.",
+          "action": "Sort, select a child, collapse and reopen.",
+          "expected": "Siblings are sorted and selection remains independent of the parent.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-records.test.tsx",
+            "test": "sorts siblings and retains child selection while the parent is collapsed"
+          }
+        },
+        {
+          "id": "table.window-unit",
+          "capabilities": ["table.window"],
+          "given": "A list has hundreds of rows.",
+          "action": "Enable windowing and remove the height bound.",
+          "expected": "The bounded table exposes the full count with fewer mounted rows.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-records.test.tsx",
+            "test": "windows a bounded list and restores all rows without a scroll bound"
+          }
+        },
+        {
+          "id": "table.matching-unit",
+          "capabilities": ["table.matching"],
+          "given": "A query spans several server pages.",
+          "action": "Exclude rows, select the page and change the query.",
+          "expected": "Other pages retain exclusions and a different query ignores the old scope.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-records.test.tsx",
+            "test": "keeps exclusions across pages and rejects an unrelated query scope"
+          }
+        },
+        {
+          "id": "table.preferences-unit",
+          "capabilities": ["table.preferences"],
+          "given": "Two storage keys include one invalid setting.",
+          "action": "Switch keys, move a column and reset.",
+          "expected": "Each key is isolated and unreadable settings fall back to defaults.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-records.test.tsx",
+            "test": "isolates saved widths and ordering by storage key and recovers from malformed preferences"
+          }
+        },
+        {
+          "id": "table.viewport-detail",
+          "capabilities": ["table.detail", "table.tracks"],
+          "given": "The table is wider than the available space.",
+          "action": "Expand viewport details and switch back to full row width.",
+          "expected": "Narrow screens release pins and only viewport details use the measured width.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-records.test.tsx",
+            "test": "keeps viewport details bounded when a narrow table releases its pins"
+          }
+        },
+        {
+          "id": "table.eligible",
+          "capabilities": ["table.selection"],
+          "given": "Some rows are locked or on another page.",
+          "action": "Select and clear the current page.",
+          "expected": "Locked and off-page selections stay unchanged.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-records.test.tsx",
+            "test": "limits select all to eligible rows and preserves locked and off-page IDs"
+          }
+        },
+        {
+          "id": "table.rich-sort",
+          "capabilities": ["table.sorting", "table.content", "table.detail", "table.selection"],
+          "given": "A selected job has a chart, controls and expanded details.",
+          "action": "Sort by the latest count and operate the job.",
+          "expected": "Chart values determine order. Details and actions follow the same ID.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-records.test.tsx",
+            "test": "sorts rich cells by value while preserving selection, detail and job control identity"
+          }
+        },
+        {
+          "id": "table.ordered-values",
+          "capabilities": ["table.sorting"],
+          "given": "Some sort values are missing.",
+          "action": "Sort in both directions.",
+          "expected": "Invalid values sort last and equal values keep their order.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-records.test.tsx",
+            "test": "keeps NaN and invalid dates last in both directions, in the order given"
+          }
+        },
+        {
+          "id": "table.detail-state",
+          "capabilities": ["table.detail", "table.tracks"],
+          "given": "An expanded row is selected.",
+          "action": "Reorder rows and hide a column.",
+          "expected": "The detail spans visible columns and state follows each ID.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-records.test.tsx",
+            "test": "retains widths, disclosure and selection by key and recomputes the visible span"
+          }
+        },
+        {
+          "id": "table.sort-request",
+          "capabilities": ["table.remote"],
+          "given": "The caller controls sort.",
+          "action": "Request a different sort order.",
+          "expected": "The callback receives the next sort and rows retain the supplied order.",
+          "evidence": {
+            "kind": "unit",
+            "file": "table-records.test.tsx",
+            "test": "in server mode reports the next sort and shows the rows in the order given"
+          }
+        },
+        {
+          "id": "table.select",
+          "capabilities": ["table.selection"],
+          "given": "Selection is enabled.",
+          "action": "Tab to row controls.",
+          "expected": "Keyboard focus reaches the intended checkboxes.",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": ["table.stories.tsx::Selectable"]
+          }
+        },
+        {
+          "id": "table.pending",
+          "capabilities": ["table.remote"],
+          "given": "A request is in flight.",
+          "action": "Observe the displayed rows.",
+          "expected": "Pending feedback does not misrepresent the server order.",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["table.stories.tsx::ServerSortPending", "table.stories.tsx::Server"]
+          },
+          "checks": [
+            {
+              "id": "table.pending.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline"],
+              "expected": "While server sorting is pending, rows retain the previous order until the response arrives.",
+              "targets": ["table.stories.tsx::Server"]
+            }
+          ]
+        },
+        {
+          "id": "table.columns",
+          "capabilities": ["table.rows", "table.tracks"],
+          "given": "Different column layouts and row states.",
+          "action": "Resize and inspect the header, data and available actions.",
+          "expected": "Each visible cell retains a clear association with its column.",
+          "evidence": {
+            "kind": "checks",
+            "targets": ["table.stories.tsx::Records", "table.stories.tsx::Empty", "table.stories.tsx::AllSelected", "table.stories.tsx::Sortable", "table.stories.tsx::Sorted", "table.stories.tsx::SortByTotal", "table.stories.tsx::Loading", "table.stories.tsx::LoadingFirstPage", "table.stories.tsx::Adjustable", "table.stories.tsx::Fixed"]
+          },
+          "checks": [
+            {
+              "id": "table.columns.auto",
+              "method": "browser",
+              "validator": "case-probe",
+              "conditions": ["baseline", "viewport:360 input:touch"],
+              "expected": "Headers and cells stay aligned and controls remain reachable.",
+              "targets": ["table.stories.tsx::Adjustable"]
+            },
+            {
+              "id": "table.columns.review",
+              "method": "agent",
+              "validator": "contextual-review",
+              "expected": "Each value still reads under the intended heading.",
+              "targets": ["table.stories.tsx::Adjustable"],
+              "when": "Pinned or merged columns change"
+            }
+          ]
         }
       ],
       "examples": [
         {
+          "id": "table.example-grouped-records",
+          "capabilities": ["table.model", "table.structure", "table.sorting", "table.selection"],
+          "summary": "Compare hours under grouped headers and total only selected tasks.",
+          "target": "table.stories.tsx::GroupedRecords"
+        },
+        {
           "id": "table.example-employee-directory",
-          "capabilities": ["table.structure"],
-          "summary": "A compact employee directory with avatars, filters and a pinned name column.",
+          "capabilities": [
+            "table.engine",
+            "table.filters",
+            "table.search",
+            "table.pages",
+            "table.facets",
+            "table.pin-columns",
+            "table.sort-policy",
+            "table.select-policy"
+          ],
+          "summary": "Expand search or filters, review active conditions and sort by column in the directory.",
           "target": "table.stories.tsx::EmployeeDirectory"
+        },
+        {
+          "id": "table.example-composed",
+          "capabilities": ["table.composition", "table.engine", "table.search", "table.sort-policy", "table.window", "table.detail", "table.editing"],
+          "summary": "Search and sort a thousand time entries, open details and edit hours.",
+          "target": "table.stories.tsx::ComposedRecords"
+        },
+        {
+          "id": "table.example-groups",
+          "capabilities": [
+            "table.groups",
+            "table.aggregates",
+            "table.expand-policy"
+          ],
+          "summary": "Group by team and expand the hours behind a total.",
+          "target": "table.stories.tsx::TeamTotals"
+        },
+        {
+          "id": "table.example-visibility",
+          "capabilities": [
+            "table.visibility",
+            "table.column-order",
+            "table.column-sizes",
+            "table.resize",
+            "table.pin-columns"
+          ],
+          "summary": "Hide, move, pin and resize columns.",
+          "target": "table.stories.tsx::ColumnControls"
+        },
+        {
+          "id": "table.example-ranges",
+          "capabilities": [
+            "table.ranges"
+          ],
+          "summary": "Select a range by dragging or using Shift and the arrow keys.",
+          "target": "table.stories.tsx::CellRanges"
+        },
+        {
+          "id": "table.example-spans",
+          "capabilities": [
+            "table.spans"
+          ],
+          "summary": "Merge adjacent labels from matching records.",
+          "target": "table.stories.tsx::MergedCells"
+        },
+        {
+          "id": "table.example-pin-rows",
+          "capabilities": [
+            "table.pin-rows",
+            "table.sort-policy",
+            "table.select-policy"
+          ],
+          "summary": "Pin records and choose single or multiple selection.",
+          "target": "table.stories.tsx::PinnedRecords"
+        },
+        {
+          "id": "table.example-priorities",
+          "capabilities": ["table.priorities", "table.order", "table.editing", "table.hierarchy", "table.preferences", "table.tracks", "table.selection"],
+          "summary": "Edit project hours and rearrange a hierarchy of work.",
+          "target": "table.stories.tsx::ProjectHours"
+        },
+        {
+          "id": "table.example-window-merge",
+          "capabilities": ["table.window", "table.spans"],
+          "summary": "Scroll through ten thousand entries with team labels repeated at merge boundaries.",
+          "target": "table.stories.tsx::WindowedMerges"
+        },
+        {
+          "id": "table.example-window",
+          "capabilities": ["table.window", "table.selection", "table.sorting", "table.detail"],
+          "summary": "Browse ten thousand activity records.",
+          "target": "table.stories.tsx::WindowedRows"
+        },
+        {
+          "id": "table.example-matching",
+          "capabilities": ["table.matching", "table.selection"],
+          "summary": "Select across simulated server pages and exclude individual records.",
+          "target": "table.stories.tsx::MatchingResults"
+        },
+        {
+          "id": "table.example-jobs",
+          "capabilities": ["table.content", "table.selection", "table.sorting", "table.detail"],
+          "summary": "Compare job counts, expand run history and operate individual or selected jobs.",
+          "target": "table.stories.tsx::JobControls"
+        },
+        {
+          "id": "table.example-server",
+          "capabilities": ["table.remote"],
+          "summary": "Supply data sorted by an external source.",
+          "target": "table.stories.tsx::Server"
         }
       ]
     },
@@ -96,46 +992,17 @@
     "roles": [
       {
         "export": "Table",
-        "en": ["simple table", "read only table", "static table", "display tabular data"],
-        "ko": ["일반 표", "읽기 전용 표", "기본 표", "정적 표", "표 읽기"],
-        "when": {"en": "Compose native rows and cells. DataTable manages repeatable column interaction.", "ko": "기본 행과 셀을 직접 구성한다. 반복되는 열 조작에는 DataTable을 쓴다."}
+        "en": ["simple table", "read only table", "static table", "display tabular data", "merged cells", "multi-row headers", "custom table cells", "sticky cells", "fixed columns", "paginated table", "expandable rows", "sortable table", "collapsible table", "stable column widths", "table pagination", "row selection", "row actions", "chart cells", "avatar table", "TanStack Table", "multi sort", "tree table", "virtualized table", "edit table cells", "reorder columns", "data table", "column filter", "global filtering", "faceted filter", "row pinning", "cell selection", "group rows", "row aggregation", "compare records", "compare rows", "exact values by period"],
+        "ko": ["일반 표", "읽기 전용 표", "기본 표", "정적 표", "표 읽기", "셀 병합", "다단 헤더", "사용자 정의 셀", "셀 고정", "표 열 고정", "열 너비 유지", "표 페이지네이션", "행 펼치기", "표 상세 행", "정렬 가능한 표", "표 정렬", "열 폭 유지", "페이지 있는 표", "행 선택", "행별 작업", "표 안의 그래프", "아바타 표", "탠스택 테이블", "다중 정렬", "트리 테이블", "행 가상화", "셀 편집", "열 이동", "데이터 테이블", "데이터 표", "열 필터", "통합 검색", "필터별 건수", "행 고정", "셀 범위 선택", "행 그룹화", "행 집계", "레코드 비교", "행 비교", "기간별 수치 비교"],
+        "when": {
+          "en": "Align records under shared headers. Native parts can show exact chart values. Add a row model or a TanStack instance for data operations.",
+          "ko": "같은 열을 기준으로 여러 대상을 비교합니다. 차트의 상세 값은 기본 표로 표시할 수 있고, 정렬이나 필터가 필요하면 행 모델이나 TanStack 인스턴스를 연결할 수 있습니다."
+        }
       }
     ],
-    "exports": [
-      "Table",
-      "TableHeader",
-      "TableBody",
-      "TableRow",
-      "TableHead",
-      "TableCell",
-      "TableCaption"
-    ],
-    "tokens": [
-      "component.table-cell.padding-y",
-      "component.table-head.height",
-      "spacing.md",
-      "color.line.default",
-      "color.line.subtle",
-      "color.line.interactive",
-      "text.body-sm",
-      "component.table-cell.padding",
-      "component.table-head.padding-x",
-      "spacing.control-lg",
-      "spacing.sm",
-      "spacing.lg",
-      "color.surface.muted",
-      "color.primary.subtle",
-      "color.fg.subtle",
-      "color.fg.default",
-      "color.focus",
-      "radius.sm",
-      "text.table-header",
-      "spacing.touch",
-      "spacing.2xs",
-      "font-weight.semibold",
-      "radius.md",
-      "color.surface.default"
-    ],
+    "exports": ["Table", "TableHeader", "TableBody", "TableRow", "TableHead", "TableCell", "TableCaption"],
+    "tokens": ["spacing.control-sm", "spacing.xs", "color.line.strong", "color.danger.fg", "component.table-cell.padding-y", "component.table-head.height", "spacing.md", "color.line.default", "color.line.subtle", "color.line.interactive", "text.body-sm", "component.table-cell.padding", "component.table-head.padding-x", "spacing.control-lg", "spacing.sm", "spacing.lg", "color.surface.muted", "color.primary.subtle", "color.fg.subtle", "color.fg.default", "color.focus", "radius.sm", "text.table-header", "spacing.touch", "spacing.2xs", "font-weight.semibold", "radius.md", "color.surface.default", "spacing.control-md", "color.surface.subtle"],
     "client": true
-  }
+  },
+  "dependencies": ["@tanstack/table-core@^9.3.8", "@tanstack/react-table@^9.3.8", "@tanstack/react-virtual@3.15.4", "lucide-react"]
 }

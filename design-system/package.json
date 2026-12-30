@@ -1,7 +1,7 @@
 {
   "name": "@ptry/design-system",
   "version": "0.7.3",
-  "description": "Pottery default design system with tokens, UI components, effects, recipes, English and Korean specs, and Drift rules.",
+  "description": "Pottery default design system with tokens, UI components, effects, recipes, English specs and bilingual guidance, and Drift rules.",
   "type": "module",
   "license": "MIT",
   "keywords": [
@@ -29,6 +29,7 @@
     "tokens",
     "drift-rules.js",
     "copy.json",
+    "discovery.json",
     "DARK-MODE.ko.md",
     "DARK-MODE.md",
     "FOUNDATIONS.md",
@@ -61,6 +62,9 @@
     "@fontsource-variable/hahmlet": "^5.3.1",
     "@fontsource/black-han-sans": "^5.3.1",
     "@ptry/core": "workspace:*",
+    "@tanstack/table-core": "^9.3.8",
+    "@tanstack/react-table": "^9.3.8",
+    "@tanstack/react-virtual": "3.15.4",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",

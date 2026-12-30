@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { buildRegistry, setLocale } from "@ptry/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runAdd } from "./init.js";
@@ -63,6 +63,159 @@ function printed() {
 }
 
 describe("pottery add --dry-run", () => {
+  it("keeps compact plots engine-free and installs chart features with only their prerequisites", async () => {
+    const system = resolve(import.meta.dirname, "../../../design-system");
+    const lines = printed();
+    const plan = async (name: string, features?: string) => {
+      await runAdd(empty(), [name], { system, dryRun: true, json: true, with: features });
+      return JSON.parse(lines.at(-1)!);
+    };
+    expect((await plan("sparkline")).result.dependencies.join()).not.toContain("recharts");
+    const basic = await plan("chart");
+    expect(basic.result.dependencies.join()).toContain("recharts");
+    expect(basic.items[0].features).toEqual([]);
+    expect(basic.items.map((i: {name: string}) => i.name)).not.toContain("table");
+    expect((await plan("chart", "tooltip,legend")).items[0].features).toEqual(["values", "tooltip", "legend"]);
+    expect((await plan("chart", "range")).items[0].features).toEqual(["range"]);
+    for (const id of ["flow", "hierarchy", "parts"]) {
+      expect((await plan("chart", id)).items[0].features).toEqual([id]);
+    }
+    expect((await plan("sparkline")).items[0].features).toEqual([]);
+    for (const features of ["cursor", "marks", "shape", "shape,marks,cursor"]) {
+      const mini = await plan("sparkline", features);
+      expect(mini.items[0].features).toEqual(features.split(","));
+      expect(mini.result.dependencies.join()).not.toContain("recharts");
+    }
+  });
+
+  it("adopts standalone chart files, then adds the engine without dropping edits or optional helpers", async () => {
+    const system = resolve(import.meta.dirname, "../../../design-system");
+    const lines = printed();
+    const root = empty();
+    const ui = join(root, "src/components/ui");
+    write(join(root, "pottery.config.ts"), "export default " + JSON.stringify({ system: { source: system } }));
+    const plan = async (withFeatures: string) => {
+      await runAdd(root, ["chart"], { system, with: withFeatures, dryRun: true, json: true });
+      return JSON.parse(lines.at(-1)!);
+    };
+    const math = await plan("only:parts,flow,hierarchy");
+    expect(math.result.dependencies).toEqual([]);
+    expect(math.items.map((i: { name: string }) => i.name)).toEqual(["chart"]);
+    await runAdd(root, ["chart"], { system, with: "only:parts,flow,hierarchy", expect: math.revision });
+    expect(existsSync(join(ui, "chart.tsx"))).toBe(false);
+    const compact = await plan("only:tooltip,legend");
+    expect(compact.result.dependencies.join()).not.toMatch(/recharts|lucide|base-ui/);
+    expect(compact.items[0].features).toContain("values");
+    await runAdd(root, ["chart"], { with: "only:tooltip,legend", expect: compact.revision });
+    expect(existsSync(join(ui, "chart-series.ts"))).toBe(true);
+    expect(existsSync(join(ui, "chart.tsx"))).toBe(false);
+    const helpers = await plan("only:cursor,motion,navigation");
+    expect(helpers.result.dependencies.join()).not.toMatch(/recharts|lucide|base-ui/);
+    await runAdd(root, ["chart"], { with: "only:cursor,motion,navigation", expect: helpers.revision });
+    for (const name of ["cursor", "motion", "navigation", "update"]) {
+      expect(existsSync(join(ui, "chart-" + name + ".ts"))).toBe(true);
+    }
+    expect(existsSync(join(ui, "chart-range.ts"))).toBe(false);
+    const state = await plan("only:range,visibility");
+    expect(state.result.dependencies.join()).not.toMatch(/recharts|lucide|base-ui/);
+    await runAdd(root, ["chart"], { with: "only:range,visibility", expect: state.revision });
+    expect(existsSync(join(ui, "chart-update.ts"))).toBe(true);
+    expect(existsSync(join(ui, "chart-multi.ts"))).toBe(false);
+    expect(existsSync(join(ui, "chart.tsx"))).toBe(false);
+    await runAdd(root, ["chart"], { with: "focus" });
+    expect(existsSync(join(ui, "chart.tsx"))).toBe(true);
+    expect((await plan("only:multi")).result.dependencies.join()).toContain("recharts");
+    const helper = join(ui, "chart-parts.ts");
+    const edited = readFileSync(helper, "utf8") + "\n// local preference\n";
+    writeFileSync(helper, edited);
+    await runAdd(root, ["chart"], { with: "only:multi" });
+    expect(existsSync(join(ui, "chart-multi.ts"))).toBe(false);
+    expect(readFileSync(helper, "utf8")).toBe(edited);
+    await expect(runAdd(empty(), ["table"], { system, dryRun: true, with: "only:selection" })).rejects.toThrow("Standalone");
+  }, 30000);
+
+  it("only includes Lucide when a selected component or example uses it", async () => {
+    const system = resolve(import.meta.dirname, "../../../design-system");
+    const lines = printed();
+    const dependencies = async (name: string, examples = false) => {
+      await runAdd(empty(), [name], { system, dryRun: true, json: true, examples });
+      return JSON.parse(lines.at(-1)!).result.dependencies.join();
+    };
+    expect(await dependencies("button")).not.toContain("lucide-react");
+    expect(await dependencies("button", true)).toContain("lucide-react");
+    expect(await dependencies("checkbox")).toContain("lucide-react");
+  });
+
+  it("adds only requested Table modules, keeps previous choices and protects local edits", async () => {
+    const root = empty();
+    const system = resolve(import.meta.dirname, "../../../design-system");
+    const lines = printed();
+    const planFor = async (features?: string) => {
+      await runAdd(root, ["table"], { system, dryRun: true, json: true, with: features });
+      return JSON.parse(lines.at(-1)!);
+    };
+    const ui = (name: string) => join(root, "src/components/ui", name);
+    const base = await planFor();
+    expect(base.items.map((item: { name: string }) => item.name)).toEqual(["table", "utils"]);
+    expect(base.result.dependencies.join()).not.toContain("@tanstack");
+    expect(base.result.dependencies.join()).not.toContain("lucide-react");
+    const windowed = await planFor("virtualRows");
+    expect(windowed.result.dependencies.join()).not.toContain("lucide-react");
+    expect(windowed.items[0].features).toEqual(["presentation", "model", "virtualRows"]);
+    expect(windowed.result.dependencies.join()).toContain("react-virtual");
+    expect((await planFor("matching")).items[0].features).toEqual(["presentation", "model", "selection", "matching"]);
+    expect((await planFor("tree,details")).items[0].features).toEqual(["presentation", "model", "icons", "expansion", "tree", "details"]);
+    const search = await planFor("globalFiltering,pagination");
+    expect(search.items[0].features).toEqual(["presentation", "icons", "tanstack", "filtering", "globalFiltering", "pagination"]);
+    expect(search.result.dependencies.join()).toContain("@tanstack/react-table");
+    expect(search.result.dependencies.join()).not.toContain("react-virtual");
+    expect((await planFor("resizing")).items[0].features).toEqual(["presentation", "icons", "tanstack", "columnSizing", "resizing"]);
+    expect((await planFor("cellSelection")).items[0].features).toEqual(["presentation", "icons", "tanstack", "cellSelection"]);
+    const mixed = await planFor("editing,details,virtualRows,feedback,globalFiltering");
+    expect(mixed.items[0].features).toContain("tanstack");
+    expect(mixed.items[0].features).not.toContain("model");
+    expect(mixed.result.dependencies.join()).toContain("react-virtual");
+    expect((await planFor("tanstack,editing")).result.dependencies.join()).not.toContain("react-virtual");
+    const live = empty();
+    await runAdd(live, ["table"], { system });
+    const withFeatures = "editing,details,virtualRows,feedback,globalFiltering";
+    await runAdd(live, ["table"], { system, with: withFeatures, dryRun: true, json: true });
+    await runAdd(live, ["table"], { system, with: withFeatures, expect: JSON.parse(lines.at(-1)!).revision });
+    await runAdd(live, ["table"], { with: "rowSelection" });
+    const installed = readdirSync(join(live, "src/components/ui"));
+    expect(installed).toEqual(expect.arrayContaining(["table-view.ts", "table-presentation.tsx", "table-tanstack.tsx",
+      "table-editing.tsx", "table-virtual.tsx", "table-details.ts", "table-rowSelection.ts"]));
+    for (const omitted of ["table-model.tsx", "table-types.ts", "table-engine.ts", "table-selection.tsx"]) {
+      expect(installed).not.toContain(omitted);
+    }
+    await expect(planFor("typo")).rejects.toThrow("typo");
+    await expect(runAdd(root, ["table"], { system, with: "typo" })).rejects.toThrow("typo");
+    expect(readdirSync(root)).toEqual([]);
+    await runAdd(root, ["table"], { system });
+    expect(existsSync(ui("table-model.tsx"))).toBe(false);
+    const sorted = await planFor("sorting");
+    expect(sorted.result.dependencies.join()).toContain("table-core");
+    expect(sorted.result.dependencies.join()).toContain("lucide-react");
+    expect(sorted.result.dependencies.join()).not.toContain("react-virtual");
+    expect(sorted.items[0].featureSources.model).toEqual(["sorting"]);
+    await runAdd(root, ["table"], { with: "sorting", expect: sorted.revision });
+    expect(existsSync(ui("checkbox.tsx"))).toBe(false);
+    expect(existsSync(ui("table-editing.tsx"))).toBe(false);
+    await runAdd(root, ["table"], { with: "selection" });
+    expect(existsSync(ui("checkbox.tsx"))).toBe(true);
+    expect((await planFor()).items[0].features).toEqual(["presentation", "model", "icons", "sorting", "selection"]);
+    const path = ui("table.tsx");
+    const original = readFileSync(path, "utf8");
+    write(path, original + "// local change");
+    await runAdd(root, ["table"], { with: "virtualRows" });
+    expect(readFileSync(path, "utf8")).toContain("// local change");
+    expect(existsSync(ui("table-virtual.tsx"))).toBe(false);
+    write(path, original);
+    await runAdd(root, ["table"], { examples: true });
+    expect(existsSync(ui("table.stories.tsx"))).toBe(true);
+    expect(existsSync(ui("table-virtual.tsx"))).toBe(true);
+  }, 30000);
+
   it("previews and restores a minimal install without writing in JSON mode", async () => {
     setLocale("en");
     const root = empty();

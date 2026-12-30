@@ -13,7 +13,16 @@
       "version": 2,
       "capabilities": [
         {
+          "id": "container.gutter",
+          "search": ["좌우 여백", "Gutters"],
+          "exports": ["Container"],
+          "mode": "built-in",
+          "summary": "Mix automatic, token and fluid edge padding",
+          "caller": "Choose the width that controls each padding change."
+        },
+        {
           "id": "container.width",
+          "search": ["최대 너비", "Max width"],
           "exports": ["Container"],
           "mode": "built-in",
           "summary": "Bound content width and adjust gutters within a parent",
@@ -21,6 +30,18 @@
         }
       ],
       "verificationCases": [
+        {
+          "id": "container.gutter-unit",
+          "capabilities": ["container.gutter"],
+          "given": "Container in the container.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Restores automatic gutters after a local length",
+          "evidence": {
+            "kind": "unit",
+            "file": "container.test.tsx",
+            "test": "restores automatic gutters after a local length"
+          }
+        },
         {
           "id": "container.review-width",
           "capabilities": ["container.width"],
@@ -44,6 +65,12 @@
         }
       ],
       "examples": [
+        {
+          "id": "container.example-gutter",
+          "capabilities": ["container.gutter"],
+          "summary": "Fluid outer padding",
+          "target": "container.stories.tsx::FluidEdges"
+        },
         {
           "id": "container.example-page",
           "capabilities": ["container.width"],
@@ -75,6 +102,6 @@
     ],
     "classNameAccepts": {"Container": ["background", "border", "radius", "shadow", "color", "typography", "opacity", "outline", "motion"]},
     "exports": ["Container"],
-    "tokens": ["container.*", "layout.*"]
+    "tokens": ["container.*", "layout.*", "spacing.*"]
   }
 }

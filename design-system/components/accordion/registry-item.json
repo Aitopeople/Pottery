@@ -3,9 +3,7 @@
   "title": "Accordion",
   "description": "A list whose sections expand and collapse when you press their headings",
   "i18n": { "ko": { "description": "제목을 눌러 내용을 펼치고 접는 목록" } },
-  "dependencies": [
-    "@base-ui/react"
-  ],
+  "dependencies": ["@base-ui/react", "lucide-react"],
   "registryDependencies": [
     "utils"
   ],

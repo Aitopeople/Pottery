@@ -45,3 +45,15 @@ it.each(["README", ".gitignore", "notes."])("shows a file icon instead of letter
   expect(container.textContent).toBe(name);
   expect(container.querySelector("svg[aria-hidden]")).toBeTruthy();
 });
+
+it("offers independent retry and cancellation callbacks", async () => {
+  const user = userEvent.setup();
+  const retry = vi.fn();
+  const cancel = vi.fn();
+  const { rerender } = render(<Attachment name="test.csv" status="Failed" onRetry={retry} />);
+  await user.click(screen.getByRole("button", {name:"Retry test.csv"}));
+  rerender(<Attachment name="test.csv" progress={25} onCancel={cancel} />);
+  await user.click(screen.getByRole("button", {name:"Cancel test.csv"}));
+  expect(retry).toHaveBeenCalledOnce();
+  expect(cancel).toHaveBeenCalledOnce();
+});

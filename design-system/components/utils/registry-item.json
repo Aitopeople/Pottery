@@ -8,6 +8,7 @@
     }
   },
   "files": [
+    { "path": "pottery-icons.tsx", "target": "pottery-icons.tsx", "type": "registry:lib" },
     {
       "path": "utils.ts",
       "target": "utils.ts",
@@ -44,6 +45,12 @@
     "contract": {
       "version": 2,
       "capabilities": [
+        {
+          "id": "utils.icons",
+          "exports": ["PotteryIcon", "PotteryIcons"],
+          "mode": "extensible",
+          "summary": "Use Lucide defaults or replace individual icons within a section."
+        },
         {
           "id": "utils.layout",
           "exports": ["cn", "layoutClass", "trackGap"],
@@ -94,6 +101,18 @@
         }
       ],
       "verificationCases": [
+        {
+          "id": "utils.verify-icons",
+          "capabilities": ["utils.icons"],
+          "given": "An outer section overrides search and an inner section overrides close.",
+          "action": "Render both controls inside and outside the sections.",
+          "expected": "Overrides stay scoped and controls keep their accessible names.",
+          "evidence": {
+            "kind": "unit",
+            "file": "pottery-icons.test.tsx",
+            "test": "scopes replacements without changing the names of icon buttons"
+          }
+        },
         {
           "id": "utils.verify-layout",
           "capabilities": ["utils.layout"],
@@ -232,11 +251,24 @@
       "examples": []
     },
     "owner": "@design-system",
+    "roles": [
+      {
+        "export": "useTableQuery",
+        "en": ["table query", "table URL state"],
+        "ko": ["표 쿼리", "테이블 URL 상태"],
+        "when": {
+          "en": "Manage paging, sorting and filter state outside the table. Choose whether to sync it with the URL.",
+          "ko": "페이지, 정렬, 필터 상태를 표 밖에서 관리합니다. URL과 동기화할지도 정할 수 있습니다."
+        }
+      }
+    ],
     "maturity": {
       "base-ui": "stable"
     },
     "exports": [
       "cn",
+      "PotteryIcons",
+      "PotteryIcon",
       "layoutClass",
       "trackGap",
       "sample",

@@ -1,11 +1,35 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { tableModel } from "./table-model";
+import { sorting } from "./table-sorting";
+import { selection } from "./table-selection";
+import { expansion } from "./table-expansion";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type * as React from "react";
+import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Expandable, Expanded } from "./table.stories";
+import { Expandable, Expanded, GroupedRecords } from "./table.stories";
 
 describe("Table alignment", () => {
+  it("pins cells at logical offsets and keeps nowrap separate from disclosure", () => {
+    render(<Table overflowMode="nowrap" dir="rtl">
+      <TableHeader><TableRow><TableHead sticky="start">Name</TableHead></TableRow></TableHeader>
+      <TableBody><TableRow>
+        <TableCell sticky="start">June 14</TableCell>
+        <TableCell sticky="end" stickyOffset={54} overflowMode="wrap">June 15</TableCell>
+        <TableCell><button>Pause</button></TableCell>
+      </TableRow></TableBody>
+    </Table>);
+    const [start, end, custom] = screen.getAllByRole("cell");
+    expect(screen.getByRole("columnheader").style.insetInlineStart).toBe(start!.style.insetInlineStart);
+    expect(start!.style.position).toBe("sticky");
+    expect(end!.style.insetInlineEnd).toBe("54px");
+    expect(start!.className).toContain("whitespace-nowrap");
+    expect(end!.className).not.toContain("whitespace-nowrap");
+    expect(custom!.className).not.toContain("whitespace-nowrap");
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+  });
+
   it.each([["compact", "2.25rem"], ["regular", "2.75rem"], ["spacious", "3.25rem"]] as const)(
     "preserves %s row geometry and cell classes when only column layout changes",
     (density, height) => {
@@ -244,4 +268,84 @@ describe("Table keyboard", () => {
 it("keeps its sticky header and pinned columns in its own layer, below dialogs and menus", () => {
   render(<Table stickyHeader maxHeight="12rem" />);
   expect(screen.getByRole("table").parentElement!.classList.contains("isolate")).toBe(true);
+});
+
+it("combines merged cells with engine sorting and selection in one native table", async () => {
+  const user = userEvent.setup();
+  render(GroupedRecords.render());
+  expect(screen.getAllByRole("table")).toHaveLength(1);
+  expect(document.querySelector("thead th[colspan]")?.getAttribute("colspan")).toBe("2");
+  const first = screen.getAllByRole("checkbox")[0]!;
+  await user.click(first);
+  expect(document.querySelector("tfoot td")?.textContent).toBe("25");
+  await user.click(screen.getByRole("button"));
+  expect(screen.getAllByRole("checkbox").at(-1)).toBe(first);
+  expect(first.getAttribute("aria-checked")).toBe("true");
+  expect(document.querySelector("tfoot td")?.textContent).toBe("25");
+});
+
+it("uses native wrapping by default and truncates strings in fixed record tracks", () => {
+  const view = render(<Table><TableBody><TableRow><TableCell>Standalone</TableCell></TableRow></TableBody></Table>);
+  expect(screen.getByRole("cell").firstElementChild).toBeNull();
+  view.rerender(<Table layout="fixed" model={tableModel({
+    rows: ["Tracked"], getRowId: value => value, columns: [{ key: "title", header: "Title", cell: value => value }],
+  })} />);
+  expect(screen.getByText("Tracked").classList.contains("truncate")).toBe(true);
+});
+
+it("shares controlled order and guarded actions with a hand-written body", async () => {
+  const user = userEvent.setup();
+  const sort = vi.fn();
+  const records = [{ key: "b" }, { key: "a" }];
+  render(<Table model={tableModel({
+    rows: records, getRowId: item => item.key, selection: selection({ canSelect: item => item.key === "a" }),
+    columns: [{ key: "key", header: "Key", cell: item => item.key, sortable: true }],
+    sorting: sorting({ mode: "server", value: [], onChange: sort }), expansion: expansion({ canExpand: item => item.key === "b" }),
+  })}>
+    {model => <TableBody>
+      <TableRow><TableCell><button onClick={() => model.toggleSort("key")}>Sort</button></TableCell></TableRow>
+      {model.rows.map(item => <TableRow key={item.id}>
+        <TableCell><button aria-pressed={item.selected} onClick={item.toggleSelected}>{item.id}</button>
+          <button aria-expanded={item.expanded} onClick={item.toggleExpanded}>Details {item.id}</button>
+        </TableCell>
+      </TableRow>)}
+    </TableBody>}
+  </Table>);
+  await user.click(screen.getByText("Sort"));
+  expect(sort).toHaveBeenCalledWith([{ key: "key", direction: "asc" }]);
+  expect(screen.getAllByRole("button")[1]?.textContent).toBe("b");
+  for (const key of ["a", "b"]) {
+    await user.click(screen.getByText(key));
+    await user.click(screen.getByText("Details " + key));
+    expect(screen.getByText(key).getAttribute("aria-pressed")).toBe(String(key === "a"));
+    expect(screen.getByText("Details " + key).getAttribute("aria-expanded")).toBe(String(key === "b"));
+  }
+});
+
+it("retains a keyed selection while toggling sorting and forwards native attributes", async () => {
+  const user = userEvent.setup();
+  const ref = React.createRef<HTMLTableElement>();
+  const preview = (enabled: boolean) => <Table ref={ref} dir="rtl" model={tableModel({
+    rows: [{ id: "B" }, { id: "A" }], getRowId: row => row.id,
+    columns: [{ key: "id", header: "ID", sortable: true, cell: row => row.id }],
+    selection: selection(), sorting: sorting({ enabled, value: [{ key: "id", direction: "asc" }] }),
+  })} />;
+  const view = render(preview(true));
+  const table = ref.current!;
+  expect(table.dir).toBe("rtl");
+  expect(table.tBodies[0]!.rows[0]!.textContent).toBe("A");
+  const box = screen.getByLabelText("Select A");
+  await user.click(box);
+  view.rerender(preview(false));
+  expect(table.tBodies[0]!.rows[0]!.textContent).toBe("B");
+  expect(screen.getByLabelText("Select A")).toBe(box);
+  expect(box.getAttribute("aria-checked")).toBe("true");
+  view.rerender(preview(true));
+  expect(table.tBodies[0]!.rows[0]!.textContent).toBe("A");
+});
+
+it("renders native markup synchronously on the server", () => {
+  const html = renderToStaticMarkup(<Table><TableBody><TableRow><TableCell>Server value</TableCell></TableRow></TableBody></Table>);
+  expect(html).toContain("<table ");
+  expect(html).toContain(">Server value</td>");
 });

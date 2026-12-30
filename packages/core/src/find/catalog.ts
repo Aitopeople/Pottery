@@ -1,9 +1,9 @@
-import { capabilityTerms } from "../registry/contract.js";
+import { capabilityTerms, discoveryTargets } from "../registry/contract.js";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { findConfigFile, loadConfig, type ResolvedConfig } from "../config.js";
 import type { ContentTranslations } from "../i18n/index.js";
-import { libModules, type ComponentRole, type ComponentSource, type RegistryEffectEntry, type RegistryIndex, type RegistryRecipeEntry } from "../registry/build.js";
+import { libModules, uiModules, type ComponentRole, type ComponentSource, type RegistryEffectEntry, type RegistryIndex, type RegistryRecipeEntry } from "../registry/build.js";
 import { exportedNames, normalizeEffectMeta, normalizeRecipeMeta, readCatalogItemSources, type CatalogItemKind, type EffectMeta, type RecipeMeta } from "../effects/source.js";
 import { readLock, type Lockfile } from "../registry/lock.js";
 import { generateTokens } from "../tokens/generate.js";
@@ -63,6 +63,7 @@ export function readRegistryIndexIfBuilt(registryDir: string): RegistryIndex | u
 }
 
 export interface CatalogComponent {
+  targets?: ReturnType<typeof discoveryTargets>;
   capabilityTerms?: string;
   name: string;
   title: string;
@@ -71,6 +72,7 @@ export interface CatalogComponent {
   i18n?: ContentTranslations;
   exports: string[];
   roles?: ComponentRole[];
+  uiModules?: Record<string, string[]>;
   /** Lib modules and the exports each holds (`@/lib/format` → `formatMoney`, …); see `RegistryIndex`. */
   modules?: Record<string, string[]>;
   /** Maturity of the implementation the project uses; undefined when the item has none. */
@@ -219,9 +221,12 @@ function registryItems(systemDir: string, registryDir: string): RegistryIndex["i
     .filter((d) => d.isDirectory() && existsSync(join(dir, d.name, "registry-item.json")))
     .map((d) => {
       const src = readJson<ComponentSource>(join(dir, d.name, "registry-item.json"));
-      const lib = src.files.filter((f) => f.type === "registry:lib" && existsSync(join(dir, d.name, f.path)));
-      const modules = libModules(lib.map((f) => ({ target: f.target, type: f.type, content: readFileSync(join(dir, d.name, f.path), "utf8") })), src.meta.exports);
-      return { name: src.name, title: src.title, description: src.description, i18n: src.i18n, implementations: src.meta.maturity, exports: src.meta.exports, capabilityTerms: capabilityTerms(src.meta.contract), ...(src.meta.roles ? { roles: src.meta.roles } : {}), ...(modules ? { modules } : {}) };
+      const split = src.files.filter(f => f.type === "registry:ui").length > 1;
+      const files = src.files.filter(f => (f.type === "registry:lib" || (split && f.type === "registry:ui")) &&
+        existsSync(join(dir, d.name, f.path))).map(f => ({ ...f, content: readFileSync(join(dir, d.name, f.path), "utf8") }));
+      return { name: src.name, title: src.title, description: src.description, i18n: src.i18n, implementations: src.meta.maturity,
+        exports: src.meta.exports, targets: discoveryTargets(src.meta.contract), capabilityTerms: capabilityTerms(src.meta.contract), roles: src.meta.roles,
+        modules: libModules(files, src.meta.exports), uiModules: uiModules(files, src.name, src.meta.exports) };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -253,6 +258,8 @@ export function loadCatalog(context: PotteryContext, tokens: TokenSet = generate
     exports: item.exports,
     capabilityTerms: item.capabilityTerms,
     ...(item.roles ? { roles: item.roles } : {}),
+    ...(item.targets && { targets: item.targets }),
+    ...(item.uiModules ? { uiModules: item.uiModules } : {}),
     ...(item.modules ? { modules: lib ? Object.fromEntries(Object.entries(item.modules).map(([path, names]) =>
       [path.replace(/^@\/lib\//, "@" + lib.slice(3) + "/"), names])) : item.modules } : {}),
     maturity: item.implementations[context.implementation],

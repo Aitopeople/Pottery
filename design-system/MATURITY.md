@@ -86,11 +86,21 @@ Catalog effects (`design-system/effects/<name>/`) and recipes (`design-system/re
 
 `pottery maturity --format json` lists them under `immersive`, each gate with the `level` it is required for; `summary.immersive` counts them, and `summary.blocking` includes them.
 
-## 0.5.9 candidate · 2026-12-14
+## Default registry
+
+The current Base UI metadata lists 100 UI components, with 85 at beta and 15 experimental. The three supporting entries are tracked separately. `utils` is stable, while `motion-base` and `effects` are experimental.
+
+These counts describe declared API maturity. See the [component map](../docs/component-map.ko.md) for the separate record of implementation improvements. To inspect current gates for one item, run `node ../packages/cli/dist/index.js maturity button` from `design-system` after building the workspace. Use `--all` in place of the name for an inventory decision.
+
+## Historical snapshots
+
+These results reflect the registry, review rules and documentation languages used on each date. Current component specifications use one English `spec.md`.
+
+### 0.5.9 candidate · 2026-12-14
 
 100 of 103 registry items are subject to mechanical checks. The 86 beta entries await design review. The stable entry is utils. All levels, including the 16 experimental entries, are unchanged. The following snapshot is historical.
 
-## Where the default set stands (2026-12-08)
+### Default set · 2026-12-08
 
 87 components: 86 beta, 1 stable (`utils`). Every UI component passes the machine gates of experimental → beta (`pottery maturity`), and none has a recorded design review yet:
 

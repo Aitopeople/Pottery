@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SpacingNone } from "./page-shell.stories";
 import { PageShell } from "@/components/ui/page-shell";
 
@@ -140,4 +140,44 @@ describe("PageShell keyboard", () => {
     await user.keyboard(" ");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
+});
+
+it("shares fluid edges and keeps section spacing in the body", () => {
+  const { container } = render(<PageShell title="Title" filters="Date" gutter="4vw" sectionGap="fluid-section">Body</PageShell>);
+  for (const slot of ["header", "filters", "content"]) {
+    const el = container.querySelector<HTMLElement>('[data-slot="page-shell-' + slot + '"]')!;
+    expect(el.style.getPropertyValue("--ptry-fluid-px")).toBe("4vw");
+    expect(el.classList.contains("gap-section")).toBe(slot === "content");
+  }
+});
+
+it("hands focus to the visible current destination on widening", async () => {
+  const user = userEvent.setup();
+  const { container } = render(<PageShell sidebar={<nav><a href="#one">One</a><a href="#two" aria-current="page">Two</a></nav>} />);
+  const wide = container.querySelector<HTMLElement>('[data-slot="page-shell-sidebar"]')!;
+  const current = wide.querySelector<HTMLElement>("[aria-current]")!;
+  const original = globalThis.ResizeObserver;
+  let notify = () => {};
+  class Resize extends original {
+    constructor(fn: ResizeObserverCallback) {
+      super(fn);
+      const observe = this.observe.bind(this);
+      this.observe = el => {
+        if (el === wide) notify = () => fn([], this);
+        else observe(el);
+      };
+    }
+  }
+  vi.stubGlobal("ResizeObserver", Resize);
+  try {
+    await user.click(screen.getByRole("button", { name: "Open navigation" }));
+    const panel = await screen.findByRole("dialog");
+    await waitFor(() => expect(panel.contains(document.activeElement)).toBe(true));
+    for (const el of [wide, current]) vi.spyOn(el, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    notify();
+    await waitFor(() => expect(document.activeElement).toBe(current));
+  } finally {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  }
 });

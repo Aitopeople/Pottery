@@ -1,21 +1,107 @@
 {
   "name": "chart",
   "title": "Chart",
-  "description": "A wrapper that applies team tokens (color, type) to recharts charts",
-  "i18n": { "ko": { "description": "recharts 차트에 팀 토큰(색, 글자)을 입히는 틀" } },
-  "dependencies": [
-    "recharts@^3.11.3",
-    "react-is@^19.3.1"
-  ],
-  "registryDependencies": [
-    "utils",
-    "collapsible",
-    "table"
-  ],
+  "description": "Compose Recharts plots, series, legends, tooltips, scales, selection and linked ranges",
+  "i18n": {
+    "ko": {
+      "description": "Recharts 그래프, 계열, 범례, 툴팁, 색상 척도, 선택과 구간 연동을 조합합니다."
+    }
+  },
+  "dependencies": ["recharts@^3.11.3", "react-is@^19.3.1", "lucide-react"],
+  "registryDependencies": ["utils", "collapsible", "table"],
   "files": [
+    { "path": "chart-navigation.ts", "target": "chart-navigation.ts", "type": "registry:ui" },
+    { "path": "chart-motion.ts", "target": "chart-motion.ts", "type": "registry:ui" },
+    { "path": "chart-cursor.ts", "target": "chart-cursor.ts", "type": "registry:ui" },
+    { "path": "chart-update.ts", "target": "chart-update.ts", "type": "registry:ui" },
+    {
+      "path": "chart-flow.ts",
+      "target": "chart-flow.ts",
+      "type": "registry:ui"
+    },
+    {
+      "path": "chart-hierarchy.ts",
+      "target": "chart-hierarchy.ts",
+      "type": "registry:ui"
+    },
+    {
+      "path": "chart-parts.ts",
+      "target": "chart-parts.ts",
+      "type": "registry:ui"
+    },
+    {
+      "path": "chart-range.ts",
+      "target": "chart-range.ts",
+      "type": "registry:ui"
+    },
+    {
+      "path": "chart-selection.ts",
+      "target": "chart-selection.ts",
+      "type": "registry:ui"
+    },
+    {
+      "path": "chart-visibility.ts",
+      "target": "chart-visibility.ts",
+      "type": "registry:ui"
+    },
+    {
+      "path": "chart-state.tsx",
+      "target": "chart-state.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "chart-scale.ts",
+      "target": "chart-scale.ts",
+      "type": "registry:ui"
+    },
+    {
+      "path": "chart-frame.tsx",
+      "target": "chart-frame.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "chart-legend.tsx",
+      "target": "chart-legend.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "chart-values.tsx",
+      "target": "chart-values.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "chart-tooltip.tsx",
+      "target": "chart-tooltip.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "chart-series.ts",
+      "target": "chart-series.ts",
+      "type": "registry:ui"
+    },
     {
       "path": "chart.tsx",
       "target": "chart.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "chart-scale-legend.tsx",
+      "target": "chart-scale-legend.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "chart-focus.ts",
+      "target": "chart-focus.ts",
+      "type": "registry:ui"
+    },
+    {
+      "path": "chart-multi.ts",
+      "target": "chart-multi.ts",
+      "type": "registry:ui"
+    },
+    {
+      "path": "chart-drill.ts",
+      "target": "chart-drill.ts",
       "type": "registry:ui"
     },
     {
@@ -29,14 +115,281 @@
       "version": 2,
       "capabilities": [
         {
+          "id": "chart.navigation",
+          "mode": "composable",
+          "summary": "Navigate nodes, links and branches with existing controls",
+          "caller": "Give each button a stable key. Keep activation on its native click handler.",
+          "exports": [
+            "useChartNavigation"
+          ]
+        },
+        {
+          "id": "chart.motion",
+          "search": ["차트 모션", "Chart motion"],
+          "mode": "composable",
+          "summary": "Distinguish finished and interrupted animation runs",
+          "caller": "Provide a stable controller. Apply data changes immediately even when motion is skipped.",
+          "exports": [
+            "createChartMotion"
+          ]
+        },
+        {
+          "id": "chart.cursor",
+          "mode": "composable",
+          "summary": "Keep the current data point across sizing changes",
+          "caller": "Keep the cursor outside the plot and give each record a stable key.",
+          "exports": [
+            "useChartCursor"
+          ]
+        },
+        {
           "id": "chart.series",
-          "exports": ["ChartContainer", "chartColors"],
+          "exports": ["ChartContainer", "chartColors", "chartSeries", "chartValue"],
           "mode": "built-in",
           "summary": "Display related values as data series",
           "caller": "Decide the question, series, units and accessible equivalent."
+        },
+        {
+          "id": "chart.native",
+          "mode": "composable",
+          "exports": ["ChartContainer"],
+          "props": ["ChartContainer.responsive", "ChartContainer.unstyled", "ChartContainer.keepPlot"],
+          "summary": "Pass through native sizing, styles and custom layers",
+          "caller": "Compose one or more plots. Choose one sizing owner. Use XAxis or YAxis and the layout hook for your coordinate system instead of CartesianAxis and useChartLayout."
+        },
+        {
+          "id": "chart.plot.line",
+          "search": ["선 차트", "라인 차트", "꺾은선 차트", "line chart"],
+          "exports": ["ChartContainer"],
+          "mode": "composable",
+          "summary": "Lines, steps and linked windows",
+          "caller": "Import LineChart from recharts."
+        },
+        {
+          "id": "chart.plot.bar",
+          "search": ["막대 차트", "bar chart"],
+          "exports": ["ChartContainer"],
+          "mode": "composable",
+          "summary": "Grouped, stacked, signed and range bars",
+          "caller": "Import BarChart from recharts."
+        },
+        {
+          "id": "chart.plot.area",
+          "exports": ["ChartContainer"],
+          "mode": "composable",
+          "summary": "Single, stacked and normalized areas",
+          "caller": "Import AreaChart from recharts."
+        },
+        {
+          "id": "chart.plot.composed",
+          "exports": ["ChartContainer"],
+          "mode": "composable",
+          "summary": "Mixed axes, layers and forecast bands",
+          "caller": "Import ComposedChart from recharts."
+        },
+        {
+          "id": "chart.plot.pie",
+          "search": ["파이 차트", "도넛 차트", "pie chart", "donut chart"],
+          "exports": ["ChartContainer"],
+          "mode": "composable",
+          "summary": "Pie, donut, half and concentric rings",
+          "caller": "Import PieChart from recharts."
+        },
+        {
+          "id": "chart.plot.scatter",
+          "exports": ["ChartContainer"],
+          "mode": "composable",
+          "summary": "Points, bubbles and quadrants",
+          "caller": "Import ScatterChart from recharts."
+        },
+        {
+          "id": "chart.plot.radar",
+          "exports": ["ChartContainer"],
+          "mode": "composable",
+          "summary": "Compare profiles on a common scale",
+          "caller": "Import RadarChart from recharts."
+        },
+        {
+          "id": "chart.plot.radial",
+          "exports": ["ChartContainer"],
+          "mode": "composable",
+          "summary": "Read progress against a radial scale",
+          "caller": "Import RadialBarChart from recharts."
+        },
+        {
+          "id": "chart.plot.funnel",
+          "exports": ["ChartContainer"],
+          "mode": "composable",
+          "summary": "Compare counts across stages",
+          "caller": "Set data on FunnelChart so keyboard navigation can reach each stage."
+        },
+        {
+          "id": "chart.plot.treemap",
+          "exports": ["ChartContainer"],
+          "mode": "composable",
+          "summary": "Size rectangles by value",
+          "caller": "Import Treemap from recharts."
+        },
+        {
+          "id": "chart.plot.sankey",
+          "exports": ["ChartContainer"],
+          "mode": "composable",
+          "summary": "Trace weighted connections",
+          "caller": "Import Sankey from recharts."
+        },
+        {
+          "id": "chart.plot.sunburst",
+          "exports": ["ChartContainer"],
+          "mode": "composable",
+          "summary": "Read nested totals from the center out",
+          "caller": "Import SunburstChart from recharts."
+        },
+        {
+          "id": "chart.frame",
+          "exports": ["ChartFrame"],
+          "mode": "composable",
+          "summary": "Arrange the heading, controls, key and source around the plot"
+        },
+        {
+          "id": "chart.legend",
+          "search": ["범례", "차트 범례", "chart legend", "legend"],
+          "exports": ["ChartLegend"],
+          "mode": "composable",
+          "summary": "Label series with optional highlighting, values and toggles"
+        },
+        {
+          "id": "chart.values",
+          "search": ["차트 데이터 표", "차트 원본 값", "chart values"],
+          "exports": ["ChartValues", "ChartValueList"],
+          "mode": "composable",
+          "summary": "Read exact values with shared units and missing data labels"
+        },
+        {
+          "id": "chart.tooltip",
+          "search": ["차트 툴팁", "chart tooltip"],
+          "exports": ["ChartTooltip"],
+          "mode": "composable",
+          "summary": "Read the source row by payload, stable key or visible index",
+          "caller": "Use payload with rowKey for flat records, range for window-relative indices, or resolve for complex items."
+        },
+        {
+          "id": "chart.scale",
+          "search": ["값의 척도", "Chart scale"],
+          "exports": ["chartScale", "chartShare", "chartThreshold"],
+          "mode": "composable",
+          "summary": "Map ordered or diverging values and calculate shares"
+        },
+        {
+          "id": "chart.visibility",
+          "exports": ["useChartVisibility"],
+          "mode": "composable",
+          "summary": "Highlight, hide or isolate series independently"
+        },
+        {
+          "id": "chart.selection",
+          "exports": ["useChartSelection"],
+          "mode": "composable",
+          "summary": "Link selection across plots and tables by row key"
+        },
+        {
+          "id": "chart.range",
+          "exports": ["useChartRange"],
+          "mode": "composable",
+          "summary": "Share a bounded time window, zoom, pan and reset"
+        },
+        {
+          "id": "chart.state",
+          "exports": ["ChartState"],
+          "mode": "composable",
+          "summary": "Reserve plot space for loading, empty and recovery content"
+        },
+        {
+          "id": "chart.parts",
+          "exports": ["chartPercent", "chartInterval"],
+          "mode": "composable",
+          "summary": "Normalize shares and validate intervals"
+        },
+        {
+          "id": "chart.flow",
+          "exports": ["chartFlow"],
+          "mode": "composable",
+          "summary": "Map flow keys to node positions"
+        },
+        {
+          "id": "chart.hierarchy",
+          "exports": ["chartHierarchy"],
+          "mode": "composable",
+          "summary": "Derive nested totals from leaves"
+        },
+        {
+          "id": "chart.scale-legend",
+          "search": ["색상 범례", "color legend"],
+          "mode": "composable",
+          "summary": "Read symbol sizes, color stops or thresholds",
+          "exports": ["ChartScaleLegend"]
+        },
+        {
+          "id": "chart.focus",
+          "mode": "composable",
+          "summary": "Highlight and pin a series, point, node or link",
+          "exports": ["useChartFocus"]
+        },
+        {
+          "id": "chart.multi",
+          "mode": "composable",
+          "summary": "Select and compare multiple source keys",
+          "exports": ["useChartMultiSelection"]
+        },
+        {
+          "id": "chart.drill",
+          "mode": "composable",
+          "summary": "Navigate a hierarchy by sibling ID",
+          "exports": ["useChartDrill"]
         }
       ],
       "verificationCases": [
+        {
+          "id": "chart.verify-navigation",
+          "capabilities": [
+            "chart.navigation"
+          ],
+          "given": "Several links can share the same label.",
+          "action": "Use arrows, Home, End and Escape on their buttons.",
+          "expected": "Focus follows the requested key and activation stays independent.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-bridge.test.tsx",
+            "test": "moves focus by key without activating or trapping the keyboard"
+          }
+        },
+        {
+          "id": "chart.verify-motion",
+          "capabilities": [
+            "chart.motion"
+          ],
+          "given": "A new transition replaces an unfinished animation.",
+          "action": "Cancel one run and finish another with the same animation ID.",
+          "expected": "Each run reports exactly one outcome and cancelled frames cannot repaint.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-bridge.test.tsx",
+            "test": "reports one outcome per animation and ignores late callbacks"
+          }
+        },
+        {
+          "id": "chart.verify-cursor",
+          "capabilities": [
+            "chart.cursor"
+          ],
+          "given": "A point is selected by its key.",
+          "action": "Switch sizing owners and reorder the rows.",
+          "expected": "The control keeps its focus and follows the same record.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-bridge.test.tsx",
+            "test": "resumes the same cursor after switching size owners and reordering rows"
+          }
+        },
         {
           "id": "chart.unit",
           "capabilities": ["chart.series"],
@@ -88,14 +441,696 @@
               "when": "Palette, legend or axes change"
             }
           ]
+        },
+        {
+          "id": "chart.verify-format",
+          "capabilities": ["chart.series"],
+          "given": "Display related values as data series",
+          "action": "Reorder the series and format zero and missing data.",
+          "expected": "Colors follow keys and only finite numbers receive units.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-series.test.ts",
+            "test": "keeps keyed colors and units while distinguishing zero from missing values"
+          }
+        },
+        {
+          "id": "chart.verify-labels",
+          "capabilities": ["chart.frame", "chart.legend"],
+          "given": "Arrange the heading, controls, key and source around the plot",
+          "action": "Move a static legend above and below the plot.",
+          "expected": "Labels move without adding inactive buttons.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-parts.test.tsx",
+            "test": "places optional labels around the plot without creating inactive buttons"
+          }
+        },
+        {
+          "id": "chart.verify-lookup",
+          "capabilities": ["chart.values", "chart.tooltip"],
+          "given": "Read exact values with shared units and missing data labels",
+          "action": "Inspect the second of two equally named months.",
+          "expected": "The tooltip displays the correct zero and missing values.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-parts.test.tsx",
+            "test": "reads the plotted row even when two months share a label"
+          }
+        },
+        {
+          "id": "chart.verify-midpoint",
+          "capabilities": ["chart.scale"],
+          "given": "Map ordered or diverging values and calculate shares",
+          "action": "Check the midpoint, small shares and a zero total.",
+          "expected": "The midpoint is stable and an undefined ratio stays missing.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-scale.test.ts",
+            "test": "preserves a diverging midpoint and tiny shares without inventing a total"
+          }
+        },
+        {
+          "id": "chart.verify-toggle",
+          "capabilities": ["chart.legend", "chart.visibility"],
+          "given": "Label series with optional highlighting, values and toggles",
+          "action": "Focus and activate the legend, then isolate a series.",
+          "expected": "Focus and visibility remain independent.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-interaction.test.tsx",
+            "test": "keeps focus emphasis separate from toggling and isolation"
+          }
+        },
+        {
+          "id": "chart.verify-window",
+          "capabilities": ["chart.selection", "chart.range"],
+          "given": "Link selection across plots and tables by row key",
+          "action": "Zoom, reorder, filter and restore the records.",
+          "expected": "Selection follows its key and the window stays within bounds.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-interaction.test.tsx",
+            "test": "shares a keyed window and selection across reordered or filtered rows"
+          }
+        },
+        {
+          "id": "chart.verify-recovery",
+          "capabilities": ["chart.state"],
+          "given": "Reserve plot space for loading, empty and recovery content",
+          "action": "Switch between loading, empty, error and ready.",
+          "expected": "The reserved area exposes recovery and returns to the chart.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-interaction.test.tsx",
+            "test": "reserves the plot while loading and exposes caller recovery"
+          }
+        },
+        {
+          "id": "chart.verify-parts",
+          "capabilities": ["chart.parts"],
+          "given": "Parts or range endpoints are missing.",
+          "action": "Calculate shares and intervals.",
+          "expected": "Invalid intervals and unknown totals stay missing.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-bounds.test.ts",
+            "test": "normalizes complete positive totals and keeps invalid intervals missing"
+          }
+        },
+        {
+          "id": "chart.verify-flow",
+          "capabilities": ["chart.flow"],
+          "given": "Links use stable keys.",
+          "action": "Resolve links after reordering the nodes.",
+          "expected": "Keys resolve by identity and cycles are rejected.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-structure.test.ts",
+            "test": "indexes stable keys and rejects invalid or cyclic flows"
+          }
+        },
+        {
+          "id": "chart.verify-hierarchy",
+          "capabilities": ["chart.hierarchy"],
+          "given": "Parent totals are out of date.",
+          "action": "Recompute from leaves.",
+          "expected": "Parents reflect descendant totals and cycles are rejected.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-structure.test.ts",
+            "test": "totals descendants and rejects invalid or cyclic branches"
+          }
+        },
+        {
+          "id": "chart.render-line",
+          "capabilities": ["chart.plot.line"],
+          "given": "ChartContainer with LineChart",
+          "action": "Open each preview and resize the plot.",
+          "expected": "LineChart fits the available width.",
+          "evidence": {
+            "kind": "browser",
+            "targets": ["chart.stories.tsx::ViewsAndDownloads", "chart.stories.tsx::StepLine", "chart.stories.tsx::LinkedTemperatures"]
+          }
+        },
+        {
+          "id": "chart.render-bar",
+          "capabilities": ["chart.plot.bar"],
+          "given": "ChartContainer with BarChart",
+          "action": "Open each preview and resize the plot.",
+          "expected": "BarChart fits the available width.",
+          "evidence": {
+            "kind": "browser",
+            "targets": [
+              "chart.stories.tsx::Bars",
+              "chart.stories.tsx::SignedStack",
+              "chart.stories.tsx::HorizontalGroups",
+              "chart.stories.tsx::PercentBars",
+              "chart.stories.tsx::RangeBars"
+            ]
+          }
+        },
+        {
+          "id": "chart.render-area",
+          "capabilities": ["chart.plot.area"],
+          "given": "ChartContainer with AreaChart",
+          "action": "Open each preview and resize the plot.",
+          "expected": "AreaChart fits the available width.",
+          "evidence": {
+            "kind": "browser",
+            "targets": ["chart.stories.tsx::DailyArea", "chart.stories.tsx::StackedArea", "chart.stories.tsx::PercentArea"]
+          }
+        },
+        {
+          "id": "chart.render-composed",
+          "capabilities": ["chart.plot.composed"],
+          "given": "ChartContainer with ComposedChart",
+          "action": "Open each preview and resize the plot.",
+          "expected": "ComposedChart fits the available width.",
+          "evidence": {
+            "kind": "browser",
+            "targets": ["chart.stories.tsx::MixedMeasures", "chart.stories.tsx::ForecastBand", "chart.stories.tsx::LayeredMeasures"]
+          }
+        },
+        {
+          "id": "chart.render-pie",
+          "capabilities": ["chart.plot.pie"],
+          "given": "ChartContainer with PieChart",
+          "action": "Open each preview and resize the plot.",
+          "expected": "PieChart fits the available width.",
+          "evidence": {
+            "kind": "browser",
+            "targets": ["chart.stories.tsx::ShareBreakdown", "chart.stories.tsx::LabelledPie", "chart.stories.tsx::HalfDonut", "chart.stories.tsx::DoubleRing"]
+          }
+        },
+        {
+          "id": "chart.render-scatter",
+          "capabilities": ["chart.plot.scatter"],
+          "given": "ChartContainer with ScatterChart",
+          "action": "Open each preview and resize the plot.",
+          "expected": "ScatterChart fits the available width.",
+          "evidence": {
+            "kind": "browser",
+            "targets": ["chart.stories.tsx::PointComparison", "chart.stories.tsx::BubbleQuadrants"]
+          }
+        },
+        {
+          "id": "chart.render-radar",
+          "capabilities": ["chart.plot.radar"],
+          "given": "ChartContainer with RadarChart",
+          "action": "Open each preview and resize the plot.",
+          "expected": "RadarChart fits the available width.",
+          "evidence": {
+            "kind": "browser",
+            "targets": ["chart.stories.tsx::RadarProfiles"]
+          }
+        },
+        {
+          "id": "chart.render-radial",
+          "capabilities": ["chart.plot.radial"],
+          "given": "ChartContainer with RadialBarChart",
+          "action": "Open each preview and resize the plot.",
+          "expected": "RadialBarChart fits the available width.",
+          "evidence": {
+            "kind": "browser",
+            "targets": ["chart.stories.tsx::RadialProgress"]
+          }
+        },
+        {
+          "id": "chart.render-funnel",
+          "capabilities": ["chart.plot.funnel"],
+          "given": "ChartContainer with FunnelChart",
+          "action": "Open each preview and resize the plot.",
+          "expected": "FunnelChart fits the available width.",
+          "evidence": {
+            "kind": "browser",
+            "targets": ["chart.stories.tsx::FunnelStages"]
+          }
+        },
+        {
+          "id": "chart.render-treemap",
+          "capabilities": ["chart.plot.treemap"],
+          "given": "ChartContainer with Treemap",
+          "action": "Open each preview and resize the plot.",
+          "expected": "Treemap fits the available width.",
+          "evidence": {
+            "kind": "browser",
+            "targets": ["chart.stories.tsx::StorageTreemap"]
+          }
+        },
+        {
+          "id": "chart.render-sankey",
+          "capabilities": ["chart.plot.sankey"],
+          "given": "ChartContainer with Sankey",
+          "action": "Open each preview and resize the plot.",
+          "expected": "Sankey fits the available width.",
+          "evidence": {
+            "kind": "browser",
+            "targets": ["chart.stories.tsx::FlowLinks"]
+          }
+        },
+        {
+          "id": "chart.render-sunburst",
+          "capabilities": ["chart.plot.sunburst"],
+          "given": "ChartContainer with SunburstChart",
+          "action": "Open each preview and resize the plot.",
+          "expected": "SunburstChart fits the available width.",
+          "evidence": {
+            "kind": "browser",
+            "targets": ["chart.stories.tsx::SunburstLevels"]
+          }
+        },
+        {
+          "id": "chart.verify-scale-legend",
+          "capabilities": ["chart.scale-legend"],
+          "given": "The plot has ordered cut points.",
+          "action": "Compare boundary values with the key.",
+          "expected": "Thresholds match the key and missing values stay separate.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-guides.test.tsx",
+            "test": "shares threshold boundaries with a key and keeps missing data separate"
+          }
+        },
+        {
+          "id": "chart.verify-focus",
+          "capabilities": ["chart.focus"],
+          "given": "Two series share a label.",
+          "action": "Pin one and highlight another.",
+          "expected": "Pinned details survive a highlight change.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-linked.test.tsx",
+            "test": "keeps pinned and highlighted identities separate across series"
+          }
+        },
+        {
+          "id": "chart.verify-multi",
+          "capabilities": ["chart.multi"],
+          "given": "A filtered view contains selected rows.",
+          "action": "Filter, restore and clear the selection.",
+          "expected": "Selected keys survive filtering until cleared.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-linked.test.tsx",
+            "test": "restores multiple selected keys after filtering until explicitly cleared"
+          }
+        },
+        {
+          "id": "chart.verify-drill",
+          "capabilities": ["chart.drill"],
+          "given": "Two branches share a name.",
+          "action": "Open the second branch and go back.",
+          "expected": "The path follows stable IDs across levels.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-linked.test.tsx",
+            "test": "navigates sibling IDs independently of repeated labels and returns to the parent"
+          }
+        },
+        {
+          "id": "chart.verify-native",
+          "capabilities": ["chart.native"],
+          "given": "The chart sets its own dimensions.",
+          "action": "Switch between container and native sizing.",
+          "expected": "The chart can own its size without a second observer.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-native.test.tsx",
+            "test": "keeps native sizing, user styles and the responsive container ref independent"
+          }
+        },
+        {
+          "id": "chart.verify-identity",
+          "capabilities": ["chart.tooltip", "chart.values"],
+          "given": "An item has a non-numeric identifier.",
+          "action": "Resolve the item or show a fallback.",
+          "expected": "The original item is preserved without indexing an unrelated row.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-native.test.tsx",
+            "test": "resolves item identity without coercing a hierarchy or link to a row index"
+          }
+        },
+        {
+          "id": "chart.verify-brush",
+          "capabilities": ["chart.range"],
+          "given": "The brush selects two days.",
+          "action": "Apply the selected window twice.",
+          "expected": "Both endpoints remain visible without repeated updates.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-linked.test.tsx",
+            "test": "maps inclusive brush indices to a keyed window without feedback"
+          }
+        },
+        {
+          "id": "chart.verify-window-row",
+          "capabilities": [
+            "chart.tooltip",
+            "chart.range"
+          ],
+          "given": "The plot shows a subset of the source rows.",
+          "action": "Zoom and pan the visible window.",
+          "expected": "The tooltip follows the original record.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-native.test.tsx",
+            "test": "reads the original tooltip row after brush zoom and pan"
+          }
+        },
+        {
+          "id": "chart.verify-batch",
+          "capabilities": [
+            "chart.multi",
+            "chart.range",
+            "chart.visibility",
+            "chart.drill"
+          ],
+          "given": "Several changes share one event.",
+          "action": "Toggle two keys and move the window twice.",
+          "expected": "Each action uses the preceding result.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-linked.test.tsx",
+            "test": "composes multiple selection, visibility and range changes in a single event"
+          }
+        },
+        {
+          "id": "chart.verify-plot-focus",
+          "capabilities": [
+            "chart.native"
+          ],
+          "given": "A plot has keyboard focus.",
+          "action": "Add or remove the optional values disclosure.",
+          "expected": "The same plot keeps focus.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-native.test.tsx",
+            "test": "keeps the same focused plot when alternative content appears or disappears"
+          }
+        },
+        {
+          "id": "chart.verify-resize-focus",
+          "capabilities": [
+            "chart.native"
+          ],
+          "given": "The chart changes its sizing owner.",
+          "action": "Switch to a self-sized chart and back.",
+          "expected": "The new surface receives keyboard focus.",
+          "evidence": {
+            "kind": "unit",
+            "file": "chart-native.test.tsx",
+            "test": "restores keyboard focus across a sizing owner change"
+          }
         }
       ],
       "examples": [
         {
+          "id": "chart.example-motion",
+          "capabilities": [
+            "chart.motion",
+            "chart.plot.bar",
+            "chart.frame",
+            "chart.native"
+          ],
+          "summary": "Interrupt a transition during a data update",
+          "target": "chart.stories.tsx::MotionUpdates"
+        },
+        {
+          "id": "chart.example-cursor",
+          "capabilities": [
+            "chart.cursor",
+            "chart.frame",
+            "chart.native",
+            "chart.plot.bar"
+          ],
+          "summary": "Keep a weekday selected while resizing",
+          "target": "chart.stories.tsx::PersistentCursor"
+        },
+        {
           "id": "chart.example-views-and-downloads",
-          "capabilities": ["chart.series"],
+          "capabilities": ["chart.series", "chart.frame", "chart.legend", "chart.tooltip", "chart.values", "chart.plot.line"],
           "summary": "Views And Downloads",
           "target": "chart.stories.tsx::ViewsAndDownloads"
+        },
+        {
+          "id": "chart.example-mixed-measures",
+          "capabilities": ["chart.frame", "chart.legend", "chart.tooltip", "chart.values", "chart.plot.composed"],
+          "summary": "Bars and a line with separate units",
+          "target": "chart.stories.tsx::MixedMeasures"
+        },
+        {
+          "id": "chart.example-share-breakdown",
+          "capabilities": ["chart.frame", "chart.legend", "chart.scale", "chart.plot.pie"],
+          "summary": "Donut with total and exact shares",
+          "target": "chart.stories.tsx::ShareBreakdown"
+        },
+        {
+          "id": "chart.example-signed-stack",
+          "capabilities": ["chart.frame", "chart.legend", "chart.values", "chart.plot.bar"],
+          "summary": "Signed stacks with a zero line",
+          "target": "chart.stories.tsx::SignedStack"
+        },
+        {
+          "id": "chart.example-point-comparison",
+          "capabilities": ["chart.frame", "chart.plot.scatter"],
+          "summary": "Points and a labelled threshold",
+          "target": "chart.stories.tsx::PointComparison"
+        },
+        {
+          "id": "chart.example-activity-heatmap",
+          "capabilities": ["chart.frame", "chart.scale"],
+          "summary": "Heatmap with readable counts",
+          "target": "chart.stories.tsx::ActivityHeatmap"
+        },
+        {
+          "id": "chart.example-linked-temperatures",
+          "capabilities": ["chart.frame", "chart.legend", "chart.values", "chart.tooltip", "chart.selection", "chart.range", "chart.visibility", "chart.plot.line"],
+          "summary": "Linked interval, series and table selection",
+          "target": "chart.stories.tsx::LinkedTemperatures"
+        },
+        {
+          "id": "chart.example-chart-loading",
+          "capabilities": ["chart.state"],
+          "summary": "Loading the plot",
+          "target": "chart.stories.tsx::ChartLoading"
+        },
+        {
+          "id": "chart.example-chart-empty",
+          "capabilities": ["chart.state"],
+          "summary": "Recover from an empty filter",
+          "target": "chart.stories.tsx::ChartEmpty"
+        },
+        {
+          "id": "chart.example-chart-error",
+          "capabilities": ["chart.state"],
+          "summary": "Retry after a loading error",
+          "target": "chart.stories.tsx::ChartError"
+        },
+        {
+          "id": "chart.example-step-line",
+          "capabilities": ["chart.plot.line", "chart.frame"],
+          "summary": "Capacity changes in steps",
+          "target": "chart.stories.tsx::StepLine"
+        },
+        {
+          "id": "chart.example-bars",
+          "capabilities": ["chart.plot.bar"],
+          "summary": "Visitors by weekday",
+          "target": "chart.stories.tsx::Bars"
+        },
+        {
+          "id": "chart.example-horizontal-groups",
+          "capabilities": ["chart.plot.bar", "chart.frame", "chart.legend"],
+          "summary": "Horizontal groups by day",
+          "target": "chart.stories.tsx::HorizontalGroups"
+        },
+        {
+          "id": "chart.example-percent-bars",
+          "capabilities": ["chart.plot.bar", "chart.parts", "chart.frame", "chart.legend"],
+          "summary": "Normalized visit bars",
+          "target": "chart.stories.tsx::PercentBars"
+        },
+        {
+          "id": "chart.example-range-bars",
+          "capabilities": ["chart.plot.bar", "chart.parts", "chart.frame", "chart.tooltip", "chart.values"],
+          "summary": "Temperature intervals",
+          "target": "chart.stories.tsx::RangeBars"
+        },
+        {
+          "id": "chart.example-daily-area",
+          "capabilities": ["chart.plot.area", "chart.frame"],
+          "summary": "First visits by day",
+          "target": "chart.stories.tsx::DailyArea"
+        },
+        {
+          "id": "chart.example-stacked-area",
+          "capabilities": ["chart.plot.area", "chart.frame", "chart.legend"],
+          "summary": "Stacked visits",
+          "target": "chart.stories.tsx::StackedArea"
+        },
+        {
+          "id": "chart.example-percent-area",
+          "capabilities": ["chart.plot.area", "chart.parts", "chart.frame", "chart.legend"],
+          "summary": "Visit shares by day",
+          "target": "chart.stories.tsx::PercentArea"
+        },
+        {
+          "id": "chart.example-forecast-band",
+          "capabilities": ["chart.plot.composed", "chart.parts", "chart.frame", "chart.legend", "chart.tooltip", "chart.values"],
+          "summary": "Forecast and uncertainty",
+          "target": "chart.stories.tsx::ForecastBand"
+        },
+        {
+          "id": "chart.example-layered-measures",
+          "capabilities": ["chart.plot.composed", "chart.frame", "chart.legend"],
+          "summary": "Bars, area and line",
+          "target": "chart.stories.tsx::LayeredMeasures"
+        },
+        {
+          "id": "chart.example-labelled-pie",
+          "capabilities": ["chart.plot.pie", "chart.frame", "chart.legend", "chart.tooltip", "chart.values"],
+          "summary": "Pie with outside labels",
+          "target": "chart.stories.tsx::LabelledPie"
+        },
+        {
+          "id": "chart.example-half-donut",
+          "capabilities": ["chart.plot.pie", "chart.frame", "chart.legend", "chart.tooltip", "chart.values"],
+          "summary": "Device shares on a half ring",
+          "target": "chart.stories.tsx::HalfDonut"
+        },
+        {
+          "id": "chart.example-double-ring",
+          "capabilities": ["chart.plot.pie", "chart.frame", "chart.legend", "chart.tooltip", "chart.values"],
+          "summary": "Two months in concentric rings",
+          "target": "chart.stories.tsx::DoubleRing"
+        },
+        {
+          "id": "chart.example-bubble-quadrants",
+          "capabilities": ["chart.plot.scatter", "chart.frame", "chart.legend", "chart.tooltip", "chart.values", "chart.visibility", "chart.scale-legend"],
+          "summary": "Bubbles by quadrant",
+          "target": "chart.stories.tsx::BubbleQuadrants"
+        },
+        {
+          "id": "chart.example-radar-profiles",
+          "capabilities": ["chart.plot.radar", "chart.frame", "chart.legend"],
+          "summary": "Profiles on shared axes",
+          "target": "chart.stories.tsx::RadarProfiles"
+        },
+        {
+          "id": "chart.example-radial-progress",
+          "capabilities": ["chart.plot.radial", "chart.frame", "chart.legend", "chart.tooltip", "chart.values"],
+          "summary": "Reading goals by genre",
+          "target": "chart.stories.tsx::RadialProgress"
+        },
+        {
+          "id": "chart.example-funnel-stages",
+          "capabilities": ["chart.plot.funnel", "chart.frame", "chart.legend"],
+          "summary": "Registration funnel",
+          "target": "chart.stories.tsx::FunnelStages"
+        },
+        {
+          "id": "chart.example-storage-treemap",
+          "capabilities": ["chart.plot.treemap", "chart.frame", "chart.legend"],
+          "summary": "Storage by folder",
+          "target": "chart.stories.tsx::StorageTreemap"
+        },
+        {
+          "id": "chart.example-flow-links",
+          "capabilities": ["chart.plot.sankey", "chart.flow", "chart.navigation", "chart.frame", "chart.focus", "chart.tooltip", "chart.values"],
+          "summary": "Water sources and uses",
+          "target": "chart.stories.tsx::FlowLinks"
+        },
+        {
+          "id": "chart.example-sunburst-levels",
+          "capabilities": ["chart.plot.sunburst", "chart.hierarchy", "chart.frame", "chart.legend", "chart.tooltip", "chart.values"],
+          "summary": "Books by genre and subject",
+          "target": "chart.stories.tsx::SunburstLevels"
+        },
+        {
+          "id": "chart.example-native-layers",
+          "capabilities": ["chart.frame", "chart.native", "chart.plot.line", "chart.tooltip", "chart.values"],
+          "summary": "Native sizing, error bars and annotations",
+          "target": "chart.stories.tsx::NativeLayers"
+        },
+        {
+          "id": "chart.example-linked-brush",
+          "capabilities": ["chart.frame", "chart.plot.line", "chart.plot.bar", "chart.focus", "chart.multi", "chart.range", "chart.tooltip"],
+          "summary": "Brush and linked selection",
+          "target": "chart.stories.tsx::LinkedBrush"
+        },
+        {
+          "id": "chart.example-folder-map",
+          "capabilities": ["chart.frame", "chart.plot.treemap", "chart.drill", "chart.navigation"],
+          "summary": "Drill into folders on a treemap",
+          "target": "chart.stories.tsx::FolderMap"
+        },
+        {
+          "id": "chart.example-folder-rings",
+          "capabilities": ["chart.frame", "chart.plot.sunburst", "chart.drill", "chart.navigation"],
+          "summary": "Drill into nested rings",
+          "target": "chart.stories.tsx::FolderRings"
+        },
+        {
+          "id": "chart.example-target-gauge",
+          "capabilities": ["chart.frame", "chart.plot.pie", "chart.scale", "chart.native"],
+          "summary": "Quota gauge with thresholds",
+          "target": "chart.stories.tsx::TargetGauge"
+        },
+        {
+          "id": "chart.example-bullet-targets",
+          "capabilities": ["chart.frame", "chart.plot.bar"],
+          "summary": "Actual output and a target",
+          "target": "chart.stories.tsx::BulletTargets"
+        },
+        {
+          "id": "chart.example-waterfall",
+          "capabilities": ["chart.frame", "chart.plot.bar", "chart.tooltip", "chart.values"],
+          "summary": "Cumulative inventory changes",
+          "target": "chart.stories.tsx::Waterfall"
+        },
+        {
+          "id": "chart.example-histogram",
+          "capabilities": ["chart.frame", "chart.plot.bar"],
+          "summary": "Wait times by interval",
+          "target": "chart.stories.tsx::Histogram"
+        },
+        {
+          "id": "chart.example-box-plot",
+          "capabilities": ["chart.frame", "chart.plot.bar"],
+          "summary": "Five-number summary",
+          "target": "chart.stories.tsx::BoxPlot"
+        },
+        {
+          "id": "chart.example-price-candles",
+          "capabilities": ["chart.frame", "chart.plot.bar"],
+          "summary": "Open, high, low and close",
+          "target": "chart.stories.tsx::PriceCandles"
+        },
+        {
+          "id": "chart.example-schedule-ranges",
+          "capabilities": ["chart.frame", "chart.plot.bar"],
+          "summary": "Studio time ranges",
+          "target": "chart.stories.tsx::ScheduleRanges"
+        },
+        {
+          "id": "chart.example-lollipop",
+          "capabilities": ["chart.frame", "chart.plot.bar"],
+          "summary": "Visitors with stems and dots",
+          "target": "chart.stories.tsx::Lollipop"
+        },
+        {
+          "id": "chart.example-stream-layers",
+          "capabilities": ["chart.frame", "chart.plot.area"],
+          "summary": "Streamgraph of listening time",
+          "target": "chart.stories.tsx::StreamLayers"
+        },
+        {
+          "id": "chart.example-calendar-heatmap",
+          "capabilities": ["chart.frame", "chart.scale", "chart.scale-legend"],
+          "summary": "Calendar by reading time",
+          "target": "chart.stories.tsx::CalendarHeatmap"
         }
       ]
     },
@@ -106,14 +1141,51 @@
     "roles": [
       {
         "export": "ChartContainer",
-        "en": ["chart theme", "chart colors"],
-        "ko": ["차트 토큰", "데이터 시각화 색상"],
-        "when": {"en": "Apply team tokens to Recharts. Offer a readable equivalent of the values and legend.", "ko": "Recharts에 팀 토큰을 연결한다. 값과 범례를 읽을 대안도 제공한다."}
+        "en": ["chart theme", "chart colors", "chart alternative", "chart data table"],
+        "ko": ["차트 토큰", "데이터 시각화 색상", "차트 대체 콘텐츠", "차트 데이터 표"],
+        "when": {
+          "en": "Apply team tokens to Recharts. Use the same selected rows for the plot and alternative.content. Try ChartValueList for pairs or Table for comparisons.",
+          "ko": "Recharts에 팀 토큰을 적용합니다. 그래프와 alternative.content에 같은 범위의 데이터를 사용합니다. 이름과 값은 ChartValueList로, 여러 열 비교는 Table로 구성할 수 있습니다."
+        }
+      },
+      {
+        "export": "ChartValueList",
+        "en": ["chart value list", "exact chart values"],
+        "ko": ["차트 값 목록", "차트 상세 수치"],
+        "when": {
+          "en": "Show labeled values with the optional values module. Use ChartValues for one series row or Table for multiple columns.",
+          "ko": "선택 모듈 values로 이름과 값을 나열합니다. 한 행의 시리즈에는 ChartValues, 여러 열 비교에는 Table을 활용할 수 있습니다."
+        }
       }
     ],
     "exports": [
       "ChartContainer",
-      "chartColors"
+      "useChartNavigation",
+      "createChartMotion",
+      "useChartCursor",
+      "chartColors",
+      "chartSeries",
+      "chartValue",
+      "ChartFrame",
+      "ChartLegend",
+      "ChartValues",
+      "ChartTooltip",
+      "chartScale",
+      "chartShare",
+      "useChartVisibility",
+      "useChartSelection",
+      "useChartRange",
+      "ChartState",
+      "chartPercent",
+      "chartInterval",
+      "chartFlow",
+      "chartHierarchy",
+      "ChartValueList",
+      "ChartScaleLegend",
+      "useChartFocus",
+      "useChartMultiSelection",
+      "useChartDrill",
+      "chartThreshold"
     ],
     "tokens": [
       "spacing.sm",
@@ -133,6 +1205,262 @@
       "radius.md",
       "shadow.hint"
     ],
-    "client": true
+    "client": false,
+    "features": {
+      "navigation": {
+        "files": [
+          "chart-navigation.ts"
+        ],
+        "api": [
+          "useChartNavigation"
+        ],
+        "requires": [],
+        "capabilities": [
+          "chart.navigation"
+        ],
+        "inputs": [
+          "onBack",
+          "onHighlight"
+        ],
+        "standalone": {}
+      },
+      "motion": {
+        "files": [
+          "chart-motion.ts"
+        ],
+        "api": [
+          "createChartMotion"
+        ],
+        "requires": [],
+        "capabilities": [
+          "chart.motion"
+        ],
+        "inputs": [
+          "notify"
+        ],
+        "standalone": {}
+      },
+      "cursor": {
+        "files": [
+          "chart-cursor.ts"
+        ],
+        "api": [
+          "useChartCursor"
+        ],
+        "requires": [],
+        "capabilities": [
+          "chart.cursor"
+        ],
+        "inputs": [
+          "current",
+          "defaultCurrent",
+          "onChange"
+        ],
+        "standalone": {
+          "files": [
+            "chart-update.ts"
+          ]
+        }
+      },
+      "frame": {
+        "files": ["chart-frame.tsx"],
+        "api": ["ChartFrame"],
+        "requires": [],
+        "capabilities": ["chart.frame"],
+        "inputs": [
+          "heading",
+          "description",
+          "actions",
+          "legend",
+          "placement",
+          "footer",
+          "series",
+          "axisSummary",
+          "missingLabel",
+          "summary",
+          "detail"
+        ],
+        "standalone": {
+          "files": ["chart-series.ts"]
+        }
+      },
+      "legend": {
+        "files": ["chart-legend.tsx"],
+        "api": ["ChartLegend"],
+        "requires": [],
+        "capabilities": ["chart.legend"],
+        "inputs": ["series", "vertical", "hiddenKeys", "onActivate", "onHighlight", "renderMark", "value"],
+        "standalone": {
+          "files": ["chart-series.ts"]
+        }
+      },
+      "values": {
+        "files": ["chart-values.tsx"],
+        "api": ["ChartValues", "ChartValueList"],
+        "requires": [],
+        "capabilities": ["chart.values"],
+        "inputs": ["row", "series", "heading", "missing"],
+        "standalone": {
+          "files": ["chart-series.ts"]
+        }
+      },
+      "tooltip": {
+        "files": ["chart-tooltip.tsx"],
+        "api": ["ChartTooltip"],
+        "requires": ["values"],
+        "capabilities": ["chart.tooltip"],
+        "inputs": ["rows", "series", "label", "active", "activeIndex", "payload", "rowKey", "range", "missing", "resolve", "fallback"],
+        "standalone": {
+          "files": ["chart-series.ts"]
+        }
+      },
+      "scale": {
+        "files": ["chart-scale.ts"],
+        "api": ["chartScale", "chartShare", "chartThreshold"],
+        "requires": [],
+        "capabilities": ["chart.scale"],
+        "standalone": {}
+      },
+      "visibility": {
+        "files": ["chart-visibility.ts"],
+        "api": ["useChartVisibility"],
+        "requires": [],
+        "capabilities": ["chart.visibility"],
+        "inputs": ["mode", "hiddenKeys", "defaultHiddenKeys", "onChange"],
+        "standalone": { "files": ["chart-update.ts"] }
+      },
+      "selection": {
+        "files": ["chart-selection.ts"],
+        "api": ["useChartSelection"],
+        "requires": [],
+        "capabilities": ["chart.selection"],
+        "inputs": ["selected", "defaultSelected", "onChange"],
+        "standalone": {}
+      },
+      "range": {
+        "files": ["chart-range.ts"],
+        "api": ["useChartRange"],
+        "requires": [],
+        "capabilities": ["chart.range"],
+        "inputs": ["range", "defaultRange", "onChange"],
+        "standalone": { "files": ["chart-update.ts"] }
+      },
+      "state": {
+        "files": ["chart-state.tsx"],
+        "api": ["ChartState"],
+        "requires": [],
+        "capabilities": ["chart.state"],
+        "inputs": ["state", "height", "loading", "empty", "error"],
+        "standalone": {}
+      },
+      "parts": {
+        "files": ["chart-parts.ts"],
+        "api": ["chartPercent", "chartInterval"],
+        "requires": [],
+        "capabilities": ["chart.parts"],
+        "standalone": {}
+      },
+      "flow": {
+        "files": ["chart-flow.ts"],
+        "api": ["chartFlow"],
+        "requires": [],
+        "capabilities": ["chart.flow"],
+        "standalone": {}
+      },
+      "hierarchy": {
+        "files": ["chart-hierarchy.ts"],
+        "api": ["chartHierarchy"],
+        "requires": [],
+        "capabilities": ["chart.hierarchy"],
+        "standalone": {}
+      },
+      "scale-legend": {
+        "files": ["chart-scale-legend.tsx"],
+        "api": ["ChartScaleLegend"],
+        "requires": [],
+        "capabilities": ["chart.scale-legend"],
+        "inputs": ["label", "stops", "mark", "format", "ramp"],
+        "standalone": {}
+      },
+      "focus": {
+        "files": ["chart-focus.ts"],
+        "api": ["useChartFocus"],
+        "requires": [],
+        "capabilities": ["chart.focus"],
+        "inputs": ["highlighted", "pinned", "onHighlight", "onPin"],
+        "standalone": {}
+      },
+      "multi": {
+        "files": ["chart-multi.ts"],
+        "api": ["useChartMultiSelection"],
+        "requires": [],
+        "capabilities": ["chart.multi"],
+        "inputs": ["selected", "defaultSelected", "onChange"],
+        "standalone": { "files": ["chart-update.ts"] }
+      },
+      "drill": {
+        "files": ["chart-drill.ts"],
+        "api": ["useChartDrill"],
+        "requires": [],
+        "capabilities": ["chart.drill"],
+        "inputs": ["path", "onChange"],
+        "standalone": { "files": ["chart-update.ts"] }
+      }
+    },
+    "previewGroups": [
+      {
+        "en": "Lines and areas",
+        "ko": "선과 영역",
+        "previews": ["ViewsAndDownloads", "StepLine", "DailyArea", "StackedArea", "PercentArea", "ForecastBand"],
+        "style": true
+      },
+      {
+        "en": "Bars and layers",
+        "ko": "막대와 혼합",
+        "previews": ["Bars", "HorizontalGroups", "SignedStack", "PercentBars", "RangeBars", "MixedMeasures", "LayeredMeasures"],
+        "style": true
+      },
+      {
+        "en": "Slices and rings",
+        "ko": "원과 고리",
+        "previews": ["LabelledPie", "ShareBreakdown", "HalfDonut", "DoubleRing"],
+        "style": true
+      },
+      {
+        "en": "Distribution and profiles",
+        "ko": "분포와 특성",
+        "previews": ["PointComparison", "BubbleQuadrants", "ActivityHeatmap", "RadarProfiles", "RadialProgress"],
+        "style": true
+      },
+      {
+        "en": "Stages, hierarchy and flow",
+        "ko": "단계·계층·흐름",
+        "previews": ["FunnelStages", "StorageTreemap", "SunburstLevels", "FlowLinks"],
+        "style": true
+      },
+      {
+        "en": "Interaction and recovery",
+        "ko": "탐색과 복구",
+        "previews": ["LinkedTemperatures", "ChartLoading", "ChartEmpty", "ChartError"]
+      },
+      {
+        "en": "Native layers and linked views",
+        "ko": "원본 레이어와 탐색",
+        "previews": ["PersistentCursor", "MotionUpdates", "NativeLayers", "LinkedBrush", "FolderMap", "FolderRings"],
+        "style": true
+      },
+      {
+        "en": "Goals and distributions",
+        "ko": "목표와 분포",
+        "previews": ["TargetGauge", "BulletTargets", "Waterfall", "Histogram", "BoxPlot", "PriceCandles"],
+        "style": true
+      },
+      {
+        "en": "Time and custom marks",
+        "ko": "시간과 사용자 도형",
+        "previews": ["ScheduleRanges", "Lollipop", "StreamLayers", "CalendarHeatmap"],
+        "style": true
+      }
+    ]
   }
 }

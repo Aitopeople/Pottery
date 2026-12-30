@@ -7,6 +7,21 @@ import { tokenWrite } from "./usage.js";
 
 const systemDir = resolve(import.meta.dirname, "../../../../design-system");
 
+it("resolves an authored behavior to a public import and a separate stable link", async () => {
+  const real = loadCatalog((await loadContext(systemDir))!);
+  for (const [query, capability, symbol] of [
+    ["차트 범례", "chart.legend", "ChartLegend"], ["chart legend", "chart.legend", "ChartLegend"],
+    ["검색어 지우기", "filter-bar.search", "SearchField"], ["clear search", "filter-bar.search", "SearchField"],
+    ["직원 여러 명 선택", "combobox.selection", "Combobox"], ["상품 카드", "card.surface", "Card"],
+    ["검색 결과 전체 선택", "combobox.bulk", "selectionScope"], ["표 정렬", "table.sorting", "Table"],
+  ]) {
+    const hit = find(real, query, { kind: "component" }).hits[0];
+    expect(hit?.capability, query).toBe(capability);
+    expect(hit.write).toContain("{ " + symbol + " }");
+  }
+  expect(find(real, "Table", { kind: "component" }).hits[0].capability).toBeUndefined();
+});
+
 function token(path: string, light: string, extra: Partial<ResolvedToken> = {}): ResolvedToken {
   const [namespace, ...rest] = path.split(".");
   if (rest[rest.length - 1] === "default") rest.pop();

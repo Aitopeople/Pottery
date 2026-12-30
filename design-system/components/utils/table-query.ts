@@ -15,7 +15,7 @@ import * as React from "react";
 
 export type TableSortDirection = "asc" | "desc";
 
-/** The column a list is sorted by. The same shape as DataTable's `sort`. */
+/** The column a list is sorted by. The same shape as Table's `sort`. */
 export interface TableSort {
   key: string;
   direction: TableSortDirection;

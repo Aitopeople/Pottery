@@ -30,6 +30,7 @@
       "capabilities": [
         {
           "id": "form.submission",
+          "search": ["폼 제출", "Form submission"],
           "exports": ["Form"],
           "mode": "built-in",
           "summary": "Coordinate field validation and submission",

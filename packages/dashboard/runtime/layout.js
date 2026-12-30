@@ -117,7 +117,14 @@ export function measureLayout(doc = document, onIssue, onGuide) {
       : point && Number(grid.dataset.gridTracks?.split(" ")[Number(point)]);
     if (planned > 0 && tracks.length > planned)
       report("grid-tracks", planned + " → " + tracks.length, [grid], "warn");
-    if (tracks.length > 1 && (tracks.length - 1) * parseFloat(style.columnGap) >= grid.clientWidth)
+    // A percentage gap resolves against the content box, along the inline axis.
+    // Leave unresolved calc() and intrinsic expressions to geometry checks.
+    const inline = style.writingMode.startsWith("horizontal") ? grid.clientWidth : grid.clientHeight;
+    const available = inline - parseFloat(style.paddingInlineStart) - parseFloat(style.paddingInlineEnd);
+    const gap = style.columnGap;
+    const pixels = gap.endsWith("%") ? available * parseFloat(gap) / 100
+      : gap.endsWith("px") ? parseFloat(gap) : NaN;
+    if (available > 0 && tracks.length > 1 && (tracks.length - 1) * pixels >= available)
       report("grid-gaps", "grid gaps consume the available width", [grid]);
   }
   for (const list of doc.querySelectorAll("[data-slot=tabs-list]")) {
@@ -535,6 +542,125 @@ export function layoutBoundaries() {
     .sort((a, b) => Math.abs(a.before - innerWidth) - Math.abs(b.before - innerWidth)).slice(0, 24) };
 }
 
+// Measure only immediate sibling controls with a common axis.
+function controlGap(owner, hit, controls, visible) {
+  const gaps = [];
+  for (const sibling of [owner.previousElementSibling, owner.nextElementSibling]) {
+    if (!sibling?.matches(controls) || !visible(sibling)) continue;
+    const b = sibling.getBoundingClientRect();
+    const dx = Math.max(hit.left - b.right, b.left - hit.right);
+    const dy = Math.max(hit.top - b.bottom, b.top - hit.bottom);
+    if (dx <= 0 || dy <= 0) gaps.push(Math.round(Math.max(dx, dy)));
+  }
+  return gaps.length ? Math.min(...gaps) : null;
+}
+
+// Only sample the focused control. Never activate a user's actions.
+function focusSample(doc, owner, box) {
+  if (doc.activeElement !== owner) return null;
+  const x = box.left + box.width / 2, y = box.top + box.height / 2;
+  const dx = Math.max(0, box.width / 2 - 2), dy = Math.max(0, box.height / 2 - 2);
+  let matched = 0;
+  for (const [cx, cy] of [[x, y], [x - dx, y], [x + dx, y], [x, y - dy], [x, y + dy]]) {
+    const top = doc.elementFromPoint(cx, cy);
+    if (!top) return null;
+    if (owner.contains(top)) matched++;
+  }
+  return matched;
+}
+
+// An optional, transient inventory for the open preview. Never send text, IDs or class names.
+// Sample mounted regions and SVG controls only on demand. Keep product content in the frame.
+function compositionSummary(doc) {
+  const regions = [], icons = [];
+  const theme = doc.defaultView.getComputedStyle(doc.documentElement);
+  const rem = parseFloat(theme.fontSize);
+  const canvases = ["sm", "md", "lg", "xl"].map(key => {
+    const value = theme.getPropertyValue("--spacing-icon-" + key).trim();
+    return value.endsWith("rem") ? parseFloat(value) * rem : value.endsWith("px") ? parseFloat(value) : NaN;
+  }).filter(Number.isFinite);
+  let partial = false, inspected = 0;
+  const kinds = 'header,footer,aside,nav,section,[data-slot="sidebar-group"],[role="tree"]';
+  const controls = 'button,a[href],[role="button"],[role="treeitem"],[role="tab"],[role="menuitem"],summary';
+  const visible = el => el.getClientRects().length && !el.closest('[hidden],[inert],[aria-hidden="true"]') &&
+    el.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) !== false;
+  const kind = el => el?.matches('[data-slot="sidebar-group"]') ? "group" :
+    el?.matches('[role="tree"]') ? "tree" : el?.localName ?? "other";
+  const px = value => value.endsWith("px") ? Math.round(parseFloat(value)) : null;
+  for (const el of doc.querySelectorAll(kinds + ',svg')) {
+    if (++inspected > 600) { partial = true; break; }
+    if (el.localName === "svg") {
+      const owner = el.closest(controls);
+      if (!owner || !visible(owner) || !el.getClientRects().length ||
+        el.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) === false) continue;
+      const box = el.getBoundingClientRect(), hit = owner.getBoundingClientRect();
+      if (!box.width || !box.height || !hit.width || !hit.height) continue;
+      const area = kind(owner.closest(kinds));
+      const size = Math.round(Math.max(box.width, box.height));
+      const target = Math.round(Math.min(hit.width, hit.height));
+      const inner = owner.querySelector(':scope > [data-slot="button-surface"]');
+      const surfaceBox = inner?.getBoundingClientRect() ?? hit;
+      const surface = owner.matches('[data-slot="button"]:not([data-unstyled])')
+        ? Math.round(Math.min(surfaceBox.width, surfaceBox.height)) : null;
+      const marked = el.closest("[data-pottery-source]")?.getAttribute("data-pottery-source");
+      const source = marked === "custom" ? "custom" : marked === "lucide" || el.classList.contains("lucide") ? "lucide" : "other";
+      const scale = source !== "lucide" || !canvases.length || Math.abs(box.width - box.height) > 0.5
+        ? null : canvases.some(value => Math.abs(value - box.width) < 0.5);
+      const gap = controlGap(owner, hit, controls, visible);
+      const matched = focusSample(doc, owner, hit);
+      const group = icons.find(g => g.area === area && g.size === size && g.target === target &&
+        g.surface === surface && g.source === source && g.scale === scale && g.gap === gap && g.matched === matched);
+      if (group) group.count++;
+      else if (icons.length < 16) icons.push({ area, size, surface, target, source, scale, gap, matched, count: 1 });
+      else partial = true;
+    } else if (visible(el)) {
+      if (regions.length >= 16) { partial = true; continue; }
+      const css = doc.defaultView.getComputedStyle(el), box = el.getBoundingClientRect();
+      const layout = /flex|grid/.test(css.display);
+      regions.push({ area: kind(el), width: Math.round(box.width), height: Math.round(box.height),
+        row: layout ? px(css.rowGap) : null, column: layout ? px(css.columnGap) : null });
+    }
+  }
+  return { regions, icons, partial };
+}
+
+const buttonVariants = new Set(["primary", "secondary", "soft", "text", "ghost", "danger", "custom"]);
+function buttonSummary(doc) {
+  const buckets = new Map();
+  const result = { groups: [], bordered: 0, rowBorders: 0, icons: 0, pressed: 0, expanded: 0, busy: 0, disabled: 0 };
+  for (const el of doc.querySelectorAll('[data-slot="button"]')) {
+    if (el.closest('[hidden],[inert],[aria-hidden="true"]') || !el.getClientRects().length ||
+        el.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) === false) continue;
+    const box = el.getBoundingClientRect();
+    const css = doc.defaultView.getComputedStyle(el.querySelector(':scope > [data-slot="button-surface"]') ?? el);
+    if (!box.width || !box.height || css.visibility !== "visible" || css.opacity === "0") continue;
+    const type = el.hasAttribute("data-unstyled") ? "unstyled" :
+      buttonVariants.has(el.dataset.variant) ? el.dataset.variant : "unknown";
+    const group = buckets.get(type) ?? { variant: type, total: 0, rows: 0 };
+    const row = !!el.closest('tr,li,[role="row"],[role="listitem"]');
+    group.total++;
+    if (row) group.rows++;
+    buckets.set(type, group);
+    // Approximate four-sided borders separately from variant. Ignore focus outlines and shadows.
+    if (["Top", "Right", "Bottom", "Left"].every(side => {
+      const color = css["border" + side + "Color"];
+      return parseFloat(css["border" + side + "Width"]) > 0 &&
+        !["none", "hidden"].includes(css["border" + side + "Style"]) &&
+        color !== css.backgroundColor && !/^(?:rgba\(.+,\s*0\)|.+\/\s*0%?\))$/.test(color);
+    })) {
+      result.bordered++;
+      if (row) result.rowBorders++;
+    }
+    if (el.hasAttribute("data-icon-only")) result.icons++;
+    if (el.getAttribute("aria-pressed") === "true") result.pressed++;
+    if (el.getAttribute("aria-expanded") === "true") result.expanded++;
+    if (el.getAttribute("aria-busy") === "true") result.busy++;
+    if (el.matches(':disabled,[aria-disabled="true"],[data-disabled]')) result.disabled++;
+  }
+  result.groups = [...buckets.values()];
+  return result;
+}
+
 /**
  * The preview runs on a different origin. Measure in its document and return plain boxes for
  * the dashboard to draw outside the iframe. No injected markers, clickable overlay or sample copy.
@@ -611,6 +737,8 @@ export function setupLayoutLab(post, currentId) {
         }
       }
       const result = { type: "pottery:layout", id: msg.id, revision: msg.revision, width: innerWidth, height: innerHeight, failed, count, issues, guides };
+      if (msg.composition && !failed) result.composition = compositionSummary(document);
+      if (msg.buttons && !failed) result.buttons = buttonSummary(document);
       if (msg.boundaries && !failed) result.boundaries = boundaries ??= layoutBoundaries();
       const next = JSON.stringify(result);
       if (next !== previous) post(result);
@@ -628,7 +756,9 @@ export function setupLayoutLab(post, currentId) {
     };
     const observer = new MutationObserver(queue);
     observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true,
-      attributeFilter: ["style", "class", "dir", "hidden", "data-state", "data-side", "aria-expanded", "aria-hidden", "open"] });
+      attributeFilter: ["style", "class", "dir", "hidden", "data-state", "data-side", "aria-expanded", "aria-hidden", "open",
+        ...(msg.composition ? ["inert", "role", "href", "data-slot", "width", "height", "aria-current", "aria-selected"] : []),
+        ...(msg.buttons ? ["inert", "role", "data-slot", "data-variant", "data-unstyled", "data-icon-only", "aria-pressed", "aria-busy", "disabled", "data-disabled", "aria-disabled"] : [])] });
     observer.observe(document.head, { childList: true, subtree: true, characterData: true });
     observer.observe(html, { attributes: true });
     const sizes = new ResizeObserver(queue);

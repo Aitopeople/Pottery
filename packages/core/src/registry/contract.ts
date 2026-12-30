@@ -17,6 +17,8 @@ export interface Capability {
   exports: string[];
   mode: typeof capabilityModes[number];
   summary: string;
+  /** Optional bilingual lookup phrases. Never a required layout or a usage restriction. */
+  search?: string[];
   props?: string[];
   caller?: string;
   uses?: string[];
@@ -55,6 +57,10 @@ export interface ComponentContract {
 export function readContract(value?: ComponentContract) {
   return value?.version === 1 || value?.version === 2 ? value : undefined;
 }
+export function discoveryTargets(contract?: ComponentContract) {
+  return readContract(contract)?.capabilities.map(({ id, exports, search }) => ({ id, exports, ...(search && { search }) }));
+}
+
 export function capabilityTerms(contract?: ComponentContract) {
   return readContract(contract)?.capabilities.map(c => c.summary).join(" ");
 }
@@ -88,6 +94,7 @@ export function validateContract(name: string, dir: string, symbols: string[], f
   for (const c of capabilities) {
     unique(c.id);
     requireValue(capabilityModes.includes(c.mode) && text(c.summary) && Array.isArray(c.exports) && c.exports.length, "invalid capability " + c.id);
+    requireValue(c.search === undefined || (Array.isArray(c.search) && c.search.every(text)), "invalid search phrases " + c.id);
     for (const symbol of c.exports) {
       requireValue(symbols.includes(symbol), "unknown export " + symbol);
       owners.add(symbol);

@@ -10,7 +10,9 @@
   "registryDependencies": [
     "utils"
   ],
+  "dependencies": ["lucide-react"],
   "files": [
+    {"path":"tree-propagation.ts","target":"tree-propagation.ts","type":"registry:ui"},
     {
       "path": "tree.tsx",
       "target": "tree.tsx",
@@ -26,8 +28,10 @@
     "contract": {
       "version": 2,
       "capabilities": [
+        {"id":"tree.propagation","search": ["하위 항목 선택", "Select descendants"],"exports":["branchSelection"],"mode":"composable","summary":"Propagate selection through loaded branches"},
         {
           "id": "tree.hierarchy",
+          "props": ["Tree.disclosureSide", "Tree.indent", "Tree.rowClassName", "Tree.expansionTrigger", "Tree.selectedIds", "Tree.onSelectedIdsChange", "Tree.expanded", "Tree.onExpandedChange", "Tree.renderNode", "Tree.windowing"],
           "exports": ["Tree"],
           "mode": "built-in",
           "summary": "Navigate a nested set of expandable items",
@@ -35,6 +39,7 @@
         },
         {
           "id": "tree.reveal",
+          "search": ["현재 항목 표시", "Reveal current item"],
           "exports": ["Tree"],
           "mode": "built-in",
           "summary": "Expand ancestors of a selected descendant",
@@ -42,6 +47,8 @@
         }
       ],
       "verificationCases": [
+        {"id":"tree.composition-unit","capabilities":["tree.hierarchy"],"given":"Navigate a nested set of expandable items","action":"Run the referenced test.","expected":"Keeps trailing disclosure independent from row selection","evidence":{"kind":"unit","file":"tree.test.tsx","test":"keeps trailing disclosure independent from row selection"}},
+        {"id":"tree.propagation-unit","capabilities":["tree.propagation"],"given":"Propagate selection through loaded branches","action":"Run the referenced test.","expected":"preserves unrelated choices and skips disabled nodes","evidence":{"kind":"unit","file":"tree-propagation.test.tsx","test":"preserves unrelated choices and skips disabled nodes"}},
         {
           "id": "tree.unit",
           "capabilities": ["tree.hierarchy"],
@@ -109,28 +116,30 @@
           }
         }
       ],
-      "examples": []
+      "examples": [
+        {"id":"tree.example-trailing","capabilities":["tree.hierarchy"],"summary":"Trailing disclosure and independent selection","target":"tree.stories.tsx::TrailingDisclosure"},
+        {"id":"tree.example-branch-choices","capabilities":["tree.hierarchy","tree.propagation"],"summary":"Choose a branch without opening it","target":"tree.stories.tsx::BranchChoices"}
+      ]
     },
+    "features": {"propagation":{"files":["tree-propagation.ts"],"api":["branchSelection"],"capabilities":["tree.propagation"],"standalone":{}}},
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"
     },
     "roles": [
-      {
-        "export": "Tree",
-        "en": ["hierarchical list", "navigate branches", "nested tree"],
-        "ko": ["계층 목록", "트리 탐색", "중첩 가지 펼치기"],
-        "when": {"en": "Expand branches and navigate a hierarchy with arrow keys. Use Accordion for independent sections.", "ko": "가지별로 펼치고 방향키로 탐색한다. 독립된 제목만 접으려면 Accordion을 쓴다."}
-      }
+      {"export":"Tree","en":["trailing disclosure","tree indentation"],"ko":["트리 들여쓰기","오른쪽 펼침 아이콘"],"when":{"en":"Position the disclosure separately from indentation and row selection.","ko":"펼침 아이콘의 위치와 들여쓰기, 행 선택을 각각 정합니다."}},
+      {"export":"Tree","en":["hierarchical list","navigate branches","nested tree","multiple tree selection"],"ko":["계층 목록","트리 탐색","중첩 가지 펼치기","트리 다중 선택"],"when":{"en":"Use expansionTrigger=\"icon\" to separate expansion from selection. Control expanded and selectedIds independently. Supply loaded nodes and fixed row heights only when needed.","ko":"화살표로 펼치고 행으로 선택할 수 있습니다. 펼침·다중 선택·지연 로딩·고정 높이 가상화를 따로 설정합니다."}},
+      {"export":"branchSelection","en":["select descendants"],"ko":["하위 항목 일괄 선택"],"when":{"en":"Propagate selection through loaded branches.","ko":"불러온 항목에 한해 상위와 하위 선택을 각각 연동합니다."}}
     ],
-    "exports": [
-      "Tree"
-    ],
+    "exports": ["Tree","branchSelection"],
     "tokens": [
       "color.surface.muted",
       "color.primary.subtle",
       "color.primary.fg",
       "spacing.xs",
+      "spacing.lg",
+      "spacing.touch",
+      "spacing.control-md",
       "color.primary.default",
       "color.fg.default",
       "color.fg.subtle",

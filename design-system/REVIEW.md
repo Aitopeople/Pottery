@@ -1,5 +1,7 @@
 # Design review checklist
 
+Use this checklist for a component maturity decision. For routine edits, follow the [development checks](../CONTRIBUTING.md#choosing-checks-during-development). Start with the relevant capability and verification case. Reuse matching evidence and record which user-visible decisions still need a reviewer.
+
 Use [Elevation, typography and interaction](FOUNDATIONS.md) to check visual depth and portal order separately. Compare press, busy and returning focus with matched data. Check 360px touch, 320 CSS px reflow and browser zoom through 200% separately. Use root font stress results for observation in Drift.
 
 The experimental → beta gate in [MATURITY.md](MATURITY.md) ends with a human step: the implementation matches the spec. The machine gates have already checked that the spec has its sections, that each listed variant and state has a story, and that axe and the keyboard test pass. The reviewer checks what a machine cannot: that what renders is what the spec describes.
@@ -18,11 +20,10 @@ Each beta or stable component without a recorded review is marked `design review
 
    ```bash
    pnpm build
-   cd design-system && node ../packages/cli/dist/index.js tokens build && node ../packages/cli/dist/index.js registry build
-   cd ../tests/consumer && pnpm pottery dev
+   cd tests/consumer && pnpm pottery dev
    ```
 
-   If the component changed since the example installed it, reinstall it first: `pnpm pottery add <name> --overwrite`.
+   In a configured product, inspect `pnpm pottery add <name> --examples --dry-run --json` for local edits and required packages before refreshing examples.
 2. Open the **Components** screen and pick the component. Its spec is in the **Spec** tab beside the preview. Keep `spec.md` open too.
 
 ## Check

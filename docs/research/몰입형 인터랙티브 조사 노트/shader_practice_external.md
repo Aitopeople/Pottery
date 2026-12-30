@@ -290,7 +290,7 @@ README의 최상위 폴더(https://github.com/patriciogonzalezvivo/lygia):
 16. **디더 상시 적용**: 최종 출력에 IGN(기본) 또는 64² 블루노이즈(high)를 ±0.5/255(삼각 분포)로 더한다. 그라데이션 계열 프리셋은 디더를 끌 수 없게 한다(§5.9).
 
 ### D. 가시성, 전력, 접근성
-17. IntersectionObserver로 화면 밖이면 정지(마지막 프레임 유지)한다. `visibilitychange` 숨김이면 정지한다. 폴드 아래 씬은 진입 200px 전에 lazy 초기화한다 [inf](Unicorn lazyLoad, §3.3).
+17. IntersectionObserver로 화면 밖이면 정지(마지막 프레임 유지)한다. `visibilitychange` 숨김이면 정지한다. 폴드 아래 씬은 진입 200px 전에 lazy 초기화한다 [inf] (Unicorn lazyLoad, §3.3).
 18. `prefers-reduced-motion: reduce`이면 시간 진행 0(정지 프레임 1장), 스크롤 결합은 진행도 스냅 또는 크로스페이드로 대체한다. `prefers-reduced-transparency`(Chromium만)이면 유리와 블러 재질을 불투명 대체로 바꾼다. `saveData`이면 정적 포스터로 간다(§5.8).
 
 ### E. 스크롤 결합

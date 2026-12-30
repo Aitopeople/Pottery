@@ -281,3 +281,22 @@ it("exposes portal slots without requiring descendant selectors", async () => {
   expect(option.className).toBe("choice");
   expect(option.closest(".surface")).toBeTruthy();
 });
+
+it("forgets the label of a removed value after the result set changes", () => {
+  const view = (value: string[], options: typeof carriers) => <Combobox multiple options={options} value={value} aria-label="Choose" />;
+  const { rerender } = render(view(["cj"], carriers));
+  rerender(view([], []));
+  rerender(view(["cj"], []));
+  expect(chips()).toEqual(["cj"]);
+});
+
+it("keeps filtered groups, disabled choices and a compact summary independent", async () => {
+  const user = userEvent.setup();
+  render(<Combobox multiple defaultValue={["b"]} aria-label="Choose" renderSummary={items => items.length + " chosen"}
+    options={[{ value:"a", label:"A", group:"Group", disabled:true }, {value:"b", label:"B", group:"Group"}]} />);
+  expect(screen.getByText("1 chosen")).toBeTruthy();
+  await user.click(screen.getByRole("combobox"));
+  expect(await screen.findByText("Group")).toBeTruthy();
+  expect(screen.getByRole("option", {name:"A"}).getAttribute("aria-disabled")).toBe("true");
+  expect(chips()).toEqual(["B"]);
+});

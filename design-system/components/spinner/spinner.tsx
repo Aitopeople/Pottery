@@ -1,7 +1,9 @@
+import { LoaderCircle } from "lucide-react";
+import { PotteryIcon } from "@/lib/pottery-icons";
 import { useLabels } from "@/components/ui/pottery-provider";
 import { cn } from "@/lib/utils";
 
-const sizes = { sm: "size-(--spacing-md)", md: "size-(--spacing-lg)", lg: "size-(--spacing-xl)" } as const;
+const sizes = { sm: [16, "size-(--spacing-md)"], md: [24, "size-(--spacing-lg)"], lg: [32, "size-(--spacing-xl)"] } as const;
 
 const text = { en: { label: "Loading" }, ko: { label: "불러오는 중" } };
 
@@ -16,10 +18,8 @@ export function Spinner({ size = "md", label, className }: SpinnerProps) {
   const l = useLabels(text, { label });
   return (
     <span role="status" data-slot="spinner" className={cn("inline-flex", className)}>
-      <svg className={cn("animate-spin text-primary motion-reduce:animate-none", sizes[size])} viewBox="0 0 24 24" fill="none" aria-hidden>
-        <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.2" strokeWidth="3" />
-        <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-      </svg>
+      <PotteryIcon name="loading" glyph={LoaderCircle} size={sizes[size][0]}
+        className={cn("animate-spin text-primary motion-reduce:animate-none", sizes[size][1])} />
       <span className="sr-only">{l.label}</span>
     </span>
   );

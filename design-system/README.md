@@ -1,16 +1,25 @@
 # @ptry/design-system
 
-Pottery's default design system: token sources and generated `tokens.css`, 100 UI components and 3 supporting registry entries, specs in English and Korean, and Drift rules.
+Pottery's default design system provides source you can edit in your product.
 
-Use it from a product with the Pottery CLI:
+- **[Foundations](FOUNDATIONS.md)** cover shared tokens, typography, spacing, layout, interaction and accessibility. See [Surfaces](SURFACES.md) and [Dark mode](DARK-MODE.md) for specific decisions.
+- **[Components](components/)** include 100 UI components. The registry also contains three shared modules, `utils`, `motion-base` and `effects`. Each component's `registry-item.json` describes capabilities, verification cases and examples in `meta.contract`. Read its English `spec.md` for usage.
+- **[Patterns](../docs/composition.md)** link related decisions to existing capabilities. [Discovery metadata](discovery.json) groups the catalog and supplies bilingual guidance. Choose your own page structure, visual style and feature combinations.
 
-```bash
-pnpm add -D @ptry/cli @ptry/design-system
-pnpm pottery init --package @ptry/design-system --components button,table
+## Use in a product
+
+Follow the [quick start](../README.md#quick-start) to configure the app. In an initialized project, inspect the API and preview the installation.
+
+```sh
+pnpm pottery find --kind component "chart legend" --json
+pnpm pottery info table --api --json
+pnpm pottery add table --with sorting,selection --dry-run --json
 ```
 
-Components are copied into your project (`src/components/ui`), so you own and can edit them; `pottery add` never overwrites a file you changed.
+Use `pottery add table` for markup alone. Add selected features as needed, or request preview stories separately with `--examples`. Review local edits and the dependencies printed by the CLI. See [Table](components/table/spec.md), [Chart](components/chart/spec.md) and [Sparkline](components/sparkline/spec.md) for independent entry points.
 
-To make your own design system, copy this folder from the repository, change its tokens and components, and run `pottery tokens build` and `pottery registry build`. Component maturity levels and promotion gates are in [MATURITY.md](MATURITY.md).
+## Maintain a design system
 
-Docs: https://github.com/Aitopeople/Pottery#readme
+Edit token sources and component files. Build with `pottery tokens build` and `pottery registry build` from the design-system directory. Keep discovery links optional. See [maturity and promotion](MATURITY.md), [design review](REVIEW.md) and [contributing](../CONTRIBUTING.md).
+
+[설계 기준](FOUNDATIONS.ko.md) · [컴포넌트 현황](../docs/component-map.ko.md) · [활용 패턴](../docs/composition.ko.md) · [문서 안내](../docs/README.md)

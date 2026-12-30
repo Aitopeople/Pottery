@@ -1,3 +1,5 @@
+import { Check, Circle, Eye, EyeOff } from "lucide-react";
+import { PotteryIcon } from "@/lib/pottery-icons";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
@@ -38,22 +40,11 @@ export interface PasswordFieldProps extends Omit<InputProps, "value" | "defaultV
   className?: string;
 }
 
-function EyeIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
-      <path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z" />
-      <circle cx="8" cy="8" r="2" />
-    </svg>
-  );
-}
-
 function RuleMark({ met }: { met: boolean }) {
   return (
     // One line high, so the mark sits on the middle of the rule's first line at any text size.
     <span aria-hidden className={cn("flex h-lh shrink-0 items-center", met && "text-success-fg")}>
-      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-        {met ? <path d="M3 7.5l2.5 2.5L11 4.5" /> : <circle cx="7" cy="7" r="4.25" />}
-      </svg>
+      <PotteryIcon name={met ? "check" : "pending"} glyph={met ? Check : Circle} size="sm" />
     </span>
   );
 }
@@ -175,7 +166,7 @@ export function PasswordField({
             onClick={toggle}
             className="mr-3xs"
           >
-            <EyeIcon />
+            <PotteryIcon name={revealed ? "hidePassword" : "showPassword"} glyph={revealed ? EyeOff : Eye} className="shrink-0" />
           </Button>
         )}
       </InputGroup>

@@ -13,6 +13,16 @@ For `pottery-review` R9 and R10. Use the parts that apply.
 - A passing viewport check misses content outside its parent's padding, rounded edges and axis labels: look at those. Keep one deliberate scrolling case as a control.
 - Report runtime failures, visual changes and approval separately. A total without a way to reproduce it is not evidence.
 
+## Navigation and density
+
+In the existing preview, can people distinguish identity, disclosure, destinations and current location? When a panel gives way to desktop navigation, notice where focus lands and whether that row is in view. Check layout → Icons and spacing compares the icon canvas, surface, control box and adjacent gaps. Focus a control to sample its center and four edges without activating it. Samples can suggest occlusion but cannot prove activation. A custom size or a target below 44px alone does not establish failure. Margins and alignment can change actual separation. Report a concrete collision, lost action or ambiguous relationship. Preserve intentional differences. No extra run or size quota follows from these observations.
+
+## Repeated actions
+
+When emphasis is in question, compare intended priority with the rows readers actually see. In the dashboard, Check layout → Button usage optionally shows rendered Pottery buttons in the current preview, including mounted rows outside the viewport. Compare row and list counts with the overall mix. CSS may add or remove borders independently of the declared variant. A rendered count is neither a count of source sites nor a styling target. An intentional choice, including unstyled artwork, needs no exception.
+
+Look for a concrete cost such as a lost focus ring, ambiguous next action or selection hidden by competing boundaries. Use existing evidence. No additional run is required just to collect counts.
+
 ## Overlays and states
 
 Look at a menu inside a dialog, the order Escape closes things, where focus returns, and loading, selected and pressed states without motion.

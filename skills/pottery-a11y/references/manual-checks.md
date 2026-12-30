@@ -16,7 +16,7 @@ For `pottery-a11y` A3, A5 and A14 to A16: what verify does not do for you.
 - `browserZoom:2` samples layout at 110%, 125%, 150% and 175% before the flow. At 200% it runs the authored flow, layout and axe. Check intermediate interactions by hand. A missing zoom reading is a coverage gap.
 - `textScale:2` changes the root font. Its stress observations, including 360×280 with Korean text, do not establish WCAG conformance or require a visual redesign.
 - Check the last digit of a date and short button labels with a scrollbar taking its space.
-- For a dense grid, record the measured exceptions to 44px and keep desktop density separate.
+- For dense controls keep desktop density separate from touch comfort. At AA, check the [24px minimum and exceptions](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html). For the spacing exception, a 24px circle centered on each undersized box must avoid other targets and their undersized circles. The [44px enhanced criterion](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html) has no spacing exception. A browser may redirect a tap in a gap to a nearby control. When neighboring actions compete, use a safe fixture to distinguish touch behavior from box geometry.
 
 ## Panels, sticky bars and scenes
 

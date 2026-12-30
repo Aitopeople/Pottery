@@ -151,6 +151,8 @@ describe("interaction and typography roles", () => {
     expect(css).toContain("--shadow-drag: none;");
     expect(css).toContain("--text-entry: 1.125rem;");
     expect(css).toContain("--spacing-touch: 2.75rem;");
+    expect(css).toContain("--spacing-touch-lg: 3rem;");
+    expect(css).toContain("--spacing-icon-xl: 1.5rem;");
     expect(css).toContain("--layer-menu: 10;");
   });
 });

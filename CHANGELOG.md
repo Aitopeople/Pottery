@@ -4,8 +4,14 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 
 ## 0.7.4 — Unreleased
 
+- The dashboard now links Foundations, Components and Patterns to individual capabilities. English and Korean purpose searches can return a capability ID and a direct import. `info --brief --spec` includes related guidance.
+- Table brings native markup and optional TanStack features together. For new installations choose `table` and select features with `--with`. Review existing DataTable imports before migrating copied code.
+- Chart supports the twelve Recharts chart types and optional modules. Sparkline can render independently of Recharts.
+- Control, icon and pointer target sizes can vary independently. Default UI icons use Lucide with scoped overrides. Layout and spacing guidance covers dense navigation and responsive sections.
+- Component contracts separate capabilities, verification cases and examples. Development checks can target one case or changed screens. Drift separates extra stress observations from browser zoom results.
+
 - `pottery find --kind component` now keeps alternatives for open-ended requests to pick a list item, choose a date or show a notification, even with `--limit 1`. A single incidental match in a description no longer suggests a component for longer queries such as “orbital period of Jupiter”.
-- `pottery find` now ranks DataTable first for requests such as “expand a row to inspect order details” and “표에서 행을 펼쳐 상세 내역 보기”. It uses short Korean table terms and English action forms alongside other words in the same role phrase. Exact export names and role aliases still determine imports.
+- `pottery find` now ranks Table first for requests such as “expand a row to inspect order details” and “표에서 행을 펼쳐 상세 내역 보기”. It uses short Korean table terms and English action forms alongside other words in the same role phrase. Exact export names and role aliases still determine imports.
 - Drift now warns about a raw color inside a longer value: a gradient or shadow in a class (`shadow-[0_0_20px_#8b5cf6]`), in an inline style or in a stylesheet, a property written as a class (`[background:#8b5cf6]`) and a class with a type hint (`text-[color:#f00]`). These are warnings even where a raw color is an error, so existing code does not start failing. Masks, `url(#id)`, quoted text and colors computed from data are left alone.
 - `invented-metric` also finds audiences nobody counted, such as “Trusted by 10,000+ teams” and “1만 개 팀이 선택했어요”. `copy-terms` finds praise that fits any product, such as “supercharge” and “혁신적”.
 - In a dark theme, light effects (`aurora`, `light-rays`, `light-trails`, `line-waves`, `plasma-volume`, `starfield` and `neon`) now reach the page as bright as they were computed, so they look brighter than before. Check text that sits over them. Opacity, masks, shapes and grain are unchanged. An effect of your own can opt in with `lit: true`.

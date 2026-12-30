@@ -11,8 +11,9 @@ Choose the heading level, subject and actions. Let PageShell space top-level sec
 ## Usage
 
 - Use for the top-level regions of a page (summary, recent orders, settings groups), as direct siblings inside a Container.
-- For spacing between elements inside a section, use Stack.
-- Don't use it for a bordered surface: use Card inside the Section.
+- Set gap on Section for a local column. Set rowGap and columnGap independently, including zero, with the same tokens, CSS lengths and respondTo basis as Stack. Override the display or direction locally for grids or wrapping rows. A local gap owns direct sibling spacing, even when a child opts into auto. Leave gaps unset for normal flow.
+- Use as="header" or as="footer" independently of spacing. Native landmark semantics depend on the ancestor. Put page-wide regions outside main when they should be site landmarks. Choose the brand, destinations, actions and help that belong together. Split or wrap groups based on content. Preserve their reading order. → SiteRegions
+- Nest a tighter group inside a looser section when it helps readers pair a label with its value. Keep intentional offsets. → LocalRhythm
 
 ## Variants
 

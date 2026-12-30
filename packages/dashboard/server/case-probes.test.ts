@@ -54,7 +54,7 @@ describe("registry browser checks", () => {
     const before = { rows: [{ id: "a", value: 1 }, { id: "b", value: 3 }] };
     const after = { rows: [...before.rows].reverse(), sort: "descending" };
     for (const busy of [true, false]) {
-      const input = fixture(before, "data-table.pending");
+      const input = fixture(before, "table.pending");
       input.page.locator = () => ({ click: vi.fn() }) as unknown as ReturnType<PwPage["locator"]>;
       input.page.waitForFunction = vi.fn();
       vi.mocked(input.page.evaluate).mockResolvedValueOnce(before)

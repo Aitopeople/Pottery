@@ -12,7 +12,7 @@ Distinguish first use, no matches and cleared data. Supply an appropriate next a
 
 - Use where a list, table or search result has no data: a new account, a filter with no matches, a cleared inbox.
 - Write both why it is empty (`title`) and what to do next (`description`, and an `action` when there is one).
-- Inside Data Table, use its `empty` prop instead: it keeps the message in the table.
+- For a Table model, use `feedback({ empty: <Empty title="No matches" /> })` with the feedback module to keep the message inside the table.
 - Don't use it for errors: when loading failed, use Alert with a retry. While data loads, use Skeleton or Spinner.
 
 ## Variants

@@ -232,3 +232,13 @@ describe("TimeField in a Field", () => {
     expect(group.getAttribute("aria-describedby")).toBe(screen.getByText("Between 9 AM and 6 PM").id);
   });
 });
+
+it("can preserve a typed minute while using a 15 minute step", async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<TimeField locale="en" hourCycle={24} minuteStep={15} minuteRounding="preserve" defaultValue="09:00" onChange={onChange} />);
+  part("Minute").focus();
+  await user.keyboard("59");
+  expect(onChange).toHaveBeenLastCalledWith("09:59");
+  expect(part("Minute").getAttribute("aria-valuemax")).toBe("59");
+});

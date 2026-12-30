@@ -326,7 +326,7 @@ export function setJsxProps(code: string, line: number, column: number, expected
     const conflict = () => new SourceEditError(coreMessages().source.computedProp(key, source || expectedName));
     if (!field?.options || named.length > 1 || attrs.length !== opening.attributes.length ||
         Object.hasOwn(props, key) || /\/\*|\/\//.test(source)) throw conflict();
-    const valid = (v: PropValue) => typeof v === (field.numeric ? "number" : "string") && field.options!.includes(String(v));
+    const valid = (v: PropValue) => typeof v === (field.numeric || field.numericOptions?.includes(String(v)) ? "number" : "string") && field.options!.includes(String(v));
     const map = readPoints(existing?.value, source);
     const values = map ?? {};
     if (existing && !map) {
@@ -706,7 +706,7 @@ export function extractPropsSchema(code: string, component: string, options: { d
     const literals: Node[] = !options.declarations && resolved?.type === "TSUnionType" ? resolved.types : [];
     const numbers = literals.filter(v => v.literal?.type === "NumericLiteral").map(v => String(v.literal.value));
     const numeric = numbers.length > 0 && numbers.length === literals.length;
-    const mixed = !numeric && !responsive && numbers.length > 0 &&
+    const mixed = !numeric && numbers.length > 0 &&
       literals.every(v => v.literal?.type === "NumericLiteral" ||
         (v.literal?.type === "StringLiteral" && !numbers.includes(v.literal.value)));
     const schema = m.type === "TSMethodSignature" ? undefined

@@ -12,6 +12,10 @@ const embla = vi.hoisted(() => {
     prev: false,
     next: true,
     inView: [0] as number[],
+    rootNode: () => document.querySelector<HTMLElement>('[data-slot="carousel"]')!,
+    selectedScrollSnap: () => 0,
+    scrollSnapList: () => [0, 1],
+    scrollTo: vi.fn(),
     nodes: [] as HTMLElement[],
     slidesInView: () => api.inView,
     slideNodes: () => api.nodes,
@@ -167,4 +171,16 @@ describe("Carousel direction and motion", () => {
     await user.click(button("Next slide"));
     expect(embla.scrollNext).toHaveBeenLastCalledWith(true);
   });
+});
+
+it("lets callers replace controls and navigate by snap index", async () => {
+  const change = vi.fn();
+  render(<Carousel options={{ align: "center" }} onIndexChange={change}
+    renderControls={({ goTo, count }) => <button onClick={() => goTo(1)}>Last of {count}</button>}>
+    <CarouselItem>A</CarouselItem><CarouselItem>B</CarouselItem>
+  </Carousel>);
+  expect(embla.options).toMatchObject({ align: "center" });
+  expect(change).toHaveBeenCalledWith(0);
+  await userEvent.click(button("Last of 2"));
+  expect(embla.scrollTo).toHaveBeenCalledWith(1, expect.any(Boolean));
 });

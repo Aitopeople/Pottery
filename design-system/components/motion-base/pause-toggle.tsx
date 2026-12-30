@@ -1,3 +1,5 @@
+import { Play, Pause } from "lucide-react";
+import { PotteryIcon } from "@/lib/pottery-icons";
 import * as React from "react";
 import { Toggle } from "@base-ui/react/toggle";
 import { useLabels } from "@/components/ui/pottery-provider";
@@ -54,14 +56,9 @@ export function PauseToggle({ labels, className, pressed, ...props }: PauseToggl
       {...props}
     >
       {pressed ? (
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden fill="currentColor">
-          <path d="M5 3.5v9a.5.5 0 0 0 .77.42l7-4.5a.5.5 0 0 0 0-.84l-7-4.5A.5.5 0 0 0 5 3.5Z" />
-        </svg>
+        <PotteryIcon name="play" glyph={Play} filled />
       ) : (
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden fill="currentColor">
-          <rect x="4" y="3" width="3" height="10" rx="0.75" />
-          <rect x="9" y="3" width="3" height="10" rx="0.75" />
-        </svg>
+        <PotteryIcon name="pause" glyph={Pause} filled />
       )}
     </Toggle>
   );

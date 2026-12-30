@@ -1,3 +1,5 @@
+import { ChevronDown } from "lucide-react";
+import { PotteryIcon } from "@/lib/pottery-icons";
 import * as React from "react";
 import { Accordion as Base } from "@base-ui/react/accordion";
 import { cn } from "@/lib/utils";
@@ -23,9 +25,7 @@ export function AccordionTrigger({ className, children, indicator, unstyled, hea
     <Base.Header render={<Heading />}>
       <Base.Trigger className={cn(!unstyled && "cn-trigger", className)} {...props}>
         {children}
-        {indicator === undefined ? <svg className={unstyled ? undefined : "cn-icon"} width="16" height="16" viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
-          <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
-        </svg> : indicator}
+        {indicator === undefined ? <PotteryIcon name="down" glyph={ChevronDown} unstyled={unstyled} className={unstyled ? undefined : "cn-icon"} /> : indicator}
       </Base.Trigger>
     </Base.Header>
   );

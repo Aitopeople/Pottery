@@ -13,7 +13,7 @@ Group related independent actions and choose their order. ToggleGroup represents
 - Use for two to four side-by-side actions on the same target, such as zoom in and out or the parts of a split button.
 - For choosing a single option (a filter, a view, a period), use ToggleGroup: it shows which option is on.
 - For many tools with arrow-key navigation, use Toolbar. For unrelated actions, keep separate buttons with `spacing.sm` between them.
-- Use the same `variant` and `size` for every button in a group; `secondary` reads best because its borders join.
+- Choose the emphasis of each action from its purpose. Outlines can share a boundary when joined. With `joined={false}`, add spacing and mix emphasis as needed.
 
 ## Variants
 

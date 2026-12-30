@@ -10,6 +10,8 @@ Use growFields={false} for intrinsic field widths. classNames controls the row, 
 
 ## Caller decisions
 
+Optional `SearchField` (`--with search`) · Expand search on demand and clear the query independently. Use `--with only:search` to install it on its own.
+
 Supply controls, stable applied IDs, clear policy, error copy and request cancellation. Decide whether Reset returns to defaults or removes all constraints.
 
 ## Usage

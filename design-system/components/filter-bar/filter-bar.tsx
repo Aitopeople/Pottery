@@ -1,3 +1,5 @@
+import { X } from "lucide-react";
+import { PotteryIcon } from "@/lib/pottery-icons";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { useLabels } from "@/components/ui/pottery-provider";
@@ -99,9 +101,7 @@ export function FilterBar({ label, children, applied = [], dirty, pending, disab
                     onRemove(filter.id);
                   }}>
                   <span className="min-w-0 wrap-anywhere">{filter.label}</span>
-                  <svg aria-hidden viewBox="0 0 16 16" className="size-icon-sm shrink-0" stroke="currentColor" strokeWidth="1.5" fill="none">
-                    <path d="m4 4 8 8m0-8-8 8" />
-                  </svg>
+                  <PotteryIcon name="close" glyph={X} size="sm" className="shrink-0" />
                 </Button>
               ) : <span className="text-label-sm text-fg-subtle">{filter.label}</span>}
             </li>

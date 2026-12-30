@@ -1,5 +1,7 @@
 # 디자인 리뷰 점검표
 
+컴포넌트 성숙도 승급을 판단할 때 이 점검표를 사용한다. 일상적인 수정은 [개발 중 검사 기준](../CONTRIBUTING.md#choosing-checks-during-development)을 따른다. 관련 지원 기능과 검증 케이스에서 출발해 유효한 검사 결과를 재사용하고, 사람의 판단이 필요한 부분을 기록한다.
+
 [깊이·글자·조작 기준](FOUNDATIONS.ko.md)에 따라 시각적 높이와 포털 순서를 따로 점검한다. 같은 데이터로 누름·처리 중·초점 복귀를 비교하고 360px 터치, 320 CSS px 리플로, 브라우저 확대 200%까지 각각 확인한다. 루트 글자 확대는 Drift의 추가 관측으로 다룬다.
 
 [MATURITY.ko.md](MATURITY.ko.md)의 experimental → beta 기준은 사람이 하는 단계로 끝난다: 구현이 spec과 맞는지. spec에 절이 모두 있는지, 적어 둔 변형과 상태마다 스토리가 있는지, axe와 키보드 테스트가 통과하는지는 기계 기준이 이미 확인했다. 리뷰어는 기계가 볼 수 없는 것, 곧 화면에 그려진 것이 spec이 말하는 것과 같은지를 본다.
@@ -18,11 +20,10 @@ cd design-system && node ../packages/cli/dist/index.js maturity --all
 
    ```bash
    pnpm build
-   cd design-system && node ../packages/cli/dist/index.js tokens build && node ../packages/cli/dist/index.js registry build
-   cd ../tests/consumer && pnpm pottery dev
+   cd tests/consumer && pnpm pottery dev
    ```
 
-   예제에 설치한 뒤로 컴포넌트가 바뀌었다면 먼저 다시 설치한다: `pnpm pottery add <name> --overwrite`.
+   이미 설정한 제품에서는 `pnpm pottery add <name> --examples --dry-run --json`으로 로컬 편집과 필요한 패키지를 확인한 뒤 예시를 갱신한다.
 2. **컴포넌트** 화면에서 컴포넌트를 고른다. 미리보기 옆 **명세** 탭에 spec이 있다. `spec.md`도 함께 열어 둔다.
 
 ## 점검

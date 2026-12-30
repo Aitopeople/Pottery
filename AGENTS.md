@@ -6,7 +6,12 @@ Use pnpm. Preserve unrelated work and honor requested checks and approvals.
 
 Read the affected source and its nearest test or spec. For UI work start with [pottery](skills/pottery/SKILL.md) and load only the procedure for the current step. For a new page, read [direction](skills/pottery-direction/SKILL.md) before effects. Maintain one English SKILL.md and English references per skill. Check Korean requests, search and product copy independently.
 
-Use only Pottery skills for UI design, implementation, review and evaluation. Keep external research separate. Evaluate Pottery in a fresh context using project skills alone and disclose any outside skill used.
+## Find the source of truth
+
+- Start at the [documentation index](docs/README.md). Use [Foundations](design-system/FOUNDATIONS.md) for shared defaults, Components for reusable behavior and Patterns for optional ways to combine it. Keep page structure, content, style and deliberate differences under product control. Use Drift to review differences in context.
+- Search by intent with `pnpm exec pottery find --kind component "chart legend" --json` in a configured project. Inspect `info <id> --api --json` for exports and installable features. Add `--spec` to a brief lookup for guidance.
+- Edit component capabilities, verification cases and examples in `design-system/components/<id>/registry-item.json` under `meta.contract`. Keep one English `spec.md` per component. Maintain shared topics and group links in [discovery.json](design-system/discovery.json). Keep public IDs stable and install dependencies explicit.
+- Consult plans, research and evaluation logs for a specific decision or historical question. Verify current behavior against source and tests. Change source files before rebuilding generated outputs.
 
 Consult plans, research and evaluation logs only for a specific decision or historical question. Drafts and archived handoffs describe proposals or past work. Check current behavior against source and tests.
 

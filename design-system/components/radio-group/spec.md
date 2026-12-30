@@ -4,6 +4,8 @@ Picks exactly one option from a short list that stays visible.
 
 ## Caller decisions
 
+Optional `Rating` (`--with rating`) · Choose a labeled rating with a caller-defined scale. Use `--with only:rating` to install it on its own.
+
 Name the question and define exclusive options and the initial value. Use CheckboxGroup for independent choices.
 
 ## Usage

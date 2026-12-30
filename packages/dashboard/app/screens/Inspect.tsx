@@ -3,7 +3,7 @@ import { api, type InspectResult, type JsxAttribute, type LiveValue, type PropSc
 import { NumberInput, Select, Switch } from "../controls.tsx";
 import { useT, type Messages } from "../i18n.tsx";
 import type { Override } from "../useInspect.ts";
-import { ResetIcon } from "../icons.tsx";
+import { CloseIcon, ResetIcon } from "../icons.tsx";
 import { useAction } from "../useAction.ts";
 
 /** Props that never make sense to edit by hand. */
@@ -102,7 +102,7 @@ export function rowsOf(selection: Selection, info: InspectResult | undefined, at
         (attr && !(schema.scalarFallback !== undefined && attr.value === schema.scalarFallback) ? { base: attr.value } : {});
       const safe = !attrs.some(a => a.kind === "spread") && attrs.filter(a => a.name === key).length <= 1 &&
         !/\/\*|\/\//.test(source) && Object.values(values).every(v =>
-          typeof v === (schema.numeric ? "number" : "string") && schema.options?.includes(String(v)));
+          typeof v === (schema.numeric || schema.numericOptions?.includes(String(v)) ? "number" : "string") && schema.options?.includes(String(v)));
       if (!safe) return [{ ...row, attr: { name: key, kind: "expression", source } }];
       if (key === "containerSpan" && attr?.kind === "literal") return [row];
       const value = values[at];
@@ -220,9 +220,7 @@ export function SelectionPanel({
           <p className="mono">{where}</p>
         </div>
         <button className="icon-button" onClick={onClose} aria-label={t.inspect.deselect}>
-          <svg width="14" height="14" viewBox="0 0 12 12" aria-hidden>
-            <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
+          <CloseIcon />
         </button>
       </header>
 
@@ -235,10 +233,34 @@ export function SelectionPanel({
         }}>{t.inspect.reload}</button>
       </p>}
 
+      {selection.chart && (
+        <details className="inspect-layout" open>
+          <summary>{t.inspect.chart}</summary>
+          <dl>
+            {selection.chart.series.map(({ label, color, unit }, i) =>
+              <div key={i}><dt>{label}{unit && " · " + unit}</dt><dd>{color}</dd></div>)}
+            <div><dt>{t.inspect.axis}</dt><dd>{selection.chart.axis || t.inspect.unknown}</dd></div>
+            <div><dt>{t.inspect.legend}</dt><dd>{selection.chart.position ? t.inspect.position(selection.chart.position) : t.inspect.unknown}</dd></div>
+            {selection.chart.position && <div><dt>{t.inspect.legendActual}</dt><dd>{selection.chart.actual ? t.inspect.position(selection.chart.actual) : t.inspect.unknown}</dd></div>}
+            <div><dt>{t.inspect.missing}</dt><dd>{selection.chart.missing || t.inspect.unknown}</dd></div>
+            <div><dt>{t.inspect.equivalent}</dt><dd>{selection.chart.values ? t.inspect.detected : t.inspect.unknown}</dd></div>
+          </dl>
+        </details>
+      )}
+      {selection.icons?.length ? (
+        <details className="inspect-layout">
+          <summary>{t.inspect.icons} · {selection.icons.reduce((sum, item) => sum + item.count, 0)}</summary>
+          <dl>{selection.icons.map(({ name, source, size, count }) =>
+            <div key={JSON.stringify([name, source, size])}>
+              <dt title={name}>{t.inspect.iconName(name)}{count > 1 && " × " + count}</dt>
+              <dd>{source === "lucide" ? "Lucide" : t.inspect.customIcon} · {size} px</dd>
+            </div>)}</dl>
+        </details>
+      ) : null}
       {box && (
         <details className="inspect-layout">
           <summary>{t.inspect.layout} · {box.width} × {box.height}</summary>
-          <dl>{Object.entries(box).map(([key, value]) => <div key={key}><dt>{key === "verticalSpace" || key === "horizontalSpace" ? t.inspect[key] : key}</dt><dd>{value}</dd></div>)}</dl>
+          <dl>{Object.entries(box).map(([key, value]) => <div key={key}><dt>{t.inspect.measurements[key as keyof typeof t.inspect.measurements] ?? key}</dt><dd>{key === "basis" && value === "container" ? t.inspect.containerBasis : key === "basis" && value === "viewport" ? t.inspect.viewportBasis : value}</dd></div>)}</dl>
         </details>
       )}
       {rows.some(row => row.schema?.responsive && row.key.includes(".")) && (

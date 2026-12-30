@@ -1,3 +1,5 @@
+import { Minus, Plus } from "lucide-react";
+import { PotteryIcon } from "@/lib/pottery-icons";
 import * as React from "react";
 import { NumberField as BaseNumberField } from "@base-ui/react/number-field";
 import { useLabels } from "@/components/ui/pottery-provider";
@@ -25,15 +27,11 @@ export function NumberField({ labels, className, "aria-label": ariaLabel, ...pro
     <BaseNumberField.Root data-slot="number-field" {...props}>
       <BaseNumberField.Group className={cn("cn-group", className)}>
         <BaseNumberField.Decrement className="cn-button" aria-label={l.decrement}>
-          <svg className="size-icon-sm shrink-0" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path d="M2.5 6h7" strokeLinecap="round" />
-          </svg>
+          <PotteryIcon name="subtract" glyph={Minus} size="sm" className="shrink-0" />
         </BaseNumberField.Decrement>
         <BaseNumberField.Input className="cn-input" aria-label={ariaLabel} aria-roledescription={l.role} />
         <BaseNumberField.Increment className="cn-button" aria-label={l.increment}>
-          <svg className="size-icon-sm shrink-0" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path d="M2.5 6h7M6 2.5v7" strokeLinecap="round" />
-          </svg>
+          <PotteryIcon name="add" glyph={Plus} size="sm" className="shrink-0" />
         </BaseNumberField.Increment>
       </BaseNumberField.Group>
     </BaseNumberField.Root>

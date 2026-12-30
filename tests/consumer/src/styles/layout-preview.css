@@ -1,0 +1,46 @@
+.compare-layouts {
+  min-height: 100vh;
+  background: #efefec;
+  color: #20211f;
+  padding: 0 clamp(1rem, 2.4vw, 3rem) 2rem;
+  font: 500 14px/1.5 "Noto Sans KR", sans-serif;
+}
+.compare-layouts header, .compare-layouts nav, .compare-layouts button, .view-size, .view-size a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+.compare-layouts header, .view-size { justify-content: space-between }
+.compare-layouts header { padding-block: 1.15rem; border-bottom: 1px solid #cfcec7 }
+.compare-layouts h1 { font-size: 1.05rem; letter-spacing: -.04em; font-weight: 750 }
+.compare-layouts h1 span { color: #928e87; margin-inline: .45rem }
+.compare-layouts nav a, .compare-layouts button { padding: .56rem .85rem; border-radius: .5rem; cursor: pointer }
+.compare-layouts button { background: white; border: 1px solid #c7c7c2 }
+.compare-layouts nav a:hover { text-decoration: underline }
+.compare-layouts [aria-current], .compare-layouts [aria-pressed=true] { color: white; background: #242622 }
+.compare-layouts > p { margin-block: 1rem 1.45rem; color: #565753 }
+.views { display: grid; grid-template-columns: minmax(0, 1280fr) minmax(0, 390fr); gap: clamp(1rem, 2vw, 2.5rem); max-width: 1760px; margin: auto }
+.view-size { margin-bottom: .6rem; min-height: 2.25rem; font-size: .875rem; font-weight: 650 }
+.view-size span { font-size: .79rem; color: #565753; font-weight: 450 }
+.view-size a:hover { text-decoration: underline }
+.frame-box { position: relative; overflow: hidden; height: 70vh; background: white; box-shadow: 0 0 0 1px #dddcd7, 0 6px 18px #201d1309 }
+.frame-box iframe { position: absolute; inset: 0; transform-origin: top left; max-width: none; }
+[data-guided] { position: relative; --guide-columns: 1; --guide-gap: 0px }
+[data-guided]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: repeating-linear-gradient(to right, #d62e6730 0 calc((100% + var(--guide-gap)) / var(--guide-columns) - var(--guide-gap)), transparent 0 calc((100% + var(--guide-gap)) / var(--guide-columns)));
+}
+@media (width < 78rem) {
+  .view-size { align-items: start; flex-direction: column; gap: .1rem; justify-content: start; min-height: 2.75rem }
+}
+@media (width < 56rem) {
+  .compare-layouts header nav { order: 3; font-size: .8rem }
+  .compare-layouts nav a { padding-inline: .5rem }
+  .views { grid-template-columns: minmax(0, 1fr) }
+  .viewport-example:last-child { width: min(100%, 390px); margin: auto }
+}

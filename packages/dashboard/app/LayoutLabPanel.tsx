@@ -2,9 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "re
 import { api } from "./api.ts";
 import { Select } from "./controls.tsx";
 import { useT } from "./i18n.tsx";
-import { labLink, limits, linkedLab, validReport, type LabScheme, type LabSettings, type LayoutReport } from "./layoutLab.ts";
+import { labLink, limits, linkedLab, validReport, type LabScheme, type LabSettings, type LayoutReport, type ButtonSummary } from "./layoutLab.ts";
 
-type Scenario = LabSettings & { scheme: LabScheme; boundaries?: boolean };
+type Scenario = LabSettings & { scheme: LabScheme; boundaries?: boolean; composition?: boolean; buttons?: boolean };
 export function useLayoutLab(story: string, hasEdits: boolean) {
   const linked = () => {
     const item = linkedLab(location.hash, story);
@@ -61,7 +61,7 @@ export function useLabReport(frame: RefObject<HTMLIFrameElement | null>, origin:
       setReport(e.data);
     };
     window.addEventListener("message", receive);
-    target.postMessage({ type: "pottery:lab", id, revision, large: lab.large, rtl: lab.rtl, boundaries: lab.boundaries }, origin);
+    target.postMessage({ type: "pottery:lab", id, revision, large: lab.large, rtl: lab.rtl, boundaries: lab.boundaries, composition: lab.composition, buttons: lab.buttons }, origin);
     return () => {
       window.clearTimeout(timeout);
       window.removeEventListener("message", receive);
@@ -97,6 +97,28 @@ function Dimension({ label, axis, value, update }: {
         }
       }} />
   </label>;
+}
+
+function ButtonUsage({ summary }: { summary: ButtonSummary }) {
+  const t = useT().preview.lab;
+  const total = summary.groups.reduce((n, g) => n + g.total, 0);
+  const rows = summary.groups.reduce((n, g) => n + g.rows, 0);
+  const counts = (scope: "total" | "rows", label: string, amount: number, borders: number) =>
+    <div className="lab-button-counts">
+      <strong>{label} {amount}</strong>
+      {summary.groups.filter(group => group[scope]).map(group =>
+        <span key={group.variant} title={group.variant}>{t.kinds[group.variant]} <b>{group[scope]}</b></span>)}
+      {amount > 0 && <span>{t.border} <b>{borders}</b></span>}
+    </div>;
+  const details = [[t.iconsOnly, summary.icons], [t.pressed, summary.pressed], [t.expanded, summary.expanded],
+    [t.busyCount, summary.busy], [t.disabledCount, summary.disabled]] as const;
+  return <>
+    {counts("total", t.allButtons, total, summary.bordered)}
+    {rows > 0 && counts("rows", t.rowButtons, rows, summary.rowBorders)}
+    {details.some(([, value]) => value > 0) && <div className="lab-button-counts">
+      {details.map(([name, value]) => value > 0 && <span key={name}>{name} <b>{value}</b></span>)}
+    </div>}
+  </>;
 }
 
 export function LabBar({ lab, story, change, hasEdits, busy, failed, reports, active, choose, guides, toggleGuides, reveal }: {
@@ -137,6 +159,8 @@ export function LabBar({ lab, story, change, hasEdits, busy, failed, reports, ac
           onClick={() => update({ compact: !lab.compact })}>{t.compact}</button>
         <button type="button" title={t.guideHint} aria-pressed={guides} onClick={toggleGuides}>{t.guides}</button>
         <button type="button" aria-pressed={!!lab.boundaries} onClick={() => update({ boundaries: !lab.boundaries })}>{t.boundaries}</button>
+        <button type="button" aria-pressed={!!lab.buttons} onClick={() => update({ buttons: !lab.buttons })}>{t.actions}</button>
+        <button type="button" aria-pressed={!!lab.composition} onClick={() => update({ composition: !lab.composition })}>{t.composition}</button>
         <button type="button" className="lab-link" title={t.linkHint} onClick={async () => {
           try {
             await navigator.clipboard.writeText(link);
@@ -145,6 +169,45 @@ export function LabBar({ lab, story, change, hasEdits, busy, failed, reports, ac
         }}>{t.link}</button>
         {copy?.url === link && (copy.ok ? <span role="status">{t.copied}</span> : <a href={link} target="_blank" rel="noreferrer">{t.open}</a>)}
       </div>
+      {lab.buttons && !waiting && !unavailable && <section className="lab-button-usage" aria-label={t.actions}>
+        {reports.map(({ label, report }, i) => <div key={i}>
+          {reports.length > 1 && <strong>{label}</strong>}
+          {report?.buttons ? <ButtonUsage summary={report.buttons} /> : t.missingButtons}
+        </div>)}
+        <p>{t.actionsHint}</p>
+      </section>}
+      {lab.composition && !waiting && !unavailable && <section className="lab-button-usage lab-composition" aria-label={t.composition}>
+        {reports.map(({ label, report }, i) => {
+          const sample = report?.composition;
+          return <div key={i}>
+            {reports.length > 1 && <strong>{label}</strong>}
+            {!sample ? t.unavailableComposition : <>
+              {!!sample.regions.length && <div>
+                <strong>{t.regionSizes}</strong>
+                {sample.regions.map((r, j) => <div key={j} className="lab-button-counts">
+                  <span>{t.areas[r.area]} <b>{r.width} × {r.height}</b></span>
+                  {r.row !== null && <span>{t.rowGap} <b>{r.row}</b></span>}
+                  {r.column !== null && <span>{t.columnGap} <b>{r.column}</b></span>}
+                </div>)}
+              </div>}
+              {!!sample.icons.length && <div>
+                <strong>{t.svgSizes}</strong>
+                {sample.icons.map((g, j) => <div key={j} className="lab-button-counts">
+                  <span>{t.areas[g.area]} <b>{g.size} / {g.surface ?? "–"} / {g.target}</b></span>
+                  <span>× {g.count}</span>
+                  {g.source === "custom" && <span>{t.customIcon}</span>}
+                  {g.scale === false && <span>{t.otherSize}</span>}
+                  {g.gap != null && <span>{g.gap < 0 ? t.boxOverlap : t.neighborGap} <b>{Math.abs(g.gap)}</b></span>}
+                  {g.matched != null && <span>{t.focusPoints} <b>{g.matched}/5</b></span>}
+                </div>)}
+              </div>}
+              {!sample.regions.length && !sample.icons.length && <p>{t.emptyComposition}</p>}
+              {sample.partial && <p>{t.sampled}</p>}
+            </>}
+          </div>;
+        })}
+        <p>{t.compositionHint}</p>
+      </section>}
       {lab.boundaries && !waiting && !unavailable && <div className="lab-boundaries">
         {reports.map(({ label, report }, pane) => <div key={pane}>
           {reports.length > 1 && <strong>{label}</strong>}

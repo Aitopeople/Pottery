@@ -1,5 +1,6 @@
+import { Search } from "lucide-react";
+import { PotteryIcon } from "@/lib/pottery-icons";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { SearchIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { sample } from "@/lib/sample";
@@ -14,7 +15,7 @@ export const Default = {
     <div className="flex max-w-[20rem] flex-col gap-sm">
       <InputGroup>
         <InputGroupAddon>
-          <SearchIcon size={16} aria-hidden />
+          <PotteryIcon name="search" glyph={Search} />
         </InputGroupAddon>
         <InputGroupInput placeholder={sample({ en: "Search files", ko: "파일 검색" })} aria-label={sample({ en: "Search files", ko: "파일 검색" })} />
       </InputGroup>
@@ -32,7 +33,7 @@ export const WithButton = {
     <InputGroup className="max-w-[20rem]">
       <InputGroupInput readOnly defaultValue="https://example.com/notes" aria-label={sample({ en: "Share link", ko: "공유 링크" })} />
       <InputGroupAddon>
-        <Button variant="ghost" size="sm">
+        <Button variant="ghost" size="sm" targetSize="touch">
           {sample({ en: "Copy", ko: "복사" })}
         </Button>
       </InputGroupAddon>
@@ -44,7 +45,7 @@ export const FocusVisible = {
   render: () => (
     <InputGroup className="max-w-[20rem]">
       <InputGroupAddon>
-        <SearchIcon size={16} aria-hidden />
+        <PotteryIcon name="search" glyph={Search} />
       </InputGroupAddon>
       <InputGroupInput placeholder={sample({ en: "Search files", ko: "파일 검색" })} aria-label={sample({ en: "Search files", ko: "파일 검색" })} autoFocus />
     </InputGroup>

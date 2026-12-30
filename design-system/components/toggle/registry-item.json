@@ -7,9 +7,7 @@
       "description": "눌러서 켜고 끄는 버튼"
     }
   },
-  "dependencies": [
-    "@base-ui/react"
-  ],
+  "dependencies": ["@base-ui/react", "lucide-react"],
   "registryDependencies": [
     "utils"
   ],

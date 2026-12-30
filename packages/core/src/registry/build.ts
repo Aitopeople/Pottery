@@ -1,4 +1,4 @@
-import { capabilityTerms, validateContract, type ComponentContract } from "./contract.js";
+import { discoveryTargets, capabilityTerms, validateContract, type ComponentContract } from "./contract.js";
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { classifyDependencies, type DependencyRoles } from "./dependencies.js";
@@ -60,6 +60,29 @@ export function validateComponentRoles(name: string, symbols: string[], roles?: 
   }
 }
 
+export interface PreviewGroup {
+  en: string;
+  ko: string;
+  previews: string[];
+  style?: boolean;
+}
+
+export interface RegistryFeature {
+  files: string[];
+  /** Opt-in for --with only:<feature>. Extra base files must be self-contained. */
+  standalone?: { files?: string[]; registry?: string[]; packages?: string[] };
+  api: string[];
+  inputs?: string[];
+  requires?: string[];
+  /** Alternative hosts for a shared module. The first is the default for standalone installs. */
+  providers?: string[];
+  capabilities: string[];
+  /** Direct costs, inferred from imports at registry build time. */
+  packages?: string[];
+  registry?: string[];
+}
+
+/** Authoring metadata: design-system/components/<name>/registry-item.json. */
 export interface ComponentSource {
   name: string;
   title: string;
@@ -88,6 +111,8 @@ export interface ComponentSource {
     composition?: Record<string, CompositionRule>;
     roles?: ComponentRole[];
     contract?: ComponentContract;
+    features?: Record<string, RegistryFeature>;
+    previewGroups?: PreviewGroup[];
   };
 }
 
@@ -118,6 +143,8 @@ export interface RegistryItem {
       composition?: Record<string, CompositionRule>;
       roles?: ComponentRole[];
       contract?: ComponentContract;
+      features?: Record<string, RegistryFeature>;
+      previewGroups?: PreviewGroup[];
       /** Catalog effects only (design-system/effects). */
       effect?: EffectMeta;
       /** Recipes only (design-system/recipes). */
@@ -151,7 +178,20 @@ export interface RegistryRecipeEntry extends RegistryCatalogEntry {
   recipe: RecipeMeta;
 }
 
+type LocalizedText = { en: string; ko: string };
+export interface DiscoveryGuide {
+  groups: (LocalizedText & { items: string[] })[];
+  topics: {
+    kind: "foundations" | "patterns";
+    id: string;
+    title: LocalizedText;
+    text: LocalizedText;
+    links: string[];
+  }[];
+}
+
 export interface RegistryIndex {
+  discovery?: DiscoveryGuide;
   name: string;
   version: string;
   implementations: string[];
@@ -168,11 +208,14 @@ export interface RegistryIndex {
      * Absent when the item ships no lib file that holds one of its exports.
      */
     modules?: Record<string, string[]>;
+    /** Split UI exports, relative to the consumer's component alias. */
+    uiModules?: Record<string, string[]>;
     reviews?: ComponentReviews;
     /** Read by Drift in a product, which has the built registry but not the sources. */
     classNameAccepts?: ClassNameAccepts;
     composition?: Record<string, CompositionRule>;
     roles?: ComponentRole[];
+    targets?: ReturnType<typeof discoveryTargets>;
     capabilityTerms?: string;
   }[];
   /** Catalog effects, apart from `items`. Absent in a registry built before effects. */
@@ -337,6 +380,22 @@ export function libModules(files: { target: string; type: string; content: strin
   return Object.keys(modules).length ? modules : undefined;
 }
 
+/** Prefer an explicit re-export in the main file. Keep single-file items compact. */
+export function uiModules(files: { target: string; type: string; content: string }[], name: string, symbols: string[]) {
+  const ui = files.filter(f => f.type === "registry:ui");
+  if (ui.length < 2) return;
+  const sources = ui.map(f => ({
+    path: f.target.replace(/\.[cm]?[jt]sx?$/, "").replace(/\/index$/, ""),
+    names: new Set(importableNames(f.content)),
+  })).sort((a, b) => Number(b.path === name) - Number(a.path === name));
+  const result: Record<string, string[]> = Object.create(null);
+  for (const symbol of symbols) {
+    const source = sources.find(s => s.names.has(symbol));
+    if (source) (result[source.path] ??= []).push(symbol);
+  }
+  return Object.keys(result).some(path => path !== name) ? result : undefined;
+}
+
 /** Which item ships each importable module: `@/components/ui/button` → button, `@/lib/format` → utils. */
 function moduleOwners(items: DeclaredItem[]): Map<string, string> {
   const owners = new Map<string, string>();
@@ -428,6 +487,7 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
     // The index serves every implementation: an export bare in any of them is listed.
     const indexAccepts: ClassNameAccepts = {};
     let modules: Record<string, string[]> | undefined;
+    let split: Record<string, string[]> | undefined;
     for (const impl of Object.keys(src.meta.maturity)) {
       const files = src.files
         .filter((f) => !f.implementation || f.implementation === impl)
@@ -441,6 +501,7 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
       if (accepts) Object.assign(indexAccepts, accepts);
       // Lib files are shared by the implementations in practice; the first one that has any speaks for the item.
       modules ??= libModules(files, src.meta.exports);
+      split ??= uiModules(files, src.name, src.meta.exports);
       const item: RegistryItem = {
         $schema: "https://ui.shadcn.com/schema/registry-item.json",
         name: src.name,
@@ -456,6 +517,8 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
             implementation: impl,
             maturity: src.meta.maturity[impl],
             owner: src.meta.owner,
+            ...(src.meta.previewGroups && { previewGroups: src.meta.previewGroups }),
+            ...(src.meta.features && { features: structuredClone(src.meta.features) }),
             ...(src.meta.contract && { contract: src.meta.contract }),
             exports: src.meta.exports,
             tokens: src.meta.tokens ?? [],
@@ -478,9 +541,10 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
       description: src.description,
       ...(src.i18n ? { i18n: src.i18n } : {}),
       implementations: implVersions,
-      ...(src.meta.contract && { capabilityTerms: capabilityTerms(src.meta.contract) }),
+      ...(src.meta.contract && { targets: discoveryTargets(src.meta.contract), capabilityTerms: capabilityTerms(src.meta.contract) }),
       exports: src.meta.exports,
       ...(modules ? { modules } : {}),
+      ...(split ? { uiModules: split } : {}),
       ...(src.meta.reviews ? { reviews: src.meta.reviews } : {}),
       ...(Object.keys(indexAccepts).length ? { classNameAccepts: indexAccepts } : {}),
       ...(src.meta.composition ? { composition: src.meta.composition } : {}),
@@ -488,6 +552,21 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
     });
   }
   index.items.sort((a, b) => a.name.localeCompare(b.name));
+  // A guide only links to the catalog. It never adds install edges or verification targets.
+  const guideFile = join(systemDir, "discovery.json");
+  if (existsSync(guideFile)) {
+    const guide = readJson<DiscoveryGuide>(guideFile);
+    const available = new Set(index.items.flatMap(item => item.targets?.map(t => t.id) ?? []));
+    const translated = (copy: LocalizedText) => typeof copy?.ko === "string" && typeof copy.en === "string";
+    if (Array.isArray(guide?.topics) && Array.isArray(guide.groups)) {
+      index.discovery = {
+        groups: guide.groups.filter(g => translated(g) && Array.isArray(g.items)),
+        topics: guide.topics.filter(t => t && ["foundations", "patterns"].includes(t.kind) && typeof t.id === "string"
+          && translated(t.text) && translated(t.title) && Array.isArray(t.links))
+          .map(t => ({ ...t, links: t.links.filter(id => available.has(id)) })).filter(t => t.links.length),
+      };
+    }
+  }
   index.effects = buildCatalogItems("effect", effects, pkg.version, items);
   index.recipes = buildCatalogItems("recipe", recipes, pkg.version, items);
   for (const impl of new Set(items.map(item => item.meta.pottery.implementation))) {

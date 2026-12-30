@@ -1,3 +1,5 @@
+import { X } from "lucide-react";
+import { PotteryIcon } from "@/lib/pottery-icons";
 import * as React from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
@@ -156,9 +158,7 @@ export function TagsInput({ label, name, value, defaultValue = empty, onValueCha
                   event.preventDefault();
                   remove(i);
                 }}>
-                <svg viewBox="0 0 16 16" aria-hidden className="size-icon-sm" stroke="currentColor" strokeWidth="1.5" fill="none">
-                  <path d="m4 4 8 8m0-8-8 8" />
-                </svg>
+                <PotteryIcon name="close" glyph={X} size="sm" />
               </Button>
             </li>
           ))}

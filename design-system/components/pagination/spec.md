@@ -10,7 +10,7 @@ Choose page size, navigation labels and the source of page state. Set `pending` 
 
 ## Usage
 
-- Place it at the bottom right of a table (Table or Data Table) or a list whose rows span pages.
+- Place it near the Table or list it controls, wherever readers can find it between pages.
 - Keep the page in your own state: Pagination is controlled through `page`, `pageCount` and `onPageChange`.
 - Don't use it for steps in a flow: use Stepper. Don't use it to switch views of the same content: use Tabs.
 - For a feed that keeps growing, a "Load more" Button under the list is simpler than page numbers.

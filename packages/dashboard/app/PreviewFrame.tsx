@@ -3,12 +3,11 @@ import { createPortal } from "react-dom";
 import type { Override } from "./useInspect.ts";
 import type { Selection, StoryEntry, StoryInfo } from "./api.ts";
 import { Hint, PortalContainer, Select, Switch } from "./controls.tsx";
-import { Columns2, SlidersHorizontal } from "lucide-react";
 import { EffectEditor, type EffectDraft, type EffectLayers, type EffectStats } from "./EffectEditor.tsx";
 import { LabBar, LayoutMarks, useLabReport, useLayoutLab } from "./LayoutLabPanel.tsx";
 import { DEFAULT_DEVICE, DEVICES, deviceGroups, deviceName } from "./devices.ts";
 import { useLocale, useT } from "./i18n.tsx";
-import { CollapseIcon, DesktopIcon, ExpandIcon, InspectIcon, MoonIcon, PhoneIcon, ReduceMotionIcon, ReplayIcon, RotateIcon, SunIcon } from "./icons.tsx";
+import { CompareIcon, SettingsIcon, CollapseIcon, DesktopIcon, ExpandIcon, InspectIcon, MoonIcon, PhoneIcon, ReduceMotionIcon, ReplayIcon, RotateIcon, SunIcon } from "./icons.tsx";
 
 /** Device frame thickness around the screen, in CSS px before scaling. */
 const BEZEL = 12;
@@ -748,7 +747,7 @@ export const PreviewFrame = memo(function PreviewFrame({
           {canCompare && (
             <Hint content={t.compareModes} side="bottom">
               <button type="button" className="tool-button" aria-label={t.compareModes} aria-pressed={modes} onClick={() => setComparison(modes ? undefined : "modes")}>
-                <Columns2 size={18} aria-hidden />
+                <CompareIcon />
               </button>
             </Hint>
           )}
@@ -767,7 +766,7 @@ export const PreviewFrame = memo(function PreviewFrame({
           )}
           <button type="button" ref={toolsToggle} className="tool-button preview-tools-toggle" title={t.tools}
             aria-label={t.tools} aria-expanded={toolsOpen} aria-controls={toolsId} onClick={() => setToolsOpen(!toolsOpen)}>
-            <SlidersHorizontal size={18} aria-hidden />
+            <SettingsIcon />
           </button>
           <div className="preview-tools" id={toolsId} data-open={toolsOpen} onFocusCapture={() => setToolsOpen(true)}>
             <Hint content={reduceMotion ? t.reduceMotionOff : t.reduceMotionOn} side="bottom">

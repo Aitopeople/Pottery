@@ -3,6 +3,12 @@
 How the default design system's components expect to be used. These hold for every component that
 `pottery add` installs.
 
+## Discovering behavior
+
+The [default guide](../design-system/discovery.json) links Foundations and Patterns to capability IDs in Components. It adds no installation edges. A system can omit this file. Groups label the primary picker location, while related tasks may refer to an item in several places. The dashboard preserves story titles as a fallback.
+
+Use `pottery find --kind component "chart legend" --json` to get a component and, for a specific match, its `capability`. Optional `search` phrases live with the capability in the registry source and may use either language. Public exports take precedence. Read the import from `write`, never from a metadata ID. For related decisions, `pottery info chart --json --brief --spec` includes applicable `guidance` when available. Missing or ambiguous results are a reason to inspect the available features or compose locally.
+
 ## Reading a component contract
 
 Use `pottery info card --json --brief` to discover behavior. Request `--spec` for the full cases, examples and declarations. The same lookup accepts a recipe or effect name. A missing search term does not rule out a design. Check what the caller can supply, what can be composed or styled, and what needs local code.
@@ -48,9 +54,9 @@ pottery add pagination --dry-run --json
 Use `spec.role` and `spec.usage` to check the fit. Read `spec.decisions` for choices the caller makes, when the author supplies that section. Keep `spec.examples`, stories and example-only dependencies separate from those choices. For Pagination, the caller supplies `page`, `pageCount` and `onPageChange`. A story's page count belongs to that example.
 
 - `--spec` adds local TypeScript declarations and `required` to `registryProps`, including callbacks. Check `composition` for required parts and alternatives. Inherited library props and unresolved types need the project's typecheck. Compare the installed implementation if `installed.modified` lists files.
-- `spec.locale` identifies the text returned. Korean falls back to English when the Korean file is missing. A missing spec yields `spec: null`. Omit `--spec` for a smaller lookup.
+- `spec.locale` reports the language of the returned text. Default components maintain one English `spec.md`. `--lang ko` selects Korean guidance where available. A missing specification yields `spec: null`.
 - In the installation preview, `checks` groups file paths by action. Save local work before any `preserveLocal` overwrite. Compare `compareLocal` files with incoming changes and check `checkDependency` against new consumers. Review `checkApi` and `inspectCallers` before updating. An empty list cannot establish compatibility.
-- For a whole page, `pottery build "<idea>" --json` lists `components` independently of optional page references. You can use any component directly.
+- For a whole page, `pottery build "<idea>" --json` returns `idea`, `approach` and `components`. Choose the layout and the parts you need.
 
 <details lang="ko">
 <summary>컴포넌트 하나를 확인하는 방법</summary>
@@ -58,9 +64,9 @@ Use `spec.role` and `spec.usage` to check the fit. Read `spec.decisions` for cho
 위 명령에 `--lang ko`를 붙이면 한국어로 본다. `spec.role`과 `spec.usage`에서 역할과 쓰임을 확인한다. 작성자가 제공한 `spec.decisions`에는 호출하는 쪽이 정할 내용이 담긴다. `spec.examples`, 스토리, 예시 전용 의존 항목은 별도로 살핀다. Pagination의 `page`, `pageCount`, `onPageChange`는 호출하는 쪽이 제공한다. 스토리의 페이지 수는 그 예시에서만 쓴다.
 
 - `--spec`을 붙이면 `registryProps`에 콜백을 포함한 로컬 타입 선언과 필수 여부(`required`)가 추가된다. 필수 부품과 대체 속성은 `composition`에서 확인한다. 라이브러리에서 상속한 속성과 해석되지 않은 타입은 프로젝트에서 타입 검사를 실행한다. `installed.modified`에 파일이 있으면 설치본도 대조한다.
-- `spec.locale`은 실제 명세 언어다. 한국어 파일이 없으면 영어로 보고, 명세가 없으면 `spec: null`이 나온다. 간단히 조회하려면 `--spec`을 뺀다.
+- `spec.locale`은 명세 원문의 언어다. 기본 컴포넌트 명세는 영문 `spec.md` 하나로 관리한다. `--lang ko`를 지정하면 연결된 안내를 한국어로 읽을 수 있다. 명세가 없으면 `spec: null`이 나온다.
 - 설치 미리보기의 `checks`는 확인할 파일을 행동별로 묶는다. `preserveLocal`은 덮어쓰기 전 수정본을 보관할 파일, `compareLocal`은 새 버전과 비교할 파일, `checkDependency`는 새 호출부와 대조할 의존 항목이다. 업데이트 전에 `checkApi`와 `inspectCallers`도 확인한다. 빈 목록만으로 호환성을 판단할 수 없다.
-- 페이지 전체를 다룰 때 `pottery build "<아이디어>" --json`은 참고용 페이지 예시와 별개로 `components`를 찾는다. 컴포넌트는 각각 바로 쓸 수 있다.
+- 페이지 전체를 다룰 때 `pottery build "<아이디어>" --json`은 `idea`, `approach`, `components`를 반환한다. 사용할 컴포넌트와 페이지 배치는 직접 정한다.
 
 </details>
 
@@ -80,7 +86,9 @@ In your app nothing sets that variable, so text a page takes from `sample()` sta
 
 ## Built-in text
 
-Components ship their own text (Previous/Next, Copy, Close, empty states, screen-reader labels) in English. Content props keep their names (`placeholder`, `emptyText`, `empty`, `label`); other built-in text goes in a `labels` prop where you pass only the entries to change:
+For components that use [PotteryProvider](../design-system/components/pottery-provider/spec.md), set `locale` and `timeZone` at the app boundary. A nested provider inherits any omitted setting. Without a provider, `useLocale` can read the browser document language. The server starts in English, so supply the locale explicitly for consistent server rendering. Dashboard previews can override the provider language.
+
+Use your product's translations for content. Where a component exposes `labels`, override the relevant built-in or accessible names directly.
 
 ```tsx
 <Pagination page={page} pageCount={12} onPageChange={setPage} labels={{ previous: "이전", next: "다음" }} />
@@ -112,9 +120,6 @@ Layout classes you pass win. `cn` drops a component's own width, height, margin,
 
 ## Icons
 
-Two kinds of icons, handled differently:
+Pottery uses named Lucide imports for default interface icons. The [icon utilities](../design-system/components/utils/pottery-icons.tsx) let a product substitute glyphs by name with `PotteryIcons`. Scope an override to a control, a section or the whole app. A component with an icon slot also accepts your own content. Charts, logos and illustrations can use their own drawing methods.
 
-- **A component's own affordances** (checkbox check, select and accordion chevrons, spinner) are inline SVG in the component source. Installing a component never pulls in an icon package, and Base UI parts take children, so a team can swap any of them.
-- **Content icons** (in stories, examples, buttons, empty states) come from one icon set chosen by the design system. The default design system uses [Lucide](https://lucide.dev) (`lucide-react`). A component whose files import it lists `lucide-react` in its `registry-item.json` dependencies, and `pottery add` prints the `pnpm add` line.
-
-The dashboard's own UI also uses Lucide; it is bundled into the dashboard, so product projects do not install it for that.
+Default glyph sizes are 12, 16, 20 and 24px. Choose a control surface and a pointer target independently of the glyph. See the [interaction guidance](../design-system/FOUNDATIONS.md). Give icon-only actions accessible names and keep decorative glyphs hidden from assistive technology.

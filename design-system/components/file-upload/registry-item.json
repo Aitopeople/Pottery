@@ -8,6 +8,7 @@
     "field",
     "pottery-provider"
   ],
+  "dependencies": ["lucide-react"],
   "files": [
     {
       "path": "file-upload.tsx",
@@ -26,6 +27,7 @@
       "capabilities": [
         {
           "id": "file-upload.files",
+          "props": ["FileUpload.files", "FileUpload.onFilesChange", "FileUpload.fileKey", "FileUpload.renderFile", "FileUpload.maxFiles", "FileUpload.maxTotalMB"],
           "exports": ["FileUpload", "validateFiles"],
           "mode": "built-in",
           "summary": "Select files and surface validation feedback",
@@ -103,12 +105,7 @@
       "base-ui": "beta"
     },
     "roles": [
-      {
-        "export": "FileUpload",
-        "en": ["drop files", "choose files", "file drop zone"],
-        "ko": ["파일 끌어 놓기", "파일 선택", "파일 업로드 영역"],
-        "when": {"en": "Allow both browsing and dropping files. Connect transfer and failure recovery in the caller.", "ko": "파일을 끌어 놓거나 직접 고를 수 있게 한다. 전송과 실패 복구는 호출부에 연결한다."}
-      }
+      {"export":"FileUpload","en":["drop files","choose files","file drop zone","total file size"],"ko":["파일 끌어 놓기","파일 선택","파일 업로드 영역","파일 총 용량"],"when":{"en":"Set count and aggregate limits independently. Own the file array when coordinating transfers and supply fileKey to identify duplicates.","ko":"총 용량과 개수를 각각 제한할 수 있습니다. 외부에서 목록과 중복 기준을 관리할 수 있습니다."}}
     ],
     "exports": [
       "FileUpload",

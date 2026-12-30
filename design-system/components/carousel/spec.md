@@ -4,13 +4,15 @@ Slides of equal weight that people browse horizontally, one at a time.
 
 ## Caller decisions
 
+Pass Embla options and replace controls independently. The index refers to a snap point. Keep navigation accessible for the chosen slide layout.
+
 Choose slides, order, labels and navigation. Prefer a visible list for information people compare at once.
 
 ## Usage
 
-- Use only for browsing content of equal weight, such as notices or product images.
+- Use for browsing content of equal weight, such as notices or product images.
 - Put important information on the first slide: many people never move past it.
-- Don't auto-advance. Carousel has no autoplay, and none should be added around it.
+- The default is manual. For timed playback supply pause and restart controls and respect reduced motion.
 - When every item matters, show them all in a list or grid instead. For steps in order, use Stepper; for views of one subject, use Tabs.
 
 ## Variants

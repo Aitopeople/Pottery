@@ -578,6 +578,15 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
   };
   const mapOfHidden = (e: Node): boolean => isCall(e) && calleeName(e) === "map" && !!returnedElement(e.arguments[0]) && isAriaHidden(returnedElement(e.arguments[0])!.openingElement);
   const mapOfElements = (e: Node): boolean => isCall(e) && calleeName(e) === "map" && returnsJsx(e.arguments[0]);
+  // Repeated SVG geometry in a decorative logo does not split a word.
+  // Keep SVG text and unknown renderers eligible for the original check.
+  const mappedShape = (e: Node): boolean => {
+    const fn = e.arguments[0];
+    // A block may return text on an earlier branch. Only exempt a direct shape expression.
+    if (!isFunction(fn) || fn.body.type === "BlockStatement") return false;
+    const shape = returnedElement(fn);
+    return !!shape && /^(path|circle|ellipse|rect|polygon|polyline|line)$/.test(elementName(shape.openingElement.name));
+  };
   /** A visible element with text, or an sr-only one: the original the hidden pieces stand for. */
   const original = (c: Node): boolean => {
     if (c.type !== "JSXElement") return false;
@@ -592,7 +601,9 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
     const pieces = kids.filter(textPiece);
     const mapped = kids.some((k) => k.type === "JSXExpressionContainer" && mapOfHidden(k.expression));
     const hiddenWrapper = kids.find(
-      (k) => k.type === "JSXElement" && isAriaHidden(k.openingElement) && k.children.some((g: Node) => g.type === "JSXExpressionContainer" && mapOfElements(g.expression)),
+      (k) => k.type === "JSXElement" && isAriaHidden(k.openingElement) && k.children.some((g: Node) =>
+        g.type === "JSXExpressionContainer" && mapOfElements(g.expression) &&
+        !(elementName(k.openingElement.name) === "svg" && mappedShape(g.expression))),
     );
     if (pieces.length < 2 && !mapped && !hiddenWrapper) return;
     if (attrSet(open, "aria-label") || attrSet(open, "aria-labelledby")) return;

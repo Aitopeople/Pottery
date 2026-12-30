@@ -420,3 +420,24 @@ it("keeps independent trigger, popup and calendar styles when the basis changes"
   expect(container.querySelector("div.outer button.ink")).toBeTruthy();
   expect(container.querySelector("button.outer")).toBeNull();
 });
+
+it("uses product constraints for presets and typed ranges", async () => {
+  const onChange = vi.fn();
+  render(<DateRangePicker defaultOpen today={today} minDate={new Date(2026,11,5)}
+    presets="default" validateRange={r => +r.to === +r.from ? "Choose a longer stay" : undefined} onChange={onChange} />);
+  expect((await screen.findByRole("button", { name: "Today" })).hasAttribute("disabled")).toBe(true);
+  const fields = screen.getAllByRole("textbox");
+  for (const input of fields.slice(0,2)) fireEvent.change(input, { target:{value:"2026-12-07"} });
+  fireEvent.keyDown(fields[1], { key:"Enter" });
+  expect(screen.getByText("Choose a longer stay")).toBeTruthy();
+  expect(onChange).not.toHaveBeenCalled();
+  fireEvent.change(fields[1], { target:{value:"2026-12-08"} });
+  fireEvent.keyDown(fields[1], { key:"Enter" });
+  expect(onChange).toHaveBeenCalledTimes(1);
+});
+
+it("can prevent a preset crossing an unavailable day", async () => {
+  render(<DateRangePicker defaultOpen today={today} presets="default" excludeDisabled
+    isDateDisabled={d => d.getDate() === 6} />);
+  expect((await screen.findByRole("button", {name:"Last 7 days"})).hasAttribute("disabled")).toBe(true);
+});

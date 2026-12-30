@@ -1,8 +1,11 @@
+import { Menu, X } from "lucide-react";
+import { PotteryIcon } from "@/lib/pottery-icons";
 import * as React from "react";
+import { useNavigationHandoff } from "@/components/ui/navigation-handoff";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useLabels } from "@/components/ui/pottery-provider";
-import { gutterClasses, layoutClass, withBase, type Basis, type Responsive, type Limit, type Space } from "@/lib/layout";
+import { gutterProps, lengthProps, layoutClass, withBase, type Basis, type Responsive, type Limit, type Space } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 
 const defaultLabels = { menu: "Open navigation", navigation: "Navigation", close: "Close navigation" };
@@ -47,11 +50,13 @@ export interface PageShellProps extends Omit<React.ComponentProps<"div">, "title
   respondTo?: Basis;
   /** Optional responsive cap independent of the shell's gutter preset. */
   maxWidth?: Responsive<Limit>;
-  gutter?: "auto" | Responsive<Space>;
+  gutter?: "auto" | Responsive<Space | (string & {})>;
   /**
    * `page` (default) gives the page its top, bottom and section spacing. `none` leaves all of it to the children:
    * for a workspace that fills the window (`className="h-dvh"`), or sections that set their own rhythm.
    */
+  /** Space between direct content children, independent of the header. */
+  sectionGap?: Responsive<Space | (string & {})>;
   spacing?: "page" | "none";
   classNames?: Partial<Record<"main" | "header" | "actions" | "filters" | "content" | "sidebar", string>>;
   /** Reserve the document scrollbar track while this page owns scrolling. Leave unset in embeds. */
@@ -64,17 +69,13 @@ const hasContent = (node: React.ReactNode) => node != null && typeof node !== "b
 
 function MenuIcon() {
   return (
-    <svg className="size-icon-lg shrink-0" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
-      <path d="M3 4.5h12M3 9h12M3 13.5h12" />
-    </svg>
+    <PotteryIcon name="menu" glyph={Menu} size="lg" className="shrink-0" />
   );
 }
 
 function CloseIcon() {
   return (
-    <svg className="size-icon-md shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
-      <path d="M4 4l8 8M12 4l-8 8" />
-    </svg>
+    <PotteryIcon name="close" glyph={X} className="shrink-0" />
   );
 }
 
@@ -82,11 +83,15 @@ function CloseIcon() {
  * A main landmark with responsive gutters and optional navigation. The caller decides
  * which header parts to include and the order of sections in the body.
  */
-export function PageShell({ title, description, actions, filters, sidebar, respondTo, maxWidth, gutter = "auto", width = "default", spacing = "page", scrollbarGutter, labels, classNames, className, children, ...props }: PageShellProps) {
+export function PageShell({ title, description, actions, filters, sidebar, respondTo, maxWidth, gutter = "auto", width = "default", spacing = "page", sectionGap, scrollbarGutter, labels, classNames, className, children, ...props }: PageShellProps) {
   const local = respondTo === "container";
   const sidebarElement = React.useRef<HTMLDivElement>(null);
   const hiddenWide = local ? "@min-[56rem]:hidden" : "lg:hidden";
-  const insets = gutterClasses(gutter, respondTo);
+  const insets = gutterProps(gutter, respondTo);
+  const content = width === "full"
+    ? gutterProps(gutter === "auto" ? "none" : withBase(gutter, "none"), respondTo)
+    : insets;
+  const rhythm = lengthProps("gap", sectionGap, respondTo, spacing === "page" ? "section" : undefined);
   const l = useLabels(allLabels, labels);
   const [navOpen, setNavOpen] = React.useState(false);
   const menu = React.useRef<HTMLButtonElement>(null);
@@ -96,25 +101,8 @@ export function PageShell({ title, description, actions, filters, sidebar, respo
   const hasHeader = hasHeading || hasContent(actions);
   const hasFilters = hasContent(filters);
   const own = spacing === "none";
-  // From lg up the sidebar is in its column, so a panel left open on a narrow window closes when it widens.
-  React.useEffect(() => {
-    if (!navOpen) return;
-    if (local) {
-      const panel = sidebarElement.current;
-      if (!panel || typeof ResizeObserver === "undefined") return;
-      const observer = new ResizeObserver(() => {
-        if (panel.getClientRects().length) setNavOpen(false);
-      });
-      observer.observe(panel);
-      return () => observer.disconnect();
-    }
-    if (typeof window.matchMedia !== "function") return;
-    const lg = getComputedStyle(document.documentElement).getPropertyValue("--breakpoint-lg").trim() || "64rem";
-    const wide = window.matchMedia(`(min-width: ${lg})`);
-    const close = () => wide.matches && setNavOpen(false);
-    wide.addEventListener("change", close);
-    return () => wide.removeEventListener("change", close);
-  }, [navOpen, local]);
+  const closeNavigation = React.useCallback(() => setNavOpen(false), []);
+  const finalFocus = useNavigationHandoff(navOpen, sidebarElement, closeNavigation);
   // In the narrow panel, following a link closes it, so a client-side route change does not leave it open.
   const closeOnLink = (event: React.MouseEvent) => {
     if ((event.target as Element).closest("a[href]")) setNavOpen(false);
@@ -122,7 +110,7 @@ export function PageShell({ title, description, actions, filters, sidebar, respo
   const main = (
     <main data-slot="page-shell-main" className={cn("mx-auto w-full min-w-0", own ? "flex min-h-0 flex-1 flex-col" : (local ? "pt-md @min-[42rem]:pt-(--layout-page-top) pb-(--layout-content-bottom)" : "pt-md md:pt-(--layout-page-top) pb-(--layout-content-bottom)"), WIDTH[width], layoutClass("limit", maxWidth, respondTo), classNames?.main)}>
       {(hasHeader || hasSidebar) && (
-        <header data-slot="page-shell-header" className={cn("flex flex-wrap items-start justify-between gap-md", own && "py-sm", !hasHeader && hiddenWide, insets, classNames?.header)}>
+        <header data-slot="page-shell-header" style={insets.style as React.CSSProperties} className={cn("flex flex-wrap items-start justify-between gap-md", own && "py-sm", !hasHeader && hiddenWide, insets.className, classNames?.header)}>
           {(hasSidebar || hasHeading) && (
             <div className={cn("flex min-w-0 flex-wrap items-start gap-xs", hasHeading ? (local ? "grow basis-auto @min-[42rem]:basis-[16rem]" : "grow basis-auto md:basis-[16rem]") : hiddenWide)}>
               {hasSidebar && (
@@ -133,7 +121,7 @@ export function PageShell({ title, description, actions, filters, sidebar, respo
                   <SheetTrigger ref={menu} render={<Button iconOnly variant="ghost" aria-label={l.menu} className={cn("shrink-0", hiddenWide)} />}>
                     <MenuIcon />
                   </SheetTrigger>
-                  <SheetContent dir={direction} side={direction === "rtl" ? "right" : "left"} onClick={closeOnLink}>
+                  <SheetContent finalFocus={finalFocus} dir={direction} side={direction === "rtl" ? "right" : "left"} onClick={closeOnLink}>
                     <SheetTitle className="sr-only">{l.navigation}</SheetTitle>
                     {/* The sidebar fills the panel edge to edge: the wrapper takes back the panel's padding, and the
                         sidebar grows from its own width to the panel's. */}
@@ -158,16 +146,16 @@ export function PageShell({ title, description, actions, filters, sidebar, respo
         </header>
       )}
       {hasFilters && (
-        <div data-slot="page-shell-filters" className={cn((local ? "flex flex-wrap items-center gap-xs @min-[42rem]:gap-sm" : "flex flex-wrap items-center gap-xs md:gap-sm"), own ? "pb-sm" : hasHeader ? (local ? "mt-md @min-[42rem]:mt-lg" : "mt-md md:mt-lg") : hasSidebar && (local ? "mt-md @min-[56rem]:mt-0" : "mt-md lg:mt-0"), insets, classNames?.filters)}>
+        <div data-slot="page-shell-filters" style={insets.style as React.CSSProperties} className={cn((local ? "flex flex-wrap items-center gap-xs @min-[42rem]:gap-sm" : "flex flex-wrap items-center gap-xs md:gap-sm"), own ? "pb-sm" : hasHeader ? (local ? "mt-md @min-[42rem]:mt-lg" : "mt-md md:mt-lg") : hasSidebar && (local ? "mt-md @min-[56rem]:mt-0" : "mt-md lg:mt-0"), insets.className, classNames?.filters)}>
           {filters}
         </div>
       )}
       {/* The shell owns sibling gaps, including an explicit zero. */}
-      <div data-slot="page-shell-content" data-space-sections="" className={cn(
+      <div data-slot="page-shell-content" data-space-sections="" style={{ ...content.style, ...rhythm.style } as React.CSSProperties} className={cn(
         "flex flex-col",
-        own ? "min-h-0 flex-1" : "gap-(--layout-section-gap)",
+        own && "min-h-0 flex-1", rhythm.className,
         !own && (hasFilters || hasHeader ? (local ? "mt-md @min-[42rem]:mt-(--layout-section-gap)" : "mt-md md:mt-(--layout-section-gap)") : hasSidebar && (local ? "mt-md @min-[56rem]:mt-0" : "mt-md lg:mt-0")),
-        width === "full" ? gutterClasses(gutter === "auto" ? "none" : withBase(gutter, "none"), respondTo) : insets,
+        content.className,
         classNames?.content,
       )}>
         {children}
@@ -185,7 +173,7 @@ export function PageShell({ title, description, actions, filters, sidebar, respo
       className,
     )} {...props}>
       {hasSidebar && (
-        <div data-slot="page-shell-sidebar" ref={sidebarElement} className={cn("hidden", local ? "@min-[56rem]:block" : "lg:block", classNames?.sidebar)}>
+        <div data-slot="page-shell-sidebar" ref={sidebarElement} tabIndex={-1} className={cn("hidden", local ? "@min-[56rem]:block" : "lg:block", classNames?.sidebar)}>
           {sidebar}
         </div>
       )}

@@ -43,3 +43,11 @@ export const CustomSlots = {
     classNames: { trigger: "rounded-none border-b-2 font-mono", popup: "rounded-none border-2", calendar: "font-mono" },
   },
 };
+
+export const CalendarEntry = {
+  args: {
+    directInput: true, defaultOpen: true, defaultValue: new Date(2026, 11, 9),
+    minDate: new Date(2026, 11, 1), maxDate: new Date(2026, 11, 31),
+    isDateDisabled: (day: Date) => day.getDay() === 0,
+  },
+};

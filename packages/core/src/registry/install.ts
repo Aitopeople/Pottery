@@ -8,7 +8,7 @@ import type { FileChange } from "../file-changes.js";
 import { sha256 } from "../tokens/source.js";
 import { readJson, toPosix } from "../util.js";
 import type { RegistryIndex, RegistryItem } from "./build.js";
-import { dependencyRoles, usedHelpers, type DependencyRoles } from "./dependencies.js";
+import { dependencyRoles, featureClosure, selectedRoles, usedHelpers, type DependencyRoles } from "./dependencies.js";
 import { BASE_DIR, readLock, type Lockfile } from "./lock.js";
 import { commitInstall, installSnapshot } from "./commit.js";
 import { canCarryProvenance, lockHash, readProvenance, withProvenance } from "./provenance.js";
@@ -98,6 +98,8 @@ export interface InstallPlan {
     hold?: string;
     blocker?: { code: "local-conflict" | "missing-owner" | "shared-conflict" | "missing-binding"; file: string; owner?: string; dependency?: string; binding?: string };
     dependencies?: DependencyRoles;
+    features?: string[];
+    featureSources?: Record<string, string[]>;
     files: InstallFile[];
   }[];
   result: InstallResult;
@@ -107,6 +109,7 @@ export interface InstallOptions {
   expect?: string;
   overwrite?: boolean;
   minimal?: boolean;
+  with?: string;
   /** Explicitly restore omitted stories, including when their original implementation was edited locally. */
   examples?: boolean;
 }
@@ -124,6 +127,7 @@ export function installTarget(config: ResolvedConfig, _itemType: string, fileTyp
  * A file the team has edited is never overwritten unless `overwrite` is set.
  */
 function prepareInstall(config: ResolvedConfig, names: string[], options: InstallOptions, inspect = false) {
+  if (options.with !== undefined && names.length !== 1) throw Error("--with requires a single item");
   if (options.minimal && options.examples) throw new Error(coreMessages().install.conflictingModes);
   const index = readRegistryIndex(config.components.registry);
   const impl = config.components.primitives;
@@ -175,10 +179,63 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
     const load = (key: string) => readRegistryItem(config.components.registry, index.version, impl, key);
     const item = load(name);
     inputs.set(name, sha256(JSON.stringify(item)));
+    const features = item.meta.pottery.features;
+    const only = planned.requested && options.with?.startsWith("only:");
+    const requested = planned.requested ? options.with?.replace(/^only:/, "").split(",").map(id => id.trim()) : undefined;
+    let standalone: DependencyRoles | undefined;
+    if (requested) featureClosure(features ?? {}, requested);
+    if (features) {
+      // A legacy install that tracked the engine predates selective modules.
+      // Keep it complete, including any previously installed example imports.
+      const legacy = previous && !previous.features && Object.keys(previous.files).some(path =>
+        Object.values(features).some(f => f.files.some(file => path.endsWith("/" + file))));
+      const full = !options.minimal || legacy || (previous && !previous.examples && item.files.some(f => f.type === "registry:example"));
+      const existing = previous?.features ?? [];
+      const roots = full ? Object.keys(features) : [...existing, ...requested ?? []];
+      let selected = featureClosure(features, roots);
+      const defaults = new Map<string, string>();
+      // Resolve hosts after all explicit and transitive choices, independent of argument order.
+      for (let i = 0; i < selected.length; i++) {
+        const id = selected[i]!;
+        const hosts = features[id]!.providers;
+        if (!hosts?.length || hosts.some(name => selected.includes(name))) continue;
+        defaults.set(hosts[0]!, id);
+        selected = featureClosure(features, [...roots, ...defaults.keys()]);
+      }
+      if (defaults.size) selected = featureClosure(features, [...defaults.keys(), ...roots]);
+      planned.features = selected;
+      planned.featureSources = Object.fromEntries(selected.map(id => [id, [
+        ...(existing.includes(id) ? ["installed"] : []), ...(requested?.includes(id) ? ["requested"] : []),
+        ...(full ? ["complete"] : []), ...(defaults.has(id) ? [defaults.get(id)!] : []), ...selected.filter(key => features[key]!.requires?.includes(id)),
+      ]]));
+      const skip = new Set(Object.entries(features).flatMap(([id, f]) => selected.includes(id) ? [] : f.files));
+      if (only) {
+        if (!options.minimal || requested?.some(id => !features[id]?.standalone)) {
+          throw Error("Standalone installation is not available for this selection");
+        }
+        const keep = new Set(selected.flatMap(id => [...features[id]!.files, ...features[id]!.standalone?.files ?? []]));
+        const base = item.files.filter(f => f.type !== "registry:example" && !keep.has(f.target) && !skip.has(f.target));
+        // Never drop an existing engine or a dependency of another installed feature.
+        if (!full && selected.every(id => features[id]!.standalone) && !base.some(f =>
+          Object.hasOwn(previous?.files ?? {}, installTarget(config, item.type, f.type, f.target)))) {
+          for (const f of base) skip.add(f.target);
+          const costs = (kind: keyof DependencyRoles) => ({
+            implementation: [...new Set(selected.flatMap(id => features[id]!.standalone?.[kind] ?? []))],
+            shared: [], examples: [],
+          });
+          standalone = { registry: costs("registry"), packages: costs("packages") };
+        }
+      }
+      item.files = item.files.filter(file => {
+        if (!skip.has(file.target)) return true;
+        decisions.push({ file: installTarget(config, item.type, file.type, file.target), action: "omit" });
+        return false;
+      });
+    }
     const helpers = trim && name === "utils" && !item.registryDependencies.length
       ? usedHelpers(implementations, item) : undefined;
     if (trim) implementations.push(item);
-    const roles = dependencyRoles(item);
+    const roles = standalone ?? (planned.features ? selectedRoles(item, planned.features) : dependencyRoles(item));
     planned.dependencies = roles;
     // Keep declaration order by default. For minimal installs include implementation imports
     // previously reached only through an example, even if that direct edge was not declared.
@@ -281,6 +338,7 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
     if (!previous && Object.keys(files).length === 0) continue;
     lock.components[name] = {
       version: index.version, implementation: impl, maturity: item.meta.pottery.maturity,
+      ...(planned.features && { features: planned.features }),
       ...(kind ? { kind } : {}), ...(omitted ? { examples: "omitted" } : {}), files,
     };
     if (written.length) result.installed.push({ name, files: written, ...(kind ? { kind } : {}) });

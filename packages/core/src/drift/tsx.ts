@@ -446,8 +446,9 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
       const localSpan = jsxAttribute(open, "containerSpan");
       const prop = localSpan ? "containerSpan" : "span";
       const spans = gridSize(open, prop, key => literals?.value(key), local, cols);
-      const over = spans.findIndex((span, i) => span > cols[i]);
-      const source = jsxAttribute(open, prop) ?? open;
+      const starts = gridSize(open, "start", key => literals?.value(key), local, cols);
+      const over = spans.findIndex((span, i) => span > cols[i] || starts[i] + span - 1 > cols[i]);
+      const source = jsxAttribute(open, prop) ?? jsxAttribute(open, "start") ?? open;
       const shadowed = !literals?.unique(name.split(".")[0]) || !literals?.unique(elementName(open.name).split(".")[0]);
       if (over >= 0 && (conditional || shadowed)) {
         addReview(source, coreMessages().drift.gridDynamic);
@@ -455,7 +456,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
         findings.push({
           rule: "grid-span", severity, file: ctx.file,
           line: source.loc!.start.line, column: source.loc!.start.column + 1,
-          message: coreMessages().drift.gridSpan(tracks[over], spans[over], cols[over]),
+          message: coreMessages().drift.gridSpan(tracks[over], spans[over], cols[over], starts[over]),
           text: slice(source), element: "GridItem",
         });
       } else if (spans.some((span, i) => span !== 1 && (!Number.isFinite(span) || !Number.isFinite(cols[i])))) {

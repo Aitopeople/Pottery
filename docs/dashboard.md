@@ -10,7 +10,7 @@ Open the change count to review draft values, related components and source file
 | Screen | What it does |
 | --- | --- |
 | **Theme** | Preview color, spacing, layout and radius changes. Apply writes to your project when using a package and to the linked design system when using source. |
-| **Components** | Preview every component and story on desktop widths or real devices (phones, foldables, tablets). Turn on **Pick element** to pick a usage and edit its props. |
+| **Components** | Browse Foundations, Components and Patterns where available. Find a behavior by purpose, follow its link, or open Tokens and Usage for the current item. Preview every component and story on desktop widths or real devices (phones, foldables, tablets). Turn on **Pick element** to pick a usage and edit its props. |
 | **Pages** | Render your app's own page files and edit them the same way. |
 | **Drift** | Review local design suggestions, repeated values across files and actionable findings. Run `pottery check --design` for the full audit. |
 | **Component cleanup** | Trace runtime imports from pages and app entries. Inspect unused installs separately. Compare related files and keep a revision in the project. Preview exact redirects or archive isolated files and pristine installs. Undo in Changes. |
@@ -29,7 +29,9 @@ The dashboard and CLI speak English and Korean. The dashboard follows the browse
 
 ## Inspect a component
 
-Open **Components** and start with the behavior you need.
+Open **Components**. Browse **Foundations** for shared defaults, **Components** for a specific implementation or **Patterns** for related decisions. Each topic leads to existing capabilities. You can combine them independently.
+
+Try **Find components by purpose** with `chart legend` or **용도로 컴포넌트 찾기** with `차트 범례`. Select the result to open the linked capability. A link such as `#components/item%3Achart?tab=capabilities&capability=chart.legend` identifies the behavior. Check the listed exports and installation status before using it in code.
 
 - **Capabilities** shows what the part supplies and what the caller chooses. The English source is shared across locales.
 - **Verification cases** shows what to exercise and what to expect. A preview link opens the installed file. Unit references identify a test to run. Keyboard records show the date, target, condition, errors and reuse from the last matching verification. The dashboard hides a record when the installed files, version or case change. A missing record is unverified. Review a modified implementation again.
@@ -86,7 +88,9 @@ Expand **Rendering details** to inspect the current tier, pass count and render 
 
 ## Check layout
 
-In Data Table → Default change `rowCount` (0, 1, 3), `longText`, loading and selection. Compare both Table defaults with the same density, layout, surface and overflow mode. Check the 639px and 640px container boundary, a single row against a taller sibling, and a short last page. Check `table-badge-wrap` when a badge spans more than two lines. A `table-spacing` warning indicates missing vertical padding or under 4px horizontal insets on ordinary cells. A `table-cell-overflow` error means content extends past a visible cell. Test full text, keyboard and touch access separately.
+With Table examples installed, open **Table → Default**. Change `density`, `layout`, `surface` or `overflowMode` while keeping the same rows. Turn on `longText` to compare wrapping and truncation. Use **EmployeeDirectory** for many columns, **Expandable** for details and **AllSelected** for selection. Try **Empty** for an empty result.
+
+A `table-badge-wrap` finding flags a badge spanning more than two lines. A `table-spacing` warning indicates missing vertical padding or under 4px horizontal insets on ordinary cells. A `table-cell-overflow` error means content extends past a visible cell. Check access to the full text when investigating truncation.
 
 A `content-bounds` finding identifies content crossing a container's inner horizontal edges, even when the page fits. Cards, metrics, traces, timeline items and masked values are checked automatically. Set `data-pottery-contain` on a custom story container to check its padding. An inner scroll area must fit, but its scrollable content can extend beyond its viewport. Check chart labels, rounded corners and intentional overlays visually.
 
@@ -121,13 +125,15 @@ Filter by severity or open the review and exception lists. Search by file path a
 
 ## Edit tokens in a component story
 
-Open **Components**, choose a story and select **Tokens**. The link now opens that story with the token editor selected. For example, in **Data Table → AllSelected**, change **Cell padding** from **md** to **sm**. The preview updates without changing the header padding. **Show original values** lets you compare the two versions.
+Open **Components → Table → AllSelected → Tokens**. Change the cell padding and use **Show original values** to compare the result. A copied link keeps the selected example and editor tab.
 
 On narrow screens the live preview sits below the editor. Scroll inside the editor to reach more tokens. Leaving the screen with an unapplied change asks you to confirm. Discard returns focus to the selected tab.
 
+In Check layout, Icons and spacing is optional. It groups mounted SVGs by area and shows the icon long edge, known button surface and control short edges, with a dash for unknown surfaces. The gap compares immediate sibling controls on a shared axis. Focus a control in the preview to sample five points without clicking. Offscreen samples may be unavailable. A box overlap or an icon outside the project scale is a clue for inspection. The browser can redirect a touch near a control even when the sampled point is in a gap. Neither changes the verification result.
+
 Use the story picker or the previous and next buttons to compare states with the same edits. Search by description, token path, CSS variable or value. A search for `16px` still includes a matching token after you change it to `12px`. **Changed only** shows the edits and their saved values. The dashboard's clay accent identifies editor controls and changes. The preview keeps the project's colors.
 
-- **Component styles** changes the token a slot uses. Table and Data Table share the same cell style.
+- **Component styles** changes the token a slot uses. Compare the same cell style across Table examples.
 - **Shared tokens** changes values throughout the theme. For example, editing the value of `spacing.md` changes every use of that spacing. Hover or focus the component count to see direct matches and indirect references in the current draft. These counts describe the catalog, not the number of instances on screen.
 
 **Cell vertical padding** starts at spacing.xs. Select **Match horizontal** to link both axes. The editor checks the draft before writing either source file. Control heights must be at least 24px and increase from small through large. Ordinary spacing can be zero.
@@ -167,7 +173,7 @@ In **Changes → Installation and recovery**, select an installed item to previe
 
 Changes to tokens, Props and Drift replacements are saved with a local undo record. If writing a file or recording the change fails, the dashboard restores only the files that still contain its own edits. Keep newer work in any file named in the error. If another dashboard updated `.pottery/cache/history.json`, close the older server and reopen the project before retrying. If that file is unreadable, preserve a copy and check its contents and permissions first. The local history is not a crash recovery log.
 
-On the **Components** screen, turn on **Pick element** and click any design-system component in the preview (Pages/Probe is the useful one). The editor panel then shows that usage:
+On the **Components** screen, turn on **Pick element** and click a component in an editable JSX usage. The editor panel shows its source and available controls.
 
 - Expand **Rendered layout** for the current CSS dimensions, gap, padding, margins and alignment of a single rendered box. Resize the preview to check the result.
 - On JSX usages, **Edit breakpoint** selects which literal to edit. For example, set Stack's base gap to `related` and its lg gap to `block`. Use a query container with `respondTo="container"` for local breakpoints. Switching the editor between base, md and lg leaves the preview width unchanged. Spreads, computed values and commented maps stay in source. Numeric `containerSpan` presets keep their special behavior.
@@ -180,7 +186,7 @@ On the **Components** screen, turn on **Pick element** and click any design-syst
 
 Exported components that work without props in `src/pages`, `src/app/**/page.tsx`, `src/routes`, `src/views` and `src/screens` appear on **Pages**. Adjust these locations with `preview.pages` in `pottery.config.ts`. **Pick element** works here too. Server components such as async Next.js pages cannot render in this preview.
 
-Before installing a component, run `pnpm pottery add data-table --dry-run`. Follow each dependency path and review files that would stay local. If the package and your team changed the same implementation, compare the installed original in `.pottery/base` with the project and package versions. A missing or unverified original requires manual review. The command needs a built registry and leaves the project untouched. The preview covers installations, so omit `--as` when reviewing an item you plan to copy. Run your project's typecheck after installation to confirm API compatibility.
+Before installing a component, run `pnpm pottery add table --with sorting,selection --dry-run --json`. Follow each dependency path and review files that would stay local. If the package and your team changed the same implementation, compare the installed original in `.pottery/base` with the project and package versions. A missing or unverified original requires manual review. The command needs a built registry and leaves the project untouched. The preview covers installations, so omit `--as` when reviewing an item you plan to copy. Run your project's typecheck after installation to confirm API compatibility.
 
 Keep your router and providers in the project's preview decorators. Storybook preview settings take precedence over `preview.setup`. The project's existing provider keeps its viewport and labels. For a render error, check the displayed setup path and expand **Error details** to see the stack.
 
@@ -195,11 +201,10 @@ pnpm build
 cd tests/consumer && pnpm pottery dev
 ```
 
-1. In **Theme**, change `spacing.md` from 16px to 20px. Only the preview changes.
-2. Apply. `tokens/overrides.json` gets the edit, `dist/tokens.css` is rebuilt, and the probe's cells, padded with `spacing.md` through `component.table-cell.padding`, become 20px.
-3. In **Drift**, the cell using `p-[16px]` shows up twice: as an arbitrary value, and as `layout-only-classname`, because TableCell pads itself and a padding class fights its own. The recommendation is to delete the class: Table's `spec.md` names `spacing.md` for cell padding, which the cell already applies, so the cell goes from 16px to 20px with the rest. `p-md` is still offered (its previous value matched), but it would keep the warning.
-4. Apply the recommendation; the recheck clears both findings.
-5. `pnpm pottery check --design` shows the full audit and exits 0.
+1. Open **Components → Table → Default**. Switch from regular to compact density in **Props** and compare the same rows.
+2. In **Tokens**, try a different cell padding. Open **Preview impact** to inspect which uses would change.
+3. Compare the draft with the saved values. Reset the draft to finish the walkthrough without saving changes.
+4. To inspect code separately, run `pnpm pottery check --design` from the consumer. Review findings in **Drift** and keep intentional choices where they serve the page.
 
 ## Adopting components in an existing app
 

@@ -1,9 +1,9 @@
 {
   "name": "button",
   "title": "Button",
-  "description": "Action button with text or a square icon-only button in primary, secondary, ghost and danger variants",
-  "i18n": { "ko": { "description": "주요·보조·고스트·위험 스타일의 텍스트 버튼과 정사각형 아이콘 전용 버튼" } },
-  "dependencies": ["@base-ui/react"],
+  "description": "Action button with text, leading or trailing icons or a square icon-only button in primary, soft, secondary, ghost, text and danger variants. Reserve touch space independently of the surface.",
+  "i18n": { "ko": { "description": "텍스트, 앞뒤 아이콘, 아이콘 전용 버튼에 채움·외곽선·투명 스타일을 조합합니다. 버튼 표면과 터치 영역의 크기를 따로 설정할 수 있습니다." } },
+  "dependencies": ["@base-ui/react", "lucide-react"],
   "registryDependencies": ["utils"],
   "files": [
     { "path": "button.base-ui.tsx", "target": "button.tsx", "type": "registry:ui", "implementation": "base-ui" },
@@ -15,24 +15,40 @@
       "capabilities": [
         {
           "id": "button.activation",
+          "search": ["버튼 동작", "Button action"],
           "exports": ["Button"],
           "mode": "built-in",
           "summary": "Activate with pointer, Enter or Space and prevent duplicate activation while loading."
         },
         {
           "id": "button.outcome",
+          "search": ["실행 상태", "Action status"],
           "exports": ["Button"],
           "mode": "caller-owned",
           "summary": "Choose the operation, retry policy and status copy."
         },
         {
           "id": "button.appearance",
+          "search": ["버튼과 아이콘 크기", "Button and icon sizes", "아이콘 버튼", "icon button"],
           "exports": ["Button"],
+          "props": ["Button.variant", "Button.iconOnly", "Button.size", "Button.targetSize", "Button.surfaceClassName", "Button.flush", "Button.unstyled"],
           "mode": "extensible",
-          "summary": "Use local styling while preserving focus cues."
+          "summary": "Size the surface and touch target independently while keeping one focusable control."
         }
       ],
       "verificationCases": [
+        {
+          "id": "button.target",
+          "capabilities": ["button.appearance", "button.activation"],
+          "given": "A reserved target with a smaller icon surface.",
+          "action": "Focus, activate, then disable the action.",
+          "expected": "One focusable control owns the target and blocks duplicate actions.",
+          "evidence": {
+            "kind": "unit",
+            "file": "button.test.tsx",
+            "test": "reserves space on one named host and lets callers opt out"
+          }
+        },
         {
           "id": "button.busy",
           "capabilities": ["button.activation"],
@@ -88,6 +104,30 @@
       ],
       "examples": [
         {
+          "id": "button.example-targets",
+          "capabilities": ["button.appearance"],
+          "summary": "Compare compact, touch and spacious icon buttons.",
+          "target": "button.stories.tsx::IconOnly"
+        },
+        {
+          "id": "button.example-surface",
+          "capabilities": ["button.appearance"],
+          "summary": "Adjust one detail or replace the surface while retaining target size and focus.",
+          "target": "button.stories.tsx::LocalSurface"
+        },
+        {
+          "id": "button.example-repeated",
+          "capabilities": ["button.activation", "button.appearance"],
+          "summary": "Change one row or the entire list while keeping status and next action distinct.",
+          "target": "button.stories.tsx::RepeatedActions"
+        },
+        {
+          "id": "button.example-choices",
+          "capabilities": ["button.appearance"],
+          "summary": "Combine labels and icons with independent emphasis.",
+          "target": "button.stories.tsx::ActionChoices"
+        },
+        {
           "id": "button.example-fast-save",
           "capabilities": ["button.outcome"],
           "summary": "A local save flow with simulated timing and feedback.",
@@ -124,13 +164,13 @@
     "roles": [
       {
         "export": "Button",
-        "en": ["trigger an action", "icon button", "destructive button"],
-        "ko": ["단일 동작", "아이콘 버튼", "위험 동작 버튼"],
-        "when": {"en": "Trigger one action. Give icon-only controls an accessible action name.", "ko": "한 번 눌러 동작을 실행한다. 아이콘만 보일 때도 동작의 이름을 제공한다."}
+        "en": ["trigger an action", "icon button", "destructive button", "button with icon", "text button", "borderless button", "tinted button", "outline button", "row action", "bulk action button", "custom button surface", "touch target", "hit area", "icon size"],
+        "ko": ["단일 동작", "아이콘 버튼", "위험 동작 버튼", "아이콘 포함 버튼", "텍스트 버튼", "테두리 없는 버튼", "연한 채움 버튼", "외곽선 버튼", "행 동작", "일괄 작업 버튼", "버튼 색상 변경", "버튼 스타일 변경", "터치 영역", "클릭 영역", "아이콘 크기", "클릭 반경"],
+        "when": {"en": "Choose primary, soft, secondary (outline), ghost, text or danger by purpose and repetition. Name iconOnly actions. For 44 or 48px targets use targetSize independently of size. Use className for details, custom for a local surface with size and focus, or unstyled for full control.", "ko": "반복 횟수와 목적에 맞게 채움·외곽선·투명·글자 강조를 고릅니다. 아이콘 전용 버튼에는 이름을 줍니다. targetSize로 44·48px 터치 영역을 따로 확보할 수 있습니다. 일부만 바꾸면 className, 크기와 초점을 유지하면 custom, 모든 모양을 직접 정하면 unstyled를 쓸 수 있습니다."}
       }
     ],
     "exports": ["Button"],
-    "tokens": ["component.button.gap", "color.primary.fg", "color.primary.subtle", "color.primary", "color.on-primary", "color.line.strong", "spacing.control-md", "radius.md", "component.button.radius", "component.button.padding-x-sm", "component.button.padding-x-md", "component.button.padding-x-lg", "color.danger.default", "color.danger.fg", "color.fg.default", "color.focus", "color.surface.default", "color.surface.muted", "font-weight.medium", "spacing.control-lg", "spacing.control-sm", "spacing.2xs", "spacing.xs", "text.body-md", "text.body-sm", "transition-duration.instant", "ease.out", "motion.scale-press", "color.primary.hover", "color.primary.pressed", "spacing.touch"],
+    "tokens": ["component.button.gap", "color.primary.fg", "color.primary.subtle", "color.primary", "color.on-primary", "color.line.strong", "spacing.control-md", "radius.md", "component.button.radius", "component.button.padding-x-sm", "component.button.padding-x-md", "component.button.padding-x-lg", "color.danger.default", "color.danger.fg", "color.fg.default", "color.focus", "color.surface.default", "color.surface.muted", "font-weight.medium", "spacing.control-lg", "spacing.control-sm", "spacing.2xs", "spacing.xs", "text.body-md", "text.body-sm", "transition-duration.instant", "ease.out", "motion.scale-press", "color.primary.hover", "color.primary.pressed", "spacing.touch", "spacing.touch-lg"],
     "client": true
   }
 }

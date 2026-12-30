@@ -29,6 +29,7 @@
       "capabilities": [
         {
           "id": "direction.reading-order",
+          "search": ["읽기 방향", "Reading direction"],
           "exports": ["Direction"],
           "mode": "built-in",
           "summary": "Set reading direction for nested controls",

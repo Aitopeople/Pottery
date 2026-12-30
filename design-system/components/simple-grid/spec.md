@@ -6,7 +6,11 @@ Set rowGap and columnGap independently of gap. Use align for the cross axis and 
 
 Lays out equal-width cells, such as a list of cards. The number of columns changes with the available width.
 
+The default `repeat="auto-fill"` reserves empty columns when the entire collection is sparse. `repeat="auto-fit"` collapses those columns and distributes free space across occupied tracks. An incomplete final row still follows the occupied columns above it. Both modes cap the minimum at 100%. See SparseTracks.
+
 ## Caller decisions
+
+For top-to-bottom flow use columnWidth instead of grid tracks. CSS columns use columnGap and child margins for vertical rhythm. Preserve meaningful reading order.
 
 Choose a minimum usable cell width and the gap. Use Grid for explicit spans and CardGroup for aligned card sections.
 

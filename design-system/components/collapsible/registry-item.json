@@ -3,9 +3,7 @@
   "title": "Collapsible",
   "description": "A toggle that expands and collapses a single region",
   "i18n": { "ko": { "description": "한 영역을 펼치고 접는 토글" } },
-  "dependencies": [
-    "@base-ui/react"
-  ],
+  "dependencies": ["@base-ui/react", "lucide-react"],
   "registryDependencies": [
     "utils"
   ],
@@ -28,6 +26,7 @@
       "capabilities": [
         {
           "id": "collapsible.disclosure",
+          "search": ["펼치기와 접기", "Expand and collapse"],
           "exports": ["Collapsible", "CollapsibleTrigger", "CollapsibleContent"],
           "mode": "built-in",
           "summary": "Show or hide a related content region",

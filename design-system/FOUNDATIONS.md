@@ -1,5 +1,9 @@
 # Elevation, typography and interaction
 
+[Documentation index](../docs/README.md) · [Composition](../docs/composition.md) · [한국어](FOUNDATIONS.ko.md)
+
+Use these defaults to coordinate independent components. In the [catalog](discovery.json), follow a Foundation to a capability or a Pattern to a decision involving several controls. Local styles and purposeful differences can remain visible in [Drift](../docs/drift.md).
+
 Start with what the person must find and do. Apply [surfaces](SURFACES.md) and [dark mode](DARK-MODE.md) together. Roles inherit project overrides of their source shadow or text size. A direct override of a role takes precedence.
 
 ## Space, width and alignment
@@ -29,7 +33,7 @@ Open the role picker in the member invitation dialog. Check pointer access to it
 ## Hierarchy, icons and direction
 
 - In Typography → Roles, compare text.page-title, text.section-title, text.field-label, text.caption, text.table-header and text.numeric. Heading ranks follow document structure. Wrap Korean at word boundaries first, allow long identifiers to break anywhere, and keep currency units readable. End-align comparison columns with tabular figures. Check logical spacing and reading order in RTL.
-- Choose spacing.icon-sm, md or lg for small indicators (12px), field controls (16px) or main navigation (20px). Start at a 1.5-unit stroke at 16px. Check optical centering and stroke weight at actual size. Hide decoration, name icon-only controls and mirror directional glyphs selectively.
+- Use a 4px step for default controls and icons and 8px for group spacing. Choose spacing.icon-sm/md/lg/xl for indicators (12px), inline icons (16px), standalone actions (20px) and large actions (24px). Keep intentional custom artwork and sizes. Pottery defaults use named Lucide imports next to each control. `PotteryIcon` sets outline strokes to 1.5px at nominal size (36 divided by size on a 24-unit viewBox). Filled media controls can use the same silhouette across states. Consumers can supply any artwork through children, slots or scoped `PotteryIcons` overrides. Check optical centering and stroke weight at actual size. Hide decoration, name icon-only controls and mirror directional glyphs selectively.
 
 ## Alignment and available width
 
@@ -40,7 +44,7 @@ Decide what readers compare. PageShell, a Container or the page itself owns the 
 | Independent topics | `CardGroup align="independent"` | Each card keeps its natural height. |
 | Find actions in a list | `CardGroup align="footer"` | The last actions end at the same height within a row. |
 | Compare like values | `CardGroup align="compare"` or `StatGroup` | Descriptions and values start together despite different title lengths. |
-| Compare several fields | `DataTable layout="fixed"` | Column boundaries stay put when the next page has different content. |
+| Compare several fields | `<Table layout="fixed">` | Column boundaries stay put when the next page has different content. |
 
 Open the Card stories `Independent`, `FooterAligned` and `Comparison` at the same width. The following pair shares rows under `compare`. The next pair and the single-column view size themselves independently.
 

@@ -7,10 +7,7 @@
       "description": "입력 칸을 누르면 달력이 열리는 날짜 선택"
     }
   },
-  "dependencies": [
-    "@base-ui/react@^1.9.0",
-    "react-day-picker@^10.0.2"
-  ],
+  "dependencies": ["@base-ui/react@^1.9.0", "react-day-picker@^10.0.2", "lucide-react"],
   "registryDependencies": [
     "utils",
     "button",
@@ -37,6 +34,7 @@
       "capabilities": [
         {
           "id": "date-picker.date",
+          "props": ["DatePicker.minDate", "DatePicker.maxDate", "DatePicker.isDateDisabled", "DatePicker.calendarProps", "DatePicker.directInput"],
           "exports": ["DatePicker"],
           "mode": "built-in",
           "summary": "Choose a date from a calendar popup",
@@ -99,19 +97,16 @@
           ]
         }
       ],
-      "examples": []
+      "examples": [
+        {"id":"date-picker.example-direct","capabilities":["date-picker.date"],"summary":"Enter or select an available day","target":"date-picker.stories.tsx::CalendarEntry"}
+      ]
     },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"
     },
     "roles": [
-      {
-        "export": "DatePicker",
-        "en": ["single date input", "calendar popup", "choose a date"],
-        "ko": ["날짜 한 개 입력", "달력 팝업", "단일 날짜 선택", "날짜 입력"],
-        "when": {"en": "Choose one date from a field. Use DateRangePicker to set both ends of a period.", "ko": "한 날짜를 입력 칸에서 고른다. 시작과 끝을 함께 고르면 DateRangePicker를 쓴다."}
-      }
+      {"export":"DatePicker","en":["single date input","calendar popup","choose a date","unavailable dates"],"ko":["날짜 한 개 입력","달력 팝업","단일 날짜 선택","날짜 입력","예약 불가일"],"when":{"en":"Share date limits between the calendar and the optional native directInput. Choose day content via calendarProps. Convert time zones in the application.","ko":"달력과 직접 입력에 같은 날짜 제한을 적용합니다. 날짜 표시는 calendarProps로 교체합니다."}}
     ],
     "exports": [
       "DatePicker"

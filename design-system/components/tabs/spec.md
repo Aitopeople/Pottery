@@ -8,6 +8,8 @@ Use `unstyled` to supply your own visual styles, including visible focus and sta
 
 ## Caller decisions
 
+Optional `TabsScroll` (`--with scroll`) · Scroll overflowing tabs independently of selection. Use `--with only:scroll` to install it on its own.
+
 Provide panel labels, stable values and the initial selection. Decide whether the URL owns that selection. Use links for navigation to separate destinations.
 
 ## Usage

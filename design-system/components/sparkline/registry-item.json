@@ -1,0 +1,212 @@
+{
+  "name": "sparkline",
+  "title": "Sparkline",
+  "description": "Show a small trend or signed bars without a chart engine",
+  "i18n": {
+    "ko": {
+      "description": "차트 엔진 없이 작은 추세선 또는 양수·음수 막대를 표시합니다."
+    }
+  },
+  "registryDependencies": ["utils"],
+  "files": [
+    {
+      "path": "sparkline.tsx",
+      "target": "sparkline.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "sparkline-cursor.tsx",
+      "target": "sparkline-cursor.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "sparkline-marks.tsx",
+      "target": "sparkline-marks.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "sparkline-shape.tsx",
+      "target": "sparkline-shape.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "sparkline.stories.tsx",
+      "target": "sparkline.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "sparkline.trend",
+          "search": ["작은 추세선", "Compact trend"],
+          "exports": ["Sparkline", "MiniBar"],
+          "mode": "built-in",
+          "summary": "Show a small trend or signed bars without a chart engine",
+          "caller": "Provide a name and shared scale for comparable rows."
+        },
+        {
+          "id": "sparkline.shape",
+          "exports": ["sparkShape"],
+          "mode": "composable",
+          "summary": "Draw smooth lines, steps or filled areas"
+        },
+        {
+          "id": "sparkline.marks",
+          "exports": ["sparkMarks", "sparkTrend"],
+          "mode": "composable",
+          "summary": "Mark extrema, thresholds, direction and active points"
+        },
+        {
+          "id": "sparkline.cursor",
+          "exports": ["SparkCursor"],
+          "mode": "composable",
+          "summary": "Inspect and select points by pointer, touch or keyboard"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "sparkline.gaps",
+          "capabilities": ["sparkline.trend"],
+          "given": "A series contains gaps, zero and negative values.",
+          "action": "Render both compact plots.",
+          "expected": "Missing points break the line and bars share a zero baseline.",
+          "evidence": {
+            "kind": "unit",
+            "file": "sparkline.test.tsx",
+            "test": "keeps gaps and a signed baseline in compact plots"
+          }
+        },
+        {
+          "id": "sparkline.verify-shape",
+          "capabilities": ["sparkline.shape"],
+          "given": "Two runs have a missing point between them.",
+          "action": "Draw each curve with an area fill.",
+          "expected": "Each area closes without crossing the gap.",
+          "evidence": {
+            "kind": "unit",
+            "file": "sparkline-layers.test.tsx",
+            "test": "closes each area at the baseline without bridging gaps"
+          }
+        },
+        {
+          "id": "sparkline.verify-marks",
+          "capabilities": ["sparkline.marks"],
+          "given": "Values include gains, losses and gaps.",
+          "action": "Mark extremes against the baseline.",
+          "expected": "Marks use finite values and in-range guides.",
+          "evidence": {
+            "kind": "unit",
+            "file": "sparkline-layers.test.tsx",
+            "test": "marks observed extrema and in-range references on signed bars"
+          }
+        },
+        {
+          "id": "sparkline.verify-cursor",
+          "capabilities": ["sparkline.cursor"],
+          "given": "A selectable series contains gaps.",
+          "action": "Move with arrows and confirm with Enter.",
+          "expected": "Inspection skips gaps and selection returns the original index.",
+          "evidence": {
+            "kind": "unit",
+            "file": "sparkline-layers.test.tsx",
+            "test": "inspects valid points and confirms the original index"
+          }
+        }
+      ],
+      "examples": [
+        {
+          "id": "sparkline.example-trend",
+          "capabilities": ["sparkline.trend"],
+          "summary": "Trend with a missing day",
+          "target": "sparkline.stories.tsx::TrendWithGap"
+        },
+        {
+          "id": "sparkline.example-bars",
+          "capabilities": ["sparkline.trend"],
+          "summary": "Daily gains and losses",
+          "target": "sparkline.stories.tsx::SignedMiniBars"
+        },
+        {
+          "id": "sparkline.example-smooth-area",
+          "capabilities": ["sparkline.trend", "sparkline.shape", "sparkline.marks"],
+          "summary": "Smooth area across separate runs",
+          "target": "sparkline.stories.tsx::SmoothArea"
+        },
+        {
+          "id": "sparkline.example-step-extremes",
+          "capabilities": ["sparkline.trend", "sparkline.shape", "sparkline.marks"],
+          "summary": "Stepped capacity with a target",
+          "target": "sparkline.stories.tsx::StepExtremes"
+        },
+        {
+          "id": "sparkline.example-selectable-trend",
+          "capabilities": ["sparkline.trend", "sparkline.cursor", "sparkline.marks"],
+          "summary": "Inspect and select a day",
+          "target": "sparkline.stories.tsx::SelectableTrend"
+        },
+        {
+          "id": "sparkline.example-selectable-bars",
+          "capabilities": ["sparkline.trend", "sparkline.cursor", "sparkline.marks"],
+          "summary": "Inspect signed bars",
+          "target": "sparkline.stories.tsx::SelectableBars"
+        }
+      ]
+    },
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "beta"
+    },
+    "roles": [
+      {
+        "export": "Sparkline",
+        "en": ["inline trend", "compact graph"],
+        "ko": ["작은 추세선", "테이블 그래프"],
+        "when": {
+          "en": "Show a small trend or signed bars without a chart engine",
+          "ko": "차트 엔진 없이 작은 추세선 또는 양수·음수 막대를 표시합니다."
+        }
+      }
+    ],
+    "exports": ["Sparkline", "MiniBar", "sparkShape", "sparkMarks", "sparkTrend", "SparkCursor"],
+    "tokens": [],
+    "features": {
+      "shape": {
+        "files": ["sparkline-shape.tsx"],
+        "api": ["sparkShape"],
+        "requires": [],
+        "capabilities": ["sparkline.shape"],
+        "inputs": ["curve", "area", "baseline"]
+      },
+      "marks": {
+        "files": ["sparkline-marks.tsx"],
+        "api": ["sparkMarks", "sparkTrend"],
+        "requires": [],
+        "capabilities": ["sparkline.marks"],
+        "inputs": ["reference", "extrema", "active"]
+      },
+      "cursor": {
+        "files": ["sparkline-cursor.tsx"],
+        "api": ["SparkCursor"],
+        "requires": [],
+        "capabilities": ["sparkline.cursor"],
+        "inputs": ["values", "format", "selected", "onSelect", "bars"]
+      }
+    },
+    "previewGroups": [
+      {
+        "en": "Lines and bars",
+        "ko": "선과 막대",
+        "previews": ["TrendWithGap", "SignedMiniBars", "SmoothArea", "StepExtremes"],
+        "style": true
+      },
+      {
+        "en": "Inspect and select",
+        "ko": "탐색과 선택",
+        "previews": ["SelectableTrend", "SelectableBars"]
+      }
+    ]
+  }
+}

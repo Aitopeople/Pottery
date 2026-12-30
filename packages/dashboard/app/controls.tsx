@@ -8,6 +8,7 @@ import { Popover } from "@base-ui/react/popover";
 import { Select as BaseSelect } from "@base-ui/react/select";
 import { Switch as BaseSwitch } from "@base-ui/react/switch";
 import { Tooltip } from "@base-ui/react/tooltip";
+import { SelectIcon, CheckIcon, DecreaseIcon, IncreaseIcon, PickColorIcon } from "./icons.tsx";
 import { useT } from "./i18n.tsx";
 import { changeChannels, changeOpacity, parseColor } from "./themeValues.ts";
 import type { ColorValue } from "../server/colorValue.ts";
@@ -53,17 +54,6 @@ export interface OptionGroup {
   options: Option[];
 }
 
-const Chevron = () => (
-  <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.6">
-    <path d="m4.5 6 3.5 3.5L11.5 6" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
-const Check = () => (
-  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
-    <path d="M2.5 6.25 5 8.5l4.5-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
-
 // --- Select -------------------------------------------------------------------------------------
 
 export function Select({
@@ -94,7 +84,7 @@ export function Select({
   const item = (o: Option) => (
     <BaseSelect.Item key={o.value} value={o.value} className="select-item">
       <span className="select-check">
-        <BaseSelect.ItemIndicator render={<Check />} />
+        <BaseSelect.ItemIndicator render={<CheckIcon />} />
       </span>
       <Swatch value={o.swatch} />
       <BaseSelect.ItemText>{o.label}</BaseSelect.ItemText>
@@ -108,7 +98,7 @@ export function Select({
           {valueLabel ? (v: unknown) => (v == null ? placeholder : valueLabel(String(v))) : undefined}
         </BaseSelect.Value>
         <BaseSelect.Icon className="select-icon">
-          <Chevron />
+          <SelectIcon />
         </BaseSelect.Icon>
       </BaseSelect.Trigger>
       <BaseSelect.Portal container={portal}>
@@ -151,9 +141,7 @@ export function NumberInput({ value, onChange, label, min, max, step = 1, unit, 
     <BaseNumberField.Root value={value} min={min} max={max} step={step} onValueChange={(v) => v !== null && onChange(v)}>
       <BaseNumberField.Group className="number-field">
         <BaseNumberField.Decrement className="number-step" aria-label={t.decrease(label)}>
-          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
-            <path d="M2 5h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
+          <DecreaseIcon />
         </BaseNumberField.Decrement>
         {/* Value and unit sit together in the middle; clicking the empty space around them edits the value. */}
         <span
@@ -170,9 +158,7 @@ export function NumberInput({ value, onChange, label, min, max, step = 1, unit, 
           {unit && <span className="number-unit">{unit}</span>}
         </span>
         <BaseNumberField.Increment className="number-step" aria-label={t.increase(label)}>
-          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
-            <path d="M2 5h6M5 2v6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
+          <IncreaseIcon />
         </BaseNumberField.Increment>
       </BaseNumberField.Group>
     </BaseNumberField.Root>
@@ -430,11 +416,7 @@ function ColorInputs({ color, onEdit }: { color: ColorValue; onEdit: (value: str
         </div>
         {eyeDropper && (
           <button type="button" className="eyedropper" onClick={pick} aria-label={t.eyedropper} title={t.eyedropper}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="m14.5 6.5 3 3M16 5l3 3a1.4 1.4 0 0 1 0 2l-1.5 1.5-5-5L14 5a1.4 1.4 0 0 1 2 0Z" />
-              <path d="M12.5 6.5 5 14v3.5h3.5L16 10" />
-              <path d="M3.5 20.5 5 19" />
-            </svg>
+            <PickColorIcon />
           </button>
         )}
       </div>

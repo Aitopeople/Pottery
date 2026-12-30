@@ -1,5 +1,7 @@
 # 수동 검토 228건의 전환 목록
 
+> 계획 수립 당시의 항목과 검증 범위를 보존한 기록이다. 현재 목록은 [컴포넌트 현황](../component-map.ko.md), 표의 공용 API는 [Table 명세](../../design-system/components/table/spec.md)를 참고한다.
+
 [검사 범위와 개선 계획](verification-scope.ko.md) · [실제 적용 결과](verification-progress.ko.md) · [기존 집계](component-contract-results.ko.md)
 
 2026-12-28에 기본 레지스트리의 `evidence.kind = manual`을 기준으로 분류했다. 제안 목록이며 실행 결과와 승인 기록은 포함하지 않는다. 적용 시 각 `registry-item.json`에서 유지하고 이 표는 당시의 기준선으로만 남긴다.
@@ -41,8 +43,8 @@
 | [command.review-commands](../../design-system/components/command/registry-item.json) | 2 | 상호작용 | 필터링 후 실행된 명령 ID와 비활성 명령 호출 0회 확인 | — | command.unit · command.keyboard |
 | [container.review-width](../../design-system/components/container/registry-item.json) | 2 | 브라우저 | 부모 너비와 max-width를 기준으로 실제 폭과 좌우 여백 비교 | — | 없음 |
 | [context-menu.review-commands](../../design-system/components/context-menu/registry-item.json) | 2 | 상호작용 | 열기→Escape 후 메뉴 닫힘과 콜백 0회 확인 | — | context-menu.unit · context-menu.keyboard |
-| [data-table.pending](../../design-system/components/data-table/registry-item.json) | 1 | 브라우저 | 지연 응답을 제어해 요청 전·대기·응답 후 행 ID 순서와 정렬 표시 대조 | — | data-table.sort-request |
-| [data-table.columns](../../design-system/components/data-table/registry-item.json) | 1 | 브라우저 | ① 열 너비 변경 후 헤더 연결과 셀 좌우 좌표·조작 접근성 확인 | ② **에이전트** 고정 열이나 병합 구조가 바뀌면 헤더와 값의 시각적 대응 확인 | data-table.select |
+| [data-table.pending](https://github.com/Aitopeople/Pottery/blob/bf435891a630248caf6bd2bde5bba8b82c3c88c4/design-system/components/data-table/registry-item.json) | 1 | 브라우저 | 지연 응답을 제어해 요청 전·대기·응답 후 행 ID 순서와 정렬 표시 대조 | — | data-table.sort-request |
+| [data-table.columns](https://github.com/Aitopeople/Pottery/blob/bf435891a630248caf6bd2bde5bba8b82c3c88c4/design-system/components/data-table/registry-item.json) | 1 | 브라우저 | ① 열 너비 변경 후 헤더 연결과 셀 좌우 좌표·조작 접근성 확인 | ② **에이전트** 고정 열이나 병합 구조가 바뀌면 헤더와 값의 시각적 대응 확인 | data-table.select |
 | [date-picker.review-date](../../design-system/components/date-picker/registry-item.json) | 2 | 상호작용 | 달력에서 키보드로 선택 후 표시 날짜와 제출값 비교 | — | date-picker.unit · date-picker.keyboard |
 | [date-range-picker.review-range](../../design-system/components/date-range-picker/registry-item.json) | 2 | 상호작용 | 잘못된 범위 입력→양 끝 수정 후 오류 해제와 제출값 확인 | — | date-range-picker.unit · date-range-picker.keyboard |
 | [description-list.review-terms](../../design-system/components/description-list/registry-item.json) | 2 | 브라우저 | dt·dd 관계와 긴 값 줄바꿈 및 누락 항목의 위치 검사 | — | description-list.unit |

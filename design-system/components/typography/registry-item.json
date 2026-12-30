@@ -28,6 +28,7 @@
       "capabilities": [
         {
           "id": "typography.text",
+          "search": ["글자 위계", "Text hierarchy"],
           "exports": ["Heading", "Text", "Code"],
           "mode": "built-in",
           "summary": "Choose type scale and tone independently from document semantics",

@@ -131,6 +131,8 @@ describe("layout and size candidates", () => {
     expect(candidates(`<div className="p-[44px]" />`, "p-[44px]")).not.toContain("p-touch");
     expect(candidates(`<svg className="size-[16px]" />`, "size-[16px]", sizeRules)).toContain("size-icon-md");
     expect(candidates(`<button className="h-[44px]" />`, "h-[44px]", sizeRules)).toContain("h-touch");
+    expect(candidates(`<button className="h-[48px]" />`, "h-[48px]", sizeRules)).toContain("h-touch-lg");
+    expect(candidates(`<svg className="size-[24px]" />`, "size-[24px]", sizeRules)).toContain("size-icon-xl");
   });
 
   it("treats layout.* and container.* in tokenRequired as the size category", () => {

@@ -18,8 +18,11 @@
     "native-select",
     "section",
     "sidebar",
-    "stat"
+    "stat",
+    "tree",
+    "kbd"
   ],
+  "dependencies": ["lucide-react"],
   "files": [
     {
       "path": "page-shell.tsx",
@@ -37,7 +40,15 @@
       "version": 2,
       "capabilities": [
         {
+          "id": "page-shell.rhythm",
+          "exports": ["PageShell"],
+          "mode": "built-in",
+          "summary": "Set content spacing independently of outer padding",
+          "caller": "Use sectionGap to set the rhythm between direct children."
+        },
+        {
           "id": "page-shell.regions",
+          "search": ["페이지 영역", "Page regions"],
           "exports": ["AppSurface", "PageShell"],
           "mode": "built-in",
           "summary": "Provide a main landmark and optional heading, actions, filters and responsive navigation."
@@ -50,6 +61,19 @@
         }
       ],
       "verificationCases": [
+        {"id":"page-shell.composition-unit","capabilities":["page-shell.regions"],"given":"A narrow navigation panel is open","action":"Run the referenced test.","expected":"Hands focus to the visible current destination on widening","evidence":{"kind":"unit","file":"page-shell.test.tsx","test":"hands focus to the visible current destination on widening"}},
+        {
+          "id": "page-shell.rhythm-unit",
+          "capabilities": ["page-shell.rhythm"],
+          "given": "PageShell in the page-shell.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Shares fluid edges and keeps section spacing in the body",
+          "evidence": {
+            "kind": "unit",
+            "file": "page-shell.test.tsx",
+            "test": "shares fluid edges and keeps section spacing in the body"
+          }
+        },
         {
           "id": "page-shell.order",
           "capabilities": ["page-shell.layout"],
@@ -85,6 +109,13 @@
         }
       ],
       "examples": [
+        {"id":"page-shell.example-navigation","capabilities":["page-shell.regions","page-shell.layout"],"summary":"Workspace header with independent navigation","target":"page-shell.stories.tsx::WorkspaceNavigation"},
+        {
+          "id": "page-shell.example-rhythm",
+          "capabilities": ["page-shell.rhythm"],
+          "summary": "Independent section spacing",
+          "target": "page-shell.stories.tsx::ContentRhythm"
+        },
         {
           "id": "page-shell.example-with-sidebar",
           "capabilities": ["page-shell.regions", "page-shell.layout"],
@@ -110,6 +141,7 @@
       "base-ui": "experimental"
     },
     "roles": [
+      {"export":"PageShell","en":["workspace header","responsive side navigation"],"ko":["작업 공간 헤더","반응형 사이드바"],"when":{"en":"Use sidebar for a built-in narrow panel or compose independent navigation as in WorkspaceNavigation.","ko":"sidebar로 좁은 화면용 패널을 연결하거나 WorkspaceNavigation 예시처럼 헤더와 탐색을 따로 구성합니다."}},
       {
         "export": "PageShell",
         "en": ["document layout", "page gutters", "scrollbar gutter"],
@@ -122,7 +154,7 @@
       "PageShell"
     ],
     "tokens": [
-      "layout.page-top",
+      "spacing.section", "layout.page-top",
       "layout.content-bottom",
       "layout.section-gap",
       "layout.gutter",

@@ -43,6 +43,17 @@ it("previews and writes multiple breakpoint changes without losing unedited valu
   expect(() => setJsxProps(code, 1, 1, "Grid", { "gap.xl": "sm" }, info.schema)).toThrow(SourceEditError);
 });
 
+it("edits logical placement without converting numeric spans to strings", () => {
+  const code = '<GridItem start={2} span="full" />';
+  const info = inspect(code, "GridItem");
+  const rows = rowsOf(selection, info, "lg");
+  expect(rows.find(r => r.key === "span.lg")?.schema?.options).toContain("16");
+  expect(rows.find(r => r.key === "start.lg")?.schema?.options).toContain("auto");
+  expect(setJsxProps(code, 1, 1, "GridItem", { "start.lg": "auto", "span.lg": 16 }, info.schema))
+    .toBe('<GridItem start={{"base":2,"lg":"auto"}} span={{"base":"full","lg":16}} />');
+  expect(() => setJsxProps(code, 1, 1, "GridItem", { "span.lg": "16" }, info.schema)).toThrow(SourceEditError);
+});
+
 it("preserves numeric containerSpan presets and explicit maps", () => {
   const code = "<GridItem containerSpan={6} />";
   const info = inspect(code, "GridItem");

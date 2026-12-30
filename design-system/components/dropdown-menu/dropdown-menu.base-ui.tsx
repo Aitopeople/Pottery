@@ -1,3 +1,5 @@
+import { Check, Dot, ChevronRight } from "lucide-react";
+import { PotteryIcon } from "@/lib/pottery-icons";
 import * as React from "react";
 import { Menu } from "@base-ui/react/menu";
 import { cn } from "@/lib/utils";
@@ -61,9 +63,7 @@ export function DropdownMenuCheckboxItem({ className, children, ...props }: Drop
     <Menu.CheckboxItem data-slot="dropdown-menu-item" className={cn("cn-item", "cn-item-default", className)} {...props}>
       <span className="cn-item-indicator">
         <Menu.CheckboxItemIndicator>
-          <svg className="size-icon-sm" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.75">
-            <path d="M2.5 6.25 5 8.5l4.5-5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <PotteryIcon name="check" glyph={Check} size="sm" />
         </Menu.CheckboxItemIndicator>
       </span>
       <span className="cn-item-text">{children}</span>
@@ -83,9 +83,7 @@ export function DropdownMenuRadioItem({ className, children, ...props }: Dropdow
     <Menu.RadioItem data-slot="dropdown-menu-item" className={cn("cn-item", "cn-item-default", className)} {...props}>
       <span className="cn-item-indicator">
         <Menu.RadioItemIndicator>
-          <svg className="size-icon-sm" viewBox="0 0 12 12" aria-hidden fill="currentColor">
-            <circle cx="6" cy="6" r="2.5" />
-          </svg>
+          <PotteryIcon name="dot" glyph={Dot} size="sm" />
         </Menu.RadioItemIndicator>
       </span>
       <span className="cn-item-text">{children}</span>
@@ -104,9 +102,7 @@ export function DropdownMenuSubTrigger({ className, children, ...props }: Dropdo
   return (
     <Menu.SubmenuTrigger data-slot="dropdown-menu-item" className={cn("cn-item", "cn-item-default", "cn-item-open", className)} {...props}>
       {children}
-      <svg className="cn-submenu-icon" viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
-        <path d="m6 3.5 4.5 4.5L6 12.5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+      <PotteryIcon name="right" glyph={ChevronRight} size="sm" className="cn-submenu-icon" />
     </Menu.SubmenuTrigger>
   );
 }

@@ -508,7 +508,7 @@ function AdvancedTab({ ns, setNs, state, tokens, edits, setEdit, onReplay, field
         <div className="motion-note">
           <p className="ed-note">{m.motionNote}</p>
           <button className="link" onClick={onReplay}>
-            <ReplayIcon size={14} />
+            <ReplayIcon />
             {m.replay}
           </button>
         </div>

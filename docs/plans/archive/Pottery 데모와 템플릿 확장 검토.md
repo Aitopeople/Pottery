@@ -21,18 +21,18 @@
 
 | 순서 | 검증할 후보 | Pottery 출발점 | 정식 템플릿으로 분리할 조건 |
 | --- | --- | --- | --- |
-| 1 | 프로젝트 갤러리와 통합 검색 | [목록](../../../design-system/templates/list-page/template.ko.md), Card, Command, Empty | 표지·문서·작업별 탐색과 주소 복원이 서로 다른 두 업무에서 반복될 때 |
-| 1 | 받은편지함과 연속 상세 | [상세](../../../design-system/templates/detail-page/template.ko.md), Sheet, Badge | 읽음, 다음 항목, 목록 복귀를 하나의 흐름으로 유지해야 할 때 |
+| 1 | 프로젝트 갤러리와 통합 검색 | [목록](https://github.com/Aitopeople/Pottery/blob/7788014250ab629dbb0830b5be7a0c00e265acbd/design-system/templates/list-page/template.ko.md), Card, Command, Empty | 표지·문서·작업별 탐색과 주소 복원이 서로 다른 두 업무에서 반복될 때 |
+| 1 | 받은편지함과 연속 상세 | [상세](https://github.com/Aitopeople/Pottery/blob/7788014250ab629dbb0830b5be7a0c00e265acbd/design-system/templates/detail-page/template.ko.md), Sheet, Badge | 읽음, 다음 항목, 목록 복귀를 하나의 흐름으로 유지해야 할 때 |
 | 1 | 일정과 날짜별 할 일 | Calendar, DatePicker, Item, Form | 날짜 탐색·일정 편집·다른 화면의 마감 표시가 반복될 때. 시간대와 반복 일정은 별도 과제 |
-| 2 | 칸반과 작업 목록 전환 | [대기열](../../../design-system/templates/queue-page/template.ko.md), Card, NativeSelect, Toast | 같은 레코드를 여러 열 사이에서 옮기며 실패 후 복원과 이동 후 포커스가 필요할 때 |
+| 2 | 칸반과 작업 목록 전환 | [대기열](https://github.com/Aitopeople/Pottery/blob/7788014250ab629dbb0830b5be7a0c00e265acbd/design-system/templates/queue-page/template.ko.md), Card, NativeSelect, Toast | 같은 레코드를 여러 열 사이에서 옮기며 실패 후 복원과 이동 후 포커스가 필요할 때 |
 | 2 | 문서와 활동 내역 | Textarea, Dialog, Timeline | 편집 보존·충돌 해결 또는 시간순 변경 추적이 독립 업무로 확인될 때 |
 | 3 | 미디어 자료실, AI 대화와 결과 패널, 캔버스 | FileUpload, MessageScroller, Trace, Resizable | 실제 파일 수명, 취소·재시도, 좌표·실행 취소 같은 규칙을 확정한 뒤 검토 |
 
-홈과 리포트는 기존 [개요](../../../design-system/templates/dashboard-overview/template.ko.md)·[비교](../../../design-system/templates/dashboard-comparison/template.ko.md)를 먼저 조합한다. 테이블은 기존 Table과 DataTable을 유지한다. 여러 상태를 흉내 내기 위해 화면별로 데이터를 복사하지 않는다.
+홈과 리포트는 기존 [개요](https://github.com/Aitopeople/Pottery/blob/7788014250ab629dbb0830b5be7a0c00e265acbd/design-system/templates/dashboard-overview/template.ko.md)·[비교](https://github.com/Aitopeople/Pottery/blob/7788014250ab629dbb0830b5be7a0c00e265acbd/design-system/templates/dashboard-comparison/template.ko.md)를 먼저 조합한다. 테이블은 기존 Table과 DataTable을 유지한다. 여러 상태를 흉내 내기 위해 화면별로 데이터를 복사하지 않는다.
 
 ## 첫 확장 결과
 
-로컬 설치 기준으로 [프로젝트 갤러리](../../../design-system/templates/card-grid/template.ko.md), [받은편지함](../../../design-system/templates/inbox-page/template.ko.md), [통합 검색](../../../design-system/templates/unified-results/template.ko.md)을 더해 총 15종이다. 세 화면은 실험 단계다. 데모의 일정 화면은 기존 Calendar와 DatePicker를 조합해 날짜 선택과 마감일을 연결했다.
+로컬 설치 기준으로 [프로젝트 갤러리](https://github.com/Aitopeople/Pottery/blob/7788014250ab629dbb0830b5be7a0c00e265acbd/design-system/templates/card-grid/template.ko.md), [받은편지함](https://github.com/Aitopeople/Pottery/blob/7788014250ab629dbb0830b5be7a0c00e265acbd/design-system/templates/inbox-page/template.ko.md), [통합 검색](https://github.com/Aitopeople/Pottery/blob/7788014250ab629dbb0830b5be7a0c00e265acbd/design-system/templates/unified-results/template.ko.md)을 더해 총 15종이다. 세 화면은 실험 단계다. 데모의 일정 화면은 기존 Calendar와 DatePicker를 조합해 날짜 선택과 마감일을 연결했다.
 
 ## 디자인 완성도와 안정성
 

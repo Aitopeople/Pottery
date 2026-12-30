@@ -22,7 +22,7 @@ export const Default = {
   argTypes: { size: { options: ["sm", "md", "lg"] } },
   render: ({ size, dismissible }: { size: "sm" | "md" | "lg"; dismissible: boolean }) => (
     <Dialog disablePointerDismissal={!dismissible}>
-      <DialogTrigger render={<Button variant="secondary" />}>{sample({ en: "Rename", ko: "이름 변경" })}</DialogTrigger>
+      <DialogTrigger render={<Button variant="soft" />}>{sample({ en: "Rename", ko: "이름 변경" })}</DialogTrigger>
       <DialogContent size={size}>
         <DialogTitle>{sample({ en: "Rename", ko: "이름 변경" })}</DialogTitle>
         <DialogDescription>{sample({ en: "Enter a new name for this folder.", ko: "폴더의 새 이름을 입력해 주세요." })}</DialogDescription>
@@ -30,7 +30,7 @@ export const Default = {
           <Input placeholder={sample({ en: "New name", ko: "새 이름" })} aria-label={sample({ en: "New name", ko: "새 이름" })} />
         </div>
         <DialogFooter>
-          <DialogClose render={<Button variant="secondary" />}>{sample({ en: "Cancel", ko: "취소" })}</DialogClose>
+          <DialogClose render={<Button variant="ghost" />}>{sample({ en: "Cancel", ko: "취소" })}</DialogClose>
           <DialogClose render={<Button />}>{sample({ en: "Save", ko: "저장" })}</DialogClose>
         </DialogFooter>
       </DialogContent>
@@ -42,7 +42,7 @@ export const Open = {
   tags: ["short"],
   render: () => (
     <Dialog defaultOpen>
-      <DialogTrigger render={<Button variant="secondary" />}>{sample({ en: "Add note", ko: "메모 추가" })}</DialogTrigger>
+      <DialogTrigger render={<Button variant="soft" />}>{sample({ en: "Add note", ko: "메모 추가" })}</DialogTrigger>
       <DialogContent>
         <DialogTitle>{sample({ en: "Add note", ko: "메모 추가" })}</DialogTitle>
         <DialogDescription>{sample({ en: "Only you can see this note.", ko: "이 메모는 나만 볼 수 있어요." })}</DialogDescription>
@@ -50,7 +50,7 @@ export const Open = {
           <Input placeholder={sample({ en: "Note", ko: "메모" })} aria-label={sample({ en: "Note", ko: "메모" })} />
         </div>
         <DialogFooter>
-          <DialogClose render={<Button variant="secondary" />}>{sample({ en: "Cancel", ko: "취소" })}</DialogClose>
+          <DialogClose render={<Button variant="ghost" />}>{sample({ en: "Cancel", ko: "취소" })}</DialogClose>
           <DialogClose render={<Button />}>{sample({ en: "Save", ko: "저장" })}</DialogClose>
         </DialogFooter>
       </DialogContent>
@@ -62,7 +62,7 @@ export const Open = {
 export const Flush = {
   render: () => (
     <Dialog defaultOpen>
-      <DialogTrigger render={<Button variant="secondary" />}>{sample({ en: "Recent documents", ko: "최근 문서" })}</DialogTrigger>
+      <DialogTrigger render={<Button variant="soft" />}>{sample({ en: "Recent documents", ko: "최근 문서" })}</DialogTrigger>
       <DialogContent flush>
         <div className="border-b border-line p-lg">
           <DialogTitle>{sample({ en: "Recent documents", ko: "최근 문서" })}</DialogTitle>
@@ -72,7 +72,7 @@ export const Flush = {
           <li className="px-lg py-xs">{sample({ en: "Project brief", ko: "프로젝트 개요" })}</li>
         </ul>
         <div className="flex justify-end gap-sm border-t border-line p-lg">
-          <DialogClose render={<Button variant="secondary" />}>{sample({ en: "Close", ko: "닫기" })}</DialogClose>
+          <DialogClose render={<Button variant="ghost" />}>{sample({ en: "Close", ko: "닫기" })}</DialogClose>
         </div>
       </DialogContent>
     </Dialog>
@@ -83,14 +83,14 @@ export const Flush = {
 export const Still = {
   render: () => (
     <Dialog>
-      <DialogTrigger render={<Button variant="secondary" />}>{sample({ en: "Find on page", ko: "페이지에서 찾기" })}</DialogTrigger>
+      <DialogTrigger render={<Button variant="soft" />}>{sample({ en: "Find on page", ko: "페이지에서 찾기" })}</DialogTrigger>
       <DialogContent still>
         <DialogTitle>{sample({ en: "Find on page", ko: "페이지에서 찾기" })}</DialogTitle>
         <div className="mt-md">
           <Input placeholder={sample({ en: "Search text", ko: "검색어" })} aria-label={sample({ en: "Search text", ko: "검색어" })} />
         </div>
         <DialogFooter>
-          <DialogClose render={<Button variant="secondary" />}>{sample({ en: "Close", ko: "닫기" })}</DialogClose>
+          <DialogClose render={<Button variant="ghost" />}>{sample({ en: "Close", ko: "닫기" })}</DialogClose>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -28,6 +28,7 @@
       "capabilities": [
         {
           "id": "pottery-provider.locale",
+          "search": ["언어와 시간대", "Locale and time zone"],
           "exports": ["PotteryProvider", "useFormat", "useLabels", "useLocale", "useTimeZone"],
           "mode": "built-in",
           "summary": "Provide consistent language and time zone to descendants",

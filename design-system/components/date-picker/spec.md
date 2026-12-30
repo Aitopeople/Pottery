@@ -6,6 +6,8 @@ A form field showing a date, with a Calendar that opens in a popover when presse
 
 ## Caller decisions
 
+Share date limits between the calendar and the optional native directInput. Choose day content via calendarProps. Convert time zones in the application.
+
 Choose the allowed dates, calendar conventions and stored date semantics. Use DateRangePicker for an interval.
 
 ## Usage

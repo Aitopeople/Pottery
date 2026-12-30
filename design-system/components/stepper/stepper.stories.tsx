@@ -21,7 +21,7 @@ export const AllComplete = { args: { current: 4 } };
 const eventSteps = sample({ en: ["Event details", "Date and time", "Guests", "Review"], ko: ["기본 정보", "날짜와 시간", "참석자", "확인"] });
 const eventLabels = sample({ en: { complete: "Completed", error: "Needs attention" }, ko: { complete: "완료", error: "확인 필요" } });
 /** The first step is finished but holds a value to look at again. */
-const eventStepsWithError = eventSteps.map((label, i) => (i === 0 ? { label, state: "error" as const } : label));
+const eventStepsWithError = eventSteps.map((label, i) => (i === 0 ? { label, error: eventLabels.error } : label));
 
 function SelectableSteps({ steps }: { steps: React.ComponentProps<typeof Stepper>["steps"] }) {
   const [current, setCurrent] = React.useState(3);
@@ -38,3 +38,13 @@ export const SelectableWithError = { render: () => <SelectableSteps steps={event
 export const VerticalRail = {
   args: { direction: "vertical", classNames: { label: "font-semibold", list: "gap-xs" } },
 };
+
+function OpenEvent() {
+  const [current, setCurrent] = React.useState(1);
+  return <Stepper steps={eventSteps.map((label, i) => ({
+    label, completed: i === 2, disabled: i === 3,
+    error: i === 0 ? sample({ en: "Title missing", ko: "제목을 입력하세요" }) : undefined,
+  }))} navigation="all" current={current} onStepSelect={setCurrent} />;
+}
+
+export const OpenSteps = { render: () => <OpenEvent /> };

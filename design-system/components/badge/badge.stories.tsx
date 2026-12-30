@@ -1,3 +1,5 @@
+import { Chip } from "@/components/ui/badge-chip";
+import * as React from "react";
 import { Badge } from "@/components/ui/badge";
 import { sample } from "@/lib/sample";
 
@@ -30,3 +32,14 @@ export const Tones = {
     </div>
   ),
 };
+
+function Choice() {
+  const [active, toggle] = React.useState(false);
+  const [visible, show] = React.useState(true);
+  return visible ? <Chip selected={active} onPress={() => toggle(!active)}
+    onRemove={() => show(false)} removeLabel={sample({ en: "Remove jazz", ko: "재즈 삭제" })}>
+    {sample({ en: "Jazz", ko: "재즈" })}
+  </Chip> : <button type="button" onClick={() => show(true)}>{sample({ en: "Undo", ko: "되돌리기" })}</button>;
+}
+
+export const ChoiceChip = { render: () => <Choice /> };

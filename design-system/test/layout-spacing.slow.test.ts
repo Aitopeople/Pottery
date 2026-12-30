@@ -22,6 +22,7 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
     const load = (name: string) => server.ssrLoadModule("/components/" + name + "/" + name + ".tsx");
     const { CardGroup, Card, CardTitle, CardDescription, CardHeader, CardContent, CardFooter } = await load("card");
     const { Stat, StatGroup } = await load("stat");
+    const { SimpleGrid } = await load("simple-grid");
     const { Grid, GridItem } = await load("grid");
     const { FilterBar } = await load("filter-bar");
     const { Item, ItemContent, ItemTitle } = await load("item");
@@ -39,6 +40,16 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
     const examples = ["Centered", "Horizontal", "Media", "Split", "Profile", "Asymmetric"];
     const pair = (wrap: boolean) => ["A", "B"].map(key => wrap ? h("div", { key }, h(Section, null, key)) : h(Section, { key }, key));
     const html = renderToStaticMarkup(h("div", null,
+      h(Grid, { id: "lines", container: true, columns: { base: 4, md: 8, lg: 16 }, gap: "xs" },
+        h(GridItem, { start: { base: 1, md: 3 }, span: { base: 4, md: 6, lg: 14 }, subgrid: true },
+          h(GridItem, { containerSpan: 6 }, "A"), h(GridItem, { containerSpan: 6 }, "B")),
+        h(GridItem, { span: { base: "full", md: 8, lg: "full" } }, "C"),
+        h(GridItem, { start: { base: 2, md: "auto" }, rowSpan: { base: 2, lg: 3 } }, "D")),
+      h(Container, { id: "edges", gutter: { base: "clamp(8px, 5vw, 40px)", lg: "auto" } }),
+      h(PageShell, { id: "rhythm", gutter: "3vw", title: "Title", filters: "Date", sectionGap: "fluid-section" }, "Text"),
+      h("div", { style: { width: 680 } },
+        h(SimpleGrid, { id: "fill", minChildWidth: "sm" }, h("div")),
+        h(SimpleGrid, { id: "fit", minChildWidth: "sm", repeat: "auto-fit" }, h("div"))),
       h(CardGroup, { align: "compare", columns: 2, gridClassName: "gap-0" }, [1, 2, 3, 4].map(key =>
         h(Card, { key, textAlign: "center", actions: "start", className: "gap-xs" },
           h(CardHeader, { className: "gap-lg" }, h(CardTitle, null, "A"), h(CardDescription, null, "B")),
@@ -121,6 +132,36 @@ it.runIf(existsSync(chromium.executablePath()))("keeps layout choices at actual 
     await page.addStyleTag({ content: sheet.build(classes) });
     for (const width of [360, 543, 544, 671, 672, 768, 895, 896, 1024, 1280]) {
       await page.setViewportSize({ width, height: 900 });
+      const actual = await page.evaluate(() => {
+        const el = (selector: string) => document.querySelector(selector)!;
+        const css = (selector: string) => getComputedStyle(el(selector));
+        const rect = (selector: string) => el(selector).getBoundingClientRect();
+        return {
+          columns: css("#lines").gridTemplateColumns.split(" ").length,
+          subgrid: css("#lines > div").gridTemplateColumns,
+          half: rect("#lines > div > div").width * 2 + 8 - rect("#lines > div").width,
+          start: css("#lines > div").gridColumnStart,
+          end: rect("#lines").right - rect("#lines > div").right,
+          full: rect("#lines > :nth-child(2)").width,
+          reset: css("#lines > :last-child").gridColumnStart, rows: css("#lines > :last-child").gridRowEnd,
+          padding: parseFloat(css("#edges").paddingInlineStart), header: parseFloat(css("#rhythm header").paddingInlineStart),
+          filters: parseFloat(css("#rhythm [data-slot=page-shell-filters]").paddingInlineStart),
+          body: parseFloat(css("#rhythm [data-slot=page-shell-content]").paddingInlineStart),
+          gap: parseFloat(css("#rhythm [data-slot=page-shell-content]").rowGap),
+          fill: rect("#fill > div").width, fit: rect("#fit > div").width,
+        };
+      });
+      expect(actual).toMatchObject({ columns: width < 672 ? 4 : width < 896 ? 8 : 16, full: width,
+        start: width < 672 ? "1" : "3", reset: width < 672 ? "2" : "auto",
+        rows: width < 896 ? "span 2" : "span 3", fit: 680 });
+      expect(actual.subgrid).toMatch(/^subgrid/);
+      expect(Math.abs(actual.end) + Math.abs(actual.half)).toBeLessThan(0.1);
+      expect(actual.fill).toBeCloseTo(216);
+      expect(actual.padding).toBeCloseTo(width >= 1024 ? 24 : Math.min(width * 0.05, 40));
+      expect(actual.body).toBeCloseTo(width * 0.03);
+      expect(actual.header).toBeCloseTo(actual.body);
+      expect(actual.filters).toBeCloseTo(actual.body);
+      expect(actual.gap).toBeCloseTo(Math.max(64, Math.min(128, 2.343 * 16 + width * 0.07072)), 1);
       expect(await page.evaluate(() => {
         const el = (id: string) => document.getElementById(id)!;
         return [el("square").parentElement!.offsetWidth, getComputedStyle(el("square")).columnGap,

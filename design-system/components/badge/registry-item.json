@@ -5,6 +5,7 @@
   "i18n": { "ko": { "description": "상태와 분류를 짧게 표시하는 배지" } },
   "registryDependencies": ["utils"],
   "files": [
+    {"path":"badge-chip.tsx","target":"badge-chip.tsx","type":"registry:ui"},
     { "path": "badge.tsx", "target": "badge.tsx", "type": "registry:ui" },
     { "path": "badge.stories.tsx", "target": "badge.stories.tsx", "type": "registry:example" }
   ],
@@ -12,8 +13,10 @@
     "contract": {
       "version": 2,
       "capabilities": [
+        {"id":"badge.chip","exports":["Chip"],"mode":"composable","summary":"Select or remove a chip with separate controls"},
         {
           "id": "badge.label",
+          "search": ["상태 표시", "Status label"],
           "exports": ["Badge"],
           "mode": "built-in",
           "summary": "Display compact text in a selected tone",
@@ -21,6 +24,7 @@
         }
       ],
       "verificationCases": [
+        {"id":"badge.chip-unit","capabilities":["badge.chip"],"given":"Select or remove a chip with separate controls","action":"Run the referenced test.","expected":"removal never triggers selection","evidence":{"kind":"unit","file":"badge-chip.test.tsx","test":"removal never triggers selection"}},
         {
           "id": "badge.review-label",
           "capabilities": ["badge.label"],
@@ -43,18 +47,17 @@
           ]
         }
       ],
-      "examples": []
+      "examples": [
+        {"id":"badge.example-choice-chip","capabilities":["badge.chip"],"summary":"Toggle and remove a preference independently","target":"badge.stories.tsx::ChoiceChip"}
+      ]
     },
+    "features": {"chip":{"files":["badge-chip.tsx"],"api":["Chip"],"capabilities":["badge.chip"],"standalone":{}}},
     "owner": "@design-system", "maturity": { "base-ui": "beta" },
     "roles": [
-      {
-        "export": "Badge",
-        "en": ["short status label", "category badge"],
-        "ko": ["짧은 상태 표시", "분류 표시", "상태 라벨"],
-        "when": {"en": "Name the state or category in text. Give any change of state its own control.", "ko": "짧은 상태나 분류를 글자로 적는다. 눌러 바꾸는 동작에는 별도 컨트롤을 둔다."}
-      }
+      {"export":"Badge","en":["short status label","category badge"],"ko":["짧은 상태 표시","분류 표시","상태 라벨"],"when":{"en":"Name the state or category in text. Give any change of state its own control.","ko":"짧은 상태나 분류를 글자로 적는다. 눌러 바꾸는 동작에는 별도 컨트롤을 둔다."}},
+      {"export":"Chip","en":["removable chip"],"ko":["삭제 가능한 칩"],"when":{"en":"Select or remove a chip with separate controls.","ko":"칩 선택과 제거를 서로 다른 버튼에 연결합니다."}}
     ],
-    "exports": ["Badge"],
+    "exports": ["Badge","Chip"],
     "tokens": ["component.badge.padding-x", "color.success.subtle", "color.success.fg", "radius.max", "component.badge.radius", "spacing.xs", "spacing.3xs", "text.label-sm", "text.body-sm", "color.line.default", "color.surface.subtle", "color.fg.subtle", "color.primary.subtle", "color.primary.fg", "color.primary.default", "color.success.line", "color.warning.subtle", "color.warning.fg", "color.warning.line", "color.danger.subtle", "color.danger.fg", "color.danger.line", "color.info.subtle", "color.info.fg", "color.info.line", "font-weight.medium", "color.primary.line"]
   }
 }

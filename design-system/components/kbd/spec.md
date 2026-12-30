@@ -15,7 +15,7 @@ Supply the actual key sequence for the platform. Pair it with a separately opera
 
 ## Variants
 
-None. Write the key's label as its children (`Ctrl`, `K`, `Enter`).
+Use raised (default), subtle or plain independently of the surrounding control. KbdShortcut accepts an ordered keys array, one Kbd per entry. Use separate Kbd elements for mixed treatments. Keep shortcut hints quieter than the command when the command leads. Keep visible text in the accessible name and register the real keys on the operable control. → ShortcutHints
 
 ## Narrow screens
 
@@ -37,7 +37,7 @@ Keep a key combination together where possible. Keep the visible action availabl
 ## Spacing
 
 - Horizontal padding is `spacing.2xs`; height and minimum width are 1.375rem, so a single letter is square.
-- Corner radius `radius.sm`, border `color.line.strong` (2px on the bottom), surface `color.surface.subtle`.
+- Raised key corner radius `radius.sm`, border `color.line.strong` (2px on the bottom), surface `color.surface.subtle`.
 - Text is `font.mono` at `text.label-sm`.
 - `spacing.2xs` between keys of one shortcut.
 

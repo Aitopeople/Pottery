@@ -1,3 +1,5 @@
+import { ChevronRight } from "lucide-react";
+import { PotteryIcon } from "@/lib/pottery-icons";
 import * as React from "react";
 import { Collapsible as Base } from "@base-ui/react/collapsible";
 import { cn } from "@/lib/utils";
@@ -9,9 +11,7 @@ export const Collapsible = Base.Root;
 export function CollapsibleTrigger({ className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Trigger>>) {
   return (
     <Base.Trigger className={cn("cn-trigger", className)} {...props}>
-      <svg className="cn-icon" width="14" height="14" viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
-        <path d="m6 4 4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+      <PotteryIcon name="right" glyph={ChevronRight} className="cn-icon" />
       {children}
     </Base.Trigger>
   );

@@ -6,13 +6,15 @@ Choose direction (auto, vertical or horizontal) independently of the list, step,
 
 ## Caller decisions
 
+Use navigation="all" for free movement. Set completed, error, disabled, hint and selectable per step. The page owns validation and may explicitly place focus.
+
 Choose step names, order, completion criteria and whether earlier steps can be revisited. Use Tabs for independent views.
 
 ## Usage
 
-- Use for tasks with 3–5 steps that happen in order, such as an order's fulfilment or a setup flow.
-- By default Stepper only shows progress and holds nothing to press. With `onStepSelect`, people can go back to a finished step: every step before `current` becomes a button. The current step and later ones are never buttons, so put the Back and Next actions in the page.
-- A step is its name, or `{ label, state: "error" }` for a finished step that holds a value to look at again, e.g. one a later check rejected. Say what is wrong in the page; Stepper only points at the step.
+- Use meaningful stages for the task. Stages may be optional or revisited.
+- Add `onStepSelect` for navigation. Earlier steps are selectable by default. Enable other steps with `navigation="all"` or per-step `selectable`. Disabled and current steps stay out of the tab order.
+- Use a label or an object with a stable id. Supply `error` for a message that persists on the current step. Legacy `state: "error"` applies to earlier steps.
 - Don't use it for views the user switches between freely (use Tabs) or for the path to the current page (use Breadcrumb). For a single percentage, use Progress.
 - Keep names short enough to scan. Longer names wrap in full.
 
@@ -33,7 +35,7 @@ Keep the current step and its name visible. Check the longest completed and upco
 - `first` — `current={0}`: nothing complete yet → `First`
 - `all-complete` — `current` equal to the number of steps: every step complete and none current → `AllComplete`
 - `error` — `state: "error"` on a step before `current`: a filled `color.danger.default` circle with an exclamation mark in place of the check, and `labels.error` ("Needs attention") under the name in `color.danger.fg`. On `current` or a later step it is ignored → `StepError`
-- `selectable` — with `onStepSelect`, each step before `current` is a button holding its circle and name; pressing it calls `onStepSelect(index)`. `SelectableWithError` shows it with an `error` step → `Selectable`
+- `selectable` — by default with `onStepSelect`, each step before `current` is a button holding its circle and name; pressing it calls `onStepSelect(index)`. `SelectableWithError` shows it with an `error` step → `Selectable`
 - Hover on a selectable step underlines its name. Focus shows the focus ring.
 
 ## Accessibility
@@ -41,8 +43,8 @@ Keep the current step and its name visible. Check the longest completed and upco
 - Role: an ordered list (`<ol>`) of steps. Stepper sets `aria-current="step"` on the current step itself, so don't add it again.
 - Each step reads as its circle content followed by its name: the number, or "Completed," for a finished step, whose check is an inline SVG hidden from screen readers. That word comes from `labels.complete`, e.g. `labels={{ complete: "완료" }}`. The connecting lines are `aria-hidden`.
 - An `error` step reads as its name followed by "Needs attention" (`labels.error`), which is visible text; its exclamation mark is hidden from screen readers and it does not say "Completed".
-- Keyboard: none without `onStepSelect`; Stepper then holds no focusable elements. With it, Tab moves through the steps before `current` in order, and Enter or Space calls `onStepSelect` with that step's index. Each is a native `<button>` named by its step ("Completed, Business details").
-- Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only, with `radius.sm` corners. Moving focus after a step is chosen is the page's: Stepper does not move it.
+- Keyboard: none without `onStepSelect`; Stepper then holds no focusable elements. With it, Tab moves through selectable steps in order, and Enter or Space calls `onStepSelect` with that step's index. Each is a native `<button>` named by its step ("Completed, Business details").
+- Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only, with `radius.sm` corners. When a focused trigger disappears, the current step receives focus unless the page has moved it elsewhere.
 - State is not shown by color alone: complete steps swap the number for a check mark, upcoming names use a lighter text color, and an `error` step shows an exclamation mark and says so in words.
 - Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Completed", "Needs attention"). Pass `labels` with only the entries to change.
 

@@ -43,7 +43,7 @@ import {
 import { caseFixture } from "./fixture.js";
 import { runAdd, runInit } from "./init.js";
 import { formatFind, formatInfo, formatJson } from "./lookup.js";
-import { describeItem, itemInfo, itemApi } from "./itemInfo.js";
+import { describeFeatures, describeItem, itemInfo, itemApi } from "./itemInfo.js";
 import { formatVerify, playwrightCommands, resumeKey } from "./verify.js";
 import { runSkills, skillSource } from "./skills.js";
 import { t } from "./messages.js";
@@ -105,6 +105,7 @@ cli
   .option("--expect <revision>", m.recovery.expect)
   .option("--json", m.add.json)
   .option("--minimal", m.add.minimal)
+  .option("--with <features>", m.add.features)
   .option("--examples", m.add.examples)
   .option("--as <name>", m.add.as)
   .action(async (names: string[], opts: Parameters<typeof runAdd>[2]) => {
@@ -285,8 +286,9 @@ cli
     if (name !== undefined) {
       if (opts.api) {
         const api = itemApi(context, String(name));
-        console.log(opts.json ? JSON.stringify(api) : [api.description, ...Object.entries(api.props)
-          .map(([symbol, props]) => symbol + "(" + props.join(", ") + ")")].join("\n"));
+        console.log(opts.json ? JSON.stringify(api) : [api.description,
+          ...(api.roles?.map(role => [role.export, role.from, role.when].filter(Boolean).join(" · ")) ?? []), ...Object.entries(api.props)
+          .map(([symbol, props]) => symbol + "(" + props.join(", ") + ")"), ...describeFeatures(api)].join("\n"));
         return;
       }
       const info = itemInfo(context, String(name), opts);

@@ -4,6 +4,8 @@ A file attached to a message: its type, name and size, upload progress, and an o
 
 ## Caller decisions
 
+Supply only relevant actions for each file and update progress or status from the actual transport.
+
 Supply the file description, progress source and permitted actions. FileUpload owns choosing new files.
 
 ## Usage

@@ -1610,6 +1610,20 @@
         }
       }
     },
+    "touch-lg": {
+      "$type": "dimension",
+      "$value": "{space.12}",
+      "$description": "Roomy touch target",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "넉넉한 터치 영역"
+            }
+          }
+        }
+      }
+    },
     "icon-sm": {
       "$type": "dimension",
       "$value": "12px",
@@ -1647,6 +1661,20 @@
           "i18n": {
             "ko": {
               "description": "아이콘 크기 lg"
+            }
+          }
+        }
+      }
+    },
+    "icon-xl": {
+      "$type": "dimension",
+      "$value": "24px",
+      "$description": "Large action icon canvas",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "강조 동작 아이콘 크기"
             }
           }
         }

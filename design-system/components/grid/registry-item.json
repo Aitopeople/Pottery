@@ -23,7 +23,15 @@
       "version": 2,
       "capabilities": [
         {
+          "id": "grid.placement",
+          "exports": ["Grid", "GridItem"],
+          "mode": "built-in",
+          "summary": "Place cells on 1–16 columns and share column lines with nested content",
+          "caller": "Choose the start, span and row span. Use subgrid to inherit the occupied columns."
+        },
+        {
           "id": "grid.tracks",
+          "search": ["격자 열", "grid tracks"],
           "exports": ["Grid", "GridItem"],
           "mode": "built-in",
           "summary": "Define responsive tracks, spans and separate row and column gaps",
@@ -31,6 +39,18 @@
         }
       ],
       "verificationCases": [
+        {
+          "id": "grid.placement-unit",
+          "capabilities": ["grid.placement"],
+          "given": "GridItem in the layout-control.test.tsx fixture",
+          "action": "Run the referenced test.",
+          "expected": "Keeps the start across span changes and resolves shares within a subgrid",
+          "evidence": {
+            "kind": "unit",
+            "file": "layout-control.test.tsx",
+            "test": "keeps the start across span changes and resolves shares within a subgrid"
+          }
+        },
         {
           "id": "grid.unit",
           "capabilities": ["grid.tracks"],
@@ -67,6 +87,12 @@
       ],
       "examples": [
         {
+          "id": "grid.example-placement",
+          "capabilities": ["grid.placement"],
+          "summary": "Shared column lines",
+          "target": "grid.stories.tsx::SharedLines"
+        },
+        {
           "id": "grid.example-nested-panel",
           "capabilities": ["grid.tracks"],
           "summary": "Nested Panel",
@@ -81,8 +107,8 @@
     "roles": [
       {
         "export": "GridItem",
-        "en": ["responsive span", "column span", "responsive columns"],
-        "ko": ["반응형 열", "그리드 칸 수", "반응형 그리드", "열 너비 지정"],
+        "en": ["subgrid", "16 columns", "column start", "row span", "responsive span", "column span", "responsive columns"],
+        "ko": ["서브그리드", "16열", "시작 열", "행 병합", "반응형 열", "그리드 칸 수", "반응형 그리드", "열 너비 지정"],
         "when": {"en": "Match span to the active Grid columns. Use SimpleGrid when the cell count depends on free space.", "ko": "span을 현재 Grid 열 수에 맞춘다. 남은 폭으로 열 수를 정할 때는 SimpleGrid를 쓴다."}
       }
     ],

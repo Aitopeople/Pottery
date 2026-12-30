@@ -67,9 +67,9 @@
     "roles": [
       {
         "export": "Wrap",
-        "en": ["wrap buttons", "wrap tags", "flow onto next line"],
-        "ko": ["넘치면 줄바꿈", "버튼 줄바꿈", "태그 자동 줄바꿈"],
-        "when": {"en": "Flow items onto another line. Use Overflow to keep actions on one row and reveal extras in a menu.", "ko": "넘치는 항목을 다음 줄에 보인다. 한 줄을 유지하며 동작을 접으려면 Overflow를 쓴다."}
+        "en": ["wrap buttons", "wrap tags", "flow onto next line", "wrap repeated items", "wrap links", "item spacing"],
+        "ko": ["넘치면 줄바꿈", "버튼 줄바꿈", "태그 자동 줄바꿈", "반복 항목 줄바꿈", "링크 줄바꿈", "항목 간격", "이름 목록"],
+        "when": {"en": "Keep each name with its count or action in one child. Set gaps on the parent. Overflow can keep actions on one line.", "ko": "이름과 수치 또는 동작을 한 항목으로 묶고, 항목 사이의 간격은 부모에서 정합니다. 동작을 한 줄에 유지하려면 Overflow도 살펴보세요."}
       }
     ],
     "classNameAccepts": {"Wrap": ["padding", "background", "border", "radius", "shadow", "color", "typography", "opacity", "outline", "motion"]},

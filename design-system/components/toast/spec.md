@@ -4,6 +4,8 @@ A notification that briefly reports the result of an action, then disappears.
 
 ## Caller decisions
 
+Configure the outer ToastProvider for placement, lifetime, queue limit or manager. Nested providers share the existing viewport.
+
 Choose a short event, urgency and optional recovery. Keep a persistent Alert for information that must be acted on.
 
 ## Usage

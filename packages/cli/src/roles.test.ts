@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import {
   find, loadCatalog, loadContext, readRegistryIndex, readRegistryItem, validateComponentRoles, withLocale,
 } from "@ptry/core";
-import { componentSpec, itemInfo } from "./itemInfo.js";
+import { componentSpec, itemApi, itemInfo } from "./itemInfo.js";
 
 const systemDir = resolve(import.meta.dirname, "../../../design-system");
 const context = (await loadContext(systemDir))!;
@@ -71,6 +71,11 @@ it("keeps a caller role brief and points to a real export in built and unbuilt s
   const built = loadCatalog(context);
   const sources = loadCatalog({ ...context, registryDir: resolve(systemDir, "registry-not-built") });
   const questions = [
+    ["반복 항목 줄바꿈", "wrap repeated items", "wrap", "Wrap"],
+    ["항목별 여러 값", "multiple values per label", "description-list", "DescriptionList"],
+    ["차트 값 목록", "chart value list", "chart", "ChartValueList"],
+    ["기간별 수치 비교", "compare records", "table", "Table"],
+    ["조회 기간 전환", "range switcher", "toggle-group", "ToggleGroup"],
     ["카드 내부 정렬", "card alignment", "card", "Card"],
     ["카드 비교", "compare cards", "card", "CardGroup"],
     ["인라인 편집", "inline editing", "editable", "Editable"],
@@ -78,8 +83,12 @@ it("keeps a caller role brief and points to a real export in built and unbuilt s
     ["적용한 필터", "applied filters", "filter-bar", "FilterBar"],
     ["넘치는 버튼", "overflow actions", "overflow", "Overflow"],
     ["복수 선택", "multi select", "combobox", "Combobox"],
-    ["행 펼치기", "expandable rows", "data-table", "DataTable"],
-    ["열 너비 유지", "fixed columns", "data-table", "DataTable"],
+    ["데이터 테이블", "data table", "table", "Table"],
+    ["셀 편집", "edit table cells", "table", "Table"],
+    ["행 펼치기", "expandable rows", "table", "Table"],
+    ["셀 범위 선택", "cell selection", "table", "Table"],
+    ["행 그룹화", "group rows", "table", "Table"],
+    ["열 너비 유지", "fixed columns", "table", "Table"],
     ["수치 비교", "compare metrics", "stat", "StatGroup"],
     ["카드 이동", "move a card", "drag-drop", "Sortable"],
     ["드롭 대상", "drop target", "drag-drop", "Droppable"],
@@ -96,6 +105,13 @@ it("keeps a caller role brief and points to a real export in built and unbuilt s
     expect(query("CardGroup").write).toContain("{ CardGroup }");
     expect(query("table").write).toContain("{ Table }");
     expect(query("정렬")?.role).toBeUndefined();
+    const values = find({ ...catalog, alias: "~/parts" }, "차트 값 목록", { kind: "component", limit: 1, locale: "ko" }).hits[0];
+    expect(values.write).toBe('import { ChartValueList } from "~/parts/chart-values"');
+    expect(values.also).toEqual(["ChartValues"]);
+    expect(query("ChartValueList").write).toContain("/chart-values");
+    expect(query("chart").also).not.toContain("ChartValueList");
+    const api = withLocale("ko", () => itemApi({ ...context, alias: "~/parts" }, "chart"));
+    expect(api.roles).toContainEqual({ ...values.role, from: "~/parts/chart-values" });
   }
   expect(itemInfo(context, "card", { brief: true })).not.toHaveProperty("roles");
   expect(withLocale("ko", () => itemInfo(context, "card", { spec: true })).roles?.[0].phrases).toContain("카드 비교");
@@ -104,8 +120,12 @@ it("keeps a caller role brief and points to a real export in built and unbuilt s
 it("publishes real choices and only common props of the single and multiple comboboxes", () => {
   const props = (name: string, symbol: string) => itemInfo(context, name, { spec: true }).registryProps[symbol];
   expect(props("table", "Table")).toContainEqual(expect.objectContaining({
-    name: "overflowMode", type: "select", default: "wrap", options: ["wrap", "truncate", "fade"],
+    name: "overflowMode", type: "select", options: ["wrap", "nowrap", "truncate", "fade"],
   }));
+  const table = props("table", "Table").map(p => p.name);
+  expect(table).toContain("model");
+  expect(table).toHaveLength(10);
+  expect(table).not.toContain("rows");
   const fields = props("combobox", "Combobox").map(p => p.name);
   expect(fields).toEqual(expect.arrayContaining(["options", "placeholder", "disabled", "defaultOpen"]));
   expect(fields).not.toContain("value");

@@ -7,10 +7,7 @@
       "description": "빠른 기간 버튼, 직접 입력, 연도를 옮길 수 있는 달력, 선택적인 기간 기준을 갖춘 기간 입력"
     }
   },
-  "dependencies": [
-    "@base-ui/react@^1.9.0",
-    "react-day-picker@^10.0.2"
-  ],
+  "dependencies": ["@base-ui/react@^1.9.0", "react-day-picker@^10.0.2", "lucide-react"],
   "registryDependencies": [
     "utils",
     "pottery-provider",
@@ -39,6 +36,7 @@
       "capabilities": [
         {
           "id": "date-range-picker.range",
+          "props": ["DateRangePicker.minDate", "DateRangePicker.maxDate", "DateRangePicker.isDateDisabled", "DateRangePicker.calendarProps", "DateRangePicker.excludeDisabled", "DateRangePicker.validateRange", "DateRangePicker.presets"],
           "exports": ["DateRangePicker", "parseDateInput"],
           "mode": "built-in",
           "summary": "Choose date endpoints with optional presets and basis controls",
@@ -149,12 +147,7 @@
       "base-ui": "experimental"
     },
     "roles": [
-      {
-        "export": "DateRangePicker",
-        "en": ["start and end dates", "date interval", "preset date ranges"],
-        "ko": ["시작일 종료일", "기간 직접 입력", "날짜 범위"],
-        "when": {"en": "Collect both endpoints together. Offer only the presets relevant to the task.", "ko": "기간의 양 끝을 한 묶음으로 받는다. 필요한 빠른 기간은 사용처가 정한다."}
-      }
+      {"export":"DateRangePicker","en":["start and end dates","date interval","preset date ranges","blocked date range"],"ko":["시작일 종료일","기간 직접 입력","날짜 범위","기간 중 휴무일 제외"],"when":{"en":"Share bounds and validateRange between calendar and presets. Enable excludeDisabled to inspect interior days. For long intervals consider an indexed availability check.","ko":"달력과 프리셋에 같은 범위 검사를 적용합니다. 중간 날짜까지 제외하려면 excludeDisabled를 켭니다."}}
     ],
     "exports": [
       "DateRangePicker",

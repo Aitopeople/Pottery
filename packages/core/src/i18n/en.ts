@@ -24,7 +24,9 @@ export const en = {
     hardcoded: (subject: string, value: string) => `${subject}: ${value} — local value, check whether a shared token fits`,
     embeddedColor: (subject: string, value: string) => `${subject}: ${value} — raw color inside the value; use a color token`,
     pageColor: (name: string, value: string) => `${name}: ${value} — a color of this page. Put it in pottery/themes/<name>.json with data-page-theme on the page's root: the build checks its contrast, and menus and dialogs get it too`,
-    gridSpan: (at: string, span: number, columns: number) => `GridItem spans ${span} of ${columns} columns at ${at}. Set span for that breakpoint to avoid implicit tracks.`,
+    gridSpan: (at: string, span: number, columns: number, start = 1) => start > 1
+      ? `GridItem starts at ${start} and spans ${span} tracks in a ${columns}-column grid at ${at}. Check start and span together.`
+      : `GridItem spans ${span} of ${columns} columns at ${at}. Set span for that breakpoint to avoid implicit tracks.`,
     navFocus: "Navigation precedes its toggle. Check that opening reaches the links and Escape returns focus.",
     motionChange: "Change reduced motion during playback and check that the animation responds.",
     offscreenLoop: "Check that leaving the viewport stops scheduling frames as well as drawing.",
@@ -64,7 +66,7 @@ export const en = {
     deprecatedComponent: (name: string) => `${name} is deprecated: move to its replacement before it is removed`,
     fillerCopy: (text: string) => `"${text}" is filler: write the words this page needs, or realistic text in sample({ en, ko })`,
     emojiIcon: (emoji: string, element: string) =>
-      `"${emoji}" in <${element}> stands in for an icon: screen readers read its name aloud and it looks different on every platform. Use an icon from lucide-react with aria-hidden, or drop it`,
+      `Screen readers may announce "${emoji}" in <${element}> and its appearance varies across platforms. For decoration, use aria-hidden with a lucide-react icon or your own artwork, or omit it`,
     inventedMetric: (text: string) => `"${text}" claims a number nobody measured: say what the product does, or cite the source and pass the figure from data`,
     formattedNumberProp: (component: string, prop: string, shown: string, hint?: { value?: number; format: string }) =>
       `${component} ${prop} is a formatted string (${shown}): pass the raw number${hint?.value !== undefined ? ` (${prop}={${hint.value}})` : ""}${

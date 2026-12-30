@@ -7,9 +7,7 @@
       "description": "증감 버튼이 있는 숫자 입력"
     }
   },
-  "dependencies": [
-    "@base-ui/react"
-  ],
+  "dependencies": ["@base-ui/react", "lucide-react"],
   "registryDependencies": [
     "utils",
     "pottery-provider",

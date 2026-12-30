@@ -1,3 +1,5 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { PotteryIcon } from "@/lib/pottery-icons";
 import * as React from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { Button } from "@/components/ui/button";
@@ -11,13 +13,19 @@ const allLabels = { en: defaultLabels, ko: koreanLabels };
 export interface CarouselProps {
   children: React.ReactNode;
   loop?: boolean;
+  options?: NonNullable<Parameters<typeof useEmblaCarousel>[0]>;
+  onIndexChange?: (index: number) => void;
+  renderControls?: (state: {
+    index: number; count: number; previous: boolean; next: boolean;
+    goTo: (index: number) => void; back: () => void; forward: () => void;
+  }) => React.ReactNode;
   /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
   className?: string;
   "aria-label"?: string;
 }
 
-export function Carousel({ children, loop = false, labels, className, ...props }: CarouselProps) {
+export function Carousel({ children, options, loop = options?.loop ?? false, labels, className, ...props }: CarouselProps) {
   const l = useLabels(allLabels, labels);
   const f = useFormat();
   const root = React.useRef<HTMLDivElement>(null);
@@ -26,12 +34,19 @@ export function Carousel({ children, loop = false, labels, className, ...props }
   React.useLayoutEffect(() => {
     if (root.current) setDirection(getComputedStyle(root.current).direction === "rtl" ? "rtl" : "ltr");
   });
-  const [viewportRef, api] = useEmblaCarousel({ loop, align: "start", direction });
-  const [state, setState] = React.useState({ prev: false, next: false });
+  const [viewportRef, api] = useEmblaCarousel({ align: "start", ...options, loop, direction });
+  const [state, setState] = React.useState({ prev: false, next: false, index: 0, count: 0 });
+  const previousIndex = React.useRef<number | undefined>(undefined);
+  const onIndexChange = props.onIndexChange;
   React.useEffect(() => {
     if (!api) return;
     const update = () => {
-      setState({ prev: api.canScrollPrev(), next: api.canScrollNext() });
+      const index = api.selectedScrollSnap();
+      setState({ prev: api.canScrollPrev(), next: api.canScrollNext(), index, count: api.scrollSnapList().length });
+      if (previousIndex.current !== index) {
+        previousIndex.current = index;
+        onIndexChange?.(index);
+      }
       // Slides out of view are inert: out of the tab order and hidden from screen readers. Until Embla has
       // measured which slides are in view (an empty list), every slide stays reachable.
       const inView = new Set(api.slidesInView());
@@ -42,28 +57,27 @@ export function Carousel({ children, loop = false, labels, className, ...props }
     return () => {
       api.off("select", update).off("reInit", update).off("slidesInView", update);
     };
-  }, [api]);
+  }, [api, onIndexChange]);
 
   // Embla animates in script, so the motion tokens do not reach it.
-  const jump = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches || !!root.current?.closest('[data-motion="reduce"]');
+  const jump = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches || !!api?.rootNode().closest('[data-motion="reduce"]');
 
   return (
     <div ref={root} role="region" aria-roledescription={f.text({ en: "carousel", ko: "캐러셀" })} aria-label={props["aria-label"]} data-slot="carousel" className={cn("relative", className)}>
       <div ref={viewportRef} className="overflow-hidden">
         <div className="-ms-md flex">{children}</div>
       </div>
-      <div className="mt-sm flex justify-end gap-xs">
-        <Button iconOnly variant="secondary" size="sm" aria-label={l.previous} disabled={!state.prev} focusableWhenDisabled onClick={() => api?.scrollPrev(jump())}>
-          <svg className="rtl:-scale-x-100" width="16" height="16" viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path d="M10 3.5 5.5 8l4.5 4.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+      {props.renderControls ? props.renderControls({
+        index: state.index, count: state.count, previous: state.prev, next: state.next,
+        goTo: index => api?.scrollTo(index, jump()), back: () => api?.scrollPrev(jump()), forward: () => api?.scrollNext(jump()),
+      }) : <div className="mt-sm flex justify-end gap-xs">
+        <Button iconOnly variant="ghost" size="sm" aria-label={l.previous} disabled={!state.prev} focusableWhenDisabled onClick={() => api?.scrollPrev(jump())}>
+          <PotteryIcon name="left" glyph={ChevronLeft} className="rtl:-scale-x-100" />
         </Button>
-        <Button iconOnly variant="secondary" size="sm" aria-label={l.next} disabled={!state.next} focusableWhenDisabled onClick={() => api?.scrollNext(jump())}>
-          <svg className="rtl:-scale-x-100" width="16" height="16" viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path d="m6 3.5 4.5 4.5L6 12.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+        <Button iconOnly variant="ghost" size="sm" aria-label={l.next} disabled={!state.next} focusableWhenDisabled onClick={() => api?.scrollNext(jump())}>
+          <PotteryIcon name="right" glyph={ChevronRight} className="rtl:-scale-x-100" />
         </Button>
-      </div>
+      </div>}
     </div>
   );
 }

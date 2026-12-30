@@ -90,6 +90,7 @@ export function formatFind(result: FindResult): string {
     const notes: string[] = [];
     if (hit.kind === "component") {
       if (hit.role) notes.push(hit.role.when);
+      if (hit.capability) notes.push(hit.capability);
       if (hit.installed !== undefined) notes.push(hit.installed ? m.installed : m.notInstalled(hit.id));
       if (hit.maturity) notes.push(hit.maturity);
     } else if (hit.kind === "effect" || hit.kind === "recipe") {

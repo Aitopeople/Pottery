@@ -158,3 +158,8 @@ it("keeps the close button in the accessibility tree while the pointer is elsewh
   await userEvent.setup().click(screen.getByRole("button", { name: "Add" }));
   expect(await screen.findByRole("button", { name: "Close" })).toBeTruthy();
 });
+
+it("positions the single viewport at the outer provider", () => {
+  render(<ToastProvider position="top-center"><ToastProvider><Trigger /></ToastProvider></ToastProvider>);
+  expect(document.querySelectorAll('[data-position="top-center"]')).toHaveLength(1);
+});

@@ -386,6 +386,16 @@ describe("split-without-sr-text", () => {
     expect(texts(code, "split-without-sr-text")).toEqual(["<h1>", "<h2>", "<p>"]);
   });
 
+  it("distinguishes mapped logo geometry from hidden SVG lettering", () => {
+    const code = `
+      const logo = <Button><svg aria-hidden>{ys.map(y => <path d={wave(y)} />)}</svg>파도선</Button>;
+      const mark = <div><svg aria-hidden="true">{points.map(p => <circle cx={p.x} />)}</svg>Studio</div>;
+      const lost = <h1><svg aria-hidden>{chars.map(c => <text>{c}</text>)}</svg></h1>;
+      const mixed = <p><svg aria-hidden>{chars.map(c => { if (c.label) return <text>{c.label}</text>; return <path /> })}</svg></p>;
+    `;
+    expect(texts(code, "split-without-sr-text")).toEqual(["<h1>", "<p>"]);
+  });
+
   it("leaves pieces with an sr-only original, a label, a visible copy, or icons and separators", () => {
     const code = `
       const a = <h1><span className="sr-only">{title}</span>{chars.map((c) => <span aria-hidden key={c}>{c}</span>)}</h1>;

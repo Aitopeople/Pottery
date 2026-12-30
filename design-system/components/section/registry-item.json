@@ -1,10 +1,10 @@
 {
   "name": "section",
   "title": "Section",
-  "description": "Page section. Vertical spacing between sections follows layout tokens",
+  "description": "Sections, headers and footers with independent inner and outer spacing",
   "i18n": {
     "ko": {
-      "description": "페이지 구역. 구역 사이 세로 간격은 layout 토큰을 따른다"
+      "description": "섹션, 헤더와 푸터의 안팎 간격을 각각 조절합니다"
     }
   },
   "registryDependencies": [
@@ -28,6 +28,8 @@
       "capabilities": [
         {
           "id": "section.spacing",
+          "search": ["섹션 간격", "section spacing"],
+          "props": ["Section.spacing","Section.gap","Section.rowGap","Section.columnGap","Section.respondTo","Section.as"],
           "exports": ["Section"],
           "mode": "built-in",
           "summary": "Group content with configurable section spacing",
@@ -35,6 +37,7 @@
         }
       ],
       "verificationCases": [
+        {"id":"section.inner","capabilities":["section.spacing"],"given":"Group content with configurable section spacing","action":"Run the referenced test.","expected":"Separates outer spacing, local gaps and region semantics","evidence":{"kind":"unit","file":"section.test.tsx","test":"separates outer spacing, local gaps and region semantics"}},
         {
           "id": "section.review-spacing",
           "capabilities": ["section.spacing"],
@@ -57,13 +60,17 @@
           ]
         }
       ],
-      "examples": []
+      "examples": [
+        {"id":"section.example-local","capabilities":["section.spacing"],"summary":"Spacing within a group and between groups","target":"section.stories.tsx::LocalRhythm"},
+        {"id":"section.example-site","capabilities":["section.spacing"],"summary":"Independent site header and footer","target":"section.stories.tsx::SiteRegions"}
+      ]
     },
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"
     },
     "roles": [
+      {"export":"Section","en":["site header","page footer","section rhythm","inner spacing"],"ko":["헤더","푸터","섹션 내부 간격","그룹 간격"],"when":{"en":"Choose header or footer semantics, then size inner groups independently of their parent.","ko":"헤더나 푸터 역할을 정하고, 영역 내부 간격은 바깥 여백과 따로 조절합니다."}},
       {
         "export": "Section",
         "en": ["page section", "space between sections"],
@@ -76,7 +83,7 @@
       "Section"
     ],
     "tokens": [
-      "layout.section-gap",
+      "spacing.*", "layout.section-gap",
       "layout.page-top",
       "layout.content-bottom"
     ]

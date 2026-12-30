@@ -1,3 +1,4 @@
+import { SearchField } from "@/components/ui/filter-bar-search";
 import * as React from "react";
 import { Field, FieldControl, FieldLabel } from "@/components/ui/field";
 import { FilterBar } from "@/components/ui/filter-bar";
@@ -90,3 +91,12 @@ function LiveSearch() {
 }
 
 export const Immediate = { tags: ["reflow"], render: () => <LiveSearch /> };
+
+function CompactField() {
+  const [query, setQuery] = React.useState("");
+  const label = sample({ en: "Search", ko: "검색" });
+  return <SearchField label={label} trigger={label} value={query} onValueChange={setQuery}
+    clearLabel={sample({ en: "Clear", ko: "지우기" })} />;
+}
+
+export const CompactSearch = { render: () => <CompactField /> };

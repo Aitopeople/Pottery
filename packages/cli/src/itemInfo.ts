@@ -39,13 +39,19 @@ function lookupItem({ registryDir, implementation }: PotteryContext, name: strin
 
 /** Inspect the public surface without token generation, stories or verification payloads. */
 export function itemApi(context: PotteryContext, name: string) {
-  const { item, index } = lookupItem(context, name);
+  const { item, index, match } = lookupItem(context, name);
   const meta = item.meta.pottery;
+  const parts = "uiModules" in match ? Object.entries(match.uiModules ?? {}) : [];
   const files = item.files.filter(f => f.type !== "registry:example" && /\.[jt]sx?$/.test(f.path));
   const props = Object.fromEntries(meta.exports.map(symbol => [symbol, files.flatMap(f =>
     extractPropsSchema(f.content, symbol, { declarations: true }).map(prop => prop.declaration ?? prop.name))]));
   return { schema: 1, name, version: index.version,
     description: localized(item.description, meta.i18n, "description") ?? item.description,
+    ...(meta.roles?.length && { roles: meta.roles.map(role => {
+      const part = parts.find(([, names]) => names.includes(role.export));
+      return { export: role.export, when: role.when[getLocale()], ...(part && { from: context.alias + "/" + part[0] }) };
+    }) }),
+    ...(meta.features && { features: meta.features, installedFeatures: context.lock?.components[name]?.features ?? [] }),
     exports: meta.exports, props, capabilities: readContract(meta.contract)?.capabilities };
 }
 
@@ -55,6 +61,8 @@ export function itemInfo(context: PotteryContext, name: string, options: { brief
   const { index, match, item } = lookupItem(context, name);
   const meta = item.meta.pottery;
   const contract = readContract(meta.contract);
+  const topics = options.spec && index.discovery?.topics.filter(topic =>
+    topic.links.some(id => contract?.capabilities.some(c => c.id === id)));
   const entry = lock && Object.hasOwn(lock.components, name) ? lock.components[name] : undefined;
   const status = lock && entry && componentStatus(context.root, { ...lock, components: { [name]: entry } })[0];
   const files = item.files.filter(f => f.type !== "registry:example" && /\.[jt]sx?$/.test(f.path));
@@ -75,12 +83,16 @@ export function itemInfo(context: PotteryContext, name: string, options: { brief
     installed: status ? { version: status.entry.version, modified: status.modified, missing: status.missing,
       examples: status.entry.examples } : null,
     maturity: meta.maturity, designReview: meta.reviews?.design ?? null,
+    ...(meta.features && { features: meta.features, installedFeatures: entry?.features ?? [] }),
     exports: meta.exports, registryProps: props, tokens, stories, dependencies: dependencyRoles(item),
     ...(contract ? { contract: options.brief && !options.spec ? {
       version: contract.version, capabilities: contract.capabilities,
       verificationCount: contract.verificationCases.length, exampleCount: contract.examples.length,
     } : contract } : {}),
     composition: meta.composition,
+    ...(topics && topics.length && { guidance: topics.map(topic => ({
+      kind: topic.kind, title: topic.title[getLocale()], text: topic.text[getLocale()], links: topic.links,
+    })) }),
     ...(options.spec && meta.roles && { roles: meta.roles.map(role => ({
       export: role.export, phrases: role[getLocale()], when: role.when[getLocale()],
     })) }),
@@ -89,15 +101,24 @@ export function itemInfo(context: PotteryContext, name: string, options: { brief
   };
 }
 
+export function describeFeatures(info: Pick<ReturnType<typeof itemApi>, "features" | "installedFeatures" | "name">) {
+  return Object.entries(info.features ?? {}).map(([id, feature]) => {
+    const action = info.installedFeatures?.includes(id) ? (getLocale() === "ko" ? "설치됨" : "Installed") : `pottery add ${info.name} --with ${id}`;
+    return `${id} · ${feature.files[0]} · ${feature.api.join(", ")} · ${feature.inputs?.join(", ") || "—"} · ${action}`;
+  });
+}
+
 export function describeItem(info: ReturnType<typeof itemInfo>) {
   const spec = info.spec;
   const names = headings[getLocale()];
   return [
     info.name + " · " + info.version + " · " + info.maturity, info.description,
     ...Object.entries(info.registryProps).map(([name, props]) => name + "(" + props.map(prop => prop.declaration ?? prop.name).join(", ") + ")"),
+    ...describeFeatures(info),
     ...(info.contract?.capabilities.map(c => c.mode + " · " + c.summary) ?? []),
     ...(spec === null ? [t().info.missingSpec] : []),
     ...(spec?.role ? [spec.role] : []),
+    ...(info.guidance?.map(topic => topic.title + " · " + topic.text + " (" + topic.links.join(", ") + ")") ?? []),
     ...(info.roles?.map(role => role.export + " · " + role.when) ?? []),
     ...(Object.keys(names) as Section[]).flatMap(key => spec?.[key] ? [names[key], spec[key]] : []),
     ...Object.entries(spec?.other ?? {}).flat(),

@@ -1,3 +1,5 @@
+import { searchKey, targetFor } from "@ptry/core/discovery";
+import { contractCopy } from "./contractCopy.ts";
 import type { CatalogItem, DashboardState, ResolvedToken, StoryEntry } from "./api.ts";
 
 /** Direct source references, not a count of rendered instances. */
@@ -6,6 +8,50 @@ export function relatedFiles(references: DashboardState["references"], path: str
   return (references ?? []).filter(f => f.tokens.includes(path) || f.components.some(c => names.has(c))).map(f => f.file);
 }
 import { messages } from "./i18n.tsx";
+
+/** Return a specific capability when possible. Keep role-only registries searchable. */
+export function matchingRoles(catalog: CatalogItem[], query: string) {
+  const key = searchKey(query);
+  if (!key) return [];
+  const terms = query.trim().split(/\s+/).map(searchKey).filter(Boolean);
+  const results: { item: CatalogItem; role: NonNullable<CatalogItem["roles"]>[number]; rank: number; capability?: string }[] = [];
+  for (const item of catalog) {
+    const caps = item.contract?.capabilities ?? [];
+    const direct = targetFor(caps, query);
+    const seen = new Set<string>();
+    for (const role of item.roles ?? []) {
+      const names = [role.export, item.name, item.title, ...role.ko, ...role.en].map(searchKey);
+      const rank = names.includes(key) ? 0 : names.some(n => n.includes(key)) ? 1 :
+        terms.every(term => names.some(n => n.includes(term))) ? 2 : -1;
+      if (rank < 0) continue;
+      const cap = direct?.exports.includes(role.export) ? direct : targetFor(caps, query, role.export);
+      const capability = cap?.exports.includes(role.export) ? cap.id : undefined;
+      if (capability) seen.add(capability);
+      results.push({ item, role, rank, capability });
+    }
+    for (const cap of caps) {
+      if (seen.has(cap.id)) continue;
+      const exact = cap === direct;
+      if (!exact && !cap.search?.some(alias => searchKey(alias).includes(key))) continue;
+      const symbol = cap.exports.find(name => searchKey(name) === key) ?? cap.exports[0];
+      results.push({ item, rank: exact ? 0 : 3, capability: cap.id,
+        role: { export: symbol, ko: [], en: [], when: { ko: contractCopy(cap.summary, "ko"), en: cap.summary } } });
+    }
+  }
+  return results.sort((a, b) => a.rank - b.rank);
+}
+
+/** Use only owned previews. A same-title local page must not replace an uninstalled item's contract. */
+export function catalogPreviews(catalog: CatalogItem[], stories: StoryEntry[]) {
+  const ids = new Map<string, string>();
+  for (const story of stories) {
+    if (story.id.startsWith("page:")) continue;
+    const owner = previewOwner(catalog, story);
+    if (owner && (!owner.previews || owner.previews.includes(story.file)) &&
+      (!ids.has(owner.name) || story.name === "Default")) ids.set(owner.name, story.id);
+  }
+  return ids;
+}
 
 /** Registry token entries may name a group ("color.primary") or a wildcard ("spacing.*"). */
 export function tokenMatches(entry: string, path: string): boolean {
@@ -104,16 +150,26 @@ export interface StoryGroup {
   stories: StoryEntry[];
 }
 
-/** Group stories by section ("Components", "Layout", "Pages") and title. */
-export function groupStories(stories: StoryEntry[]): Map<string, StoryGroup[]> {
+/** Keep owned previews together across title changes, without merging unrelated local files. */
+export function groupStories(stories: StoryEntry[], catalog: CatalogItem[] = [], categories?: Map<string, string>): Map<string, StoryGroup[]> {
   const sections = new Map<string, StoryGroup[]>();
+  const labels = new Map<string, string>();
+  const owners = new Map(catalog.flatMap(item => (item.previews ?? []).map(file => [file, item] as const)));
+  const byOwner = new Map<string, StoryGroup>();
   for (const s of stories) {
+    const owner = owners.get(s.file);
+    const existing = owner && byOwner.get(owner.name);
+    if (existing) { existing.stories.push(s); continue; }
     const parts = s.title.split("/");
-    const section = parts.length > 1 ? parts[0] : messages().preview.otherSection;
-    const title = parts[parts.length - 1];
+    const raw = (owner && categories?.get(owner.name)) || (parts.length > 1 ? parts[0].trim() : messages().preview.otherSection);
+    const key = raw.normalize("NFC").toLowerCase();
+    const section = labels.get(key) ?? raw;
+    labels.set(key, section);
+    const title = owner?.title ?? parts[parts.length - 1];
     const groups = sections.get(section) ?? [];
-    let group = groups.find((g) => g.title === title);
+    let group = owner ? undefined : groups.find(g => g.title === title && g.stories[0].file === s.file);
     if (!group) groups.push((group = { section, title, stories: [] }));
+    if (owner) byOwner.set(owner.name, group);
     group.stories.push(s);
     sections.set(section, groups);
   }

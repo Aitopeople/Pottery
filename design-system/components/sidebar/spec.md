@@ -1,15 +1,17 @@
 # Sidebar
 
-The left-hand menu of the page layout pattern.
+Navigation on either logical side of a page.
 
 ## Caller decisions
+
+Choose a logical side and enable rail independently. SidebarItem keeps the label accessible when an icon replaces visible text.
 
 Define routes, current location, permitted destinations and persistence. PageShell can move navigation into a Sheet.
 
 ## Usage
 
 - Use for the product's main navigation between top-level pages, grouped by area.
-- Show it expanded at lg and up. On narrower screens, put the same content in a panel that opens over the page (Sheet, as PageShell does, or Drawer); Sidebar itself does not collapse or switch. It fits the available width up to 15rem and wraps long labels.
+- Choose where it fits. At narrower widths, you can put the same content in a panel that opens over the page (Sheet, as PageShell does, or Drawer); Sidebar itself does not collapse or switch. It fits the available width up to 15rem and wraps long labels.
 - Don't use it for actions (use buttons where they apply, or a Toolbar), for the path to the current page (use Breadcrumb), or for views within one page (use Tabs).
 - Mark exactly one item `active`: the page the user is on.
 
@@ -19,7 +21,7 @@ None. Compose SidebarHeader, SidebarContent with SidebarGroup and SidebarItem, a
 
 ## Narrow screens
 
-Check the last destination in a short viewport. On widening, keep one reachable copy and restore the correct current location.
+Check the last destination in a short viewport. On widening, keep one reachable copy and restore the correct current location. PageShell handles this for its own panel. For independent panels import useNavigationHandoff from the installed navigation-handoff module. Keep a ref on a persistent, focusable desktop wrapper or toggle hidden with display:none while narrow. Pass useNavigationHandoff(open, wideRef, close) to SheetContent finalFocus. The observer runs only while open. Keep the trigger for ordinary dismissal and keep selection state above both copies.
 
 ## States
 
@@ -32,7 +34,7 @@ Check the last destination in a short viewport. On widening, keep one reachable 
 
 - Role: Sidebar is an `<aside>` (complementary landmark); SidebarContent is a `<nav>`. Give SidebarContent an `aria-label` when the page has more than one `<nav>`.
 - SidebarItem is a native `<a>`; pass `href`. The active item carries `aria-current="page"`, so screen readers announce the current page.
-- SidebarGroup's `label` is a visual heading (`<p>`), not linked to the items. Keep group labels short and don't rely on them as the only cue.
+- SidebarGroup accepts a label node, including a real heading. Style it independently with labelClassName. Put a group gap on SidebarContent and a local row gap on SidebarGroup. Retain one current location in a navigation set, even when shortcuts repeat a destination.
 - Keyboard: `Tab` moves through the items in order; `Enter` follows one. There is no arrow-key navigation.
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only.
 
@@ -40,7 +42,7 @@ Check the last destination in a short viewport. On widening, keep one reachable 
 
 - Sidebar is at most 15rem wide, on `color.surface.subtle` with a `color.line.default` right border.
 - SidebarHeader: `spacing.md` padding, `spacing.xs` gap.
-- SidebarContent: `spacing.sm` horizontal and `spacing.xs` vertical padding, `spacing.md` between groups.
+- SidebarContent: `spacing.sm` horizontal and `spacing.2xs` vertical padding and a minimum control-md height (touch on coarse pointers), `spacing.md` between groups.
 - SidebarGroup: `spacing.3xs` between items; the label has `spacing.sm` horizontal padding and `spacing.2xs` below.
 - SidebarItem: `spacing.sm` horizontal and `spacing.xs` vertical padding, `spacing.xs` between icon and label, `radius.md` corners.
 - SidebarFooter: `spacing.md` horizontal and `spacing.sm` vertical padding, above a `color.line.default` border.

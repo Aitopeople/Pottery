@@ -2,7 +2,7 @@
 const responsive = new Set([
   "aspect-ratio.review-proportions", "badge.review-label", "box.review-insets", "bubble.review-alignment",
   "button.controls", "card.frame", "card.rows", "center.review-alignment", "chart.review-series",
-  "code-block.review-code", "container.review-width", "data-table.columns", "description-list.review-terms",
+  "code-block.review-code", "container.review-width", "table.columns", "description-list.review-terms",
   "flex.review-distribution", "grid.review-tracks", "item.review-parts", "overflow.review-excess",
   "page-shell.resize", "popover.review-anchor", "sidebar.review-navigation", "simple-grid.review-columns",
   "stack.wrapping", "table.review-structure", "typography.review-text", "wrap.review-lines",

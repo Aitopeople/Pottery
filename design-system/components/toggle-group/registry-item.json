@@ -112,9 +112,9 @@
     "roles": [
       {
         "export": "ToggleGroup",
-        "en": ["pressed choices", "grouped toggles"],
-        "ko": ["토글 묶음", "선택 버튼 그룹"],
-        "when": {"en": "Manage pressed choices together. Use ButtonGroup to join independent actions.", "ko": "버튼의 선택 상태를 함께 관리한다. 서로 독립된 명령만 묶을 때는 ButtonGroup을 쓴다."}
+        "en": ["pressed choices", "grouped toggles", "preset range buttons", "range switcher", "view switcher"],
+        "ko": ["토글 묶음", "선택 버튼 그룹", "기간 전환 버튼", "조회 기간 전환", "보기 전환 버튼"],
+        "when": {"en": "Keep the selected option visible. Set required for a persistent period. Consider Tabs for panels or ButtonGroup for independent actions.", "ko": "선택한 옵션을 표시합니다. 기간을 항상 하나 선택해야 하면 required를 사용합니다. 패널 전환에는 Tabs, 독립된 동작에는 ButtonGroup도 사용할 수 있습니다."}
       }
     ],
     "exports": [
