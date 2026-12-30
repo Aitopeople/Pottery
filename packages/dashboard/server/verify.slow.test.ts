@@ -462,7 +462,8 @@ it.runIf(chromiumInstalled())("edits, resets and persists only validated dashboa
       cpSync(resolve(example, "../../design-system", file), join(system, file), { recursive: true });
     }
     for (const file of ["package.json", "pottery.config.ts", "vite.config.ts", "tsconfig.json", ".pottery/preview.tsx",
-      "src/styles/global.css", "src/lib/utils.ts", "src/lib/sample.ts", "src/components/ui/button.tsx", "src/components/ui/button.stories.tsx"]) {
+      "src/styles/global.css", "src/lib/utils.ts", "src/lib/sample.ts", "src/lib/pottery-icons.tsx",
+      "src/components/ui/button.tsx", "src/components/ui/button.stories.tsx"]) {
       cpSync(join(example, file), join(root, file), { recursive: true });
     }
     const original = readFileSync(overrides, "utf8");
