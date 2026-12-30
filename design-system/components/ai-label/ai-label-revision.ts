@@ -43,7 +43,8 @@ export function useAIRevision<T>(identity: string | number, initial: T) {
       ? { ...s, candidate: undefined, failed: false } : s),
     accept: () => {
       const candidate = state.candidate;
-      if (candidate) change(s => s.candidate === candidate
+      // A delayed confirmation covers both the candidate and the draft the user saw.
+      if (candidate) change(s => s === state
         ? { identity, original: candidate.value, value: candidate.value, edited: false } : s);
     },
   };

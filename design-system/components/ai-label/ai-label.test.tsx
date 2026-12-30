@@ -71,6 +71,52 @@ it("returns focus to the disclosure without submitting", async () => {
   await user.keyboard("{Escape}");
   await waitFor(() => expect(document.activeElement).toBe(trigger));
 });
+it("keeps the explanation separate from form submission for pointer and keyboard users", async () => {
+  const user = userEvent.setup(), submit = vi.fn();
+  // Untyped consumers can still spread a submit type at runtime.
+  const props = { "aria-label": "Details", type: "submit" as const };
+  render(<form onSubmit={event => { event.preventDefault(); submit(); }}>
+    <AIExplanation trigger="Details" title="Origin" sources="Schedule" triggerProps={props} />
+    <button type="submit">Save</button>
+  </form>);
+  const trigger = screen.getByRole("button", { name: "Details" });
+  for (const key of [null, "{Enter}", " "]) {
+    if (key) await user.keyboard(key);
+    else await user.click(trigger);
+    expect(submit).not.toHaveBeenCalled();
+    expect((await screen.findByRole("dialog")).textContent).toContain("Schedule");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+  }
+  await user.tab();
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Save" }));
+  await user.keyboard("{Enter}");
+  expect(submit).toHaveBeenCalledTimes(1);
+});
+
+it("keeps attribution visible without an empty disclosure", () => {
+  render(<AIExplanation title="Origin" trigger={<AILabel />} />);
+  expect(screen.getByText("AI-generated")).toBeTruthy();
+  expect(screen.queryByRole("button")).toBeNull();
+});
+
+it("requires fresh approval after a draft changes, even if its text is restored", () => {
+  const { result } = renderHook(() => useAIRevision("1", "A"));
+  const ticket = actStart(result.current.start);
+  act(() => ticket.resolve("B"));
+  const approveOriginal = result.current.accept;
+  act(() => result.current.edit("new edit"));
+  act(approveOriginal);
+  expect(result.current.value).toBe("new edit");
+  expect(result.current.candidate?.value).toBe("B");
+  act(() => result.current.restore());
+  act(approveOriginal);
+  expect(result.current.value).toBe("A");
+  act(result.current.accept);
+  expect(result.current.value).toBe("B");
+  expect(result.current.candidate).toBeUndefined();
+});
+
 it("keeps edits until acceptance and rejects superseded results", () => {
   const {result, rerender} = renderHook((key: string) => useAIRevision(key, "A"), {initialProps:"1"});
   const start = () => actStart(result.current.start);

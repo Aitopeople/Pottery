@@ -8,15 +8,16 @@ export interface AIExplanationProps {
   children?: React.ReactNode;
   sources?: React.ReactNode;
   guidance?: React.ReactNode;
-  triggerProps?: Omit<React.ComponentProps<typeof PopoverTrigger>, "children">;
+  triggerProps?: Omit<React.ComponentProps<typeof PopoverTrigger>, "children" | "type">;
   contentProps?: Omit<React.ComponentProps<typeof PopoverContent>, "children">;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
 
 export function AIExplanation({ trigger, title, children, sources, guidance, triggerProps, contentProps, open, onOpenChange }: AIExplanationProps) {
+  if (children == null && sources == null && guidance == null) return <>{trigger}</>;
   return <Popover open={open} onOpenChange={onOpenChange}>
-    <PopoverTrigger type="button" {...triggerProps}
+    <PopoverTrigger {...triggerProps} type="button"
       className={state => cn("inline-flex min-h-(--spacing-lg) max-w-full items-center rounded-sm text-label-sm underline decoration-dotted underline-offset-4 hover:decoration-solid focus-visible:outline-2 focus-visible:outline-focus", typeof triggerProps?.className === "function" ? triggerProps.className(state) : triggerProps?.className)}>
       {trigger}
     </PopoverTrigger>

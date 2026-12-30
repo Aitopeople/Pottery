@@ -10,7 +10,18 @@ Choose the scope, evidence, wording and review policy. Use immutable original va
 
 Use AILabel alone for text or a custom icon. Add `--with explanation` for AIExplanation from ai-label-explanation. Pass a trigger and a title with real supporting content. Supply optional `sources` and `guidance` after the description. Keep the button adjacent to the field label or sort action. Keep it reachable even if the value is read-only.
 
+If all three content props are omitted, only the trigger content is shown. Prefer a plain AILabel in that case. The built-in explanation button never submits a form. Custom render functions and event handlers must preserve that behavior.
+
 Add `--with revision` for useAIRevision from ai-label-revision. Call start() for each request and resolve, reject or cancel its ticket. Cancel the transport separately. A candidate waits for accept() or dismiss(). restore() returns to the last accepted source, independently of a pending proposal. A different identity discards the old draft and request. The product owns confirmation and persistence.
+
+For delayed approval, capture the action that belongs to the reviewed draft. Editing, restoring or replacing the suggestion invalidates that approval. If a suggestion remains, review it again with the updated draft. Keep persistence separate from this local decision.
+
+```tsx
+async function review() {
+  const { value, candidate, accept } = draft;
+  if (candidate && await confirmReplacement(value, candidate.value)) accept();
+}
+```
 
 For a stream, pass the full accumulated value to `ticket.preview(value)` after each chunk. Only `ticket.resolve(value)` produces a candidate. Late updates from an inactive ticket are ignored. On error call `ticket.reject()` and offer a retry. Keep the accepted value editable throughout.
 
