@@ -97,7 +97,8 @@
       "text.label-sm",
       "color.focus",
       "font-weight.medium",
-      "font-weight.semibold"
+      "font-weight.semibold",
+      "spacing.xs"
     ],
     "client": true
   }

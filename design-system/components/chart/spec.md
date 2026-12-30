@@ -13,7 +13,13 @@ Decide the question, series, units and accessible equivalent. Use Table when exa
 - Start with chartColors or your own palette. Assign colors before filtering. Add direct labels, markers or line styles for distinctions without color.
 - ChartContainer fills the available width at `height` (240px by default). Explicit `responsive` options override those defaults and accept the Recharts container ref, aspect, constraints, debounce, initialDimension and onResize. With `responsive={false}`, size the child directly. Pass one chart, siblings sharing dimensions, a fragment or conditional children. Use `unstyled` for all native styles or `unstyled={["axes", "grid", "tooltip"]}` with just the parts to skip and `keepPlot` to retain the graph beside its narrow-screen equivalent.
 
-## Native plot choices
+## Variants
+
+- `LineChart` — compare changes over time and show gaps in a series → `ViewsAndDownloads`
+- `BarChart` — compare the magnitude of values across categories → `Bars`
+- `ComposedChart` — combine marks for related measures → `MixedMeasures`
+
+### Native plot choices
 
 Import one plot and the marks you need directly from `recharts`. Each preview uses the public Recharts API inside ChartContainer. The following examples are starting points.
 

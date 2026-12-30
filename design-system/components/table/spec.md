@@ -189,7 +189,7 @@ Rows in either layout start at the rem equivalents of 36px, 44px and 52px for co
 
 `density` and `overflowMode` stay on Table. Use `selection({defaultValue: ids})` for initial selection or `selection({value: ids, onChange})` to control it.
 
-- `selection()` — adds a first column of checkboxes: one per row plus select-all in the header. The header changes only rows on this page and preserves selections on other pages. Set `disabled: true` in `selection` during a bulk action to disable both header and row checkboxes.
+- `selection()` — adds a first column of checkboxes: one per row plus select-all in the header. The header changes only rows on this page and preserves selections on other pages. Set `disabled: true` in `selection` during a bulk action to disable both header and row checkboxes. → `Selectable`
 - `align-right` — a column with `align: "right"`: right-aligned, tabular numbers. use it for amounts and counts → `Records`
 - `sortable` — a column with `sortable: true`: its header is a button that sorts by the column. The first press sorts in `sortFirst` (`"asc"` by default, `"desc"` for dates and amounts, newest and largest first), the second the other way, the third clears the sort. In client mode the table compares `sortValue(row)` (or `row[key]`): numbers and dates by size, text in natural order ("A-2" before "A-10"), missing values last (`null`, an empty string, `NaN` and an invalid date too) → `Sortable`
 - `server` — `sorting({mode: "server", value, onChange})` preserves row order and shows the acknowledged sort → `Server`

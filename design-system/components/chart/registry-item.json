@@ -1203,7 +1203,13 @@
       "color.surface.floating",
       "color.fg.default",
       "radius.md",
-      "shadow.hint"
+      "shadow.hint",
+      "radius.sm",
+      "spacing.2xs",
+      "spacing.control-sm",
+      "spacing.md",
+      "spacing.touch",
+      "spacing.xs"
     ],
     "client": false,
     "features": {

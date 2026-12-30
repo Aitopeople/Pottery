@@ -177,7 +177,8 @@
       "spacing.touch",
       "text.entry",
       "spacing.icon-sm",
-      "spacing.icon-md"
+      "spacing.icon-md",
+      "text.label-sm"
     ],
     "client": true
   }

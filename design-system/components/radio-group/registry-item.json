@@ -112,7 +112,12 @@
       "color.focus",
       "radius.max",
       "text.body-sm",
-      "color.danger.fg"
+      "color.danger.fg",
+      "radius.md",
+      "spacing.2xs",
+      "spacing.control-md",
+      "spacing.touch",
+      "text.label-sm"
     ],
     "client": true
   }

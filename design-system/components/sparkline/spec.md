@@ -10,9 +10,15 @@ Values follow display order. Supply a shared ascending `domain` for comparisons 
 
 Pair the plot with a value, unit or status in a row or a summary. A labeled list or Table can expose the same observations when readers need exact values.
 
+## Variants
+
+- `Sparkline` — connect consecutive observations with a line → `TrendWithGap`
+- `MiniBar` — compare signed changes against zero → `SignedMiniBars`
+
 ## States
 
-Keep gaps distinct from zero. Give missing data an explicit description. The optional cursor tracks a valid observation and can pin it.
+- `missing` — break the line and describe the gap separately from zero → `TrendWithGap`
+- `selected` — keep the confirmed value visible while inspecting other points → `SelectableTrend`
 
 ## Narrow screens
 
@@ -24,7 +30,11 @@ Use aria-label to identify the measure and time window. Keep a readable equivale
 
 ## Spacing
 
-Width and height define the SVG box. Its aspect ratio is preserved. Set the gap between the plot and its surrounding content on the parent.
+Width and height define the SVG box. Its aspect ratio is preserved. Set the gap between the plot and its surrounding content on the parent. The cursor label uses `spacing.xs` on each horizontal edge.
+
+```pottery-rules
+{}
+```
 
 ## Independent options
 

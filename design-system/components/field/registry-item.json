@@ -131,7 +131,8 @@
       "text.field-label",
       "text.caption",
       "spacing.touch",
-      "text.entry"
+      "text.entry",
+      "color.warning.fg"
     ],
     "client": true
   }

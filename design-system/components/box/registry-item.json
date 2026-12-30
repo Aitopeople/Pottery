@@ -77,7 +77,10 @@
       "Box", "LayoutScope"],
     "classNameAccepts": { "Box": ["background", "border", "radius", "shadow", "color", "typography"] },
     "tokens": [
-      "spacing.*", "layout.*", "container.*"
+      "spacing.*", "layout.*", "container.*",
+      "color.surface.default",
+      "color.surface.raised",
+      "color.surface.subtle"
     ]
   }
 }

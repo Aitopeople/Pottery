@@ -54,7 +54,7 @@ function SuggestedLength() {
   const id = useId();
   const [draft, edit] = useState(sample({en:"A walk among the trees",ko:"나무 사이를 걷는 오후"}));
   return <div className="grid w-full max-w-sm gap-xs">
-    <label htmlFor={id} className="text-label-md">{sample({en:"Title",ko:"제목"})}</label>
+    <label htmlFor={id} className="text-label-sm">{sample({en:"Title",ko:"제목"})}</label>
     <textarea id={id} className="rounded-md border border-line p-xs" value={draft}
       aria-describedby={id+"-note"} onChange={e=>edit(e.target.value)} />
     <div id={id+"-note"} className="flex flex-wrap justify-between gap-xs">

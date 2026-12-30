@@ -171,7 +171,7 @@
       }
     ],
     "exports": ["Sparkline", "MiniBar", "sparkShape", "sparkMarks", "sparkTrend", "SparkCursor"],
-    "tokens": [],
+    "tokens": ["color.fg.default", "color.focus", "color.surface.floating", "radius.sm", "shadow.hint", "spacing.xs", "text.label-sm"],
     "features": {
       "shape": {
         "files": ["sparkline-shape.tsx"],

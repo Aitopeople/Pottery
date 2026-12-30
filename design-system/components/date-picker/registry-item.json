@@ -125,7 +125,8 @@
       "color.fg.disabled",
       "color.focus",
       "text.body-sm",
-      "color.danger.fg"
+      "color.danger.fg",
+      "spacing.xs"
     ],
     "client": true
   }

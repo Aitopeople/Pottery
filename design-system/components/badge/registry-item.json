@@ -58,6 +58,6 @@
       {"export":"Chip","en":["removable chip"],"ko":["삭제 가능한 칩"],"when":{"en":"Select or remove a chip with separate controls.","ko":"칩 선택과 제거를 서로 다른 버튼에 연결합니다."}}
     ],
     "exports": ["Badge","Chip"],
-    "tokens": ["component.badge.padding-x", "color.success.subtle", "color.success.fg", "radius.max", "component.badge.radius", "spacing.xs", "spacing.3xs", "text.label-sm", "text.body-sm", "color.line.default", "color.surface.subtle", "color.fg.subtle", "color.primary.subtle", "color.primary.fg", "color.primary.default", "color.success.line", "color.warning.subtle", "color.warning.fg", "color.warning.line", "color.danger.subtle", "color.danger.fg", "color.danger.line", "color.info.subtle", "color.info.fg", "color.info.line", "font-weight.medium", "color.primary.line"]
+    "tokens": ["component.badge.padding-x", "color.success.subtle", "color.success.fg", "radius.max", "component.badge.radius", "spacing.xs", "spacing.3xs", "text.label-sm", "text.body-sm", "color.line.default", "color.surface.subtle", "color.fg.subtle", "color.primary.subtle", "color.primary.fg", "color.primary.default", "color.success.line", "color.warning.subtle", "color.warning.fg", "color.warning.line", "color.danger.subtle", "color.danger.fg", "color.danger.line", "color.info.subtle", "color.info.fg", "color.info.line", "font-weight.medium", "color.primary.line", "color.fg.default", "color.surface.muted", "radius.md", "spacing.2xs", "spacing.control-sm"]
   }
 }

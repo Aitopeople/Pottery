@@ -22,11 +22,11 @@ Choose the action name, availability, pending state and outcome. Use `flush` to 
 
 - `primary` — filled, the default
 - `secondary` — outlined for a visible boundary
-- `soft` — tinted fill with no resting border
-- `text` — transparent with accent text. Add flush to align text with the content edge.
+- `soft` — tinted fill with no resting border → `ActionChoices`
+- `text` — transparent with accent text. Add flush to align text with the content edge. → `ActionChoices`
 - `ghost` — low-emphasis actions in toolbars, table rows and cards. With `aria-current="page"` it shows the current item of a set (`color.primary.subtle`), as Pagination's current page does; with `aria-pressed="true"` it shows the chosen one of a set of shortcuts the same way, as Date Range Picker's presets do
 - `danger` — irreversible actions such as delete
-- `custom` — caller-defined surface with the standard control geometry and focus cues
+- `custom` — caller-defined surface with the standard control geometry and focus cues → `LocalSurface`
 - `sm` · `md` · `lg` — sizes from `size`; `md` is the default → `Sizes`
 - `iconOnly` — for a single icon, set both sides to the selected control size (32, 36 or 40px at the default font size) without label padding. Keep the default layout for an icon with visible text → `IconOnly`
 
