@@ -4,6 +4,8 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 
 ## 0.7.4 — Unreleased
 
+- AI Label offers optional stage icons, revision buttons and proposal previews. Streaming updates stay separate from edits. Copy Button, Page Jump and batch actions clear stale state when their target changes.
+
 - AI Label identifies generated content with optional explanations and revision review. Copy Button works independently of Code Block. Other optional controls cover input guidance, unknown totals, tab dismissal, local density and batch recovery.
 
 - Context Menu and Menubar offer optional `check`, `radio` and `submenu` modules. The dashboard can prepare a dry-run command for a combination. Controls now expose more ways to connect custom fields, keep drafts, position portals and preserve reading position.

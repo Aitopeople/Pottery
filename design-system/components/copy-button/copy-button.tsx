@@ -18,12 +18,14 @@ export interface CopyButtonProps extends Omit<React.ComponentProps<"button">,"ch
 
 export function CopyButton({ value, labels, children, onClick, write, disabled, feedbackMs = 1500, unstyled, className, ...props }: CopyButtonProps) {
   const l = useLabels(text, labels);
-  const [state, set] = React.useState<Feedback>("idle");
+  const [feedback, setFeedback] = React.useState<{ value: string; state: Feedback }>();
+  if (feedback && feedback.value !== value) setFeedback(undefined);
+  const state = feedback?.value === value ? feedback.state : "idle";
   const current = React.useRef<symbol | null>(null);
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
-  React.useEffect(() => {
-    set("idle");
-    return () => { clearTimeout(timer.current); current.current = null; };
+  React.useLayoutEffect(() => () => {
+    clearTimeout(timer.current);
+    current.current = null;
   }, [value]);
   const label = state === "copied" ? l.copied : state === "failed" ? l.copyFailed : l.copy;
   return <>
@@ -36,14 +38,14 @@ export function CopyButton({ value, labels, children, onClick, write, disabled, 
         if (event.defaultPrevented) return;
         const token = current.current = Symbol();
         clearTimeout(timer.current);
-        set("pending");
+        setFeedback({ value, state: "pending" });
         let result: Feedback = "copied";
         try { await (write ? write(value) : navigator.clipboard.writeText(value)); }
         catch { result = "failed"; }
         if (current.current !== token) return;
         current.current = null;
-        set(result);
-        timer.current = setTimeout(() => set("idle"), feedbackMs);
+        setFeedback({ value, state: result });
+        timer.current = setTimeout(() => setFeedback(undefined), feedbackMs);
       }}>{children ? children(state, label) : label}</button>
     <span role="status" className="sr-only">{state === "copied" || state === "failed" ? label : ""}</span>
   </>;

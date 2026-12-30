@@ -57,6 +57,8 @@ Use `ai-label` for visible, localized attribution beside the actual output, such
 
 Choose `--with explanation` to open real sources, limitations and scope without triggering a sort, selection or submission. Keep the explanation reachable beside a disabled control. Use `--with only:revision` for useAIRevision without visual components. Key it by record and source version. Cancel stale requests and stop the transport separately. Keep candidates separate from edited values until an explicit choice. Restoring the accepted source, accepting a suggestion and authorizing an external action are distinct. Preserve any review the task requires. Do not infer permission or legal compliance from a label.
 
+For stage icons, pass an `icons` map or add `--with icons` for `aiLabelIcons()`. Keep the words visible with reduced motion. Put sources and guidance in AIExplanation. For a stream, call the current ticket's `preview(accumulatedValue)` and resolve only the final value. With `--with revision,proposal,actions`, pass the same revision to AIProposal and place AIRevisionActions where needed. Choose the allowed actions and focus destination locally. Use Message or Timeline for replies or activity when they fit.
+
 ## Small additions
 
 Search for FieldCount or FieldWarning when guidance is independent of validity, Pagination when totals are unknown, and useTabDismiss or useHeaderSpace for contextual navigation. Compose Toolbar batch actions with explicit IDs, keeping all-matching operations with the server. CopyButton reports real write results. Choose an existing pattern when useful and adapt the layout freely. Reuse the relevant test or preview without adding a review step for each option.

@@ -29,7 +29,6 @@ export function useWorkshopDraft(versions: string[], identity: string, auto: boo
   const revision = useAIRevision<string>(identity + ":" + reset, blank ? "" : versions[0]);
   const [log, setLog] = useState<Stage[]>([blank ? "empty" : "ready"]);
   const [done, setDone] = useState(false);
-  const [stream, setStream] = useState("");
   const task = useRef<ReturnType<typeof revision.start> | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const immediate = useRef(false);
@@ -45,14 +44,16 @@ export function useWorkshopDraft(versions: string[], identity: string, auto: boo
     let next = versions[index.current % versions.length];
     if (next === revision.original || next === revision.value)
       next = versions[++index.current % versions.length];
-    setStream("");
     track(first ? "generating" : "regenerating");
     const start = performance.now();
     const chars = Array.from(next);
     timer.current = window.setInterval(() => {
       const fraction = Math.min(1, (performance.now() - start) / 2400);
-      setStream(chars.slice(0, Math.floor(chars.length * fraction)).join(""));
-      if (fraction < 1) return;
+      if (fraction < 1) {
+        const count = Math.floor(chars.length * fraction);
+        if (count) job.preview(chars.slice(0, count).join(""));
+        return;
+      }
       window.clearInterval(timer.current);
       index.current++;
       task.current = null;
@@ -64,7 +65,6 @@ export function useWorkshopDraft(versions: string[], identity: string, auto: boo
     window.clearInterval(timer.current);
     task.current?.cancel();
     task.current = null;
-    setStream("");
     track("stopped");
   }
 
@@ -72,7 +72,6 @@ export function useWorkshopDraft(versions: string[], identity: string, auto: boo
     if (reset) {
       index.current = 0;
       setLog(["empty"]);
-      setStream("");
     }
     return () => {
       window.clearInterval(timer.current);
@@ -127,6 +126,6 @@ export function useWorkshopDraft(versions: string[], identity: string, auto: boo
     return () => window.clearTimeout(id);
   }, [latest, auto, versions]);
 
-  return { ...revision, generate, edit, restore, stop, accept, discard, log, stream, latest, done, auto };
+  return { ...revision, generate, edit, restore, stop, accept, discard, log, latest, done, auto };
 }
 export type Draft = ReturnType<typeof useWorkshopDraft>;

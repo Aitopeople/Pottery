@@ -23,6 +23,9 @@ import {
   X,
 } from "lucide-react";
 import { AILabel } from "@/components/ui/ai-label";
+import { aiLabelIcons } from "@/components/ui/ai-label-icons";
+import { AIRevisionActions } from "@/components/ui/ai-label-actions";
+import { AIProposal } from "@/components/ui/ai-label-proposal";
 import { AIExplanation } from "@/components/ui/ai-label-explanation";
 import { PotteryProvider } from "@/components/ui/pottery-provider";
 import { Button } from "@/components/ui/button";
@@ -30,6 +33,7 @@ import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import { FieldCount } from "@/components/ui/field-count";
 import { Message } from "@/components/ui/message";
+import { Timeline } from "@/components/ui/timeline";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Ceramics } from "./pages/ceramics";
@@ -50,6 +54,7 @@ const data = (view: View, i: number) => {
   if (view.key === "chat") return questions[i].answers;
   return workshops[i][view.key];
 };
+const icons = aiLabelIcons();
 const hasValue = (d: Draft) => !!d.original || d.edited;
 function Origin({ draft, source, context }: { draft: Draft; source: string; context: string }) {
   if (!draft.original) return draft.edited ? <span className="notice">직접 입력</span> : null;
@@ -58,26 +63,23 @@ function Origin({ draft, source, context }: { draft: Draft; source: string; cont
     <AIExplanation
       title="생성 정보"
       triggerProps={{ "aria-label": text + " · " + context + " 생성 정보" }}
-      trigger={
-        <AILabel
-          stage={draft.edited ? "edited" : "generated"}
-          icon={draft.edited ? <Pencil size={12} /> : <Sparkles size={12} />}
-        />
-      }
+      trigger={<AILabel stage={draft.edited ? "edited" : "generated"} icons={icons} />}
       contentProps={{ className: "origin-box" }}
+      sources={
+        <dl>
+          <dt>참고 자료</dt>
+          <dd>{source}</dd>
+          <dt>작성 방식</dt>
+          <dd>로컬 예시 응답</dd>
+        </dl>
+      }
+      guidance={<p className="muted">게시하기 전에 일정과 내용을 확인하세요.</p>}
     >
       <p>
         {draft.edited
           ? "AI가 만든 초안을 사용자가 수정했습니다."
           : "AI가 작성한 문구를 그대로 사용 중입니다."}
       </p>
-      <dl>
-        <dt>참고 자료</dt>
-        <dd>{source}</dd>
-        <dt>작성 방식</dt>
-        <dd>로컬 예시 응답</dd>
-      </dl>
-      <p className="muted">게시하기 전에 일정과 내용을 확인하세요.</p>
     </AIExplanation>
   );
 }
@@ -107,7 +109,7 @@ function Journal({ d, subject }: { d: Draft; subject: string }) {
         </span>
       </div>
       <p className="subject">{subject}</p>
-      <ol aria-live="polite" aria-relevant="additions">
+      <Timeline label="변경 기록" order="given">
         {d.log.map((stage, i) => {
           const current = i === d.log.length - 1;
           const Mark = current
@@ -137,7 +139,8 @@ function Journal({ d, subject }: { d: Draft; subject: string }) {
             </li>
           );
         })}
-      </ol>
+      </Timeline>
+      <span role="status" className="sr-only">{labels[d.latest]}</span>
       <div className="tip">
         <strong>
           <CircleHelp size={16} />{" "}
@@ -370,81 +373,55 @@ function Content({
           />
         </div>
       )}
-      {(d.generating || d.candidate) && (
-        <div className="proposal">
+      <AIProposal
+        revision={d}
+        className="proposal"
+        heading={
           <div className="inline">
-            <AILabel
-              stage={d.generating ? "generating" : "generated"}
-              icon={d.generating ? <RefreshCw size={12} className="turn" /> : <Sparkles size={12} />}
-            />
+            <AILabel stage={d.generating ? "generating" : "generated"} icons={icons} motion="spin" />
             <b>{hasValue(d) ? "새 제안" : "첫 초안"}</b>
           </div>
-          <p aria-busy={d.generating}>{d.candidate?.value ?? (d.stream || "작성하고 있어요…")}</p>
-          {d.candidate && (
-            <div className="actions">
-              <Button disabled={d.auto} size="sm" onClick={() => finish(d.accept, "새 제안을 적용했습니다.")}>
-                <Check size={16} />새 제안 적용
-              </Button>
-              <Button
-                disabled={d.auto}
-                variant="ghost"
-                size="sm"
-                onClick={() => finish(d.discard, "기존 내용을 유지했습니다.")}
-              >
-                제안 버리기
-              </Button>
-            </div>
-          )}
+        }
+      >
+        <div className="actions">
+          <AIRevisionActions disabled={d.auto} actions={[
+            { action: "accept", variant: "primary", icon: <Check size={16} />,
+              onClick: () => finish(d.accept, "새 제안을 적용했습니다.") },
+            { action: "dismiss", onClick: () => finish(d.discard, "기존 내용을 유지했습니다.") },
+          ]} />
         </div>
-      )}
+      </AIProposal>
       <div className="actions commands">
-        {!form && hasValue(d) && (
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={d.auto}
-            onClick={() => (editing ? setEditing(false) : backToEditor())}
-          >
-            {editing ? <Check size={16} /> : <Pencil size={16} />}
-            {editing ? "편집 마치기" : "수정"}
-          </Button>
-        )}
-        {d.edited && d.original && (
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={d.auto}
-            onClick={() => {
+        <AIRevisionActions disabled={d.auto} actions={[
+          !form && hasValue(d) && {
+            id: id + "-edit",
+            action: editing ? "finish" : "edit",
+            icon: editing ? <Check size={16} /> : <Pencil size={16} />,
+            onClick: () => editing ? setEditing(false) : backToEditor(),
+          },
+          d.edited && !!d.original && {
+            action: "restore",
+            icon: <Undo2 size={16} />,
+            onClick: () => {
               d.restore();
               setNotice("원본을 복원했습니다.");
               requestAnimationFrame(() => document.getElementById(id + "-gen")?.focus());
-            }}
-          >
-            <Undo2 size={16} />
-            원본 복원
-          </Button>
-        )}
-        {!d.candidate && (
-          <Button
-            id={id + "-gen"}
-            size="sm"
-            variant={d.generating ? "secondary" : "soft"}
-            disabled={d.auto}
-            onClick={() => {
+            },
+          },
+          {
+            id: id + "-gen",
+            action: d.generating ? "stop" : hasValue(d) ? "regenerate" : "generate",
+            variant: d.generating ? "secondary" : "soft",
+            disabled: !!d.candidate,
+            focusableWhenDisabled: !!d.candidate,
+            icon: d.generating ? <Square size={14} fill="currentColor" /> :
+              hasValue(d) ? <RefreshCw size={16} /> : <WandSparkles size={16} />,
+            onClick: () => {
               setNotice("");
               d.generating ? d.stop() : d.generate();
-            }}
-          >
-            {d.generating ? (
-              <Square size={14} fill="currentColor" />
-            ) : hasValue(d) ? (
-              <RefreshCw size={16} />
-            ) : (
-              <WandSparkles size={16} />
-            )}
-            {d.generating ? "생성 중지" : hasValue(d) ? "다시 생성" : "AI로 생성"}
-          </Button>
-        )}
+            },
+          },
+        ]} />
         {form && (
           <Button
             className="store"
@@ -468,7 +445,7 @@ function Content({
         </div>
       )}
       {notice && (
-        <p role="status" className="feedback">
+        <p className="feedback">
           {notice}
         </p>
       )}

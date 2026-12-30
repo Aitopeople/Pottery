@@ -32,6 +32,21 @@
       "type": "registry:ui"
     },
     {
+      "path": "ai-label-icons.tsx",
+      "target": "ai-label-icons.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "ai-label-actions.tsx",
+      "target": "ai-label-actions.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "ai-label-proposal.tsx",
+      "target": "ai-label-proposal.tsx",
+      "type": "registry:ui"
+    },
+    {
       "path": "ai-label.stories.tsx",
       "target": "ai-label.stories.tsx",
       "type": "registry:example"
@@ -60,6 +75,42 @@
         ],
         "capabilities": [
           "ai-label.revision"
+        ],
+        "standalone": {}
+      },
+      "icons": {
+        "files": [
+          "ai-label-icons.tsx"
+        ],
+        "api": [
+          "aiLabelIcons"
+        ],
+        "capabilities": [
+          "ai-label.icons"
+        ],
+        "standalone": {}
+      },
+      "actions": {
+        "files": [
+          "ai-label-actions.tsx"
+        ],
+        "api": [
+          "AIRevisionActions"
+        ],
+        "capabilities": [
+          "ai-label.actions"
+        ],
+        "standalone": {}
+      },
+      "proposal": {
+        "files": [
+          "ai-label-proposal.tsx"
+        ],
+        "api": [
+          "AIProposal"
+        ],
+        "capabilities": [
+          "ai-label.proposal"
         ],
         "standalone": {}
       }
@@ -107,6 +158,44 @@
           ],
           "mode": "composable",
           "summary": "Keep a draft while reviewing a new suggestion"
+        },
+        {
+          "id": "ai-label.icons",
+          "search": [
+            "AI 상태 아이콘",
+            "AI label icons"
+          ],
+          "exports": [
+            "aiLabelIcons"
+          ],
+          "mode": "composable",
+          "summary": "Choose an icon for each AI stage"
+        },
+        {
+          "id": "ai-label.actions",
+          "search": [
+            "AI 수정 버튼",
+            "AI 제안 적용",
+            "AI revision actions"
+          ],
+          "exports": [
+            "AIRevisionActions"
+          ],
+          "mode": "composable",
+          "summary": "Compose localized draft and review actions"
+        },
+        {
+          "id": "ai-label.proposal",
+          "search": [
+            "AI 제안 비교",
+            "AI 스트리밍",
+            "AI proposal"
+          ],
+          "exports": [
+            "AIProposal"
+          ],
+          "mode": "composable",
+          "summary": "Preview partial output and review a completed suggestion"
         }
       ],
       "verificationCases": [
@@ -151,9 +240,89 @@
             "file": "ai-label.test.tsx",
             "test": "keeps edits until acceptance and rejects superseded results"
           }
+        },
+        {
+          "id": "ai-label.icons-unit",
+          "capabilities": [
+            "ai-label.icons"
+          ],
+          "given": "Choose an icon for each AI stage",
+          "action": "Run the referenced test.",
+          "expected": "keeps stage text when icons or motion change",
+          "evidence": {
+            "kind": "unit",
+            "file": "ai-label.test.tsx",
+            "test": "keeps stage text when icons or motion change"
+          }
+        },
+        {
+          "id": "ai-label.actions-unit",
+          "capabilities": [
+            "ai-label.actions"
+          ],
+          "given": "Compose localized draft and review actions",
+          "action": "Run the referenced test.",
+          "expected": "runs only enabled actions without submitting the form",
+          "evidence": {
+            "kind": "unit",
+            "file": "ai-label.test.tsx",
+            "test": "runs only enabled actions without submitting the form"
+          }
+        },
+        {
+          "id": "ai-label.proposal-unit",
+          "capabilities": [
+            "ai-label.proposal"
+          ],
+          "given": "Preview partial output and review a completed suggestion",
+          "action": "Run the referenced test.",
+          "expected": "offers review controls only for a completed suggestion",
+          "evidence": {
+            "kind": "unit",
+            "file": "ai-label.test.tsx",
+            "test": "offers review controls only for a completed suggestion"
+          }
+        },
+        {
+          "id": "ai-label.streaming-unit",
+          "capabilities": [
+            "ai-label.revision",
+            "ai-label.proposal"
+          ],
+          "given": "A draft is being edited while a suggestion streams in",
+          "action": "Run the referenced test.",
+          "expected": "ignores late previews after cancellation, failure, replacement or record changes",
+          "evidence": {
+            "kind": "unit",
+            "file": "ai-label.test.tsx",
+            "test": "ignores late previews after cancellation, failure, replacement or record changes"
+          }
+        },
+        {
+          "id": "ai-label.review-keyboard",
+          "capabilities": [
+            "ai-label.actions",
+            "ai-label.proposal",
+            "ai-label.revision"
+          ],
+          "given": "A draft is open for review",
+          "action": "Regenerate, tab past acceptance and discard the suggestion",
+          "expected": "Focus returns to the editable draft",
+          "evidence": {
+            "kind": "keyboard",
+            "targets": [
+              "ai-label.stories.tsx::Review"
+            ]
+          }
         }
       ],
       "examples": [
+        {
+          "id": "ai-label.retry-example",
+          "capabilities": ["ai-label.revision", "ai-label.proposal", "ai-label.actions"],
+          "summary": "Retry a failed suggestion without losing the draft",
+          "target": "ai-label.stories.tsx::Failed"
+        },
         {
           "id": "ai-label.label-example",
           "capabilities": [
@@ -177,6 +346,30 @@
           ],
           "summary": "Keep a draft while reviewing a new suggestion",
           "target": "ai-label.stories.tsx::Revisions"
+        },
+        {
+          "id": "ai-label.icons-example",
+          "capabilities": [
+            "ai-label.icons"
+          ],
+          "summary": "Choose an icon for each AI stage",
+          "target": "ai-label.stories.tsx::Default"
+        },
+        {
+          "id": "ai-label.actions-example",
+          "capabilities": [
+            "ai-label.actions"
+          ],
+          "summary": "Compose localized draft and review actions",
+          "target": "ai-label.stories.tsx::Revisions"
+        },
+        {
+          "id": "ai-label.proposal-example",
+          "capabilities": [
+            "ai-label.proposal"
+          ],
+          "summary": "Preview partial output and review a completed suggestion",
+          "target": "ai-label.stories.tsx::Review"
         }
       ]
     },
@@ -205,7 +398,10 @@
     "exports": [
       "AILabel",
       "AIExplanation",
-      "useAIRevision"
+      "useAIRevision",
+      "aiLabelIcons",
+      "AIRevisionActions",
+      "AIProposal"
     ],
     "tokens": [
       "text.label-sm",
@@ -215,8 +411,13 @@
       "color.primary.subtle",
       "color.primary.fg",
       "color.fg.subtle",
-      "color.focus"
+      "color.focus",
+      "text.body-sm",
+      "spacing.xs"
     ],
     "client": true
-  }
+  },
+  "dependencies": [
+    "lucide-react"
+  ]
 }

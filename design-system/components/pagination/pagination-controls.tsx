@@ -16,11 +16,12 @@ export function PageJump({ page, pageCount, label, onPageChange, pending, classN
   page: number; pageCount: number; label: string; onPageChange: (value: number) => void;
   pending?: boolean; className?: string;
 }) {
-  const [draft, setDraft] = React.useState<string>();
-  React.useEffect(() => setDraft(undefined), [page, pageCount]);
+  const [input, setDraft] = React.useState<{ page: number; pageCount: number; text: string }>();
+  if (input && (input.page !== page || input.pageCount !== pageCount)) setDraft(undefined);
+  const draft = input?.text;
   return <input type="text" inputMode="numeric" aria-label={label} size={String(pageCount).length + 1}
     value={draft ?? String(page)} className={className} readOnly={pending || pageCount < 1}
-    onChange={e => setDraft(e.currentTarget.value)} onBlur={() => setDraft(undefined)}
+    onChange={e => setDraft({ page, pageCount, text: e.currentTarget.value })} onBlur={() => setDraft(undefined)}
     onKeyDown={e => {
       if (e.nativeEvent.isComposing || e.keyCode === 229) return;
       if (e.key === "Escape" && draft != null) { e.preventDefault(); e.stopPropagation(); setDraft(undefined); }

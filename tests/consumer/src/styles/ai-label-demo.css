@@ -260,7 +260,7 @@ em {
   padding: 16px;
   background: #f4f8ff;
 }
-.proposal p,
+.proposal [data-slot="ai-proposal-content"],
 .preview p,
 .answer {
   font-size: 15px;
@@ -268,14 +268,14 @@ em {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.proposal p {
+.proposal [data-slot="ai-proposal-content"] {
   margin-top: 6px;
   min-height: 52px;
 }
 .proposal .actions {
   margin-top: 14px;
 }
-.proposal p[aria-busy="true"]:after {
+.proposal [data-slot="ai-proposal-content"][aria-busy="true"]:after {
   content: "";
   display: inline-block;
   width: 2px;
