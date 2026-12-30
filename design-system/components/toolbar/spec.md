@@ -10,6 +10,8 @@ Define the command order, groups and enabled actions. Use separate form fields f
 
 Add `--with batch` for useBatchActions(scope, ids, onSelectionChange). Switch the action area on count. Pass run an async function returning failed IDs. Catch rejected operations at the call site. Rejection preserves selection. Change scope when switching users, queries or lists. For all matching results use the table query and exclusions on the server instead of enumerating loaded rows.
 
+When asking for confirmation, keep the run or clear function from the selection the user reviewed. A scope or ordered ID change invalidates those functions even if the same selection returns. An in-flight save preserves failed, newly selected and reselected rows. A scope change ignores its result. Cancel the underlying request separately.
+
 For extra actions, compose a DropdownMenu trigger with a ToolbarButton. Keep the button in the roving order. Overflow can also be an independent adjacent group with its own entry point.
 
 - Use for a set of tools that act on the same target, such as bulk actions on selected rows or formatting in an editor.
