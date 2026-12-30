@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -37,4 +37,22 @@ it.each(Object.entries(popups))("opens a %s with the page's own theme", async (_
 it("leaves the popup to the page outside a section", async () => {
   render(popups.Popover);
   expect(schemeOf(await screen.findByText("내용"))).toBeUndefined();
+});
+
+it.each(Object.entries(popups))("updates the open %s when its local direction and theme change", async (_, popup) => {
+  const view = (rtl: boolean) => <main dir={rtl ? "ltr" : "rtl"}>
+    <section dir={rtl ? "rtl" : "ltr"} data-motion={rtl ? "reduce" : undefined}
+      data-page-theme={rtl ? "ink" : "paper"} data-color-scheme={rtl ? "dark" : "light"}>
+      {popup}
+    </section>
+  </main>;
+  const { rerender } = render(view(true));
+  const inside = await screen.findByText("내용");
+  const direction = () => inside.closest("[dir]")?.getAttribute("dir");
+  expect(direction()).toBe("rtl");
+  rerender(view(false));
+  await waitFor(() => expect(direction()).toBe("ltr"));
+  expect(motionOf(inside)).toBeUndefined();
+  expect(schemeOf(inside)).toBe("light");
+  expect(inside.closest("[data-page-theme]")?.getAttribute("data-page-theme")).toBe("paper");
 });

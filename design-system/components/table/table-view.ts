@@ -49,6 +49,8 @@ export interface TableColumn<T> {
     value: (row: T) => string;
     validate?: (value: string, row: T) => string | undefined;
     save: (row: T, value: string) => void | Promise<void>;
+    /** Explicit Escape or Cancel only. Hiding a row keeps its draft. */
+    onCancel?: (row: T) => void;
   };
   align?: "start" | "end" | "left" | "center" | "right";
   /** For a dedicated control track. Budget the full target width, including zoom. */

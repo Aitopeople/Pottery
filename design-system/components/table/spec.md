@@ -4,6 +4,8 @@ Compare related values with native rows and cells. Add a TanStack row model when
 
 ## Usage
 
+For inline edits, resolve `edit.save` after applying the authoritative value, and reject to keep the draft open. Use `edit.onCancel` for explicit cancellation by Escape or the cancel button. Hiding a row does not cancel the edit. Check permission and version again when saving.
+
 Read `pottery info table --api --json` for module files, API names, prerequisites, direct dependencies and installed features. Start with `pottery add table` for markup. Use `pottery add table --with sorting,selection` for the example below. Each addition keeps previous modules. Use `--dry-run` to inspect costs. Only request `--examples` when copying the demonstrations.
 
 - **Markup** — pass TableHeader, TableBody, TableRow and cells as children. This path skips the row engine. Use native spans and custom controls freely.

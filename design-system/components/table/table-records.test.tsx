@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { tableModel, type TableColumn, type TableMatchingSelection, type TableSort, type ModelOptions } from "@/components/ui/table-model";
@@ -734,6 +734,25 @@ it("opens editable and invalid examples in the requested state and allows cancel
   await user.click(screen.getByRole("button", { name: "Cancel" }));
   expect(screen.queryByRole("textbox")).toBeNull();
   expect(document.activeElement).toBe(screen.getByLabelText("Edit Hours for P-03"));
+});
+
+it.each(["success", "failure"])("leaves focus outside the editor on delayed %s", async outcome => {
+  const user = userEvent.setup();
+  const job = Promise.withResolvers<void>();
+  const edit = { value: (row: Item) => row.name, save: () => job.promise, onCancel: vi.fn() };
+  const cols = [sortColumns[0]!, { ...sortColumns[1]!, edit }];
+  render(<><Fixture {...list} rows={[items[0]!]} columns={cols} /><button>Outside</button></>);
+  await user.click(screen.getByLabelText("Edit 이름 for B-2"));
+  await user.keyboard("{Enter}");
+  const outside = screen.getByText("Outside");
+  await user.click(outside);
+  await act(async () => outcome === "success" ? job.resolve() : job.reject());
+  expect(document.activeElement).toBe(outside);
+  expect(edit.onCancel).not.toHaveBeenCalled();
+  if (outcome === "failure") {
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(edit.onCancel).toHaveBeenCalledWith(items[0]);
+  }
 });
 
 it("keeps managed drafts by row and column and discards cancelled values on return", async () => {

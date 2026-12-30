@@ -88,6 +88,9 @@ const detail: Record<Stage, string> = {
   empty: "아래의 생성 버튼으로 첫 초안을 만듭니다.",
   generating: "첫 초안을 작성하고 있습니다.",
   ready: "원문에 AI 생성 표시가 붙었습니다.",
+  manual: "직접 입력한 내용을 유지합니다.",
+  cleared: "입력한 내용을 지웠습니다.",
+  failed: "기존 내용은 유지됩니다. 다시 생성해 보세요.",
   edited: "편집한 값과 AI 원문을 따로 보관합니다.",
   restored: "마지막으로 적용한 AI 원문으로 돌아왔습니다.",
   regenerating: "현재 값은 그대로 두고 새 제안을 만듭니다.",
@@ -113,7 +116,7 @@ function Journal({ d, subject }: { d: Draft; subject: string }) {
         {d.log.map((stage, i) => {
           const current = i === d.log.length - 1;
           const Mark = current
-            ? stage === "edited"
+            ? stage === "edited" || stage === "manual"
               ? Pencil
               : stage === "restored"
                 ? Undo2
@@ -153,6 +156,8 @@ function Journal({ d, subject }: { d: Draft; subject: string }) {
               ? "첫 문구를 생성한 뒤 AI 라벨을 눌러 출처를 확인하세요."
               : d.candidate
                 ? "새 제안을 적용하거나 버려 보세요. 적용하기 전까지는 기존 내용이 유지됩니다."
+                : !d.original
+                  ? "직접 입력한 내용은 새 제안을 적용할 때까지 유지됩니다."
                 : d.edited
                   ? "원본을 복원하거나 다시 생성해 보세요. 새 제안은 직접 적용할 때만 반영됩니다."
                   : "AI 라벨을 누르면 생성 근거가 열립니다. 내용을 바꿔 보고 원본을 복원해 보세요."}
@@ -289,7 +294,7 @@ function Content({
                   type="button"
                   variant={selected === n ? "soft" : "ghost"}
                   size="sm"
-                  aria-label={item.name + " 선택"}
+                  aria-label={item.name + (selected === n ? " 선택됨" : " 선택")}
                   aria-pressed={selected === n}
                   disabled={d.auto}
                   onClick={() => choose(n)}
@@ -359,7 +364,7 @@ function Content({
           </div>
           <Textarea
             id={id}
-            aria-describedby={form ? id + "-label" : undefined}
+            aria-describedby={form && hasValue(d) ? id + "-label" : undefined}
             ref={area}
             rows={form ? 4 : 2}
             autoGrow
@@ -373,24 +378,6 @@ function Content({
           />
         </div>
       )}
-      <AIProposal
-        revision={d}
-        className="proposal"
-        heading={
-          <div className="inline">
-            <AILabel stage={d.generating ? "generating" : "generated"} icons={icons} motion="spin" />
-            <b>{hasValue(d) ? "새 제안" : "첫 초안"}</b>
-          </div>
-        }
-      >
-        <div className="actions">
-          <AIRevisionActions disabled={d.auto} actions={[
-            { action: "accept", variant: "primary", icon: <Check size={16} />,
-              onClick: () => finish(d.accept, "새 제안을 적용했습니다.") },
-            { action: "dismiss", onClick: () => finish(d.discard, "기존 내용을 유지했습니다.") },
-          ]} />
-        </div>
-      </AIProposal>
       <div className="actions commands">
         <AIRevisionActions disabled={d.auto} actions={[
           !form && hasValue(d) && {
@@ -434,6 +421,24 @@ function Content({
           </Button>
         )}
       </div>
+      <AIProposal
+        revision={d}
+        className="proposal"
+        heading={
+          <div className="inline">
+            <AILabel stage={d.generating ? "generating" : "generated"} icons={icons} motion="spin" />
+            <b>{hasValue(d) ? "새 제안" : "첫 초안"}</b>
+          </div>
+        }
+      >
+        <div className="actions">
+          <AIRevisionActions disabled={d.auto} actions={[
+            { action: "accept", variant: "primary", icon: <Check size={16} />,
+              onClick: () => finish(d.accept, "새 제안을 적용했습니다.") },
+            { action: "dismiss", onClick: () => finish(d.discard, "기존 내용을 유지했습니다.") },
+          ]} />
+        </div>
+      </AIProposal>
       {previewOpen && form && (
         <div className="preview">
           <Ceramics index={0} />
@@ -445,7 +450,7 @@ function Content({
         </div>
       )}
       {notice && (
-        <p className="feedback">
+        <p role="status" className="feedback">
           {notice}
         </p>
       )}

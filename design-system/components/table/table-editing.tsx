@@ -62,9 +62,10 @@ function EditableValue<T>({ row, id, col, edit, labels, drafts, trackDraft }: Ed
     (draft === null ? trigger : input).current?.focus();
   });
   const name = labels.edit(col.label ?? (typeof col.header === "string" ? col.header : col.key), id);
-  const close = () => {
+  const cancel = () => {
     restore.current = true;
     update(null);
+    edit.onCancel?.(row);
   };
   const commit = async () => {
     if (draft === null || read()?.saving || !allowed) return;
@@ -75,13 +76,17 @@ function EditableValue<T>({ row, id, col, edit, labels, drafts, trackDraft }: Ed
       return;
     }
     const pending = { value: draft, saving: true };
+    // Keep focus in the editor while the save button is disabled.
+    input.current?.focus();
     update(pending);
     try {
       await edit.save(row, draft);
-      if (read() === pending) close();
+      if (read() !== pending) return;
+      restore.current = input.current === input.current?.ownerDocument.activeElement;
+      update(null);
     } catch {
       if (read() !== pending) return;
-      restore.current = true;
+      restore.current = input.current === input.current?.ownerDocument.activeElement;
       update({ value: draft, error: labels.failed });
     }
   };
@@ -95,7 +100,7 @@ function EditableValue<T>({ row, id, col, edit, labels, drafts, trackDraft }: Ed
   </>;
   return <div aria-busy={saving} onKeyDown={e => {
     if (e.nativeEvent.isComposing || saving) return;
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cancel(); }
     if (e.key === "Enter" && e.target === input.current) { e.preventDefault(); void commit(); }
   }}>
     <div className="cn-editor">
@@ -109,7 +114,7 @@ function EditableValue<T>({ row, id, col, edit, labels, drafts, trackDraft }: Ed
           <span className="sr-only">{labels.save}</span>
           <PotteryIcon name="check" glyph={Check} />
         </button>
-        <button type="button" className="cn-edit" title={labels.cancel} disabled={saving} onClick={close}>
+        <button type="button" className="cn-edit" title={labels.cancel} disabled={saving} onClick={cancel}>
           <span className="sr-only">{labels.cancel}</span>
           <PotteryIcon name="close" glyph={X} />
         </button>

@@ -56,6 +56,20 @@ pnpm exec pottery add ai-label --with only:revision --dry-run --json
 
 이전 인수인계에서 기록한 CopyButton, PageJump, useBatchActions의 효과 내부 상태 초기화 오류를 수정했다. 대상 전환, 늦은 비동기 응답과 미확정 입력을 회귀 테스트로 확인한다. 대시보드 체크포인트 검사의 제한 시간은 그대로 유지한다.
 
+## 실제 사용 흐름을 검증하는 소비자 스토리
+
+폼을 초기화하고 직접 입력한 뒤 **다시 생성**에서 Enter를 누른다. 완료 후 Tab으로 적용과 버리기를 차례로 확인한다. 생성 중 입력란으로 이동했다면 편집과 초점을 그대로 유지한다. 테이블·카드·채팅에서는 생성 중 대상을 바꾼 뒤 처음 항목으로 돌아와 그 항목의 제안만 검토한다.
+
+아래 예시는 테스트 앱에서만 동작한다. 서버 응답, 저장 권한, 검색 지연과 파일 전송을 로컬에서 재현한다.
+
+| 스토리 | 확인할 동작 |
+| --- | --- |
+| [Workshop records](../../tests/consumer/src/pages/workshop-records.stories.tsx) | 셀·열·행·표의 출처를 열어도 정렬과 선택이 유지된다. `BatchPages`에서 A와 B를 저장하고 다음 페이지의 C를 선택한 뒤 응답을 받으면 B와 C만 남는다. `InlineSave`에서 저장 후 응답 종류를 선택한다. 충돌한 초안은 취소한 뒤 최신 값을 다시 확인한다. |
+| [Workshop forms](../../tests/consumer/src/pages/workshop-forms.stories.tsx) | `RegistrationForm`에 Studio를 입력해 오류를 확인한다. 분량 경고만 있으면 저장할 수 있다. `RemoteSearch`에서 retry로 실패를 재현하고 검색과 선택을 구분한다. `Uploads`에 두 파일을 함께 추가하고 실패한 파일만 재시도한다. `CopyPage`에서 Enter로 페이지를 확정하고 링크를 복사한다. |
+| [Workshop review](../../tests/consumer/src/pages/workshop-review.stories.tsx) | `StreamRecovery`에서 생성 중단 후 재생성을 시작하고 늦은 응답을 보낸다. `LocalTheme`에서 설명을 연 채 방향과 테마를 바꿔 확인한다. |
+
+[브라우저 회귀 검사](../../packages/dashboard/server/workshop.slow.test.ts)는 Chromium 설치가 필요하다. 한글 조합 이벤트와 클립보드 거부는 모의 입력을 사용한다. 실제 입력기와 화면 읽기 프로그램의 낭독은 별도로 확인한다.
+
 ## 변경 후 확인
 
 ```sh
@@ -63,6 +77,7 @@ pnpm lint
 pnpm exec vitest run copy-button.test.tsx pagination-controls.test.tsx toolbar-batch.test.tsx design-system/components/ai-label/ai-label.test.tsx
 pnpm exec vitest run --project packages packages/dashboard/server/verify-plan.test.ts
 pnpm --dir tests/consumer typecheck
+pnpm exec vitest run --project slow packages/dashboard/server/workshop.slow.test.ts
 ```
 
 변경된 동작을 해당 화면에서 확인하고, 커밋 전에는 `pnpm test:changed`를 실행한다. 패키지나 스킬까지 바꾸면 [저장소 작업 지침](../../AGENTS.md)의 해당 항목을 따른다. 이전 작업의 맥락은 [Carbon 비교 후 적용 내역](carbon-controls.ko.md)과 [컴포넌트 조합 개선](independent-controls.ko.md)에 정리되어 있다.
