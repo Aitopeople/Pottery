@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { cpSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -6,26 +6,42 @@ import { createServer, type ViteDevServer } from "vite";
 import { chromium, type Browser, type Page, type Locator } from "playwright";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startDashboard, type DashboardServer } from "../dist/server/index.js";
+import { testRun } from "../../../scripts/test-temp.mjs";
+import { closeDashboard } from "../test/verify.js";
 
 // Run against the installed consumer, including its real AI page and its compiled story imports.
 describe.runIf(existsSync(chromium.executablePath()))("Workshop workflows", { timeout: 60_000 }, () => {
   let browser: Browser;
   let consumer: ViteDevServer;
   let server: DashboardServer;
+  let copy: ReturnType<typeof testRun> | undefined;
   let page: Page;
   let errors: string[];
   beforeAll(async () => {
-    const root = resolve(import.meta.dirname, "../../../tests/consumer");
+    // Sibling suites create tsconfig files under the example's cache. Neither
+    // Vite server should reload or share optimized React modules with them.
+    copy = testRun("dashboard");
+    const repo = resolve(import.meta.dirname, "../../..");
+    const root = join(copy.dir, "tests/consumer");
+    for (const file of ["tokens", "registry", "dist/tokens.css", "package.json"]) {
+      cpSync(join(repo, "design-system", file), join(copy.dir, "design-system", file), { recursive: true });
+    }
+    for (const file of ["package.json", "pottery.config.ts", "tsconfig.json", "vite.config.ts",
+      ".pottery/preview.tsx", "ai-label.html", "src"]) {
+      cpSync(join(repo, "tests/consumer", file), join(root, file), { recursive: true });
+    }
     server = await startDashboard({ root,
       port: 15300 + Math.floor(Math.random() * 200) });
     consumer = await createServer({
-      root, cacheDir: join(tmpdir(), "workshop-vite"), server: { host: "127.0.0.1", port: 0 },
+      root, cacheDir: join(tmpdir(), "workshop-vite"), server: { host: "127.0.0.1", port: 0, watch: null, hmr: false },
       optimizeDeps: { entries: ["ai-label.html", "src/pages/workshop-review.stories.tsx"] },
     });
     await consumer.listen();
     browser = await chromium.launch();
   }, 60_000);
-  afterAll(async () => { await browser?.close(); await consumer?.close(); await server?.close(); }, 30_000);
+  afterAll(async () => {
+    await closeDashboard(copy, browser?.close(), consumer?.close(), server?.close());
+  }, 30_000);
   beforeEach(async () => {
     page = await browser.newPage({ viewport: { width: 360, height: 780 }, reducedMotion: "reduce" });
     page.setDefaultTimeout(10_000);
