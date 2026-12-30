@@ -12,6 +12,8 @@ Choose the native element and its purpose. Use Stack for a sequence and Card for
 
 ## Usage
 
+Use `--with scope` for LayoutScope. Choose surface and density independently. Density changes only the inherited medium control token for the local DOM subtree. Small, large and touch targets remain separate. Place portals inside the scope if they need the same variables.
+
 - Use for a block that needs padding from the spacing scale and nothing else: a panel body, a padded wrapper around custom content.
 - `p`, `px` and `py` take spacing token names (`none`, `3xs` … `3xl`) or a responsive object `{ base, md, lg }`.
 - Use CSS directly or choose Stack, Flex or Grid when helpful.

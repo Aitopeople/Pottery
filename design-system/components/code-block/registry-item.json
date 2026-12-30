@@ -5,7 +5,7 @@
   "i18n": { "ko": { "description": "복사 버튼이 있는 코드 블록" } },
   "registryDependencies": [
     "utils",
-    "pottery-provider"
+    "pottery-provider", "copy-button"
   ],
   "files": [
     {
@@ -23,6 +23,7 @@
     "contract": {
       "version": 2,
       "capabilities": [
+        {"id":"code-block.fold","search":["코드 접기","원문 복사","fold code"],"exports":["CodeBlock"],"mode":"built-in","summary":"Collapse lines without changing copied text"},
         {
           "id": "code-block.code",
           "exports": ["CodeBlock"],
@@ -32,6 +33,7 @@
         }
       ],
       "verificationCases": [
+        {"id":"code-block.fold-unit","capabilities":["code-block.fold"],"given":"Collapse lines without changing copied text","action":"Run the referenced test.","expected":"copies the original independently of collapsed lines","evidence":{"kind":"unit","file":"code-block.test.tsx","test":"copies the original independently of collapsed lines"}},
         {
           "id": "code-block.unit",
           "capabilities": ["code-block.code"],
@@ -66,7 +68,8 @@
           ]
         }
       ],
-      "examples": []
+      "examples": [
+        {"id":"code-block.fold-example","capabilities":["code-block.fold"],"summary":"Collapse lines without changing copied text","target":"code-block.stories.tsx::Folded"}]
     },
     "owner": "@design-system",
     "maturity": {

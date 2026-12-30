@@ -11,6 +11,7 @@
     "utils"
   ],
   "files": [
+    {"path":"typography-link.tsx","target":"typography-link.tsx","type":"registry:ui"},
     {
       "path": "typography.tsx",
       "target": "typography.tsx",
@@ -23,9 +24,12 @@
     }
   ],
   "meta": {
+    "features": {
+      "link":{"files":["typography-link.tsx"],"api":["Link","linkStyle"],"capabilities":["typography.link"],"standalone":{}}},
     "contract": {
       "version": 2,
       "capabilities": [
+        {"id":"typography.link","search":["본문 링크","인라인 링크","inline link"],"exports":["Link","linkStyle"],"mode":"composable","summary":"Style a native link or a router anchor"},
         {
           "id": "typography.text",
           "search": ["글자 위계", "Text hierarchy"],
@@ -36,6 +40,7 @@
         }
       ],
       "verificationCases": [
+        {"id":"typography.link-unit","capabilities":["typography.link"],"given":"Style a native link or a router anchor","action":"Run the referenced test.","expected":"retains native navigation semantics and current location","evidence":{"kind":"unit","file":"typography-link.test.tsx","test":"retains native navigation semantics and current location"}},
         {
           "id": "typography.review-text",
           "capabilities": ["typography.text"],
@@ -67,6 +72,7 @@
         }
       ],
       "examples": [
+        {"id":"typography.link-example","capabilities":["typography.link"],"summary":"Style a native link or a router anchor","target":"typography.stories.tsx::InlineLink"},
         {
           "id": "typography.example-verse",
           "capabilities": ["typography.text"],
@@ -108,8 +114,7 @@
     "exports": [
       "Heading",
       "Text",
-      "Code"
-    ],
+      "Code", "Link", "linkStyle"],
     "tokens": [
       "text.*",
       "font.mono",

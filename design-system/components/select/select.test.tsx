@@ -186,3 +186,12 @@ it("lets the caller draw both icons without losing keyboard selection or the tri
   await user.keyboard("{Enter}");
   await waitFor(() => expect(trigger.textContent).toContain("Red"));
 });
+
+it("uses an independent trigger label when remote choices change", () => {
+  const field = (items: typeof options) => <Select options={items} value="paid" aria-label="Status"
+    renderValue={(value, option) => option?.label ?? "Saved " + value} />;
+  const view = render(field(options));
+  expect(screen.getByRole("combobox").textContent).toContain("Paid");
+  view.rerender(field([]));
+  expect(screen.getByRole("combobox").textContent).toContain("Saved paid");
+});

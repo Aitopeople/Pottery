@@ -4,6 +4,10 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 
 ## 0.7.4 — Unreleased
 
+- AI Label identifies generated content with optional explanations and revision review. Copy Button works independently of Code Block. Other optional controls cover input guidance, unknown totals, tab dismissal, local density and batch recovery.
+
+- Context Menu and Menubar offer optional `check`, `radio` and `submenu` modules. The dashboard can prepare a dry-run command for a combination. Controls now expose more ways to connect custom fields, keep drafts, position portals and preserve reading position.
+
 - The dashboard now links Foundations, Components and Patterns to individual capabilities. English and Korean purpose searches can return a capability ID and a direct import. `info --brief --spec` includes related guidance.
 - Table brings native markup and optional TanStack features together. For new installations choose `table` and select features with `--with`. Review existing DataTable imports before migrating copied code.
 - Chart supports the twelve Recharts chart types and optional modules. Sparkline can render independently of Recharts.

@@ -10,6 +10,8 @@ Choose page size, navigation labels and the source of page state. Set `pending` 
 
 ## Usage
 
+In Pagination omit pageCount and supply hasNext for open-ended results. hasPrevious and summary are independent. Forward and back still request logical page numbers. Map these to cursors in the application. PaginationLinks retains its known-total contract. Add `--with controls` for PageSize and PageJump. Choose the page after changing size and the scope for requests. Enter requests a valid jump.
+
 - Place it near the Table or list it controls, wherever readers can find it between pages.
 - Keep the page in your own state: Pagination is controlled through `page`, `pageCount` and `onPageChange`.
 - Don't use it for steps in a flow: use Stepper. Don't use it to switch views of the same content: use Tabs.

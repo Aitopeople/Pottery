@@ -7,6 +7,7 @@
     "utils"
   ],
   "files": [
+    {"path":"box-scope.tsx","target":"box-scope.tsx","type":"registry:ui"},
     {
       "path": "box.tsx",
       "target": "box.tsx",
@@ -19,9 +20,12 @@
     }
   ],
   "meta": {
+    "features": {
+      "scope":{"files":["box-scope.tsx"],"api":["LayoutScope"],"capabilities":["box.scope"],"standalone":{}}},
     "contract": {
       "version": 2,
       "capabilities": [
+        {"id":"box.scope","search":["구역별 밀도","표면 단계","local density"],"exports":["LayoutScope"],"mode":"composable","summary":"Set a local control size or surface"},
         {
           "id": "box.insets",
           "exports": ["Box"],
@@ -31,6 +35,7 @@
         }
       ],
       "verificationCases": [
+        {"id":"box.scope-unit","capabilities":["box.scope"],"given":"Set a local control size or surface","action":"Run the referenced test.","expected":"scopes medium controls without changing touch or surrounding sizes","evidence":{"kind":"unit","file":"box-scope.test.tsx","test":"scopes medium controls without changing touch or surrounding sizes"}},
         {
           "id": "box.review-insets",
           "capabilities": ["box.insets"],
@@ -53,7 +58,8 @@
           ]
         }
       ],
-      "examples": []
+      "examples": [
+        {"id":"box.scope-example","capabilities":["box.scope"],"summary":"Set a local control size or surface","target":"box.stories.tsx::LocalDensity"}]
     },
     "owner": "@design-system",
     "maturity": {
@@ -68,8 +74,7 @@
       }
     ],
     "exports": [
-      "Box"
-    ],
+      "Box", "LayoutScope"],
     "classNameAccepts": { "Box": ["background", "border", "radius", "shadow", "color", "typography"] },
     "tokens": [
       "spacing.*", "layout.*", "container.*"

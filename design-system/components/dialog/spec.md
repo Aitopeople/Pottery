@@ -10,6 +10,8 @@ Supply the purpose, title, content, initial focus and completion or cancellation
 
 ## Usage
 
+`DialogContent` accepts `portalContainer` for a local layer host. Use `initialFocus` and `finalFocus` to choose another reachable target. When stacking dialogs, close the innermost layer first. Keep the host mounted and outside hidden content.
+
 DialogContent accepts `classNames` for backdrop, viewport, popup and scroll. Keep focus and scrolling usable.
 
 - Use for a short task that pauses the current one: a few fields, a choice, a confirmation.

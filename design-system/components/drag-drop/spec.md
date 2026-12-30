@@ -4,6 +4,8 @@ Move one item within a vertical list or across zones. The source retains its spa
 
 ## Usage
 
+Use `applyDragMove(zones, move, item => item.id)` after the same `canDrop` check for a button, menu command or pointer move. Invalid destinations keep the input reference. Keep the previous order until persistence succeeds or restore it on rejection.
+
 Wrap the collection in `DragDrop`. Place each `Draggable` in a zone. Use stable, nonempty item IDs unique across the collection and unique zone IDs. Supply a static `preview` for one item with no controls or DOM IDs. The provider renders `DragOverlay` and `DropIndicator` automatically.
 
 ## Caller decisions

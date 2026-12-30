@@ -10,6 +10,8 @@ Group related independent actions and choose their order. ToggleGroup represents
 
 ## Usage
 
+For a split button pair a main action with a separate named DropdownMenu trigger. Choose whether each action can run during a request. See SplitAction.
+
 - Use for two to four side-by-side actions on the same target, such as zoom in and out or the parts of a split button.
 - For choosing a single option (a filter, a view, a period), use ToggleGroup: it shows which option is on.
 - For many tools with arrow-key navigation, use Toolbar. For unrelated actions, keep separate buttons with `spacing.sm` between them.

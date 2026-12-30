@@ -9,7 +9,11 @@ const allLabels = { en: defaultLabels, ko: koreanLabels };
 
 export interface PaginationProps {
   page: number;
-  pageCount: number;
+  /** Omit the total when paging through an open-ended result. */
+  pageCount?: number | null;
+  hasNext?: boolean;
+  hasPrevious?: boolean;
+  summary?: React.ReactNode;
   /** Hold keyboard focus and block duplicate requests until the current page arrives. */
   pending?: boolean;
   /** Maximum number of page buttons. Zero keeps just the summary and adjacent controls. */
@@ -32,16 +36,16 @@ function windowOf(page: number, pageCount: number, size = 5): number[] {
  * Narrow containers drop the page numbers and keep Previous · 3 / 12 · Next; the numbers return from `sm` up.
  * Previous and Next stay focusable when disabled, so pressing Next onto the last page keeps focus on it.
  */
-export function Pagination({ page, pageCount, onPageChange, pending = false, visiblePages = 5, labels, className }: PaginationProps) {
+export function Pagination({ page, pageCount, hasNext, hasPrevious, summary, onPageChange, pending = false, visiblePages = 5, labels, className }: PaginationProps) {
   const l = useLabels(allLabels, labels);
   return (
     <div data-slot="pagination" className={cn("cn-container", className)}>
       <nav aria-busy={pending || undefined} aria-label={l.navigation} className="cn-root">
-        <Button variant="ghost" size="sm" disabled={pending || page <= 1 || pageCount < 1} focusableWhenDisabled onClick={() => onPageChange(page - 1)} aria-label={l.previousPage}>
+        <Button variant="ghost" size="sm" disabled={pending || page <= 1 || hasPrevious === false || (pageCount != null && pageCount < 1)} focusableWhenDisabled onClick={() => onPageChange(page - 1)} aria-label={l.previousPage}>
           {l.previous}
         </Button>
         <span className="cn-pages">
-          {windowOf(page, pageCount, Math.max(0, Math.floor(visiblePages))).map((p) => (
+          {pageCount != null && windowOf(page, pageCount, Math.max(0, Math.floor(visiblePages))).map((p) => (
             <Button
               key={p}
               variant="ghost"
@@ -57,9 +61,9 @@ export function Pagination({ page, pageCount, onPageChange, pending = false, vis
           ))}
         </span>
         <span className="cn-summary" aria-live="polite" aria-atomic="true">
-          {pageCount > 0 && <>{page} / {pageCount}</>}
+          {summary !== undefined ? summary : pageCount == null ? page : pageCount > 0 && <>{page} / {pageCount}</>}
         </span>
-        <Button variant="ghost" size="sm" disabled={pending || page >= pageCount} focusableWhenDisabled onClick={() => onPageChange(page + 1)} aria-label={l.nextPage}>
+        <Button variant="ghost" size="sm" disabled={pending || (pageCount == null ? !hasNext : page >= pageCount || hasNext === false)} focusableWhenDisabled onClick={() => onPageChange(page + 1)} aria-label={l.nextPage}>
           {l.next}
         </Button>
       </nav>
@@ -69,7 +73,8 @@ export function Pagination({ page, pageCount, onPageChange, pending = false, vis
 
 type PageAnchor = React.ComponentPropsWithoutRef<"a"> & { href: string };
 
-export interface PaginationLinksProps extends Pick<PaginationProps, "page" | "pageCount" | "labels" | "className"> {
+export interface PaginationLinksProps extends Pick<PaginationProps, "page" | "labels" | "className"> {
+  pageCount: number;
   href: (page: number) => string;
   renderLink?: (props: PageAnchor) => React.ReactNode;
 }

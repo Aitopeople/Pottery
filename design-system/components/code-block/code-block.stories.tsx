@@ -15,3 +15,5 @@ export const FocusVisible = { args: { autoFocus: true } };
 export const LongLine = {
   args: { code: "pnpm pottery add button table pagination select date-picker toast command code-block --overwrite --registry ./design-system/registry" },
 };
+
+export const Folded = { render: () => <CodeBlock language="sh" collapsedLines={1} wrap code={"pottery add ai-label\npottery add ai-label --with explanation"} /> };

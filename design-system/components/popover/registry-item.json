@@ -33,11 +33,11 @@
       "capabilities": [
         {
           "id": "popover.anchor",
-          "search": ["기준점 배치", "Anchor placement"],
+          "search": ["기준점 배치","Anchor placement","팝오버 위치 조절","position a nested popover"],
           "exports": ["Popover", "PopoverTrigger", "PopoverContent", "PopoverTitle", "PopoverDescription", "PopoverClose"],
           "mode": "built-in",
           "summary": "Place interactive content relative to a trigger",
-          "caller": "Decide the trigger, associated task and return focus."
+          "caller": "Decide the trigger, associated task and return focus. Choose a local portal and positioning constraints independently of the popup content."
         },
         {
           "id": "popover.fit",
@@ -48,6 +48,7 @@
         }
       ],
       "verificationCases": [
+        {"id":"popover.anchor.composition","capabilities":["popover.anchor"],"given":"An isolated component fixture","action":"Open a panel in a custom host.","expected":"The panel inherits the opening theme.","evidence":{"kind":"unit","file":"popover.test.tsx","test":"mounts a positioned panel in a caller-owned container with its source theme"}},
         {
           "id": "popover.unit",
           "capabilities": ["popover.anchor"],
@@ -105,7 +106,8 @@
           }
         }
       ],
-      "examples": []
+      "examples": [
+        {"id":"popover.example-anchor-guide","capabilities":["popover.anchor"],"summary":"Open a contextual introduction on demand","target":"popover.stories.tsx::Coachmark"}]
     },
     "owner": "@design-system",
     "maturity": {

@@ -40,13 +40,16 @@
         },
         {
           "id": "slider.thumbs",
+          "search": ["슬라이더 눈금","slider marks"],
           "exports": ["Slider"],
           "mode": "built-in",
           "summary": "Operate named endpoints independently in a range",
-          "uses": ["slider.bounds"]
+          "uses": ["slider.bounds"],
+          "caller": "Name the thumbs individually and format spoken units separately from visible marks."
         }
       ],
       "verificationCases": [
+        {"id":"slider.thumbs.composition","capabilities":["slider.thumbs"],"given":"An isolated component fixture","action":"Combine marks and spoken units.","expected":"Both labels remain available.","evidence":{"kind":"unit","file":"slider.test.tsx","test":"formats spoken units separately from optional track annotations"}},
         {
           "id": "slider.unit",
           "capabilities": ["slider.bounds"],

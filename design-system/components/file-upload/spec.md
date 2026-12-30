@@ -10,6 +10,8 @@ Determine accepted file types, limits, upload service and retry semantics. Compo
 
 ## Usage
 
+onFilesDelta reports proposed files, added and removed objects by identity and reason (add, remove or reset). Replacing a single file can add and remove in one event. Keep remote progress and retry keyed by file in renderFile. External prop changes emit no synthetic user events.
+
 - Use to attach files to a form: order spreadsheets, invoices, images. Added with reference to MUI and Ant Design.
 - With `name` the listed files submit with the form around them, and `required` stops the submit while the list is empty. Base UI Form's `onFormSubmit` values are text, so read the files from `FormData` in `onSubmit`.
 - Otherwise it only collects files; `onFilesChange` receives the current list. Upload them yourself and use Progress alongside for upload progress.

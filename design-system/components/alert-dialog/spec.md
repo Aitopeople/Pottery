@@ -8,6 +8,8 @@ Describe the actual consequence and supply reversible and confirming actions. Us
 
 ## Usage
 
+`portalContainer` chooses the host. Set `initialFocus` to an appropriate safe action. Choose `finalFocus` for a surviving target when confirmation removes the trigger.
+
 - Use only for irreversible actions such as delete or cancel. Say what will happen in the title and the description.
 - Make the destructive button `danger` (Button), and place the cancel button first.
 - It does not close when you click outside, so the user has to pick one of the buttons.

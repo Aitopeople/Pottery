@@ -8,6 +8,8 @@ Choose site destinations, current location and grouping. Menubar is for commands
 
 ## Usage
 
+Use `classNames` for the list, positioner, popup and viewport. Choose `portalContainer` and `positionerProps` independently. Share destination IDs and current-page state with compact navigation.
+
 - Use for primary navigation at the top of a site. Keep submenus to one level.
 - Put links in it, not actions. For commands, use Menubar or Dropdown Menu. For an app's side navigation, use Sidebar.
 

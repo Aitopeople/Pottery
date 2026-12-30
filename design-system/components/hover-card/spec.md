@@ -8,6 +8,8 @@ Choose supplemental details and where the full destination lives. Use Popover fo
 
 ## Usage
 
+Keep the trigger link usable by touch and keyboard. `portalContainer` and `positionerProps` choose a host and placement. For interactive content consider a separate Popover with an explicit trigger.
+
 - Previews a summary of the link target: a person, an order, a product.
 - Don't put essential information in it, because it doesn't open on touch devices. Everything in it must also be on the linked page.
 - Don't put buttons or links in it: keyboard focus never moves into the card. For interactive content that opens on click, use Popover.

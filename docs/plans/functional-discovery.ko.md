@@ -1,5 +1,7 @@
 # 필요한 기능에서 시작하는 설계와 탐색
 
+이 기록의 초기 분류에 [메뉴 명령 조합과 컴포넌트별 개선](independent-controls.ko.md)을 더했다. 최신 탐색 항목은 [분류 원본](../../design-system/discovery.json)에서 확인한다.
+
 [조사 근거](../research/architecture-review.ko.md) · [기능별 현황](../component-map.ko.md)
 
 공통 기준(Foundations), 설치할 기능(Components), 선택을 도와주는 흐름(Patterns)을 서로 연결한다. 이 구분은 문서 탐색에 쓴다. 기존 설치 이름, 경로, API와 검증 이력은 보존한다.

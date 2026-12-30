@@ -47,3 +47,24 @@ export const SeparateActions = {
     </ButtonGroup>
   ),
 };
+
+import { useState } from "react";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
+
+function Publish() {
+  const [result, setResult]=useState("");
+  const save=sample({en:"Save",ko:"저장"});
+  const duplicate=sample({en:"Save a copy",ko:"사본 저장"});
+  const more=sample({en:"Other save options",ko:"다른 저장 방법"});
+  return <div className="grid justify-items-start gap-xs">
+    <ButtonGroup aria-label={save}>
+      <Button onClick={()=>setResult(save)}>{save}</Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="secondary" />}>{more}</DropdownMenuTrigger>
+        <DropdownMenuContent><DropdownMenuItem onClick={()=>setResult(duplicate)}>{duplicate}</DropdownMenuItem></DropdownMenuContent>
+      </DropdownMenu>
+    </ButtonGroup>
+    <output>{result}</output>
+  </div>;
+}
+export const SplitAction = {render:()=> <Publish/>};

@@ -25,6 +25,23 @@ export function PotteryProvider({ locale, timeZone, children }: PotteryProviderP
 }
 
 const never = () => () => {};
+// All controls following <html lang> share one observer. Explicit scopes need none.
+const listeners = new Set<() => void>();
+let observer: MutationObserver | undefined;
+function followLanguage(notify: () => void) {
+  if (!observer) {
+    observer = new MutationObserver(() => listeners.forEach(update => update()));
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  }
+  listeners.add(notify);
+  return () => {
+    listeners.delete(notify);
+    if (!listeners.size) {
+      observer?.disconnect();
+      observer = undefined;
+    }
+  };
+}
 const previewing = () => (globalThis as { __POTTERY_LOCALE__?: unknown }).__POTTERY_LOCALE__ !== undefined;
 
 /**
@@ -32,8 +49,8 @@ const previewing = () => (globalThis as { __POTTERY_LOCALE__?: unknown }).__POTT
  * provider, hydration starts from the server's answer (English) and then takes the page's, so the markup matches.
  */
 export function useLocale(locale?: FormatLocale): FormatLocale {
-  const page = React.useSyncExternalStore<FormatLocale>(never, () => formatLocale(), sampleLocale);
   const given = React.useContext(Context).locale;
+  const page = React.useSyncExternalStore<FormatLocale>(locale || given || previewing() ? never : followLanguage, formatLocale, sampleLocale);
   return locale ?? (previewing() ? page : (given ?? page));
 }
 

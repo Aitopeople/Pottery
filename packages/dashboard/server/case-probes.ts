@@ -550,7 +550,8 @@ async function selectOption({ page }: ProbeInput) {
   await page.waitForFunction("document.querySelector('[role=option]')", null, { timeout: 1500 });
   await page.keyboard.press("End");
   await page.keyboard.press("Enter");
-  await page.waitForFunction("document.querySelector('[role=combobox][aria-expanded=false]')", null, { timeout: 1500 });
+  // The popup can report closed before the portal restores focus to the trigger.
+  await page.waitForFunction("document.querySelector('[role=combobox][aria-expanded=false]:focus')", null, { timeout: 1500 });
   await settle(page);
   const value = await page.evaluate(sel => document.querySelector(sel)?.textContent?.trim(), trigger);
   assertCase(value && await focused(page, trigger), "Selection lost the trigger or its focus");

@@ -8,6 +8,8 @@ Set bounds, step, unit and the accessible value. Use NumberField when precise en
 
 ## Usage
 
+Use `labels.thumb` for endpoint names, `getAriaValueText` for spoken units and `marks` for non-interactive annotations. A NumberField can share one controlled value per endpoint. Keep typing drafts local until they produce a valid value.
+
 - Use when an approximate range matters more than an exact value, such as a discount rate or volume. If an exact value is needed, pair it with a Number Field.
 - Show the current value next to the slider (or in the label) when people need to read it.
 - Set `min`, `max` and `step` to the values that make sense; the default range is 0–100 in steps of 1.

@@ -31,6 +31,7 @@
     "contract": {
       "version": 2,
       "capabilities": [
+        {"id":"progress.units","search":["전송 용량","진행률 단위","progress units"],"exports":["Progress"],"mode":"built-in","summary":"Show progress in original units and explain failure"},
         {
           "id": "progress.completion",
           "exports": ["Progress"],
@@ -40,6 +41,7 @@
         }
       ],
       "verificationCases": [
+        {"id":"progress.units-unit","capabilities":["progress.units"],"given":"Show progress in original units and explain failure","action":"Run the referenced test.","expected":"exposes original units and failure context","evidence":{"kind":"unit","file":"progress.test.tsx","test":"exposes original units and failure context"}},
         {
           "id": "progress.unit",
           "capabilities": ["progress.completion"],
@@ -75,7 +77,8 @@
           ]
         }
       ],
-      "examples": []
+      "examples": [
+        {"id":"progress.units-example","capabilities":["progress.units"],"summary":"Show progress in original units and explain failure","target":"progress.stories.tsx::Transfer"}]
     },
     "owner": "@design-system",
     "maturity": {

@@ -12,12 +12,14 @@ export const DialogClose = Base.Close;
 export function DialogContent({
   className,
   classNames,
+  portalContainer,
   children,
   size = "md",
   flush = false,
   still = false,
   ...props
 }: WithClass<React.ComponentProps<typeof Base.Popup>> & {
+  portalContainer?: React.ComponentProps<typeof Base.Portal>["container"];
   /** No padding: the content runs to the dialog's edges (a command palette, an image). */
   classNames?: Partial<Record<"backdrop" | "viewport" | "popup" | "scroll", string>>;
   flush?: boolean;
@@ -26,7 +28,7 @@ export function DialogContent({
   still?: boolean;
 }) {
   return (
-    <RegionPortal of={Base.Portal}>
+    <RegionPortal of={Base.Portal} container={portalContainer}>
       <Base.Backdrop className={cn("cn-backdrop", classNames?.backdrop)} />
       <Base.Viewport className={cn("cn-viewport", classNames?.viewport)}>
         {/* The token selector belongs to the popup. Compositions put their own slot on the content. */}

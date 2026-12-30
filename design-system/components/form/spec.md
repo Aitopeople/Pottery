@@ -8,6 +8,8 @@ Define fields, validation rules, submit effects and server error mapping. Use Fi
 
 ## Usage
 
+Set `pending` while saving to mark the form busy and suppress repeat submits. Clear it after success or failure. The caller owns cancellation, error messages and when to reset values.
+
 - Use for any set of Fields that is submitted together: settings, a new order, an invite.
 - Give each Field a `name`. Pass errors returned by the server as `errors={{ [name]: message }}` and they appear in that Field's FieldError.
 - Place the submit button at the left, below the last field. Don't disable it while the form is incomplete: let submit show the errors.

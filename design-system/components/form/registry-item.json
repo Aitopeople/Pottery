@@ -30,14 +30,15 @@
       "capabilities": [
         {
           "id": "form.submission",
-          "search": ["폼 제출", "Form submission"],
+          "search": ["폼 제출","Form submission","중복 제출 방지","prevent duplicate submission"],
           "exports": ["Form"],
           "mode": "built-in",
           "summary": "Coordinate field validation and submission",
-          "caller": "Define fields, validation rules, submit effects and server error mapping."
+          "caller": "Define fields, validation rules, submit effects and server error mapping. Set pending while saving and retain entered values for a retry."
         }
       ],
       "verificationCases": [
+        {"id":"form.submission.composition","capabilities":["form.submission"],"given":"An isolated component fixture","action":"Submit while pending, then retry.","expected":"Only the retry submits.","evidence":{"kind":"unit","file":"form.test.tsx","test":"blocks repeated submission only while the owner is pending"}},
         {
           "id": "form.keyboard",
           "capabilities": ["form.submission"],

@@ -28,7 +28,7 @@
 Pottery copies UI source into your project. You decide what the page does and how it looks. The CLI and local dashboard help you find reusable behavior, preview changes and review differences with Drift.
 
 - **[Foundations](design-system/FOUNDATIONS.md)** provide defaults for typography, spacing, layout, color and interaction.
-- **[Components](docs/components.md)** give you 100 UI components. Start with the smallest behavior you need and add optional features as you go.
+- **[Components](docs/components.md)** give you 102 UI components. Start with the smallest behavior you need and add optional features as you go.
 - **[Patterns](docs/composition.md)** connect related capabilities and design decisions. Adapt them to any site or product.
 
 The [agent skills](skills/README.md) use these same references. The [documentation index](docs/README.md) separates current guides from earlier plans and evaluations.
@@ -328,7 +328,7 @@ The dashboard follows the browser language and offers a language switch. The CLI
 | `packages/core` | Token generator, Drift engine, registry build and install. Every entry point calls it, so they give the same verdict |
 | `packages/cli` | The `pottery` command |
 | `packages/dashboard` | The local dashboard and `pottery verify`'s renderer |
-| `design-system` | The default design system with token sources, 100 UI components and 3 supporting entries, Drift rules and device matrix |
+| `design-system` | The default design system with token sources, 102 UI components and 3 supporting entries, Drift rules and device matrix |
 | `skills` | English agent instructions and references shipped by the CLI, and `evals` for measuring them |
 | `tests/consumer` | Private test consumer populated by the root build |
 

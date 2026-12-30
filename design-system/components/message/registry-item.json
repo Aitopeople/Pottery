@@ -31,13 +31,15 @@
       "capabilities": [
         {
           "id": "message.content",
+          "search": ["메시지 출처","message sources"],
           "exports": ["Message"],
           "mode": "composable",
           "summary": "Arrange author, content and optional actions",
-          "caller": "Choose align independently of the speaker."
+          "caller": "Choose align independently of the speaker. Compose attachments, sources and actions outside the message bubble."
         }
       ],
       "verificationCases": [
+        {"id":"message.content.composition","capabilities":["message.content"],"given":"An isolated component fixture","action":"Render sources and attachments without a bubble.","expected":"Each slot remains usable independently.","evidence":{"kind":"unit","file":"message.test.tsx","test":"keeps attachments and sources independent of the message bubble"}},
         {
           "id": "message.unit",
           "capabilities": ["message.content"],

@@ -34,12 +34,12 @@
       "capabilities": [
         {
           "id": "time-field.time",
-          "search": ["시간 입력", "Time entry"],
+          "search": ["시간 입력","Time entry","시간대 처리","local clock value"],
           "props": ["TimeField.minuteRounding"],
           "exports": ["TimeField"],
           "mode": "built-in",
           "summary": "Enter time with configurable hour format and minute increments",
-          "caller": "Choose clock format, permitted times, time zone meaning and precision."
+          "caller": "Choose clock format, permitted times, time zone meaning and precision. Keep wall time separate from the date and the zone used to produce an instant."
         }
       ],
       "verificationCases": [

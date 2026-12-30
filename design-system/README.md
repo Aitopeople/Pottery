@@ -3,7 +3,7 @@
 Pottery's default design system provides source you can edit in your product.
 
 - **[Foundations](FOUNDATIONS.md)** cover shared tokens, typography, spacing, layout, interaction and accessibility. See [Surfaces](SURFACES.md) and [Dark mode](DARK-MODE.md) for specific decisions.
-- **[Components](components/)** include 100 UI components. The registry also contains three shared modules, `utils`, `motion-base` and `effects`. Each component's `registry-item.json` describes capabilities, verification cases and examples in `meta.contract`. Read its English `spec.md` for usage.
+- **[Components](components/)** include 102 UI components. The registry also contains three shared modules, `utils`, `motion-base` and `effects`. Each component's `registry-item.json` describes capabilities, verification cases and examples in `meta.contract`. Read its English `spec.md` for usage.
 - **[Patterns](../docs/composition.md)** link related decisions to existing capabilities. [Discovery metadata](discovery.json) groups the catalog and supplies bilingual guidance. Choose your own page structure, visual style and feature combinations.
 
 ## Use in a product

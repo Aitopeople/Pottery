@@ -18,13 +18,16 @@ export interface SliderProps extends Omit<React.ComponentProps<typeof BaseSlider
   "aria-label"?: string;
   /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
+  getAriaValueText?: React.ComponentProps<typeof BaseSlider.Thumb>["getAriaValueText"];
+  /** Optional, non-interactive ticks or annotations inside the track. */
+  marks?: React.ReactNode;
 }
 
 /** Base UI reads "20 start range", in English whatever the language; each thumb's name already says which end it is. */
 const numberOnly = (formatted: string) => formatted;
 
 /** Pass an array as `value` or `defaultValue` (`[20, 60]`) for a range: one thumb per value. */
-export function Slider({ className, "aria-label": ariaLabel, labels, ...props }: SliderProps) {
+export function Slider({ marks, getAriaValueText, className, "aria-label": ariaLabel, labels, ...props }: SliderProps) {
   const l = useLabels(allLabels, labels);
   const locale = useLocale();
   const initial = props.value ?? props.defaultValue;
@@ -34,8 +37,9 @@ export function Slider({ className, "aria-label": ariaLabel, labels, ...props }:
       <BaseSlider.Control className="cn-control">
         <BaseSlider.Track className="cn-track">
           <BaseSlider.Indicator className="cn-indicator" />
+          {marks}
           {Array.from({ length: count }, (_, i) => (
-            <BaseSlider.Thumb key={i} index={count > 1 ? i : undefined} className="cn-thumb" aria-label={count > 1 ? l.thumb(ariaLabel, i, count) : ariaLabel} getAriaValueText={count > 1 ? numberOnly : undefined} />
+            <BaseSlider.Thumb key={i} index={count > 1 ? i : undefined} className="cn-thumb" aria-label={count > 1 ? l.thumb(ariaLabel, i, count) : ariaLabel} getAriaValueText={getAriaValueText ?? (count > 1 ? numberOnly : undefined)} />
           ))}
         </BaseSlider.Track>
       </BaseSlider.Control>

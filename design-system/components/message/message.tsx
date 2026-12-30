@@ -12,12 +12,14 @@ export interface MessageProps extends React.ComponentProps<"div"> {
   avatar?: React.ReactNode;
   header?: React.ReactNode;
   bubble?: false | Omit<BubbleProps, "children">;
+  attachments?: React.ReactNode;
+  sources?: React.ReactNode;
   actions?: React.ReactNode;
-  classNames?: Partial<Record<"body" | "header" | "actions", string>>;
+  classNames?: Partial<Record<"body" | "header" | "attachments" | "sources" | "actions", string>>;
 }
 
 export function Message({ from, name, time, align = from === "user" ? "end" : "start",
-  avatar, header, bubble, children, actions, className, classNames, ...props }: MessageProps) {
+  avatar, header, bubble, children, attachments, sources, actions, className, classNames, ...props }: MessageProps) {
   const portrait = avatar === undefined && from === "assistant" && name ? <Avatar name={name} size="sm" decorative /> : avatar;
   const meta = header === undefined && (name || time != null)
     ? <>{name}{name && time != null && " · "}{time}</> : header;
@@ -28,6 +30,8 @@ export function Message({ from, name, time, align = from === "user" ? "end" : "s
         align === "center" && "items-center", classNames?.body)}>
         {meta != null && meta !== false && <div className={cn("text-label-sm text-fg-subtle wrap-anywhere", classNames?.header)}>{meta}</div>}
         {bubble === false ? children : <Bubble from={from} align={align} {...bubble}>{children}</Bubble>}
+        {attachments != null && <div data-slot="message-attachments" className={cn("max-w-full min-w-0", classNames?.attachments)}>{attachments}</div>}
+        {sources != null && <div data-slot="message-sources" className={cn("max-w-full min-w-0 wrap-anywhere", classNames?.sources)}>{sources}</div>}
         {actions != null && <div className={cn("flex max-w-full flex-wrap gap-2xs", classNames?.actions)}>{actions}</div>}
       </div>
     </div>

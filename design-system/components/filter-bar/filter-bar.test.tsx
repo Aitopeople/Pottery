@@ -89,3 +89,12 @@ it("allows custom actions and protects native controls while pending", async () 
   await userEvent.setup().click(button("Refresh"));
   expect(run).not.toHaveBeenCalled();
 });
+
+it("lets a draft change while preventing another apply during a request", async () => {
+  const user = userEvent.setup();
+  const apply = vi.fn();
+  render(<FilterBar label="Search" pending editWhilePending onApply={apply}><input aria-label="From" /></FilterBar>);
+  await user.type(input(), "May{Enter}");
+  expect((input() as HTMLInputElement).value).toBe("May");
+  expect(apply).not.toHaveBeenCalled();
+});

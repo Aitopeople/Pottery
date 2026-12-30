@@ -33,11 +33,11 @@
       "capabilities": [
         {
           "id": "sheet.edge",
-          "search": ["측면 패널", "Side panel"],
+          "search": ["측면 패널","Side panel","중첩 패널","nested sheet"],
           "exports": ["Sheet", "SheetTrigger", "SheetContent", "SheetTitle", "SheetDescription", "SheetFooter", "SheetClose"],
           "mode": "built-in",
           "summary": "Place a dismissible surface at a chosen edge",
-          "caller": "Choose the anchored edge, task, trigger and dismissal rules."
+          "caller": "Choose the anchored edge, task, trigger and dismissal rules. Choose the host for a nested sheet and a return target for the previous layer."
         }
       ],
       "verificationCases": [
@@ -86,7 +86,8 @@
           ]
         }
       ],
-      "examples": []
+      "examples": [
+        {"id":"sheet.example-edge-guide","capabilities":["sheet.edge"],"summary":"Review a task in a side panel","target":"sheet.stories.tsx::ReviewSteps"}]
     },
     "owner": "@design-system",
     "maturity": {

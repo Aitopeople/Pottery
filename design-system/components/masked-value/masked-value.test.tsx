@@ -112,3 +112,16 @@ describe("MaskedValue keyboard", () => {
     expect(onReveal).toHaveBeenCalledOnce();
   });
 });
+
+it("resets an equal value on a permission change and ignores an old grant", async () => {
+  const user = userEvent.setup();
+  let approve!: (result: boolean) => void;
+  const view = (key: string) => <MaskedValue disclosureKey={key} value="same" masked="••"
+    onReveal={() => new Promise<boolean>(resolve => { approve = resolve; })} />;
+  const { rerender } = render(view("first"));
+  await user.click(screen.getByRole("button", { name: "Show" }));
+  rerender(view("second"));
+  await act(async () => approve(true));
+  expect(screen.queryByText("same")).toBeNull();
+  expect(screen.getByRole("button", { name: "Show" })).toBeTruthy();
+});

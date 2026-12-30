@@ -8,14 +8,16 @@ Supply the source, language and any copy behavior. Use Typography for inline cod
 
 ## Usage
 
+Pass `collapsedLines` to fold logical lines and `wrap` to wrap long text. `copyText` is independent of the visible preview and defaults to the full code. `hideCopy` removes the control. Use CopyButton for standalone values.
+
 - Use for code or commands suggested by the agent, or any snippet the user is expected to copy and run.
-- Line breaks are preserved; long lines scroll horizontally instead of wrapping.
+- Line breaks are preserved; by default long lines scroll horizontally instead of wrapping.
 - Pass `language` to label the block (`bash`, `tsx`); without it the header reads `code`. There is no syntax highlighting.
 - Don't use it for a short command or key name inside a sentence: use `Code` from Typography, or Kbd for keys.
 
 ## Variants
 
-None. Pass `language` for the label in the header.
+Pass `language` for the label in the header.
 
 ## Narrow screens
 

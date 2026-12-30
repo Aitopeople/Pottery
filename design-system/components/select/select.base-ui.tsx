@@ -38,6 +38,8 @@ export interface SelectProps {
   "aria-labelledby"?: string;
   "aria-describedby"?: string;
   "aria-invalid"?: React.AriaAttributes["aria-invalid"];
+  /** Format the closed value independently of the current page of results. */
+  renderValue?: (value: string, option: SelectOption | undefined) => React.ReactNode;
   renderOption?: (option: SelectOption) => React.ReactNode;
   unstyled?: boolean;
   triggerIcon?: React.ReactNode;
@@ -60,7 +62,9 @@ export function Select({ options, placeholder: hint, unstyled, triggerIcon, item
       required={props.required}
     >
       <BaseSelect.Trigger id={props.id} aria-labelledby={props["aria-labelledby"]} aria-describedby={props["aria-describedby"]} aria-invalid={props["aria-invalid"]} data-slot="select" data-size={props.size ?? "md"} aria-label={props["aria-label"]} autoFocus={props.autoFocus} className={cn(!unstyled && "cn-trigger", classNames?.trigger, className)}>
-        <BaseSelect.Value className={cn(!unstyled && "cn-value", classNames?.value)} placeholder={placeholder} />
+        <BaseSelect.Value className={cn(!unstyled && "cn-value", classNames?.value)} placeholder={placeholder}>
+          {props.renderValue && ((value: string | null) => value == null ? placeholder : props.renderValue!(value, options.find(item => item.value === value)))}
+        </BaseSelect.Value>
         <BaseSelect.Icon aria-hidden className={cn(!unstyled && "cn-icon", classNames?.icon)}>
           {triggerIcon === undefined ? <PotteryIcon name="select" glyph={ChevronsUpDown} unstyled={unstyled} className={unstyled ? undefined : "shrink-0"} /> : triggerIcon}
         </BaseSelect.Icon>

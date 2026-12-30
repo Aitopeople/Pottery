@@ -31,6 +31,8 @@ export interface TagsInputProps {
   defaultValue?: string[];
   onValueChange?: (next: string[]) => void;
   max?: number;
+  /** Compare identities without changing displayed or submitted text. */
+  tagKey?: (tag: string) => string;
   disabled?: boolean;
   labels?: Partial<typeof english>;
   className?: string;
@@ -41,7 +43,7 @@ const delimiter = /[,\r\n\t]+/;
 const identity = (word: string) => word.trim().normalize("NFC");
 
 /** Enter and paste accept complete items. Never drop an entry past the limit. */
-export function TagsInput({ label, name, value, defaultValue = empty, onValueChange, max, disabled, labels, className }: TagsInputProps) {
+export function TagsInput({ tagKey = identity, label, name, value, defaultValue = empty, onValueChange, max, disabled, labels, className }: TagsInputProps) {
   const l = useLabels(allLabels, labels);
   const inputId = React.useId();
   const hintId = React.useId();
@@ -112,11 +114,11 @@ export function TagsInput({ label, name, value, defaultValue = empty, onValueCha
 
   /** Adds the entries that fit and leaves the rest as text. False when some are left. */
   function commit(raw: string) {
-    const seen = new Set(tags.map(identity));
+    const seen = new Set(tags.map(tag => tagKey(tag)));
     const extra: string[] = [], left: string[] = [];
     let duplicate = false;
     for (const term of raw.split(delimiter).map(s => s.trim()).filter(Boolean)) {
-      const key = identity(term);
+      const key = tagKey(term);
       if (seen.has(key)) { duplicate = true; continue; }
       seen.add(key);
       if (tags.length + extra.length < limit) extra.push(term);

@@ -32,14 +32,15 @@
       "capabilities": [
         {
           "id": "error-summary.errors",
-          "search": ["오류 요약", "Error summary"],
+          "search": ["오류 요약","Error summary","숨겨진 오류 이동","reveal hidden field"],
           "exports": ["ErrorSummary"],
           "mode": "built-in",
           "summary": "Navigate from a summary to individual field errors",
-          "caller": "Collect current issues in reading order and supply the affected field targets."
+          "caller": "Collect current issues in reading order and supply the affected field targets. Open the relevant tab or step before moving focus to the field."
         }
       ],
       "verificationCases": [
+        {"id":"error-summary.errors.composition","capabilities":["error-summary.errors"],"given":"An isolated component fixture","action":"Open two linked steps in succession.","expected":"Only the latest destination takes focus.","evidence":{"kind":"unit","file":"error-summary.test.tsx","test":"reveals a step before focusing and ignores late navigation"}},
         {
           "id": "error-summary.unit",
           "capabilities": ["error-summary.errors"],

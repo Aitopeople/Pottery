@@ -31,17 +31,18 @@
     "contract": {
       "version": 2,
       "capabilities": [
-        {"id":"filter-bar.search","search": ["검색창", "Search field", "검색어 지우기", "검색어 삭제", "접히는 검색창", "clear search", "clear query", "expand search"],"exports":["SearchField"],"mode":"composable","summary":"Expand search on demand and clear the query independently"},
+        {"id":"filter-bar.search","search": ["검색창", "펼침 검색", "Search field", "검색어 지우기", "검색어 삭제", "접히는 검색창", "clear search", "clear query", "expand search"],"exports":["SearchField"],"mode":"composable","summary":"Expand search on demand and clear the query independently"},
         {
           "id": "filter-bar.filters",
-          "search": ["필터 적용", "필터 초기화", "필터링", "apply filters", "reset filters"],
+          "search": ["필터 적용","필터 초기화","필터링","apply filters","reset filters","조회 중 조건 수정","edit pending filters"],
           "exports": ["FilterBar"],
           "mode": "composable",
           "summary": "Combine search, filters and request feedback",
-          "caller": "Supply records and coordinate asynchronous responses."
+          "caller": "Supply records and coordinate asynchronous responses. Keep URL, applied filters and next draft distinct while a request runs."
         }
       ],
       "verificationCases": [
+        {"id":"filter-bar.filters.composition","capabilities":["filter-bar.filters"],"given":"An isolated component fixture","action":"Edit filters during a pending request.","expected":"The draft changes without a second request.","evidence":{"kind":"unit","file":"filter-bar.test.tsx","test":"lets a draft change while preventing another apply during a request"}},
         {"id":"filter-bar.search-unit","capabilities":["filter-bar.search"],"given":"Expand search on demand and clear the query independently","action":"Run the referenced test.","expected":"restores focus when an empty search collapses","evidence":{"kind":"unit","file":"filter-bar-search.test.tsx","test":"restores focus when an empty search collapses"}},
         {
           "id": "filter-bar.unit",

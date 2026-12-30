@@ -7,7 +7,8 @@ const text = { en: { empty: "No activity yet" }, ko: { empty: "아직 기록이 
 export interface TimelineProps extends Omit<React.ComponentProps<"ol">, "children"> {
   /** Names the list for screen readers: "Account history". */
   label: string;
-  /** TimelineItems. They are shown newest first, whatever order they come in. */
+  order?: "newest" | "oldest" | "given";
+  /** TimelineItems. Undated entries follow dated ones unless the caller owns the order. */
   children?: React.ReactNode;
   /** Shown in place of the list when there are no items. Defaults to `labels.empty`. */
   empty?: React.ReactNode;
@@ -27,14 +28,19 @@ const timeOf = (node: React.ReactNode): number => {
  * What happened to one record, newest first: who did what, and when. Items are sorted by `time`, newest
  * first; items the same time keep their order.
  */
-export function Timeline({ label, empty, labels, className, children, ...props }: TimelineProps) {
+export function Timeline({ label, order = "newest", empty, labels, className, children, ...props }: TimelineProps) {
   const l = useLabels(text, labels);
   const nodes = React.Children.toArray(children);
   const times = nodes.map(timeOf);
   // Non-element children keep their original order.
-  const items = times.some(Number.isNaN)
+  const items = order === "given" || times.some(Number.isNaN)
     ? nodes
-    : nodes.map((node, index) => ({ node, index, time: times[index] })).sort((a, b) => b.time - a.time || a.index - b.index).map(({ node }) => node);
+    : nodes.map((node, index) => ({ node, index, time: times[index] })).sort((a, b) => {
+        if (a.time === b.time) return a.index - b.index;
+        if (!Number.isFinite(a.time)) return 1;
+        if (!Number.isFinite(b.time)) return -1;
+        return order === "oldest" ? a.time - b.time : b.time - a.time;
+      }).map(({ node }) => node);
   if (items.length === 0) {
     return (
       <p data-slot="timeline-empty" className={cn("text-body-sm text-fg-subtle", className)}>
@@ -51,7 +57,8 @@ export function Timeline({ label, empty, labels, className, children, ...props }
 
 export interface TimelineItemProps extends Omit<React.ComponentProps<"li">, "children"> {
   /** When it happened. Written in the PotteryProvider's language and time zone, in a `<time>` element. */
-  time: Date | number;
+  time?: Date | number | null;
+  unknownTime?: React.ReactNode;
   /** The zone to write the time in ("Asia/Seoul"), when it is not the provider's. */
   timeZone?: string;
   /** Who did it: a person, or the system. */
@@ -61,9 +68,9 @@ export interface TimelineItemProps extends Omit<React.ComponentProps<"li">, "chi
 }
 
 /** One event: a marker on the line, who and when, then what happened. */
-export function TimelineItem({ time, timeZone, actor, className, children, ...props }: TimelineItemProps) {
+export function TimelineItem({ time, unknownTime, timeZone, actor, className, children, ...props }: TimelineItemProps) {
   const format = useFormat({ timeZone });
-  const date = new Date(time);
+  const date = new Date(time ?? NaN);
   const hasTime = Number.isFinite(date.getTime());
   return (
     <li data-slot="timeline-item" className={cn("group/item grid grid-cols-[auto_minmax(0,1fr)] gap-x-sm", className)} {...props}>
@@ -73,9 +80,10 @@ export function TimelineItem({ time, timeZone, actor, className, children, ...pr
         <span className="w-px flex-1 bg-line group-last/item:hidden" />
       </span>
       <div className="flex min-w-0 flex-col gap-3xs pb-(--timeline-event-gap) group-last/item:pb-0">
-        {(actor != null || hasTime) && (
+        {(actor != null || hasTime || unknownTime != null) && (
           <p className="flex flex-wrap items-baseline gap-x-xs text-label-sm text-fg-subtle">
             {actor != null && <span data-slot="timeline-actor" className="font-medium wrap-anywhere text-fg">{actor}</span>}
+            {!hasTime && unknownTime}
             {hasTime && (
               <time data-slot="timeline-time" dateTime={date.toISOString()} className="tabular-nums">
                 {format.dateTime(date)}

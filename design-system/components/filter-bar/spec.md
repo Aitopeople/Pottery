@@ -16,6 +16,8 @@ Supply controls, stable applied IDs, clear policy, error copy and request cancel
 
 ## Usage
 
+Use `editWhilePending` to keep draft controls editable while built-in submit and reset remain locked. Store the submitted snapshot separately. On navigation, choose explicitly whether restored URL state replaces a dirty draft and cancel stale requests.
+
 Choose live or submitted filters. The product owns the query and URL. Use a named form for explicit submission. Set `dirty` while editing, `pending` until completion and `error` after a failure. Commit `applied` only after success. On Back, restore the query and fields together. Disable custom portalled controls separately when locked.
 
 ## Variants

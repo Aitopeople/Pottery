@@ -14,6 +14,8 @@ Provide panel labels, stable values and the initial selection. Decide whether th
 
 ## Usage
 
+Use `--with dismiss` for useTabDismiss. Pass stable IDs, the active ID, a request callback and an optional surviving focus ref. Spread tabProps(id) for Delete and attach request(id) to a separate button. Pin protected tabs. Confirm unsaved edits before committing the removal and next active ID together. Return focus only after removal.
+
 - Use to show different aspects of the same subject separately, such as an order's details, shipping and history.
 - Entered values must not be lost when switching between tabs.
 - Don't use tabs for steps the user goes through in order: use Stepper. To move between pages, use links or Sidebar. To expand sections in place, use Accordion.

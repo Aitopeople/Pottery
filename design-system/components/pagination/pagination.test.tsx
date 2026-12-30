@@ -130,3 +130,14 @@ it.each([0, 1, 3])("shows no position and disables both buttons with zero pages,
   rerender(<Pagination page={1} pageCount={2} onPageChange={onPageChange} />);
   expect(screen.getByText("1 / 2")).toBe(live);
 });
+
+it("uses explicit boundaries when the total is unknown", async () => {
+  const user = userEvent.setup();
+  const change = vi.fn();
+  const v = render(<Pagination page={1} hasNext onPageChange={change} summary="1–10" />);
+  expect(screen.getByText("1–10")).toBeTruthy();
+  await user.click(screen.getByRole("button",{name:"Next page"}));
+  v.rerender(<Pagination page={2} hasNext={false} onPageChange={change}/>);
+  await user.click(screen.getByRole("button",{name:"Next page"}));
+  expect(change.mock.calls).toEqual([[2]]);
+});

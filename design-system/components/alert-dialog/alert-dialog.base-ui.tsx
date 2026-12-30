@@ -9,11 +9,12 @@ export const AlertDialog = Base.Root;
 export const AlertDialogTrigger = Base.Trigger;
 export const AlertDialogClose = Base.Close;
 
-export function AlertDialogContent({ classNames, className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>> & {
+export function AlertDialogContent({ portalContainer, classNames, className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>> & {
+  portalContainer?: React.ComponentProps<typeof Base.Portal>["container"];
   classNames?: Partial<Record<"backdrop" | "viewport" | "popup" | "scroll", string>>;
 }) {
   return (
-    <RegionPortal of={Base.Portal}>
+    <RegionPortal of={Base.Portal} container={portalContainer}>
       <Base.Backdrop className={cn("cn-backdrop", classNames?.backdrop)} />
       <Base.Viewport className={cn("cn-viewport", classNames?.viewport)}>
         <Base.Popup data-slot="alert-dialog" className={cn("cn-popup", classNames?.popup, className)} {...props}>

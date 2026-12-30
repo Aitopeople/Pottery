@@ -29,10 +29,11 @@
       "capabilities": [
         {
           "id": "stat.comparison",
+          "search": ["지표 추세 그래프","stat trend visual"],
           "exports": ["Stat", "StatGroup", "formatStatValue", "statChange"],
           "mode": "built-in",
           "summary": "Format measurements and compare them with an optional previous value",
-          "caller": "Choose the measure, label, placement and precision."
+          "caller": "Choose the measure, label, placement and precision. Choose the comparison period, missing value and optional visual independently."
         },
         {
           "id": "stat.units",
@@ -44,6 +45,7 @@
         }
       ],
       "verificationCases": [
+        {"id":"stat.comparison.composition","capabilities":["stat.comparison"],"given":"An isolated component fixture","action":"Show a visual with an unknown value.","expected":"No change is computed for missing data.","evidence":{"kind":"unit","file":"stat.test.tsx","test":"displays a caller visual and a missing value without calculating a change"}},
         {
           "id": "stat.unit",
           "capabilities": ["stat.comparison"],

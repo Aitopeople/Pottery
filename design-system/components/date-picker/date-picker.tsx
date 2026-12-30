@@ -21,6 +21,8 @@ export interface DatePickerProps {
   calendarProps?: Pick<CalendarProps, "components" | "classNames" | "numberOfMonths" | "showOutsideDays" | "weekStartsOn" | "footer" | "modifiers" | "modifiersClassNames">;
   /** Optional native date editor in the popup. */
   directInput?: boolean;
+  formatValue?: (date: Date) => string;
+  closeOnSelect?: boolean;
   /** Pass undefined to clear a controlled date. Omit value to keep local state. */
   value?: Date;
   defaultValue?: Date;
@@ -82,7 +84,7 @@ function DatePickerControl({ ids, ...props }: DatePickerProps & { ids: FieldIds 
     if (!controlled) setInner(next);
     // Pressing the chosen day again keeps it: nothing changed.
     if (next?.getTime() !== date?.getTime()) onChange?.(next);
-    setOpen(false);
+    if (props.closeOnSelect !== false) setOpen(false);
   };
   const language = useLocale(locale && languageOf(locale.code));
   const { placeholder, clear } = useLabels(text, { placeholder: props.placeholder, clear: labels?.clear }, language);
@@ -107,7 +109,7 @@ function DatePickerControl({ ids, ...props }: DatePickerProps & { ids: FieldIds 
   const labelId = ids["aria-labelledby"];
   const valueId = React.useId();
   const ariaLabel = props["aria-label"];
-  const shown = date ? format(date) : placeholder;
+  const shown = date ? props.formatValue?.(date) ?? format(date) : placeholder;
   const labelledBy = !ariaLabel && labelId ? labelId + " " + valueId : undefined;
   // An aria-label replaces the visible text, so repeat it, unless the label already says it ("Ship date" as both).
   const named = ariaLabel && !ariaLabel.toLowerCase().includes(shown.toLowerCase()) ? ariaLabel + ", " + shown : ariaLabel;

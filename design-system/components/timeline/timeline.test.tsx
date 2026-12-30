@@ -71,3 +71,15 @@ describe("Timeline", () => {
     expect(screen.getByText("Nothing has happened to this order yet")).toBeTruthy();
   });
 });
+
+it("keeps undated events last or preserves an explicit editorial order", () => {
+  const entries = <TimelineItem time={null} unknownTime="Pending">TBC</TimelineItem>;
+  const show = (order: "given" | "oldest") => <Timeline label="Events" order={order}>
+    {entries}<TimelineItem time={2}>Later</TimelineItem><TimelineItem time={1}>Earlier</TimelineItem>
+  </Timeline>;
+  const { rerender } = render(show("oldest"));
+  expect(screen.getAllByRole("listitem").map(el => el.lastElementChild?.lastElementChild?.textContent)).toEqual(["Earlier", "Later", "TBC"]);
+  expect(document.querySelectorAll("time")).toHaveLength(2);
+  rerender(show("given"));
+  expect(screen.getAllByRole("listitem")[0].textContent).toContain("Pending");
+});

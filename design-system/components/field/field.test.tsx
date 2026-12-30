@@ -2,7 +2,7 @@ import * as React from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
-import { Field, FieldControl, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { useFieldParts, Field, FieldControl, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { FormValue, useFormReset } from "@/components/ui/form-value";
 
 it("reaches the control with the keyboard and reads its label, help and error", async () => {
@@ -46,4 +46,20 @@ it("submits the value of a control without a form element, outside the Tab order
   await user.tab();
   await user.keyboard("{Enter}");
   expect(onReset).toHaveBeenCalledTimes(1);
+});
+
+it("links just the mounted parts to a custom focus target", () => {
+  function Unit({ failed }: { failed: boolean }) {
+    const parts = useFieldParts({ error: failed, description: true, describedBy: "unit" });
+    return <><label {...parts.label}>Range</label><button {...parts.control}>Pick</button>
+      <span id="unit">Days</span><span {...parts.description}>Choose dates</span>
+      {failed && <span {...parts.error}>Missing end</span>}</>;
+  }
+  const { rerender } = render(<Unit failed />);
+  const button = screen.getByRole("button", { name: "Range" });
+  const descriptions = () => button.getAttribute("aria-describedby")!.split(" ").map(id => document.getElementById(id)?.textContent);
+  expect(descriptions()).toEqual(["Days", "Choose dates", "Missing end"]);
+  rerender(<Unit failed={false} />);
+  expect(descriptions()).toEqual(["Days", "Choose dates"]);
+  expect(button.hasAttribute("aria-invalid")).toBe(false);
 });

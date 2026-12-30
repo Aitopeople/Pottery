@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { DragDrop, Draggable, DragHandle, Droppable, Sortable, type DragMove } from "./drag-drop";
+import { applyDragMove, DragDrop, Draggable, DragHandle, Droppable, Sortable, type DragMove } from "./drag-drop";
 
 const original = Object.getOwnPropertyDescriptor(document, "elementFromPoint");
 afterEach(() => {
@@ -121,4 +121,13 @@ it("clears the preview on cancellation, blur, permission loss and unmount", () =
   release();
   expect(ghost()).toBeNull();
   expect(onMove).not.toHaveBeenCalled();
+});
+
+it("applies the same immutable order for commands and drops, preserving stale moves", () => {
+  const zones = { first: ["A", "B"], last: ["C"] };
+  const move = { from: "first", to: "last", id: "A", beforeId: "C" };
+  expect(applyDragMove(zones, move, id => id)).toEqual({ first: ["B"], last: ["A", "C"] });
+  expect(applyDragMove(zones, { ...move, beforeId: "gone" }, id => id)).toBe(zones);
+  expect(applyDragMove(zones, { ...move, to: "first", beforeId: null }, id => id).first).toEqual(["B", "A"]);
+  expect(zones.first).toEqual(["A", "B"]);
 });

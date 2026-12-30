@@ -42,6 +42,10 @@ export interface PageShellProps extends Omit<React.ComponentProps<"div">, "title
    * from the inline start edge. Without navigation the page has one column.
    */
   sidebar?: React.ReactNode;
+  /** Let the content provide its own distance from the header without changing section spacing. */
+  separateHeader?: boolean;
+  /** Opt out for in-panel links such as nested navigation. */
+  closeOnNavigate?: boolean | ((link: HTMLAnchorElement) => boolean);
   /**
    * Centred widths use container.sm (narrow), container.md (md), container.lg (lg) or container.2xl (default).
    * Wide keeps gutters, full removes content gutters.
@@ -83,7 +87,7 @@ function CloseIcon() {
  * A main landmark with responsive gutters and optional navigation. The caller decides
  * which header parts to include and the order of sections in the body.
  */
-export function PageShell({ title, description, actions, filters, sidebar, respondTo, maxWidth, gutter = "auto", width = "default", spacing = "page", sectionGap, scrollbarGutter, labels, classNames, className, children, ...props }: PageShellProps) {
+export function PageShell({ title, description, actions, filters, sidebar, separateHeader = true, closeOnNavigate = true, respondTo, maxWidth, gutter = "auto", width = "default", spacing = "page", sectionGap, scrollbarGutter, labels, classNames, className, children, ...props }: PageShellProps) {
   const local = respondTo === "container";
   const sidebarElement = React.useRef<HTMLDivElement>(null);
   const hiddenWide = local ? "@min-[56rem]:hidden" : "lg:hidden";
@@ -105,7 +109,8 @@ export function PageShell({ title, description, actions, filters, sidebar, respo
   const finalFocus = useNavigationHandoff(navOpen, sidebarElement, closeNavigation);
   // In the narrow panel, following a link closes it, so a client-side route change does not leave it open.
   const closeOnLink = (event: React.MouseEvent) => {
-    if ((event.target as Element).closest("a[href]")) setNavOpen(false);
+    const link = (event.target as Element).closest<HTMLAnchorElement>("a[href]");
+    if (link && (typeof closeOnNavigate === "function" ? closeOnNavigate(link) : closeOnNavigate)) closeNavigation();
   };
   const main = (
     <main data-slot="page-shell-main" className={cn("mx-auto w-full min-w-0", own ? "flex min-h-0 flex-1 flex-col" : (local ? "pt-md @min-[42rem]:pt-(--layout-page-top) pb-(--layout-content-bottom)" : "pt-md md:pt-(--layout-page-top) pb-(--layout-content-bottom)"), WIDTH[width], layoutClass("limit", maxWidth, respondTo), classNames?.main)}>
@@ -154,7 +159,7 @@ export function PageShell({ title, description, actions, filters, sidebar, respo
       <div data-slot="page-shell-content" data-space-sections="" style={{ ...content.style, ...rhythm.style } as React.CSSProperties} className={cn(
         "flex flex-col",
         own && "min-h-0 flex-1", rhythm.className,
-        !own && (hasFilters || hasHeader ? (local ? "mt-md @min-[42rem]:mt-(--layout-section-gap)" : "mt-md md:mt-(--layout-section-gap)") : hasSidebar && (local ? "mt-md @min-[56rem]:mt-0" : "mt-md lg:mt-0")),
+        separateHeader && !own && (hasFilters || hasHeader ? (local ? "mt-md @min-[42rem]:mt-(--layout-section-gap)" : "mt-md md:mt-(--layout-section-gap)") : hasSidebar && (local ? "mt-md @min-[56rem]:mt-0" : "mt-md lg:mt-0")),
         content.className,
         classNames?.content,
       )}>

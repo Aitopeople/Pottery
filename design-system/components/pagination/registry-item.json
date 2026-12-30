@@ -5,13 +5,18 @@
   "i18n": { "ko": { "description": "페이지 이동. 현재 페이지 주변 5개 번호와 이전·다음을 보여준다" } },
   "registryDependencies": ["utils", "pottery-provider", "button"],
   "files": [
+    {"path":"pagination-controls.tsx","target":"pagination-controls.tsx","type":"registry:ui"},
     { "path": "pagination.tsx", "target": "pagination.tsx", "type": "registry:ui" },
     { "path": "pagination.stories.tsx", "target": "pagination.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
+    "features": {
+      "controls":{"files":["pagination-controls.tsx"],"api":["PageSize","PageJump"],"capabilities":["pagination.controls"],"standalone":{}}},
     "contract": {
       "version": 2,
       "capabilities": [
+        {"id":"pagination.controls","search":["페이지 크기","페이지 직접 이동","page size","jump to page"],"exports":["PageSize","PageJump"],"mode":"composable","summary":"Select page size or jump to a page"},
+        {"id":"pagination.unknown","search":["총계 없는 페이지 이동","unknown total"],"exports":["Pagination"],"mode":"built-in","summary":"Page through results without a total"},
         {
           "id": "pagination.pages",
           "exports": ["Pagination", "PaginationLinks"],
@@ -21,6 +26,8 @@
         }
       ],
       "verificationCases": [
+        {"id":"pagination.controls-unit","capabilities":["pagination.controls"],"given":"Select page size or jump to a page","action":"Run the referenced test.","expected":"separates page size from direct page requests","evidence":{"kind":"unit","file":"pagination-controls.test.tsx","test":"separates page size from direct page requests"}},
+        {"id":"pagination.unknown-unit","capabilities":["pagination.unknown"],"given":"Page through results without a total","action":"Run the referenced test.","expected":"uses explicit boundaries when the total is unknown","evidence":{"kind":"unit","file":"pagination.test.tsx","test":"uses explicit boundaries when the total is unknown"}},
         {
           "id": "pagination.unit",
           "capabilities": ["pagination.pages"],
@@ -66,6 +73,8 @@
         }
       ],
       "examples": [
+        {"id":"pagination.controls-example","capabilities":["pagination.controls"],"summary":"Select page size or jump to a page","target":"pagination.stories.tsx::DirectJump"},
+        {"id":"pagination.unknown-example","capabilities":["pagination.unknown"],"summary":"Page through results without a total","target":"pagination.stories.tsx::UnknownTotal"},
         {
           "id": "pagination.example-links",
           "capabilities": ["pagination.pages"],
@@ -89,7 +98,7 @@
         "when": {"en": "Each page has a shareable URL.", "ko": "페이지별 주소를 공유하거나 새 탭에서 열 수 있다."}
       }
     ],
-    "exports": ["Pagination", "PaginationLinks"],
+    "exports": ["Pagination", "PaginationLinks", "PageSize", "PageJump"],
     "tokens": ["color.primary.fg", "color.primary.subtle", "spacing.2xs", "spacing.xs", "spacing.control-sm", "spacing.touch", "color.fg.subtle", "text.body-sm"], "client": true
   }
 }

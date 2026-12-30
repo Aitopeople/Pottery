@@ -441,3 +441,27 @@ it("can prevent a preset crossing an unavailable day", async () => {
     isDateDisabled={d => d.getDate() === 6} />);
   expect((await screen.findByRole("button", {name:"Last 7 days"})).hasAttribute("disabled")).toBe(true);
 });
+
+it("discards typed dates on outside dismissal when explicit confirmation is requested", async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<><DateRangePicker aria-label="Order date" today={today} onChange={onChange} commitOnDismiss={false} /><p>Outside</p></>);
+  await openPicker(user);
+  await user.keyboard("2026-11-01");
+  await user.tab();
+  await user.keyboard("2026-11-30");
+  await user.click(screen.getByText("Outside"));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+it("parses custom drafts while keeping calendar submission values", async () => {
+  const change=vi.fn();
+  render(<DateRangePicker defaultOpen defaultValue={{from:today,to:today}} onChange={change}
+    inputFormat={{format:d=>"day "+d.getDate(),parse:s=>s==="day 8"?new Date(2026,11,8):s==="day 9"?today:null,placeholder:"day",inputMode:"text"}}/>);
+  const start=await screen.findByRole("textbox",{name:"Start date"});
+  expect((start as HTMLInputElement).value).toBe("day 9");
+  fireEvent.change(start,{target:{value:"day 8"}});
+  fireEvent.keyDown(start,{key:"Enter"});
+  await waitFor(()=>expect(lastChange(change)?.from).toEqual([2026,12,8]));
+});

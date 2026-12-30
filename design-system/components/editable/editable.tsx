@@ -24,13 +24,15 @@ export interface EditableProps {
   onSave?: (next: string, previous: string, signal: AbortSignal) => void | Promise<void>;
   /** Emitted after a successful save. Controlled callers apply the new value here. */
   onValueChange?: (next: string) => void;
+  /** Observe local edits without committing them. Null signals save or cancellation. */
+  onDraftChange?: (text: string | null) => void;
   validate?: (draft: string) => string | undefined;
   disabled?: boolean;
   labels?: Partial<typeof english>;
   className?: string;
 }
 
-export function Editable({ label, value, defaultValue = "", onSave, onValueChange, validate, disabled = false, labels, className }: EditableProps) {
+export function Editable({ label, value, defaultValue = "", onSave, onValueChange, onDraftChange, validate, disabled = false, labels, className }: EditableProps) {
   const l = useLabels(allLabels, labels);
   const [local, setLocal] = React.useState(defaultValue);
   const current = value ?? local;
@@ -93,6 +95,7 @@ export function Editable({ label, value, defaultValue = "", onSave, onValueChang
     restore.current = !!root.current?.contains(root.current.ownerDocument.activeElement);
     setProblem(undefined);
     setDraft(null);
+    onDraftChange?.(null);
   };
 
   async function submit() {
@@ -142,6 +145,7 @@ export function Editable({ label, value, defaultValue = "", onSave, onValueChang
             readOnly={saving || conflict} value={draft.text}
             onChange={event => {
               setDraft({ base: current, text: event.currentTarget.value });
+              onDraftChange?.(event.currentTarget.value);
               setProblem(undefined);
             }}
             onKeyDown={event => {

@@ -20,3 +20,15 @@ it("blocks invalid submission then submits corrected data once", async () => {
   expect(screen.queryByText("Required")).toBeNull();
   expect(submit).toHaveBeenCalledTimes(1);
 });
+
+it("blocks repeated submission only while the owner is pending", async () => {
+  const user = userEvent.setup();
+  const save = vi.fn();
+  const form = (pending: boolean) => <Form pending={pending} onSubmit={e => { e.preventDefault(); save(); }}><button>Save</button></Form>;
+  const view = render(form(true));
+  await user.click(screen.getByRole("button"));
+  expect(save).not.toHaveBeenCalled();
+  view.rerender(form(false));
+  await user.click(screen.getByRole("button"));
+  expect(save).toHaveBeenCalledTimes(1);
+});

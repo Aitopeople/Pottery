@@ -41,6 +41,7 @@ export interface FileUploadProps {
   fileKey?: (file: File) => string;
   files?: File[];
   renderFile?: (file: File, index: number) => React.ReactNode;
+  onFilesDelta?: (change: { added: File[]; removed: File[]; files: File[]; reason: "add" | "remove" | "reset" }) => void;
   onFilesChange?: (files: File[]) => void;
   /** Files already attached when the form opens. They skip new-file checks. */
   defaultFiles?: File[];
@@ -102,7 +103,7 @@ export function validateFiles(incoming: File[], { accept, multiple = true, maxSi
   return { accepted: added, error: [...new Set(errors)].join(" ") || undefined };
 }
 
-export function FileUpload({ accept, multiple = true, maxSizeMB, maxFiles, maxTotalMB, fileKey, files: controlled, renderFile, onFilesChange, defaultFiles, name, required, autoFocus, disabled, labels, className }: FileUploadProps) {
+export function FileUpload({ accept, multiple = true, maxSizeMB, maxFiles, maxTotalMB, fileKey, files: controlled, renderFile, onFilesChange, onFilesDelta, defaultFiles, name, required, autoFocus, disabled, labels, className }: FileUploadProps) {
   const l = useLabels(allLabels, labels);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const zoneRef = React.useRef<HTMLButtonElement>(null);
@@ -111,7 +112,11 @@ export function FileUpload({ accept, multiple = true, maxSizeMB, maxFiles, maxTo
   const refocus = React.useRef<number>(undefined);
   const [inner, setInner] = React.useState<File[]>(() => (multiple ? defaultFiles : defaultFiles?.slice(0, 1)) ?? []);
   const files = controlled ?? inner;
-  const setFiles = (next: File[]) => {
+  const setFiles = (next: File[], reason: "add" | "remove" | "reset") => {
+    if (onFilesDelta) {
+      const previous = new Set(files), current = new Set(next);
+      onFilesDelta({ reason, files: next, added: next.filter(f => !previous.has(f)), removed: files.filter(f => !current.has(f)) });
+    }
     if (!controlled) setInner(next);
   };
   const [dragging, setDragging] = React.useState(false);
@@ -127,7 +132,7 @@ export function FileUpload({ accept, multiple = true, maxSizeMB, maxFiles, maxTo
   }, [files, name]);
   useFormReset(zoneRef, () => {
     const reset = (multiple ? defaultFiles : defaultFiles?.slice(0, 1)) ?? [];
-    setFiles(reset);
+    setFiles(reset, "reset");
     if (controlled) onFilesChange?.(reset);
     setError(undefined);
   });
@@ -140,13 +145,13 @@ export function FileUpload({ accept, multiple = true, maxSizeMB, maxFiles, maxTo
     setError(error);
     if (!accepted.length) return;
     const next = multiple ? [...files, ...accepted] : accepted;
-    setFiles(next);
+    setFiles(next, "add");
     onFilesChange?.(next);
   };
   const remove = (index: number) => {
     const next = files.filter((_, i) => i !== index);
     setError(undefined);
-    setFiles(next);
+    setFiles(next, "remove");
     onFilesChange?.(next);
     // The pressed button is gone: move focus to the file that took its place, the one before it, or the drop zone.
     refocus.current = next.length ? Math.min(index, next.length - 1) : -1;

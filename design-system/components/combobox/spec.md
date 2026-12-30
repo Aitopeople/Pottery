@@ -18,6 +18,8 @@ Define the allowed values, label identity and single or multiple selection. Use 
 
 ## Usage
 
+For multiple selection choose selectionOrder fixed (default), first or on-reopen. This only reorders the options. Keep free text in Autocomplete when the product accepts entries outside the list.
+
 - Use when there are enough options that search is needed (roughly 10 or more, or names people know by heart).
 - Use Select for a short list people scan rather than search, and Autocomplete when values outside the list are allowed.
 - Pass `options` as `{ label, value }`; `onValueChange` receives the whole option, or `null` when cleared. To control it, pass `value` as an option or `null`.

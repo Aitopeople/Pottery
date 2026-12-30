@@ -8,6 +8,8 @@ Define credential purpose, autocomplete hints and validation. Never include the 
 
 ## Usage
 
+Set `autoComplete` to `current-password` or `new-password`. Let the service decide validity. Associate server feedback through Field or `aria-describedby` alongside the visible rule list.
+
 - Turning off `revealable` while a password is visible hides it immediately. Turning the option back on leaves it hidden.
 - Use it for every password: signing in, setting a new one, confirming one before a risky action. For a one-time code use InputOTP; for a personal value that is shown only on request (a phone number) use MaskedValue.
 - Put it in a Field with a FieldLabel, as you would an Input. `value` and `onChange(value)` are the password as typed.

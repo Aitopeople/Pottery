@@ -11,10 +11,14 @@ export function HoverCardTrigger({ className, ...props }: WithClass<React.Compon
   return <Base.Trigger className={cn("cn-trigger", className)} {...props} />;
 }
 
-export function HoverCardContent({ className, sideOffset = 6, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>> & { sideOffset?: number }) {
+export function HoverCardContent({ className, sideOffset = 6, portalContainer, positionerProps, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>> & {
+  sideOffset?: number;
+  portalContainer?: React.ComponentProps<typeof Base.Portal>["container"];
+  positionerProps?: Omit<React.ComponentProps<typeof Base.Positioner>, "children" | "sideOffset">;
+}) {
   return (
-    <RegionPortal of={Base.Portal}>
-      <Base.Positioner className="cn-positioner" sideOffset={sideOffset}>
+    <RegionPortal of={Base.Portal} container={portalContainer}>
+      <Base.Positioner className="cn-positioner" {...positionerProps} sideOffset={sideOffset}>
         <Base.Popup data-slot="hover-card" className={cn("cn-popup", className)} {...props} />
       </Base.Positioner>
     </RegionPortal>

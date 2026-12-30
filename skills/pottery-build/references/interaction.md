@@ -39,3 +39,24 @@ Check `pottery info <name> --api --json` and the installed types. Add just the m
 - ItemList, Chip, SearchField, TabsScroll and Rating work independently. Sidebar rails, toast placement, Carousel controls and SimpleGrid column flow are optional. Preserve reading order.
 
 When investigating a repeated pattern, the dashboard’s optional Button usage view separates declared variants and estimated borders in mounted rows. Treat counts as context. Reuse existing evidence for unchanged paths. Inspect changed transitions in context. Styling differences alone need no new checks.
+
+## Combining controls
+
+Start from the interaction. Inspect `pottery info <name> --api --json` when you need its modules. For a combination, preview only the requested parts, for example `pottery add context-menu --with check,submenu --dry-run --json`. The host, appearance and action order remain product choices. Keep native links and custom controls available.
+
+- For a custom focus target, use Field's standard association or `useFieldParts`. Reveal a hidden step before moving focus from ErrorSummary. Choose the top layer's dismissal and a surviving return target. A local portal is optional.
+- Separate typing, selection and persistence. Keep IME text out of remote requests until composition ends. `latestOptions` can be installed alone with `pottery add combobox --with only:request`. Keep the submitted filter snapshot distinct from later edits. Invalidate a disclosure when identity or permission changes.
+- Use the same permission and ordering decisions for a pointer move and a menu command. Check or radio items and submenus can be used independently. Preserve action order when changing visibility.
+- Label an unknown value or time honestly. Choose supporting visuals, citations and attachments separately. Keep stable keys and use `historyKey` for older messages prepended while reading.
+
+Reuse relevant evidence from the affected flow. These choices require no new page template, visual quota or additional review pass.
+
+## AI revisions
+
+Use `ai-label` for visible, localized attribution beside the actual output, such as one field, cell or paragraph. Match generated, assisted and edited wording to known origin. Keep a human edit distinguishable from the original. Use a transient generating signal only while work is active. Color, animation and icons are optional.
+
+Choose `--with explanation` to open real sources, limitations and scope without triggering a sort, selection or submission. Keep the explanation reachable beside a disabled control. Use `--with only:revision` for useAIRevision without visual components. Key it by record and source version. Cancel stale requests and stop the transport separately. Keep candidates separate from edited values until an explicit choice. Restoring the accepted source, accepting a suggestion and authorizing an external action are distinct. Preserve any review the task requires. Do not infer permission or legal compliance from a label.
+
+## Small additions
+
+Search for FieldCount or FieldWarning when guidance is independent of validity, Pagination when totals are unknown, and useTabDismiss or useHeaderSpace for contextual navigation. Compose Toolbar batch actions with explicit IDs, keeping all-matching operations with the server. CopyButton reports real write results. Choose an existing pattern when useful and adapt the layout freely. Reuse the relevant test or preview without adding a review step for each option.

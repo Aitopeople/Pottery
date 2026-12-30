@@ -8,6 +8,8 @@ Choose the anchored edge, task, trigger and dismissal rules. For a centered inte
 
 ## Usage
 
+`SheetContent` accepts `portalContainer` independently of `side`. Keep parent layers mounted until child dismissal completes. Use `finalFocus` when returning to a replacement trigger.
+
 - Use to view or edit one item's details while the list stays in view.
 - For a short input or confirmation, use Dialog. On mobile, use Drawer.
 - Put the close action in SheetFooter so there is always a visible way out.

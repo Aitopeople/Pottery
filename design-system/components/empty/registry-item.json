@@ -12,6 +12,7 @@
     "button"
   ],
   "files": [
+    {"path":"empty-boundary.tsx","target":"empty-boundary.tsx","type":"registry:ui"},
     {
       "path": "empty.tsx",
       "target": "empty.tsx",
@@ -24,9 +25,12 @@
     }
   ],
   "meta": {
+    "features": {
+      "boundary":{"files":["empty-boundary.tsx"],"api":["ErrorBoundary"],"capabilities":["empty.boundary"],"standalone":{}}},
     "contract": {
       "version": 2,
       "capabilities": [
+        {"id":"empty.boundary","search":["렌더링 실패","오류 경계","error boundary"],"exports":["ErrorBoundary"],"mode":"composable","summary":"Recover a failed subtree without resetting its neighbors"},
         {
           "id": "empty.content",
           "search": ["빈 상태", "Empty state"],
@@ -37,6 +41,7 @@
         }
       ],
       "verificationCases": [
+        {"id":"empty.boundary-unit","capabilities":["empty.boundary"],"given":"Recover a failed subtree without resetting its neighbors","action":"Run the referenced test.","expected":"retries the failed subtree without unmounting its sibling","evidence":{"kind":"unit","file":"empty-boundary.test.tsx","test":"retries the failed subtree without unmounting its sibling"}},
         {
           "id": "empty.unit",
           "capabilities": ["empty.content"],
@@ -94,8 +99,7 @@
       }
     ],
     "exports": [
-      "Empty"
-    ],
+      "Empty", "ErrorBoundary"],
     "tokens": [
       "spacing.xl",
       "color.fg.subtle",

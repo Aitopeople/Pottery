@@ -7,7 +7,7 @@ const ATTRIBUTES = ["data-color-scheme", "data-motion", "data-page-theme"];
  * this a menu opened in a `data-color-scheme="dark"` section, or on a page with its own theme, would follow the site. The hidden mark stays where
  * the popup is written; each opening reads the attributes around it.
  */
-export function RegionPortal({ of: Portal, children }: { of: React.ElementType; children: React.ReactNode }) {
+export function RegionPortal({ of: Portal, children, container }: { of: React.ElementType; children: React.ReactNode; container?: HTMLElement | ShadowRoot | React.RefObject<HTMLElement | ShadowRoot | null> | null }) {
   const mark = React.useRef<HTMLSpanElement>(null);
   const inherit = React.useCallback((portal: HTMLElement | null) => {
     if (!portal) return;
@@ -20,7 +20,7 @@ export function RegionPortal({ of: Portal, children }: { of: React.ElementType; 
   return (
     <>
       <span ref={mark} hidden />
-      <Portal ref={inherit}>{children}</Portal>
+      <Portal ref={inherit} container={container}>{children}</Portal>
     </>
   );
 }

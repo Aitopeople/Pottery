@@ -32,6 +32,7 @@
     "contract": {
       "version": 2,
       "capabilities": [
+        {"id":"date-picker.format","search":["날짜 표시 형식","date display"],"exports":["DatePicker"],"mode":"built-in","summary":"Format a date independently of submission"},
         {
           "id": "date-picker.date",
           "props": ["DatePicker.minDate", "DatePicker.maxDate", "DatePicker.isDateDisabled", "DatePicker.calendarProps", "DatePicker.directInput"],
@@ -42,6 +43,7 @@
         }
       ],
       "verificationCases": [
+        {"id":"date-picker.format-unit","capabilities":["date-picker.format"],"given":"Format a date independently of submission","action":"Run the referenced test.","expected":"formats the closed date independently of native input","evidence":{"kind":"unit","file":"date-picker.test.tsx","test":"formats the closed date independently of native input"}},
         {
           "id": "date-picker.unit",
           "capabilities": ["date-picker.date"],

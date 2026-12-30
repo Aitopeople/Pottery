@@ -8,6 +8,8 @@ Collect current issues in reading order and supply the affected field targets. U
 
 ## Usage
 
+`revealField(id)` can expand a section or select a step. Resolve after any asynchronous mount. The latest link owns the focus request. Use `onRevealError` for a rejected operation and `focusKey` to revisit a submitted set of errors.
+
 - Use it on a form with more than a couple of fields, after a submit that fails validation. Put it at the top of the form, above the first field, and render it only after a submit: `errors` empty renders nothing.
 - Pass one entry per invalid field, in the order the fields appear. Prefer the control's own `id`. For a group (`fieldset`), focus moves to its first available control, skipping hidden and disabled controls.
 - Write each `message` exactly as the error shown next to the field (`FieldError`), saying what to do: "Enter a price of 100 or more", not "Invalid price".

@@ -24,6 +24,7 @@
   ],
   "dependencies": ["lucide-react"],
   "files": [
+    {"path":"page-shell-space.ts","target":"page-shell-space.ts","type":"registry:ui"},
     {
       "path": "page-shell.tsx",
       "target": "page-shell.tsx",
@@ -36,15 +37,19 @@
     }
   ],
   "meta": {
+    "features": {
+      "space":{"files":["page-shell-space.ts"],"api":["useHeaderSpace"],"capabilities":["page-shell.space"],"standalone":{}}},
     "contract": {
       "version": 2,
       "capabilities": [
+        {"id":"page-shell.space","search":["제목 잘림","헤더 공간","header clipping"],"exports":["useHeaderSpace"],"mode":"composable","summary":"Observe header space and clipped content"},
         {
           "id": "page-shell.rhythm",
+          "search": ["헤더 여백 분리","independent header gap"],
           "exports": ["PageShell"],
           "mode": "built-in",
           "summary": "Set content spacing independently of outer padding",
-          "caller": "Use sectionGap to set the rhythm between direct children."
+          "caller": "Use sectionGap to set the rhythm between direct children. Choose header distance separately from inner section gaps and link dismissal."
         },
         {
           "id": "page-shell.regions",
@@ -61,6 +66,7 @@
         }
       ],
       "verificationCases": [
+        {"id":"page-shell.space-unit","capabilities":["page-shell.space"],"given":"Observe header space and clipped content","action":"Run the referenced test.","expected":"observes overflow without rewriting the title","evidence":{"kind":"unit","file":"page-shell-space.test.tsx","test":"observes overflow without rewriting the title"}},
         {"id":"page-shell.composition-unit","capabilities":["page-shell.regions"],"given":"A narrow navigation panel is open","action":"Run the referenced test.","expected":"Hands focus to the visible current destination on widening","evidence":{"kind":"unit","file":"page-shell.test.tsx","test":"hands focus to the visible current destination on widening"}},
         {
           "id": "page-shell.rhythm-unit",
@@ -109,6 +115,7 @@
         }
       ],
       "examples": [
+        {"id":"page-shell.space-example","capabilities":["page-shell.space"],"summary":"Observe header space and clipped content","target":"page-shell.stories.tsx::HeaderSpace"},
         {"id":"page-shell.example-navigation","capabilities":["page-shell.regions","page-shell.layout"],"summary":"Workspace header with independent navigation","target":"page-shell.stories.tsx::WorkspaceNavigation"},
         {
           "id": "page-shell.example-rhythm",
@@ -151,8 +158,7 @@
     ],
     "exports": [
       "AppSurface",
-      "PageShell"
-    ],
+      "PageShell", "useHeaderSpace"],
     "tokens": [
       "spacing.section", "layout.page-top",
       "layout.content-bottom",

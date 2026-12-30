@@ -31,13 +31,15 @@
       "capabilities": [
         {
           "id": "overflow.excess",
+          "search": ["우선 노출 동작","overflow priority"],
           "exports": ["Overflow"],
           "mode": "built-in",
           "summary": "Place excess actions within reach when space is limited",
-          "caller": "Choose stable IDs, labels, order, availability and handlers."
+          "caller": "Choose stable IDs, labels, order, availability and handlers. Keep high-priority actions visible without reordering peers."
         }
       ],
       "verificationCases": [
+        {"id":"overflow.excess.composition","capabilities":["overflow.excess"],"given":"An isolated component fixture","action":"Narrow a row with a high priority action.","expected":"The priority action stays visible in source order.","evidence":{"kind":"unit","file":"overflow.test.tsx","test":"preserves caller order while giving a later command priority"}},
         {
           "id": "overflow.unit",
           "capabilities": ["overflow.excess"],

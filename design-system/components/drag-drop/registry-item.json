@@ -40,9 +40,11 @@
           "mode": "built-in",
           "summary": "Apply caller permissions at drop time, including reordering within a zone",
           "uses": ["drag-drop.move"]
-        }
+        },
+        {"id":"drag-drop.order","search": ["키보드 순서 변경","reorder by command","명령으로 항목 이동","reorder without dragging"],"exports":["applyDragMove"],"mode":"composable","summary":"Apply a move from a command or pointer without mutating the original order","caller":"Check permissions and decide when to persist the resulting order."}
       ],
       "verificationCases": [
+        {"id":"drag-drop.commands","capabilities":["drag-drop.order"],"given":"Two lists with stable item identities","action":"Move an item, then try a missing destination.","expected":"A stale move preserves the original order.","evidence":{"kind":"unit","file":"drag-drop.test.tsx","test":"applies the same immutable order for commands and drops, preserving stale moves"}},
         {
           "id": "drag-drop.unit",
           "capabilities": ["drag-drop.move"],
@@ -136,6 +138,7 @@
       "DragDrop",
       "Draggable",
       "DragHandle",
+      "applyDragMove",
       "Droppable",
       "Sortable",
       "DragOverlay",

@@ -1,7 +1,7 @@
 {
   "groups": [
     {"en":"Layout","ko":"배치","items":["aspect-ratio","box","center","container","flex","grid","page-shell","resizable","scroll-area","section","separator","simple-grid","spacer","stack","wrap"]},
-    {"en":"Actions","ko":"동작","items":["button","button-group","command","context-menu","drag-drop","dropdown-menu","menubar","overflow","toggle","toggle-group","toolbar"]},
+    {"en":"Actions","ko":"동작","items":["button","button-group","command","context-menu","copy-button","drag-drop","dropdown-menu","menubar","overflow","toggle","toggle-group","toolbar"]},
     {"en":"Inputs","ko":"입력","items":["autocomplete","date-picker","date-range-picker","editable","field","fieldset","file-upload","filter-bar","form","input","input-group","input-otp","label","number-field","password-field","tags-input","textarea","time-field"]},
     {"en":"Selection","ko":"선택","items":["calendar","checkbox","checkbox-group","combobox","native-select","radio-group","select","slider","switch"]},
     {"en":"Navigation","ko":"탐색","items":["breadcrumb","carousel","navigation-menu","pagination","sidebar","stepper","tabs","tree"]},
@@ -9,7 +9,7 @@
     {"en":"Data visualization","ko":"데이터 시각화","items":["chart","meter","sparkline"]},
     {"en":"Feedback","ko":"상태와 피드백","items":["alert","empty","error-summary","progress","skeleton","spinner","toast"]},
     {"en":"Overlays","ko":"보조 창","items":["alert-dialog","dialog","drawer","hover-card","popover","sheet","tooltip"]},
-    {"en":"Communication","ko":"메시지와 출처","items":["attachment","bubble","marker","message","message-scroller","trace"]},
+    {"en":"Communication","ko":"메시지와 출처","items":["ai-label","attachment","bubble","marker","message","message-scroller","trace"]},
     {"en":"Language and direction","ko":"언어와 읽기 방향","items":["direction","pottery-provider"]}
   ],
   "topics": [
@@ -96,7 +96,11 @@
       "links": [
         "dialog.focus",
         "popover.anchor",
-        "tabs.boundaries"
+        "tabs.boundaries",
+        "alert-dialog.decision",
+        "sheet.edge",
+        "drawer.panel",
+        "hover-card.preview"
       ]
     },
     {
@@ -129,7 +133,10 @@
       "links": [
         "pottery-provider.locale",
         "direction.reading-order",
-        "time-field.time"
+        "time-field.time",
+        "number-field.numeric",
+        "date-range-picker.range",
+        "timeline.events"
       ]
     },
     {
@@ -147,7 +154,10 @@
         "chart.legend",
         "chart.scale",
         "chart.values",
-        "stat.units"
+        "stat.units",
+        "description-list.terms",
+        "stat.comparison",
+        "slider.thumbs"
       ]
     },
     {
@@ -166,7 +176,10 @@
         "autocomplete.suggestions",
         "combobox.selection",
         "filter-bar.filters",
-        "command.commands"
+        "command.commands",
+        "combobox.request",
+        "select.option",
+        "tags-input.tags"
       ]
     },
     {
@@ -201,7 +214,9 @@
         "form.submission",
         "field.feedback",
         "error-summary.errors",
-        "tabs.panels"
+        "tabs.panels",
+        "field.parts",
+        "password-field.visibility"
       ]
     },
     {
@@ -218,7 +233,9 @@
       "links": [
         "editable.edit",
         "table.editing",
-        "sheet.edge"
+        "sheet.edge",
+        "drag-drop.order",
+        "masked-value.disclosure"
       ]
     },
     {
@@ -235,7 +252,9 @@
       "links": [
         "sidebar.navigation",
         "tree.reveal",
-        "page-shell.regions"
+        "page-shell.regions",
+        "navigation-menu.links",
+        "page-shell.rhythm"
       ]
     },
     {
@@ -290,7 +309,153 @@
         "skeleton.placeholder",
         "empty.content",
         "alert.notice",
-        "filter-bar.filters"
+        "filter-bar.filters",
+        "message.content",
+        "message-scroller.anchor"
+      ]
+    },
+    {
+      "kind": "patterns",
+      "id": "commands",
+      "title": {
+        "en": "Commands across menus",
+        "ko": "메뉴와 도구 모음 조합"
+      },
+      "text": {
+        "en": "Choose checks, a single choice or a submenu separately. Keep action order predictable as space changes. Offer a visible alternative to a context menu.",
+        "ko": "체크, 단일 선택, 하위 메뉴를 필요한 만큼 조합합니다. 폭이 바뀌어도 동작 순서를 유지하고 문맥 메뉴와 같은 동작을 보이는 버튼에서도 제공합니다."
+      },
+      "links": [
+        "toolbar.controls",
+        "overflow.excess",
+        "context-menu.check",
+        "context-menu.radio",
+        "context-menu.submenu",
+        "menubar.check",
+        "menubar.radio",
+        "menubar.submenu"
+      ]
+    },
+    {
+      "kind": "patterns",
+      "id": "ai",
+      "title": {
+        "en": "AI attribution and revision",
+        "ko": "AI 생성 표시와 초안 검토"
+      },
+      "text": {
+        "en": "Label just the generated value. Explain its origin with real evidence. Keep edits during regeneration. Stop, restore, replace and approve are separate choices.",
+        "ko": "생성한 값에만 글자로 표시합니다. 확인된 출처를 설명하고 다시 생성하는 동안 편집한 값을 보존합니다. 중지·복원·교체·승인을 각각 선택합니다."
+      },
+      "links": [
+        "ai-label.label",
+        "ai-label.explanation",
+        "ai-label.revision",
+        "message.content"
+      ]
+    },
+    {
+      "kind": "patterns",
+      "id": "drafts",
+      "title": {
+        "en": "Drafts, guidance and limits",
+        "ko": "입력 초안과 경고·분량 안내"
+      },
+      "text": {
+        "en": "Count without truncating text during composition. Associate advice separately from blocking errors. Pair a slider with a numeric draft or attach custom date parsing when needed.",
+        "ko": "한글 조합 중 값을 자르지 않고 분량을 표시합니다. 경고와 오류를 구분하고 숫자 직접 입력이나 날짜 해석을 필요에 따라 조합합니다."
+      },
+      "links": [
+        "field.warning",
+        "field.count",
+        "field.parts",
+        "slider.thumbs",
+        "number-field.numeric",
+        "date-picker.format",
+        "date-range-picker.input-format"
+      ]
+    },
+    {
+      "kind": "patterns",
+      "id": "results",
+      "title": {
+        "en": "Result scope and batch actions",
+        "ko": "검색 범위와 일괄 작업"
+      },
+      "text": {
+        "en": "Keep the query while switching to selection actions. Distinguish listed IDs from all matching rows. Preserve failures for retry. Show totals only when known.",
+        "ko": "일괄 작업으로 전환해도 검색 조건을 유지합니다. 선택한 ID와 검색 결과 전체를 구분하고 실패 항목을 재시도합니다. 총계는 확인된 경우에만 표시합니다."
+      },
+      "links": [
+        "filter-bar.search",
+        "table.selection",
+        "table.matching",
+        "toolbar.batch",
+        "pagination.unknown",
+        "pagination.controls",
+        "combobox.order"
+      ]
+    },
+    {
+      "kind": "patterns",
+      "id": "responsive",
+      "title": {
+        "en": "Navigation in limited space",
+        "ko": "좁은 영역의 탐색과 동작"
+      },
+      "text": {
+        "en": "Measure title clipping before moving actions. Distinguish links, tabs and commands. Return focus after removing a tab or closing the top panel.",
+        "ko": "제목이 잘리는지 관찰하고 동작을 옮길 위치를 정합니다. 링크·탭·명령을 구분하고 닫은 뒤 초점을 돌려줍니다."
+      },
+      "links": [
+        "page-shell.space",
+        "breadcrumb.path",
+        "overflow.excess",
+        "tabs.dismiss",
+        "sidebar.navigation",
+        "tree.hierarchy",
+        "button-group.split",
+        "typography.link"
+      ]
+    },
+    {
+      "kind": "patterns",
+      "id": "recover",
+      "title": {
+        "en": "Progress, copy and recovery",
+        "ko": "진행·복사와 실패 복구"
+      },
+      "text": {
+        "en": "Report the real outcome. Keep file transfer, per-file recovery and rendering errors independent. Keep editable content outside the failing subtree.",
+        "ko": "실제 처리 결과를 알립니다. 파일별 진행과 재시도, 화면 렌더링 오류를 따로 처리하고 편집값은 실패 영역 밖에서 유지합니다."
+      },
+      "links": [
+        "copy-button.copy",
+        "code-block.fold",
+        "file-upload.delta",
+        "progress.units",
+        "empty.boundary",
+        "alert.notice"
+      ]
+    },
+    {
+      "kind": "patterns",
+      "id": "context",
+      "title": {
+        "en": "Density and contextual guidance",
+        "ko": "구역별 밀도와 상황별 도움말"
+      },
+      "text": {
+        "en": "Scope size and heading depth locally. Keep hints short. Put longer, interactive guidance in a popover. Use a panel for multi-step work when it benefits the task.",
+        "ko": "기본 크기와 제목 단계를 구역별로 정합니다. 짧은 힌트와 조작 가능한 설명을 구분하고 필요한 경우 여러 단계를 패널로 연결합니다."
+      },
+      "links": [
+        "box.scope",
+        "section.outline",
+        "tooltip.delay",
+        "popover.anchor",
+        "sheet.edge",
+        "stepper.steps"
       ]
     }
   ]

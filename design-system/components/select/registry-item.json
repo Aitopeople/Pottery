@@ -15,11 +15,12 @@
       "capabilities": [
         {
           "id": "select.option",
+          "search": ["선택값 표시","selected value renderer"],
           "props": ["Select.options"],
           "exports": ["Select"],
           "mode": "built-in",
           "summary": "Choose a value from a popup of options",
-          "caller": "Provide option labels, values, ordering, availability and initial selection."
+          "caller": "Provide option labels, values, ordering, availability and initial selection. Provide a label for the saved value even when the current options omit it."
         },
         {
           "id": "select.navigation",
@@ -30,6 +31,7 @@
         }
       ],
       "verificationCases": [
+        {"id":"select.option.composition","capabilities":["select.option"],"given":"An isolated component fixture","action":"Replace the options while keeping the selection.","expected":"The saved choice still has a readable label.","evidence":{"kind":"unit","file":"select.test.tsx","test":"uses an independent trigger label when remote choices change"}},
         {
           "id": "select.unit",
           "capabilities": ["select.option"],

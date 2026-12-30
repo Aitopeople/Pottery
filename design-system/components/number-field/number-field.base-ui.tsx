@@ -19,9 +19,11 @@ export interface NumberFieldProps extends Omit<React.ComponentProps<typeof BaseN
   labels?: Partial<typeof defaultLabels>;
   className?: string;
   "aria-label"?: string;
+  /** Observe editing text independently of the localized numeric value. */
+  inputProps?: Omit<React.ComponentProps<typeof BaseNumberField.Input>, "value" | "defaultValue" | "className">;
 }
 
-export function NumberField({ labels, className, "aria-label": ariaLabel, ...props }: NumberFieldProps) {
+export function NumberField({ inputProps, labels, className, "aria-label": ariaLabel, ...props }: NumberFieldProps) {
   const l = useLabels(allLabels, labels);
   return (
     <BaseNumberField.Root data-slot="number-field" {...props}>
@@ -29,7 +31,7 @@ export function NumberField({ labels, className, "aria-label": ariaLabel, ...pro
         <BaseNumberField.Decrement className="cn-button" aria-label={l.decrement}>
           <PotteryIcon name="subtract" glyph={Minus} size="sm" className="shrink-0" />
         </BaseNumberField.Decrement>
-        <BaseNumberField.Input className="cn-input" aria-label={ariaLabel} aria-roledescription={l.role} />
+        <BaseNumberField.Input className="cn-input" aria-label={ariaLabel} aria-roledescription={l.role} {...inputProps} />
         <BaseNumberField.Increment className="cn-button" aria-label={l.increment}>
           <PotteryIcon name="add" glyph={Plus} size="sm" className="shrink-0" />
         </BaseNumberField.Increment>

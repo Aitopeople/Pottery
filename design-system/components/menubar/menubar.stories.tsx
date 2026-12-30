@@ -1,3 +1,7 @@
+import { useState } from "react";
+import { MenubarCheckboxItem } from "@/components/ui/menubar-check";
+import { MenubarRadioGroup, MenubarRadioItem } from "@/components/ui/menubar-radio";
+import { MenubarSub, MenubarSubTrigger, MenubarSubContent } from "@/components/ui/menubar-submenu";
 import { Menubar, MenubarContent, MenubarItem, MenubarMenu, MenubarSeparator, MenubarTrigger } from "@/components/ui/menubar";
 import { sample } from "@/lib/sample";
 
@@ -90,3 +94,42 @@ export const FocusVisible = {
     </Menubar>
   ),
 };
+
+function ViewOptions() {
+  const [grid, setGrid] = useState(true);
+  const [period, setPeriod] = useState("day");
+  const [zoom, setZoom] = useState("100%");
+  const labels = sample({
+    en: { view: "View", grid: "Grid", period: "Period", day: "Day", week: "Week", zoom: "Zoom", hidden: "Grid off" },
+    ko: { view: "보기", grid: "격자", period: "기간", day: "일", week: "주", zoom: "확대", hidden: "격자 숨김" },
+  });
+  const commands = (
+    <>
+      <MenubarCheckboxItem checked={grid} onCheckedChange={setGrid}>{labels.grid}</MenubarCheckboxItem>
+      <MenubarRadioGroup value={period} onValueChange={setPeriod} aria-label={labels.period}>
+        <MenubarRadioItem value="day">{labels.day}</MenubarRadioItem>
+        <MenubarRadioItem value="week">{labels.week}</MenubarRadioItem>
+      </MenubarRadioGroup>
+      <MenubarSub>
+        <MenubarSubTrigger>{labels.zoom}</MenubarSubTrigger>
+        <MenubarSubContent>
+          {["100%", "150%"].map(value => <MenubarItem key={value} onClick={() => setZoom(value)}>{value}</MenubarItem>)}
+        </MenubarSubContent>
+      </MenubarSub>
+    </>
+  );
+  const status = <output>{grid ? labels.grid : labels.hidden} · {period === "day" ? labels.day : labels.week} · {zoom}</output>;
+  return (
+    <div className="flex flex-wrap items-center gap-sm">
+      <Menubar>
+        <MenubarMenu>
+          <MenubarTrigger>{labels.view}</MenubarTrigger>
+          <MenubarContent>{commands}</MenubarContent>
+        </MenubarMenu>
+      </Menubar>
+      {status}
+    </div>
+  );
+}
+
+export const Choices = { render: () => <ViewOptions /> };

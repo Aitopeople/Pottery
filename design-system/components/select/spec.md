@@ -18,6 +18,8 @@ Provide option labels, values, ordering, availability and initial selection. Spe
 
 ## Usage
 
+`renderValue(value, option)` formats the closed trigger. A controlled value can outlive a page of options. Look up a saved label when `option` is undefined. Keep `renderOption` independent for the open list.
+
 - Use when there are 5 or more options or screen space is tight. For 4 or fewer, consider RadioGroup.
 - When the list is long enough that people need to search it, use Combobox. When values outside the list are allowed, use Autocomplete.
 - `name` submits the chosen value with the form around it, and `required` stops the submit while nothing is chosen.

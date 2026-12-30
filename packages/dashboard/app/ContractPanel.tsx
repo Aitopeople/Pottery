@@ -31,6 +31,41 @@ export function PurposeSearch({ catalog, previewIds, choose }: Discovery) {
   </details>;
 }
 
+/** Keep the selection local to this component. The CLI resolves prerequisites in the preview. */
+function FeaturePlan({ item }: { item: CatalogItem }) {
+  const { locale } = useLocale();
+  const [choice, setChoice] = useState<string[]>([]);
+  const [only, setOnly] = useState(false);
+  const features = Object.entries(item.features ?? {});
+  if (!features.length) return null;
+  const ko = locale === "ko";
+  const standalone = choice.length > 0 && choice.every(id => item.features?.[id]?.standalone != null);
+  const selection = (only && standalone ? "only:" : "") + choice.join(",");
+  const command = ["pottery add", item.name, ...(choice.length ? ["--with", selection] : []), "--dry-run", "--json"];
+  return <details className="contract-method">
+    <summary>{ko ? "기능 조합 미리보기" : "Preview a combination"}</summary>
+    <p>{ko ? "프로젝트에서 아래 명령을 실행하면 파일을 쓰기 전에 필요한 모듈을 확인할 수 있어요." :
+      "Run the command in your project to inspect required modules before writing files."}</p>
+    {features.map(([id, feature]) => {
+      const cap = item.contract?.capabilities.find(c => feature.capabilities.includes(c.id));
+      const label = cap?.search?.find(term => /[가-힣]/.test(term) === ko) ?? id;
+      return <label className="feature-choice" key={id}>
+        <input type="checkbox" checked={choice.includes(id)} onChange={event => {
+          const checked = event.currentTarget.checked;
+          if ((checked && feature.standalone == null) || (!checked && choice.length === 1)) setOnly(false);
+          setChoice(prev => checked ? [...prev, id] : prev.filter(key => key !== id));
+        }} />
+        <span>{label}{label !== id && <> · <code>{id}</code></>}</span>
+      </label>;
+    })}
+    {standalone && <label className="feature-choice">
+      <input type="checkbox" checked={only} onChange={e => setOnly(e.currentTarget.checked)} />
+      <span>{ko ? "기본 컴포넌트를 제외하고 선택 모듈만 추가" : "Add only these modules without the base component"}</span>
+    </label>}
+    <p aria-live="polite"><code>{command.join(" ")}</code></p>
+  </details>;
+}
+
 export function ContractPanel({ item, tab, previews, current, select, onSaved }: {
   item: CatalogItem;
   tab: "capabilities" | "cases" | "examples";
@@ -120,6 +155,7 @@ export function ContractPanel({ item, tab, previews, current, select, onSaved }:
         <div>{role.when[locale]}</div>
       </div>
     ) : <p className="contract-intro">{tab === "capabilities" ? t.guidance : tab === "cases" ? t.evidence : t.exampleHint}</p>}
+    {tab === "capabilities" && <FeaturePlan key={item.name} item={item} />}
     {tab === "capabilities" && data.capabilities.map(c => <article key={c.id} data-capability={c.id} tabIndex={-1} aria-label={copy(c.summary)}>
       <span className="contract-kind">{t.modes[c.mode]}</span>
       <h3>{copy(c.summary)}</h3>

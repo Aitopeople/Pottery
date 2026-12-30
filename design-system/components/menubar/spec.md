@@ -8,6 +8,8 @@ Choose command groups, keyboard order and enabled actions. Use NavigationMenu to
 
 ## Usage
 
+Choose any of `check`, `radio` and `submenu` with `pottery add menubar --with check,radio,submenu`. Import MenubarCheckboxItem, RadioGroup and RadioItem or the Sub, SubTrigger and SubContent parts with the same prefix from their feature modules. They share DropdownMenu behavior. See the optional Choices example.
+
 - Use for feature-rich editing tools, where each menu holds commands for the current document or view.
 - For navigation on regular screens, use Navigation Menu or Sidebar. For one set of actions, use Dropdown Menu.
 

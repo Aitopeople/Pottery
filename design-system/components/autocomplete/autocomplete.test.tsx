@@ -107,3 +107,16 @@ describe("Autocomplete IME", () => {
     expect(input.value).toBe("Seoul");
   });
 });
+
+it("requests suggestions once after composition and follows later edits", () => {
+  const query = vi.fn();
+  render(<Autocomplete items={[]} aria-label="Find" onQueryChange={query} />);
+  const input = screen.getByLabelText("Find");
+  fireEvent.compositionStart(input);
+  fireEvent.input(input, { target: { value: "한" } });
+  expect(query).not.toHaveBeenCalled();
+  fireEvent.compositionEnd(input);
+  fireEvent.input(input, { target: { value: "한" } });
+  fireEvent.input(input, { target: { value: "" } });
+  expect(query.mock.calls).toEqual([["한"], [""]]);
+});

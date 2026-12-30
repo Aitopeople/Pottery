@@ -11,9 +11,13 @@
     "@base-ui/react"
   ],
   "registryDependencies": [
+    "dropdown-menu",
     "utils"
   ],
   "files": [
+    {"path":"menubar-check.tsx","target":"menubar-check.tsx","type":"registry:ui"},
+    {"path":"menubar-radio.tsx","target":"menubar-radio.tsx","type":"registry:ui"},
+    {"path":"menubar-submenu.tsx","target":"menubar-submenu.tsx","type":"registry:ui"},
     {
       "path": "menubar.base-ui.tsx",
       "target": "menubar.tsx",
@@ -32,13 +36,18 @@
       "capabilities": [
         {
           "id": "menubar.menus",
+          "search": ["메뉴 막대 명령 조합","compose menubar items"],
           "exports": ["Menubar", "MenubarMenu", "MenubarTrigger", "MenubarContent", "MenubarItem", "MenubarSeparator"],
           "mode": "built-in",
           "summary": "Navigate related menus along a bar",
           "caller": "Choose command groups, keyboard order and enabled actions."
-        }
+        },
+        {"id":"menubar.check","search":["메뉴 막대 체크 항목","Menubar checkbox"],"exports":["MenubarCheckboxItem"],"mode":"composable","summary":"Toggle an independent command","caller":"Choose labels, state and which actions close the menu."},
+        {"id":"menubar.radio","search":["메뉴 막대 단일 선택","Menubar radio group"],"exports":["MenubarRadioGroup","MenubarRadioItem"],"mode":"composable","summary":"Select one command in a named group","caller":"Choose labels, state and which actions close the menu."},
+        {"id":"menubar.submenu","search":["메뉴 막대 하위 메뉴","Menubar submenu"],"exports":["MenubarSub","MenubarSubTrigger","MenubarSubContent"],"mode":"composable","summary":"Open a nested command group","caller":"Choose labels, state and which actions close the menu."}
       ],
       "verificationCases": [
+        {"id":"menubar.choices","capabilities":["menubar.check","menubar.radio","menubar.submenu"],"given":"A menu with independent controls","action":"Toggle the grid, open Zoom and select Week.","expected":"The check changes, the submenu opens and the period changes independently.","evidence":{"kind":"unit","file":"menubar.test.tsx","test":"composes independent checks, radio choices and a keyboard submenu"}},
         {
           "id": "menubar.unit",
           "capabilities": ["menubar.menus"],
@@ -94,8 +103,11 @@
           ]
         }
       ],
-      "examples": []
+      "examples": [
+        {"id":"menubar.example-choices","capabilities":["menubar.check","menubar.radio","menubar.submenu"],"summary":"Combine a toggle, a period choice and nested zoom commands.","target":"menubar.stories.tsx::Choices"}
+      ]
     },
+    "features": {"check":{"files":["menubar-check.tsx"],"api":["MenubarCheckboxItem"],"capabilities":["menubar.check"]},"radio":{"files":["menubar-radio.tsx"],"api":["MenubarRadioGroup","MenubarRadioItem"],"capabilities":["menubar.radio"]},"submenu":{"files":["menubar-submenu.tsx"],"api":["MenubarSub","MenubarSubTrigger","MenubarSubContent"],"capabilities":["menubar.submenu"]}},
     "owner": "@design-system",
     "maturity": {
       "base-ui": "beta"
@@ -114,7 +126,8 @@
       "MenubarTrigger",
       "MenubarContent",
       "MenubarItem",
-      "MenubarSeparator"
+      "MenubarSeparator",
+      "MenubarCheckboxItem", "MenubarRadioGroup", "MenubarRadioItem", "MenubarSub", "MenubarSubTrigger", "MenubarSubContent"
     ],
     "tokens": [
       "spacing.touch",

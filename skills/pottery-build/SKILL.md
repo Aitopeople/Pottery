@@ -28,7 +28,7 @@ Request or approved brief, target page or component and relevant project constra
 - **B10** Keep meaning and controls accessible during motion and media failure, including within scenes.
 - **B11** Choose [data forms](references/data-forms.md) for the reader's task. Keep each repeated item identifiable with its own values and actions when lines wrap. For linked views see [charts](references/charts.md).
 - **B12** Let text grow without clipping or filler.
-- **B13** For filters, paging, boards or edits see [tables](references/tables.md).
+- **B13** For [composed controls](references/interaction.md#combining-controls), choose state and focus owners. For AI output, separate attribution, review and execution as in [AI revisions](references/interaction.md#ai-revisions). For filters, paging, boards or edits see [tables](references/tables.md).
 
 ## Steps
 

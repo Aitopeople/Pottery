@@ -8,6 +8,8 @@ Set range, step, unit and rounding policy. Use Input for identifiers with meanin
 
 ## Usage
 
+Pass `locale` and `format` for numeric display. Observe `inputProps.onInput` for the draft text and use `onValueChange` for the parsed number. Use `onValueCommitted` to react when editing finishes. Preserve empty input separately from zero.
+
 - Use for small-range integers such as quantities. For large numbers such as amounts, use Input with inputMode="numeric".
 - Set `min` and `max` whenever the value has limits; the buttons and `Home`/`End` respect them.
 - For an approximate value picked by feel, use Slider (optionally paired with a Number Field for the exact value).

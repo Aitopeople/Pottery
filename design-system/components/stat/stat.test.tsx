@@ -123,3 +123,10 @@ it("does not assume an increase is positive", () => {
   expect(document.querySelector('[data-slot="stat"]')?.getAttribute("data-tone")).toBe("neutral");
   expect(statChange(3, 14)?.tone).toBe("neutral");
 });
+
+it("displays a caller visual and a missing value without calculating a change", () => {
+  render(<Stat label="Total" value={null} previous={1} missingValue="Waiting" visual={<span>Series</span>} />);
+  expect(screen.getByText("Waiting")).toBeTruthy();
+  expect(screen.getByText("Series")).toBeTruthy();
+  expect(document.querySelector("[data-slot=stat-change]")).toBeNull();
+});

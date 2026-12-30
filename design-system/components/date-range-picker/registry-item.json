@@ -34,13 +34,15 @@
     "contract": {
       "version": 2,
       "capabilities": [
+        {"id":"date-range-picker.input-format","search":["기간 입력 형식","custom date parsing"],"exports":["DateRangePicker"],"mode":"built-in","summary":"Parse and format typed dates independently"},
         {
           "id": "date-range-picker.range",
+          "search": ["기간 입력 취소","dismiss range draft"],
           "props": ["DateRangePicker.minDate", "DateRangePicker.maxDate", "DateRangePicker.isDateDisabled", "DateRangePicker.calendarProps", "DateRangePicker.excludeDisabled", "DateRangePicker.validateRange", "DateRangePicker.presets"],
           "exports": ["DateRangePicker", "parseDateInput"],
           "mode": "built-in",
           "summary": "Choose date endpoints with optional presets and basis controls",
-          "caller": "Define inclusive bounds, valid intervals and what to do with an incomplete range."
+          "caller": "Define inclusive bounds, valid intervals and what to do with an incomplete range. Choose whether dismissing the picker applies a complete typed range."
         },
         {
           "id": "date-range-picker.presets",
@@ -51,6 +53,8 @@
         }
       ],
       "verificationCases": [
+        {"id":"date-range-picker.input-format-unit","capabilities":["date-range-picker.input-format"],"given":"Parse and format typed dates independently","action":"Run the referenced test.","expected":"parses custom drafts while keeping calendar submission values","evidence":{"kind":"unit","file":"date-range-picker.test.tsx","test":"parses custom drafts while keeping calendar submission values"}},
+        {"id":"date-range-picker.range.composition","capabilities":["date-range-picker.range"],"given":"An isolated component fixture","action":"Dismiss a range requiring confirmation.","expected":"The typed draft does not commit.","evidence":{"kind":"unit","file":"date-range-picker.test.tsx","test":"discards typed dates on outside dismissal when explicit confirmation is requested"}},
         {
           "id": "date-range-picker.unit",
           "capabilities": ["date-range-picker.range"],

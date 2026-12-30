@@ -33,10 +33,11 @@
       "capabilities": [
         {
           "id": "password-field.visibility",
+          "search": ["암호 규칙 안내","password requirements"],
           "exports": ["PasswordField"],
           "mode": "built-in",
           "summary": "Enter a password with optional visibility control and rule feedback",
-          "caller": "Define credential purpose, autocomplete hints and validation."
+          "caller": "Define credential purpose, autocomplete hints and validation. Choose autofill intent and link server errors independently of visibility and rules."
         },
         {
           "id": "password-field.caret",

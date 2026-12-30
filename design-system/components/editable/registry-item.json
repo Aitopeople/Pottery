@@ -31,11 +31,11 @@
       "capabilities": [
         {
           "id": "editable.edit",
-          "search": ["인라인 편집", "Inline editing"],
+          "search": ["인라인 편집","Inline editing","편집 초안 보존","observe edit drafts"],
           "exports": ["Editable"],
           "mode": "built-in",
           "summary": "Switch between display and editing with pending and failure feedback",
-          "caller": "Supply a stable record key, label, initial value, validation and save policy."
+          "caller": "Supply a stable record key, label, initial value, validation and save policy. Keep draft changes separate from saved values when navigating between records."
         }
       ],
       "verificationCases": [

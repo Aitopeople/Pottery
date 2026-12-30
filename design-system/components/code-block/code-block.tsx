@@ -1,9 +1,10 @@
+import { CopyButton } from "@/components/ui/copy-button";
 import * as React from "react";
 import { useLabels } from "@/components/ui/pottery-provider";
 import { cn } from "@/lib/utils";
 
 const defaultLabels = {
-  copy: "Copy",
+  copy: "Copy", expand: "Show more", collapse: "Show less",
   copied: "Copied",
   copyFailed: "Couldn't copy",
   /** Header text when no `language` is given. */
@@ -12,7 +13,7 @@ const defaultLabels = {
   region: (language?: string) => (language ? `${language} code` : "Code"),
 };
 const koreanLabels: typeof defaultLabels = {
-  copy: "복사",
+  copy: "복사", expand: "더 보기", collapse: "접기",
   copied: "복사됨",
   copyFailed: "복사하지 못했어요",
   noLanguage: "코드",
@@ -22,6 +23,10 @@ const allLabels = { en: defaultLabels, ko: koreanLabels };
 
 export interface CodeBlockProps {
   code: string;
+  copyText?: string;
+  hideCopy?: boolean;
+  wrap?: boolean;
+  collapsedLines?: number;
   language?: string;
   /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
@@ -30,23 +35,12 @@ export interface CodeBlockProps {
   className?: string;
 }
 
-export function CodeBlock({ code, language, labels, autoFocus, className }: CodeBlockProps) {
+export function CodeBlock({ code, copyText, hideCopy, wrap, collapsedLines, language, labels, autoFocus, className }: CodeBlockProps) {
   const l = useLabels(allLabels, labels);
-  const [result, setResult] = React.useState<"copied" | "failed" | undefined>();
-  const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
-  React.useEffect(() => () => clearTimeout(timer.current), []);
-
-  const copy = async () => {
-    try {
-      // Throws when the clipboard is unavailable (an insecure origin) or the browser denies it.
-      await navigator.clipboard.writeText(code);
-      setResult("copied");
-    } catch {
-      setResult("failed");
-    }
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setResult(undefined), 1500);
-  };
+  const [open, setOpen] = React.useState(false);
+  const lines = collapsedLines && collapsedLines > 0 ? code.split("\n") : undefined;
+  const canExpand = lines && collapsedLines && lines.length > collapsedLines;
+  const shown = canExpand && !open ? lines.slice(0, collapsedLines).join("\n") : code;
 
   // A <pre> that scrolls sideways takes focus, so a keyboard user can scroll it with the arrow keys.
   const preRef = React.useRef<HTMLPreElement>(null);
@@ -59,29 +53,24 @@ export function CodeBlock({ code, language, labels, autoFocus, className }: Code
     const observer = new ResizeObserver(measure);
     observer.observe(pre);
     return () => observer.disconnect();
-  }, [code]);
+  }, [shown, wrap]);
 
   return (
     <figure data-slot="code-block" className={cn("overflow-hidden rounded-md border border-line bg-surface-subtle", className)}>
       <figcaption className="flex items-center justify-between border-b border-line px-sm py-2xs text-label-sm text-fg-subtle">
         <span>{language ?? l.noLanguage}</span>
-        <button type="button" onClick={copy} autoFocus={autoFocus} className={cn("min-h-(--spacing-lg) min-w-(--spacing-lg) rounded-sm px-xs py-3xs hover:bg-surface-muted hover:text-fg " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus", result === "failed" && "text-danger-fg")}>
-          {result === "copied" ? l.copied : result === "failed" ? l.copyFailed : l.copy}
-        </button>
+        {!hideCopy && <CopyButton value={copyText ?? code} labels={l} autoFocus={autoFocus} />}
       </figcaption>
-      {/* Announces the result; the button's own label change is not read out while it keeps focus. */}
-      <span role="status" className="sr-only">
-        {result === "copied" ? l.copied : result === "failed" ? l.copyFailed : ""}
-      </span>
       <pre
         ref={preRef}
         tabIndex={scrollable ? 0 : undefined}
         role={scrollable ? "region" : undefined}
         aria-label={scrollable ? l.region(language) : undefined}
-        className="overflow-x-auto p-sm text-body-sm outline-hidden focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus"
+        className={cn(wrap && "whitespace-pre-wrap wrap-anywhere", "overflow-x-auto p-sm text-body-sm outline-hidden focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus")}
       >
-        <code className="font-mono">{code}</code>
+        <code className="font-mono">{shown}</code>
       </pre>
+      {canExpand && <button type="button" className="px-sm py-xs text-label-sm" aria-expanded={open} onClick={()=>setOpen(!open)}>{open ? l.collapse : l.expand}</button>}
     </figure>
   );
 }

@@ -1,3 +1,6 @@
+import { MenubarCheckboxItem } from "@/components/ui/menubar-check";
+import { MenubarRadioGroup, MenubarRadioItem } from "@/components/ui/menubar-radio";
+import { MenubarSub, MenubarSubTrigger, MenubarSubContent } from "@/components/ui/menubar-submenu";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -100,4 +103,36 @@ describe("Menubar keyboard", () => {
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "View" }));
   });
+});
+
+it("composes independent checks, radio choices and a keyboard submenu", async () => {
+  const user = userEvent.setup();
+  const change = vi.fn();
+  render(
+    <Menubar><MenubarMenu>
+      <MenubarTrigger>{"View"}</MenubarTrigger>
+      <MenubarContent>
+        <MenubarCheckboxItem defaultChecked>{"Grid"}</MenubarCheckboxItem>
+        <MenubarRadioGroup defaultValue="day" onValueChange={value => change(value)} aria-label={"Period"}>
+          <MenubarRadioItem value="day">{"Day"}</MenubarRadioItem>
+          <MenubarRadioItem value="week">{"Week"}</MenubarRadioItem>
+        </MenubarRadioGroup>
+        <MenubarSub>
+          <MenubarSubTrigger>{"Zoom"}</MenubarSubTrigger>
+          <MenubarSubContent><MenubarItem>100%</MenubarItem><MenubarItem>150%</MenubarItem></MenubarSubContent>
+        </MenubarSub>
+      </MenubarContent>
+    </MenubarMenu></Menubar>
+  );
+  await user.click(screen.getByText("View"));
+  const check = await screen.findByRole("menuitemcheckbox");
+  await user.click(check);
+  expect(check.getAttribute("aria-checked")).toBe("false");
+  const sub = screen.getByText("Zoom");
+  sub.focus();
+  await user.keyboard("{ArrowRight}");
+  expect(await screen.findByText("150%")).toBeTruthy();
+  await user.keyboard("{Escape}");
+  await user.click(screen.getByText("Week"));
+  expect(change).toHaveBeenCalledWith("week");
 });

@@ -45,3 +45,22 @@ export const Invalid = {
     </Field>
   ),
 };
+
+import { useId, useState } from "react";
+import { FieldCount } from "@/components/ui/field-count";
+import { FieldWarning } from "@/components/ui/field-warning";
+
+function SuggestedLength() {
+  const id = useId();
+  const [draft, edit] = useState(sample({en:"A walk among the trees",ko:"나무 사이를 걷는 오후"}));
+  return <div className="grid w-full max-w-sm gap-xs">
+    <label htmlFor={id} className="text-label-md">{sample({en:"Title",ko:"제목"})}</label>
+    <textarea id={id} className="rounded-md border border-line p-xs" value={draft}
+      aria-describedby={id+"-note"} onChange={e=>edit(e.target.value)} />
+    <div id={id+"-note"} className="flex flex-wrap justify-between gap-xs">
+      <FieldWarning>{sample({en:"Long titles may wrap. You can still save.",ko:"긴 제목은 줄이 바뀔 수 있어요. 그대로 저장할 수 있습니다."})}</FieldWarning>
+      <FieldCount value={draft} limit={10} />
+    </div>
+  </div>;
+}
+export const Guidance = { render: () => <SuggestedLength /> };

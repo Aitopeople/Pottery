@@ -7,14 +7,18 @@ import { RegionPortal } from "@/lib/region-portal";
 
 type WithClass<T> = Omit<T, "className"> & { className?: string };
 
-export function NavigationMenu({ className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Root>>) {
+export function NavigationMenu({ className, children, portalContainer, positionerProps, classNames, ...props }: WithClass<React.ComponentProps<typeof Base.Root>> & {
+  portalContainer?: React.ComponentProps<typeof Base.Portal>["container"];
+  positionerProps?: Omit<React.ComponentProps<typeof Base.Positioner>, "children" | "className">;
+  classNames?: Partial<Record<"list" | "positioner" | "popup" | "viewport", string>>;
+}) {
   return (
     <Base.Root data-slot="navigation-menu" className={className} {...props}>
-      <Base.List className="cn-list">{children}</Base.List>
-      <RegionPortal of={Base.Portal}>
-        <Base.Positioner className="cn-positioner" sideOffset={6}>
-          <Base.Popup className="cn-popup">
-            <Base.Viewport className="cn-viewport" />
+      <Base.List className={cn("cn-list", classNames?.list)}>{children}</Base.List>
+      <RegionPortal of={Base.Portal} container={portalContainer}>
+        <Base.Positioner className={cn("cn-positioner", classNames?.positioner)} sideOffset={6} {...positionerProps}>
+          <Base.Popup className={cn("cn-popup", classNames?.popup)}>
+            <Base.Viewport className={cn("cn-viewport", classNames?.viewport)} />
           </Base.Popup>
         </Base.Positioner>
       </RegionPortal>

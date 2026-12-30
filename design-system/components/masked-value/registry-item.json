@@ -31,13 +31,15 @@
       "capabilities": [
         {
           "id": "masked-value.disclosure",
+          "search": ["권한 변경 시 가리기","reset disclosure"],
           "exports": ["MaskedValue"],
           "mode": "built-in",
           "summary": "Request disclosure and represent pending, refused and failed states",
-          "caller": "Provide the masked form and server authorization."
+          "caller": "Provide the masked form and server authorization. Reset an existing grant when the record or permission scope changes."
         }
       ],
       "verificationCases": [
+        {"id":"masked-value.disclosure.composition","capabilities":["masked-value.disclosure"],"given":"An isolated component fixture","action":"Switch permission scope during a reveal.","expected":"A late grant cannot reveal the replacement.","evidence":{"kind":"unit","file":"masked-value.test.tsx","test":"resets an equal value on a permission change and ignores an old grant"}},
         {
           "id": "masked-value.unit",
           "capabilities": ["masked-value.disclosure"],

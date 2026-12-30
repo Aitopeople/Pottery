@@ -61,3 +61,15 @@ export const ParentSpacing = {
     </div>
   ),
 };
+
+import { HeadingScope, useHeadingLevel } from "@/components/ui/section-outline";
+
+function Part({text}:{text:string}) {
+  const level = useHeadingLevel();
+  const Tag = ("h"+level) as "h2";
+  return <Tag className="text-body-md">{text}</Tag>;
+}
+export const DocumentOutline = {render:()=> <HeadingScope>
+  <Part text={sample({en:"Field notes",ko:"현장 기록"})}/>
+  <HeadingScope><Part text={sample({en:"Observations",ko:"관찰 내용"})}/></HeadingScope>
+</HeadingScope>};

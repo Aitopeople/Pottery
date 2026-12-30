@@ -38,6 +38,8 @@ export function DescriptionList({ columns = "auto", gridClassName, labels, class
 export interface DescriptionItemProps extends Omit<React.ComponentProps<"div">, "children"> {
   /** What the value is: "Email", "Plan". */
   term: React.ReactNode;
+  actions?: React.ReactNode;
+  empty?: React.ReactNode;
   /** The value. Nothing (null, undefined or "") shows a dash, read as `labels.empty`. */
   children?: React.ReactNode;
   /** `full` takes the whole row in two columns, for a long value such as an address or a note. */
@@ -47,13 +49,13 @@ export interface DescriptionItemProps extends Omit<React.ComponentProps<"div">, 
 const isEmpty = (node: React.ReactNode) => node == null || node === "" || node === false;
 
 /** One term and its value. */
-export function DescriptionItem({ term, span = "auto", className, children, ...props }: DescriptionItemProps) {
+export function DescriptionItem({ term, actions, empty, span = "auto", className, children, ...props }: DescriptionItemProps) {
   const l = React.useContext(LabelsContext);
   return (
     <div data-slot="description-item" data-span={span} className={cn("flex min-w-0 flex-col gap-3xs", span === "full" && "col-span-full", className)} {...props}>
       <dt className="text-label-sm text-fg-subtle">{term}</dt>
       <dd className="text-body-sm wrap-anywhere text-fg">
-        {isEmpty(children) ? (
+        {isEmpty(children) ? empty ?? (
           <>
             <span aria-hidden className="text-fg-subtle">
               —
@@ -63,6 +65,7 @@ export function DescriptionItem({ term, span = "auto", className, children, ...p
         ) : (
           children
         )}
+        {actions != null && <div data-slot="description-actions" className="flex flex-wrap items-center gap-xs">{actions}</div>}
       </dd>
     </div>
   );

@@ -88,7 +88,7 @@
 
 ## 기본 레지스트리 현황
 
-현재 Base UI 등록 정보 기준으로 UI 컴포넌트 100개 중 beta는 85개, experimental은 15개다. 별도로 집계하는 공용 모듈 중 `utils`는 stable, `motion-base`와 `effects`는 experimental이다.
+현재 Base UI 등록 정보 기준으로 UI 컴포넌트 102개 중 beta는 85개, experimental은 17개다. 별도로 집계하는 공용 모듈 중 `utils`는 stable, `motion-base`와 `effects`는 experimental이다.
 
 이 수치는 선언된 API 성숙도를 나타낸다. 구현 개선 이력과 작업 우선순위는 [컴포넌트 현황](../docs/component-map.ko.md)에서 따로 관리한다. 저장소를 빌드한 뒤 `design-system` 폴더에서 `node ../packages/cli/dist/index.js maturity button`으로 개별 기준을 확인할 수 있다. 전체 현황이 필요한 경우에만 이름 자리에 `--all`을 넣는다.
 

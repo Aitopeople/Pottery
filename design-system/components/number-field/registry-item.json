@@ -32,10 +32,11 @@
       "capabilities": [
         {
           "id": "number-field.numeric",
+          "search": ["숫자 입력 초안","numeric input draft"],
           "exports": ["NumberField"],
           "mode": "built-in",
           "summary": "Edit and step a numeric value",
-          "caller": "Set range, step, unit and rounding policy."
+          "caller": "Set range, step, unit and rounding policy. Choose a locale, display unit and rounding. Keep editing text separate from the numeric value."
         }
       ],
       "verificationCases": [

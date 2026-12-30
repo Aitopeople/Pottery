@@ -90,3 +90,7 @@ export const Verse = {
     </article>
   ),
 };
+
+import { Link } from "@/components/ui/typography-link";
+export const InlineLink = { render: () => <p id="notes">{sample({en:"More details in ",ko:"자세한 내용은 "})}
+  <Link href="#notes">{sample({en:"the notes",ko:"참고 자료"})}</Link>{sample({en:".",ko:"에서 확인하세요."})}</p> };

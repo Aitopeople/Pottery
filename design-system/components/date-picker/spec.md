@@ -12,6 +12,8 @@ Choose the allowed dates, calendar conventions and stored date semantics. Use Da
 
 ## Usage
 
+formatValue changes the closed label independently of the native date field. Set closeOnSelect to false when the calendar should remain open after choosing.
+
 - Use to pick a single date in a form: ship date, due date, a booking day.
 - For values that are faster to type use Input. For a range, use Date Range Picker; when the calendar should stay on the page, Calendar.
 - The caption has a month list and a year list (`captionLayout="dropdown"`, the default), so a date years away, such as a date of birth or a contract start, is two choices instead of dozens of month steps. The year list spans `startMonth` to `endMonth`: 100 years back to 10 years ahead by default; narrow it to the dates that make sense (a ship date: this year and next). `captionLayout="label"` shows the month as text, for dates that are always near.

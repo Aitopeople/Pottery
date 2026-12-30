@@ -29,13 +29,15 @@
       "capabilities": [
         {
           "id": "description-list.terms",
+          "search": ["설명 목록 동작","description row actions"],
           "exports": ["DescriptionList", "DescriptionItem"],
           "mode": "built-in",
           "summary": "Pair terms and values in configurable tracks",
-          "caller": "Define terms, values, their order and missing-value wording."
+          "caller": "Define terms, values, their order and missing-value wording. Provide actions or a custom empty state alongside a value."
         }
       ],
       "verificationCases": [
+        {"id":"description-list.terms.composition","capabilities":["description-list.terms"],"given":"An isolated component fixture","action":"Show a row action for a missing value.","expected":"The action remains in the value area.","evidence":{"kind":"unit","file":"description-list.test.tsx","test":"keeps actions with the value and permits a field-specific empty state"}},
         {
           "id": "description-list.unit",
           "capabilities": ["description-list.terms"],

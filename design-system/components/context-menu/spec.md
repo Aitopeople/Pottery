@@ -8,6 +8,8 @@ Choose available actions for the target and provide the same actions from a visi
 
 ## Usage
 
+Choose any of `check`, `radio` and `submenu` with `pottery add context-menu --with check,radio,submenu`. Import ContextMenuCheckboxItem, RadioGroup and RadioItem or the Sub, SubTrigger and SubContent parts with the same prefix from their feature modules. They share DropdownMenu behavior. See the optional Choices example.
+
 - Use only when the same actions are also available from a visible button. Right-click is hard to discover, and keyboard users cannot open it.
 - Attach it to a region (a table row, a card, a canvas), not to a single button.
 - For a menu that opens from a visible button, use Dropdown Menu.

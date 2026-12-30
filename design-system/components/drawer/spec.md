@@ -8,6 +8,8 @@ Choose the task, entry point and dismissal policy. Use Sheet for an anchored sid
 
 ## Usage
 
+Use `portalContainer` for a custom host. Preserve a visible close action beside gestures. Keep scrollable content independent of the drag handle and use `finalFocus` for a surviving control.
+
 - Use for secondary tasks shown from the bottom of the screen on mobile: filters, sorting, a short form.
 - It can be dragged down to close. Keep a visible DrawerClose as well, because not everyone can swipe.
 - For secondary tasks on desktop, use Sheet. For a short confirmation on any screen size, use Dialog.

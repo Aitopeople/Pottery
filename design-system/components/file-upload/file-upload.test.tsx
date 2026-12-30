@@ -198,3 +198,14 @@ it("applies aggregate quotas and duplicates to existing and incoming files", () 
   expect(batch.error).toBeTruthy();
   expect(validateFiles([a], {files:[b],maxTotalMB:2/1024/1024}).accepted).toEqual([]);
 });
+
+it("reports replacement and removal without changing the list callback", async () => {
+  const change = vi.fn(), delta = vi.fn();
+  const old = new File(["a"],"old.txt"), fresh = new File(["b"],"new.txt");
+  render(<FileUpload multiple={false} defaultFiles={[old]} onFilesChange={change} onFilesDelta={delta} />);
+  fireEvent.change(document.querySelector("input[type=file]")!,{target:{files:[fresh]}});
+  expect(change).toHaveBeenCalledWith([fresh]);
+  expect(delta).toHaveBeenCalledWith({reason:"add",files:[fresh],added:[fresh],removed:[old]});
+  await userEvent.setup().click(screen.getByRole("button",{name:/Remove new/}));
+  expect(delta.mock.calls.at(-1)?.[0].removed).toEqual([fresh]);
+});

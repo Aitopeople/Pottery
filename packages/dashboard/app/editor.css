@@ -204,6 +204,9 @@
 .purpose-search button:hover strong { text-decoration: underline; }
 .purpose-search button:focus-visible { outline: 2px solid var(--accent); }
 .contract-method dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; margin-block: 8px; }
+.contract-method .feature-choice { display: flex; align-items: baseline; gap: 8px; padding-block: 4px; cursor: pointer; }
+.contract-method .feature-choice code { display: inline; }
+.contract-method .feature-choice span, .contract-method code { overflow-wrap: anywhere; }
 .contract-method dt { font-weight: 600; color: var(--fg-muted); }
 .contract-method dd { margin: 0; }
 .contract-method code { display: block; margin-block: 6px; user-select: all; }

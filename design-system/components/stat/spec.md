@@ -8,6 +8,8 @@ Stat displays a numeric measure with an optional comparison and hint. StatGroup 
 
 ## Usage
 
+Use `labels.vsPrevious` for the comparison period, `missingValue` for absent data and `visual` for optional content such as a Sparkline. Supply a meaningful accessible name for a chart. No chart dependency is required.
+
 - Use Stat alone or in a named group when a numeric value needs a label. Use Meter or Progress for progress toward a target, and a chart for a series.
 - Pass a raw number or `null`. Built-in formats use the PotteryProvider's language, or `locale`. `percent` takes percentage points (2.4 displays as 2.4%).
 

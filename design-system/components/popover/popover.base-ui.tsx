@@ -12,18 +12,22 @@ export const PopoverClose = Base.Close;
 export function PopoverContent({
   className,
   align = "center",
+  portalContainer,
+  positionerProps,
   sideOffset = 6,
   fit = false,
   ...props
 }: WithClass<React.ComponentProps<typeof Base.Popup>> & {
+  portalContainer?: React.ComponentProps<typeof Base.Portal>["container"];
+  positionerProps?: Omit<React.ComponentProps<typeof Base.Positioner>, "children" | "align" | "sideOffset">;
   align?: "start" | "center" | "end";
   sideOffset?: number;
   /** Size to the content with compact padding (a calendar, a menu of swatches) instead of the 18rem panel. */
   fit?: boolean;
 }) {
   return (
-    <RegionPortal of={Base.Portal}>
-      <Base.Positioner className="cn-positioner" align={align} sideOffset={sideOffset}>
+    <RegionPortal of={Base.Portal} container={portalContainer}>
+      <Base.Positioner className="cn-positioner" {...positionerProps} align={align} sideOffset={sideOffset}>
         {/* Let Base UI manage Tab for text-only popups while preserving the first interactive child and explicit overrides. */}
         <Base.Popup tabIndex={undefined} data-slot="popover" className={cn("cn-popup", fit ? "cn-size-fit" : "cn-size-default", className)} {...props}
           onFocusCapture={event => {

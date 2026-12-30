@@ -4,7 +4,7 @@
   "description": "Group related buttons with or without shared edges",
   "i18n": { "ko": { "description": "붙이거나 간격을 둘 수 있는 버튼 그룹" } },
   "registryDependencies": [
-    "utils",
+    "utils", "dropdown-menu",
     "button"
   ],
   "files": [
@@ -23,6 +23,7 @@
     "contract": {
       "version": 2,
       "capabilities": [
+        {"id":"button-group.split","search":["분할 버튼","split button"],"exports":["ButtonGroup"],"mode":"built-in","summary":"Pair a primary command with independent menu actions"},
         {
           "id": "button-group.actions",
           "exports": ["ButtonGroup"],
@@ -33,6 +34,7 @@
         }
       ],
       "verificationCases": [
+        {"id":"button-group.split-unit","capabilities":["button-group.split"],"given":"Pair a primary command with independent menu actions","action":"Run the referenced test.","expected":"activates only the requested button and skips disabled neighbors","evidence":{"kind":"unit","file":"button-group.test.tsx","test":"activates only the requested button and skips disabled neighbors"}},
         {
           "id": "button-group.review-actions",
           "capabilities": ["button-group.actions"],
@@ -57,6 +59,7 @@
         }
       ],
       "examples": [
+        {"id":"button-group.split-example","capabilities":["button-group.split"],"summary":"Pair a primary command with independent menu actions","target":"button-group.stories.tsx::SplitAction"},
         {"id":"button-group.example-separate","capabilities":["button-group.actions"],"summary":"Separate actions with independent emphasis","target":"button-group.stories.tsx::SeparateActions"}
       ]
     },

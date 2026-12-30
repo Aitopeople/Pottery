@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { ErrorSummary } from "@/components/ui/error-summary";
@@ -100,4 +100,20 @@ describe("ErrorSummary keyboard", () => {
     await user.keyboard("{Enter}");
     expect(document.activeElement).toBe(screen.getByLabelText("Amount"));
   });
+});
+
+it("reveals a step before focusing and ignores late navigation", async () => {
+  const user = userEvent.setup();
+  let finish!: () => void;
+  render(<><ErrorSummary errors={errors} revealField={id => {
+    if (id === "name") return new Promise<void>(resolve => { finish = resolve; });
+    document.getElementById("price")!.hidden = false;
+  }} /><input id="name" /><input id="price" hidden /></>);
+  const links = screen.getAllByRole("link");
+  await user.click(links[0]);
+  await user.click(links[1]);
+  await waitFor(() => expect(document.activeElement?.id).toBe("price"));
+  finish();
+  await new Promise<void>(done => requestAnimationFrame(() => done()));
+  expect(document.activeElement?.id).toBe("price");
 });

@@ -67,7 +67,8 @@
           ]
         }
       ],
-      "examples": []
+      "examples": [
+        {"id":"breadcrumb.example-path-guide","capabilities":["breadcrumb.path"],"summary":"Reveal the middle links of a long path","target":"breadcrumb.stories.tsx::ExpandedPath"}]
     },
     "owner": "@design-system",
     "maturity": {

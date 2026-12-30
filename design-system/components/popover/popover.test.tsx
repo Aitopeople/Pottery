@@ -62,3 +62,17 @@ describe("Popover keyboard", () => {
     expect(popup.className).not.toContain("w-[18rem]");
   });
 });
+
+it("mounts a positioned panel in a caller-owned container with its source theme", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  try {
+    const view = render(<div data-page-theme="event"><Popover defaultOpen>
+      <PopoverTrigger>Open</PopoverTrigger>
+      <PopoverContent portalContainer={host} positionerProps={{ side: "top", id: "anchor-position" }}>
+        <PopoverTitle>Options</PopoverTitle><PopoverClose>Close</PopoverClose>
+      </PopoverContent></Popover></div>);
+    await waitFor(() => expect(host.querySelector("[data-page-theme=event] #anchor-position [data-slot=popover]")).toBeTruthy());
+    view.unmount();
+  } finally { host.remove(); }
+});

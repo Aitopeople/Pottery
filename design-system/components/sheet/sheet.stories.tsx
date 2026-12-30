@@ -64,3 +64,21 @@ export const Open = {
     </Sheet>
   ),
 };
+
+import { useState } from "react";
+
+function PreviewSteps() {
+  const [review, setReview]=useState(false);
+  return <Sheet onOpenChange={open=>{if(open)setReview(false);}}>
+    <SheetTrigger render={<Button variant="soft"/>}>{sample({en:"Prepare export",ko:"내보내기 준비"})}</SheetTrigger>
+    <SheetContent>
+      <SheetTitle>{sample({en:"Export",ko:"내보내기"})}</SheetTitle>
+      <SheetDescription>{review ? sample({en:"2 / 2 · Review the 24 selected rows.",ko:"2 / 2 · 선택한 24개 행을 확인하세요."}) : sample({en:"1 / 2 · Export selected rows as CSV.",ko:"1 / 2 · 선택 항목을 CSV로 내보냅니다."})}</SheetDescription>
+      <SheetFooter>
+        <Button variant="text" onClick={()=>setReview(!review)}>{review ? sample({en:"Back",ko:"이전"}) : sample({en:"Review",ko:"검토"})}</Button>
+        <SheetClose render={<Button variant="ghost"/>}>{sample({en:"Close",ko:"닫기"})}</SheetClose>
+      </SheetFooter>
+    </SheetContent>
+  </Sheet>;
+}
+export const ReviewSteps = {render:()=> <PreviewSteps/>};

@@ -41,7 +41,11 @@ it("opts into source declarations and localized guidance without expanding the u
     expect(item.spec).toMatchObject({ locale: "en", role: expect.any(String), usage: expect.stringContaining("onPageChange"),
       states: expect.any(String), accessibility: expect.any(String), rules: { Pagination: { gap: "spacing.2xs" } } });
     expect(item.spec?.spacing).not.toContain("pottery-rules");
-    expect(item.registryProps.Pagination.filter(p => p.required).map(p => p.name)).toEqual(["page", "pageCount", "onPageChange"]);
+    expect(item.registryProps.Pagination.filter(p => p.required).map(p => p.name)).toEqual(["page", "onPageChange"]);
+    expect(item.registryProps.Pagination).toEqual(expect.arrayContaining([
+      expect.objectContaining({ name: "pageCount", required: false }),
+      expect.objectContaining({ name: "hasNext", required: false }),
+    ]));
     expect(describeItem(item)).toContain(locale === "ko" ? "접근성" : "Accessibility");
     expect(describeItem(item)).toContain("onPageChange: (page: number) => void");
     expect(item.tokens).toEqual(brief.tokens);

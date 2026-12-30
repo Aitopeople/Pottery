@@ -116,3 +116,13 @@ it("keeps a built-in label when the caller's entry is undefined", () => {
   render(<Label />);
   expect(screen.getByText("Close")).toBeTruthy();
 });
+
+it("updates inherited document language while an explicit subtree stays fixed", async () => {
+  function Word() { return <span>{useLabels({ en: { word: "Save" }, ko: { word: "저장" } }).word}</span>; }
+  document.documentElement.lang = "en";
+  render(<><Word /><PotteryProvider locale="en"><Word /></PotteryProvider></>);
+  expect(screen.getAllByText("Save")).toHaveLength(2);
+  await act(async () => { document.documentElement.lang = "ko"; });
+  expect(screen.getAllByText("Save")).toHaveLength(1);
+  expect(screen.getByText("저장")).toBeTruthy();
+});

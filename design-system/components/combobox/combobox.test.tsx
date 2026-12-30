@@ -300,3 +300,9 @@ it("keeps filtered groups, disabled choices and a compact summary independent", 
   expect(screen.getByRole("option", {name:"A"}).getAttribute("aria-disabled")).toBe("true");
   expect(chips()).toEqual(["B"]);
 });
+
+it("promotes selected options without mutating source order", async () => {
+  render(<Combobox aria-label="Carrier" options={carriers} multiple value={["lotte"]} selectionOrder="first" defaultOpen />);
+  expect((await screen.findAllByRole("option"))[0].textContent).toContain("Lotte");
+  expect(carriers[0].value).toBe("cj");
+});

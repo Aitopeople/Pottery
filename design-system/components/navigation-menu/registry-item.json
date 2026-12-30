@@ -30,10 +30,11 @@
       "capabilities": [
         {
           "id": "navigation-menu.links",
+          "search": ["메가 메뉴 배치","mega menu layout"],
           "exports": ["NavigationMenu", "NavigationMenuItem", "NavigationMenuTrigger", "NavigationMenuContent", "NavigationMenuLink"],
           "mode": "built-in",
           "summary": "Group navigation links behind triggers",
-          "caller": "Choose site destinations, current location and grouping."
+          "caller": "Choose site destinations, current location and grouping. Keep destinations and current location stable across different navigation layouts."
         }
       ],
       "verificationCases": [

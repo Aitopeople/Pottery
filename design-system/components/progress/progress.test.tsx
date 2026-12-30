@@ -38,3 +38,10 @@ it("keeps the accessible value with project-defined track and fill", () => {
   expect(screen.getByRole("progressbar", { name: "Amount" }).getAttribute("aria-valuenow")).toBe("42");
   expect(container.querySelector(".rail > .fill")?.className).toBe("fill");
 });
+
+it("exposes original units and failure context", () => {
+  render(<Progress label="Transfer" value={2} max={8} status="error" statusText="Paused" formatValue={(v,m)=>v+"/"+m+" MB"}/>);
+  const bar=screen.getByRole("progressbar");
+  expect(bar.getAttribute("aria-valuemax")).toBe("8");
+  expect(bar.getAttribute("aria-valuetext")).toBe("2/8 MB, Paused");
+});

@@ -29,10 +29,11 @@
       "capabilities": [
         {
           "id": "alert-dialog.decision",
+          "search": ["확인창 취소 초점","confirmation focus"],
           "exports": ["AlertDialog", "AlertDialogTrigger", "AlertDialogContent", "AlertDialogTitle", "AlertDialogDescription", "AlertDialogFooter", "AlertDialogClose"],
           "mode": "built-in",
           "summary": "Request an explicit response in a modal surface",
-          "caller": "Describe the actual consequence and supply reversible and confirming actions."
+          "caller": "Describe the actual consequence and supply reversible and confirming actions. Choose a safe initial action and restore focus when the decision ends."
         }
       ],
       "verificationCases": [

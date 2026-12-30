@@ -77,6 +77,10 @@ export interface StatProps extends Omit<React.ComponentProps<"div">, "children">
   currency?: string;
   /** The same measure for the period before, in the same unit. Without it no change is shown. */
   previous?: number | null;
+  /** Visible content for an unknown value. */
+  missingValue?: React.ReactNode;
+  /** Optional chart or other supporting content, supplied by the caller. */
+  visual?: React.ReactNode;
   /** Which direction is good news. Decides the change's tone; the change is always written out too. */
   goodWhen?: "up" | "down" | "neutral";
   /** One short line under the number. */
@@ -96,7 +100,7 @@ function valueLines(text: string) {
 }
 
 /** One headline number: label, value, the change from the period before and a hint. */
-export function Stat({ label, value, format = "number", currency, previous, goodWhen = "neutral", hint, locale: localeProp, labels, textAlign, classNames, style, className, ...props }: StatProps) {
+export function Stat({ label, value, visual, missingValue, format = "number", currency, previous, goodWhen = "neutral", hint, locale: localeProp, labels, textAlign, classNames, style, className, ...props }: StatProps) {
   const locale = useLocale(localeProp);
   const l = useLabels(text, labels, locale);
   const spacing = trackSpacing("--ptry-stat-gap", style);
@@ -108,7 +112,7 @@ export function Stat({ label, value, format = "number", currency, previous, good
         {label}
       </span>
       <span data-slot="stat-value" className={cn("text-numeric font-semibold wrap-anywhere break-keep text-fg tabular-nums", classNames?.value)}>
-        {value == null || !Number.isFinite(value) ? (
+        {value == null || !Number.isFinite(value) ? missingValue ?? (
           <>
             <span aria-hidden>—</span>
             <span className="sr-only">{l.missing}</span>
@@ -129,6 +133,7 @@ export function Stat({ label, value, format = "number", currency, previous, good
           )}
         </span>
       )}
+      {visual != null && <div data-slot="stat-visual" className="min-w-0">{visual}</div>}
       {hint != null && (
         <span data-slot="stat-hint" className={cn("text-label-sm wrap-anywhere text-fg-subtle", classNames?.hint)}>
           {hint}

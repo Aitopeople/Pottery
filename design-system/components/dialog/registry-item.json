@@ -30,10 +30,11 @@
       "capabilities": [
         {
           "id": "dialog.focus",
-          "search": ["포커스 복귀", "초점 복귀", "return focus"],
+          "search": ["포커스 복귀","초점 복귀","return focus","중첩 모달 복귀","return from nested dialog"],
           "exports": ["Dialog", "DialogTrigger", "DialogContent", "DialogTitle", "DialogDescription", "DialogFooter", "DialogClose"],
           "mode": "built-in",
-          "summary": "Open a labelled modal, contain focus and return it when dismissed."
+          "summary": "Open a labelled modal, contain focus and return it when dismissed.",
+          "caller": "Choose the portal host and where focus returns if the opening control disappears."
         },
         {
           "id": "dialog.contents",

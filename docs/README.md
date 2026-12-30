@@ -10,7 +10,9 @@ Start with the [quick start](../README.md#quick-start) or [한국어 시작 안�
 
 ## Components · 컴포넌트
 
-[Component guide](components.md) · [컴포넌트 현황](component-map.ko.md) · [CLI](../packages/cli/README.md) · [Dashboard](dashboard.md)
+[Component guide](components.md) · [컴포넌트 현황](component-map.ko.md) · [P0~P2 적용 내역](plans/independent-controls.ko.md) · [AI 표시와 Carbon 비교 후 개선](plans/carbon-controls.ko.md) · [CLI](../packages/cli/README.md) · [Dashboard](dashboard.md)
+
+[AI 라벨 데모 실행과 후속 작업](plans/ai-label-handoff.ko.md)
 
 Search by task, then inspect the matching capability. Verification Cases describe the expected behavior and available evidence. Examples illustrate possible compositions. Check the [component source](../design-system/components) for exports, metadata, tests and the English specification.
 

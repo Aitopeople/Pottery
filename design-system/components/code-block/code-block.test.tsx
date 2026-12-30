@@ -76,3 +76,13 @@ describe("CodeBlock keyboard", () => {
     expect(screen.getByText("코드")).toBeTruthy();
   });
 });
+
+it("copies the original independently of collapsed lines", async () => {
+  const user=userEvent.setup();
+  render(<CodeBlock code={code} collapsedLines={1} copyText="raw" wrap />);
+  expect(screen.getByText("pnpm pottery add button table")).toBeTruthy();
+  await user.click(screen.getByText("Copy"));
+  expect(await navigator.clipboard.readText()).toBe("raw");
+  await user.click(screen.getByText("Show more"));
+  expect(screen.getByText("Show less")).toBeTruthy();
+});

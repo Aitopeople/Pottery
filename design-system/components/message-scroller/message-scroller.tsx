@@ -9,6 +9,9 @@ const allLabels = { en: defaultLabels, ko: koreanLabels };
 
 export interface MessageScrollerProps {
   children: React.ReactNode;
+  /** Change when older messages are inserted. Keep stable keys on existing children. */
+  historyKey?: string | number;
+  "aria-busy"?: boolean;
   /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
   className?: string;
@@ -16,13 +19,27 @@ export interface MessageScrollerProps {
 }
 
 /** Follows new and growing messages while the reader is at the bottom; shows a jump button once they scroll up. */
-export function MessageScroller({ children, labels, className, ...props }: MessageScrollerProps) {
+export function MessageScroller({ children, historyKey, labels, className, ...props }: MessageScrollerProps) {
   const l = useLabels(allLabels, labels);
   const ref = React.useRef<HTMLDivElement>(null);
   const content = React.useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = React.useState(true);
   const following = React.useRef(true);
   const lastTop = React.useRef(Infinity);
+  const anchor = React.useRef<{ node: Element; key: string | number; top: number } | null>(null);
+  React.useLayoutEffect(() => {
+    const log = ref.current, list = content.current, prior = anchor.current;
+    if (!log || !list || historyKey === undefined || !list.firstElementChild) {
+      anchor.current = null;
+      return;
+    }
+    const top = (node: Element) => node.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop;
+    if (prior && prior.key !== historyKey && !following.current && prior.node.parentElement === list) {
+      log.scrollTop += top(prior.node) - prior.top;
+      lastTop.current = log.scrollTop;
+    }
+    anchor.current = { key: historyKey, node: list.firstElementChild, top: top(list.firstElementChild) };
+  }, [historyKey]);
 
   const toBottom = (behavior: ScrollBehavior) => ref.current?.scrollTo({ top: ref.current.scrollHeight, behavior });
   const update = (el: HTMLElement) => {
@@ -66,6 +83,8 @@ export function MessageScroller({ children, labels, className, ...props }: Messa
         ref={ref}
         role="log"
         aria-live="polite"
+        aria-busy={props["aria-busy"]}
+        style={historyKey === undefined ? undefined : { overflowAnchor: "none" }}
         aria-label={props["aria-label"]}
         // A tab stop so keyboard users can scroll the history even when no message holds a control.
         tabIndex={0}

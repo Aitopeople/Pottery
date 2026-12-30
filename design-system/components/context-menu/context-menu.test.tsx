@@ -1,3 +1,6 @@
+import { ContextMenuCheckboxItem } from "@/components/ui/context-menu-check";
+import { ContextMenuRadioGroup, ContextMenuRadioItem } from "@/components/ui/context-menu-radio";
+import { ContextMenuSub, ContextMenuSubTrigger, ContextMenuSubContent } from "@/components/ui/context-menu-submenu";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -54,4 +57,36 @@ describe("ContextMenu keyboard", () => {
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     expect(onCopy).not.toHaveBeenCalled();
   });
+});
+
+it("composes independent checks, radio choices and a keyboard submenu", async () => {
+  const user = userEvent.setup();
+  const change = vi.fn();
+  render(
+    <ContextMenu>
+      <ContextMenuTrigger>{"View"}</ContextMenuTrigger>
+      <ContextMenuContent>
+        <ContextMenuCheckboxItem defaultChecked>{"Grid"}</ContextMenuCheckboxItem>
+        <ContextMenuRadioGroup defaultValue="day" onValueChange={value => change(value)} aria-label={"Period"}>
+          <ContextMenuRadioItem value="day">{"Day"}</ContextMenuRadioItem>
+          <ContextMenuRadioItem value="week">{"Week"}</ContextMenuRadioItem>
+        </ContextMenuRadioGroup>
+        <ContextMenuSub>
+          <ContextMenuSubTrigger>{"Zoom"}</ContextMenuSubTrigger>
+          <ContextMenuSubContent><ContextMenuItem>100%</ContextMenuItem><ContextMenuItem>150%</ContextMenuItem></ContextMenuSubContent>
+        </ContextMenuSub>
+      </ContextMenuContent>
+    </ContextMenu>
+  );
+  await user.pointer({ keys: "[MouseRight]", target: screen.getByText("View") });
+  const check = await screen.findByRole("menuitemcheckbox");
+  await user.click(check);
+  expect(check.getAttribute("aria-checked")).toBe("false");
+  const sub = screen.getByText("Zoom");
+  sub.focus();
+  await user.keyboard("{ArrowRight}");
+  expect(await screen.findByText("150%")).toBeTruthy();
+  await user.keyboard("{Escape}");
+  await user.click(screen.getByText("Week"));
+  expect(change).toHaveBeenCalledWith("week");
 });

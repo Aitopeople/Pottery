@@ -110,3 +110,18 @@ describe("MessageScroller following", () => {
     expect(scrollTo).toHaveBeenLastCalledWith({ top: 1000, behavior: "auto" });
   });
 });
+
+it("holds a keyed message steady on prepend and ignores new messages below it", () => {
+  const show = (older: boolean, newer: boolean) => <MessageScroller historyKey={older ? "old" : "first"}>
+    {older && <p key="old">Old</p>}<p key="first">First</p>{newer && <p key="new">New</p>}
+  </MessageScroller>;
+  const { rerender } = render(show(false, false));
+  const log = screen.getByRole("log");
+  scrollUp(log);
+  const first = screen.getByText("First");
+  vi.spyOn(first, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, 80 - log.scrollTop, 100, 40));
+  rerender(show(true, false));
+  expect(log.scrollTop).toBe(80);
+  rerender(show(true, true));
+  expect(log.scrollTop).toBe(80);
+});

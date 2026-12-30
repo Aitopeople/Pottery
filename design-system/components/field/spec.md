@@ -8,6 +8,10 @@ Choose a persistent name, supporting text and validation timing. Use Fieldset fo
 
 ## Usage
 
+Add `--with warning,count` in any combination. Associate FieldWarning and FieldCount by ID through aria-describedby on the input or group. Warning does not set aria-invalid. Pass a value and optional limit, mode (character, word or function), locale and format. Grapheme and word segmentation use Intl.Segmenter where available, with code point and whitespace fallbacks. Counting does not block submission or truncate IME input.
+
+Use `useFieldParts({ id, description: true, error: !!problem })` for a custom control. Spread `parts.label`, `parts.control`, `parts.description` and `parts.error` onto their matching elements. Mount the label and enable only present descriptions. Use `describedBy` to retain extra IDs. For a group give each target a distinct name.
+
 - Wrap every form control that needs a visible label: FieldControl for text, or Textarea, NativeSelect, Select, Combobox, Autocomplete and other Base UI controls placed inside.
 - Use Fieldset to group several Fields under one title, and Form to validate and submit them together.
 - Don't use a bare Label next to a FieldControl: FieldLabel links itself to the control, Label does not.

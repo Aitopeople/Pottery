@@ -97,6 +97,15 @@ export interface DateRangePickerProps {
   defaultValue?: DateRangeValue | null;
   /** Called with the new period when one is picked, typed or cleared. */
   onChange?: (value: DateRangeValue | null) => void;
+  /** Keep outside dismissal independent of explicit calendar, preset and Enter choices. */
+  commitOnDismiss?: boolean;
+  /** Typed values only. Form submission always uses calendar dates. */
+  inputFormat?: {
+    format: (date: Date) => string;
+    parse: (text: string) => Date | null;
+    placeholder: string;
+    inputMode?: "numeric" | "text";
+  };
   /** `"default"`: today, yesterday, last 7 and 30 days, this month, last month. Or your own list. None when unset. */
   presets?: "default" | DateRangePreset[];
   /** A list in front of the period that says which date it is counted on. */
@@ -178,6 +187,7 @@ function DateRangePickerControl({ ids, ...props }: DateRangePickerProps & { ids:
     value,
     defaultValue = null,
     onChange,
+    commitOnDismiss = true,
     presets,
     basis,
     today: todayProp,
@@ -208,14 +218,21 @@ function DateRangePickerControl({ ids, ...props }: DateRangePickerProps & { ids:
   // While picking in the calendar the start may be chosen and the end not yet.
   const [draft, setDraft] = React.useState<{ from?: Date; to?: Date }>(range ?? {});
   const [month, setMonth] = React.useState<Date>(range?.from ?? today);
-  const [fromText, setFromText] = React.useState(toInputText(range?.from));
-  const [toText, setToText] = React.useState(toInputText(range?.to));
+  const formatInput = (date?: Date) => date && props.inputFormat ? props.inputFormat.format(date) : toInputText(date);
+  const parseInput = (text: string) => {
+    if (!props.inputFormat) return parseDateInput(text);
+    if (!text.trim()) return undefined;
+    const date = props.inputFormat.parse(text.trim());
+    return date && Number.isFinite(date.getTime()) ? new Date(date.getFullYear(), date.getMonth(), date.getDate()) : null;
+  };
+  const [fromText, setFromText] = React.useState(formatInput(range?.from));
+  const [toText, setToText] = React.useState(formatInput(range?.to));
   const [error, setError] = React.useState<{ field: "from" | "to"; message: string } | null>(null);
 
   const showRange = (r: DateRangeValue | null) => {
     setDraft(r ?? {});
-    setFromText(toInputText(r?.from));
-    setToText(toInputText(r?.to));
+    setFromText(formatInput(r?.from));
+    setToText(formatInput(r?.to));
     setError(null);
     if (r) setMonth(r.from);
   };
@@ -269,8 +286,8 @@ function DateRangePickerControl({ ids, ...props }: DateRangePickerProps & { ids:
    * popover other than with Escape); a start alone shows in the calendar. Returns the period, if any.
    */
   const readTyped = (apply: boolean, close: boolean): DateRangeValue | null => {
-    const from = parseDateInput(fromText);
-    const to = parseDateInput(toText);
+    const from = parseInput(fromText);
+    const to = parseInput(toText);
     if (from === null || to === null) {
       setError({ field: from === null ? "from" : "to", message: l.invalid });
       return null;
@@ -305,13 +322,13 @@ function DateRangePickerControl({ ids, ...props }: DateRangePickerProps & { ids:
     // Each opening starts from the chosen period, not from a half-picked one. Closing keeps a period
     // typed into the inputs, unless it was Escape, which leaves the period as it was.
     if (next) showRange(range);
-    else if (details.reason !== "escape-key" && !readTyped(true, false) && (fromText.trim() || toText.trim())) {
+    else if (commitOnDismiss && details.reason !== "escape-key" && !readTyped(true, false) && (fromText.trim() || toText.trim())) {
       // Closing now would drop what was typed. Say what is missing and stay open, once: closing again lets go.
       const typed = `${fromText}|${toText}`;
       if (warned.current !== typed) {
         warned.current = typed;
-        const from = parseDateInput(fromText);
-        const to = parseDateInput(toText);
+        const from = parseInput(fromText);
+        const to = parseInput(toText);
         const field = !from ? "from" : "to";
         if (from === undefined && to) setError({ field, message: l.missingFrom });
         else if (from && to === undefined) setError({ field, message: l.missingTo });
@@ -398,8 +415,8 @@ function DateRangePickerControl({ ids, ...props }: DateRangePickerProps & { ids:
               <Input
                 ref={fromInput}
                 aria-label={l.from}
-                placeholder={l.format}
-                inputMode="numeric"
+                placeholder={props.inputFormat?.placeholder ?? l.format}
+                inputMode={props.inputFormat?.inputMode ?? "numeric"}
                 autoComplete="off"
                 value={fromText}
                 aria-invalid={error?.field === "from" || undefined}
@@ -414,8 +431,8 @@ function DateRangePickerControl({ ids, ...props }: DateRangePickerProps & { ids:
               <Input
                 ref={toInput}
                 aria-label={l.to}
-                placeholder={l.format}
-                inputMode="numeric"
+                placeholder={props.inputFormat?.placeholder ?? l.format}
+                inputMode={props.inputFormat?.inputMode ?? "numeric"}
                 autoComplete="off"
                 value={toText}
                 aria-invalid={error?.field === "to" || undefined}
@@ -447,7 +464,7 @@ function DateRangePickerControl({ ids, ...props }: DateRangePickerProps & { ids:
                   const from = draft.from;
                   if (!from || draft.to) {
                     setDraft({ from: picked });
-                    setFromText(toInputText(picked));
+                    setFromText(formatInput(picked));
                     setToText("");
                     setError(null);
                     return;

@@ -38,13 +38,16 @@
         },
         {
           "id": "message-scroller.anchor",
+          "search": ["이전 메시지 위치 유지","prepend history"],
           "exports": ["MessageScroller"],
           "mode": "built-in",
           "summary": "Preserve the reading position during streaming updates",
-          "uses": ["message-scroller.scroll"]
+          "uses": ["message-scroller.scroll"],
+          "caller": "Keep the reading position when loading older messages."
         }
       ],
       "verificationCases": [
+        {"id":"message-scroller.anchor.composition","capabilities":["message-scroller.anchor"],"given":"An isolated component fixture","action":"Insert older messages while reading.","expected":"The current message stays in place.","evidence":{"kind":"unit","file":"message-scroller.test.tsx","test":"holds a keyed message steady on prepend and ignores new messages below it"}},
         {
           "id": "message-scroller.unit",
           "capabilities": ["message-scroller.scroll"],

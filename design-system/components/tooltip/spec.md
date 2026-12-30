@@ -8,6 +8,8 @@ Supply a short optional explanation. Provide a visible label or Popover for nece
 
 ## Usage
 
+closeDelay configures hover exit independently of the entry delay. Prefer a Popover for interactive guidance.
+
 - Use to show the name of an icon-only button. The button still needs an `aria-label` with the same text.
 - Information that exists only in a tooltip can't be seen on touch devices, so keep anything necessary on screen.
 - For a longer explanation, use Popover (opens on click) or help text under the field. For a preview of a link target, use Hover Card.

@@ -394,3 +394,21 @@ function Workspace() {
 }
 
 export const WorkspaceNavigation = { tags: ["reflow"], render: () => <Workspace /> };
+
+import { useHeaderSpace } from "@/components/ui/page-shell-space";
+
+function ObservedHeader() {
+  const region = useHeaderSpace();
+  const [saved, setSaved] = React.useState(false);
+  const name = sample({en:"Open studio · Autumn exhibition and visiting artists",ko:"오픈 스튜디오 · 가을 기획 전시와 참여 작가 소개"});
+  const narrow = region.width < 520;
+  return <header ref={region.ref} className="w-full min-w-0">
+    <div className={narrow ? "grid justify-items-start gap-xs" : "flex items-center justify-between gap-md"}>
+      <h2 className="min-w-0 text-section-title wrap-anywhere">{name}</h2>
+      <Button size="sm" variant={saved ? "soft" : "ghost"} aria-pressed={saved} onClick={()=>setSaved(!saved)}>
+        {saved ? sample({en:"Saved",ko:"저장됨"}) : sample({en:"Save",ko:"저장"})}
+      </Button>
+    </div>
+  </header>;
+}
+export const HeaderSpace = { render: () => <ObservedHeader /> };

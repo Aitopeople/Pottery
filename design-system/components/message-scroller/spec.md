@@ -8,6 +8,8 @@ Choose message order, identity and when to request history. Keep reading positio
 
 ## Usage
 
+Set `historyKey` to the first message ID. Keep existing children keyed when prepending. Change the key with the prepend, never for a streamed suffix. Use `aria-busy` while constructing a partial batch and clear it when ready.
+
 - Use as the container for a chat's Message list. Give it a fixed height (or a flex parent that bounds it) and an `aria-label`.
 - It follows new messages, and a last message that grows as it streams in, only while the reader is at the bottom. If they have scrolled up to read, it keeps their position and shows a jump button.
 - Don't use it for a static transcript or a long page of content that is not a live conversation: use ScrollArea, or let the page scroll.

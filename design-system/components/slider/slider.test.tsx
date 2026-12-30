@@ -73,3 +73,10 @@ describe("Slider range", () => {
     expect(screen.getByRole("slider", { name: "가격, 최댓값" }).getAttribute("aria-valuetext")).toBe("60");
   });
 });
+
+it("formats spoken units separately from optional track annotations", () => {
+  render(<Slider aria-label="Distance" defaultValue={20} marks={<span>Midpoint</span>}
+    getAriaValueText={(_, value) => value + " km"} />);
+  expect(screen.getByRole("slider").getAttribute("aria-valuetext")).toBe("20 km");
+  expect(screen.getByText("Midpoint")).toBeTruthy();
+});

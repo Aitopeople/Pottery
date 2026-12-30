@@ -10,6 +10,8 @@ Choose suggestions and whether to request more. Use Combobox when only listed op
 
 ## Usage
 
+Use `onValueChange` for text and `onQueryChange` to request suggestions on user input after IME composition. For remote matches use `filter={false}`. Optionally install `pottery add combobox --with only:request` and call `latestOptions` once per field. Cancel outstanding work when leaving or clearing the field.
+
 - Use when values outside the suggestions are also allowed: addresses, cities, tags, search terms.
 - To pick only from a fixed set, use Combobox. For a short list with no typing, use Select.
 - Pass `items` as strings.

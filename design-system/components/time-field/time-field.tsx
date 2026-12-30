@@ -57,6 +57,8 @@ export interface TimeFieldProps {
   labels?: Partial<TimeFieldLabels>;
   className?: string;
   "aria-label"?: string;
+  id?: string;
+  "aria-describedby"?: string;
 }
 
 type Part = "hour" | "minute" | "period";
@@ -330,9 +332,10 @@ function TimeFieldControl({
       ref={root}
       role="group"
       data-slot="time-field"
+      id={props.id}
       aria-label={ariaLabel}
       aria-labelledby={!ariaLabel && labelId ? labelId : undefined}
-      aria-describedby={ids["aria-describedby"]}
+      aria-describedby={[ids["aria-describedby"], props["aria-describedby"]].filter(Boolean).join(" ") || undefined}
       data-disabled={disabled ? "" : undefined}
       data-invalid={invalid ? "" : undefined}
       // Pressing the box, outside a part, focuses the first empty part (or the first part).

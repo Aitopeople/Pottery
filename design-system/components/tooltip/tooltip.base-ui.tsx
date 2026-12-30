@@ -9,6 +9,7 @@ export interface TooltipProps {
   side?: "top" | "bottom" | "left" | "right";
   /** Hover delay in ms. Skipped when another tooltip is open or closed a moment ago. */
   delay?: number;
+  closeDelay?: number;
 }
 
 // Every tooltip on the page is one delay group, so an app needs no provider around its toolbars.
@@ -23,7 +24,7 @@ function hide(tooltip: Actions) {
   hiddenAt = performance.now();
 }
 
-export function Tooltip({ content, children, side = "top", delay = 300 }: TooltipProps) {
+export function Tooltip({ content, children, side = "top", delay = 300, closeDelay }: TooltipProps) {
   const actions = React.useRef<Base.Root.Actions | null>(null);
   const [instant, setInstant] = React.useState(false);
   React.useEffect(() => () => hide(actions), []);
@@ -40,6 +41,7 @@ export function Tooltip({ content, children, side = "top", delay = 300 }: Toolti
       <Base.Trigger
         render={children}
         delay={instant ? 0 : delay}
+        closeDelay={closeDelay}
         onPointerEnter={() => {
           const next = shown !== null || performance.now() - hiddenAt < GROUP_MS;
           // Base UI reads the delay on the mouseenter that follows, before React would render.

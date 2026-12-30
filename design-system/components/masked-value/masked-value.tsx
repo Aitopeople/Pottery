@@ -26,6 +26,8 @@ export type MaskedValueState = "hidden" | "checking" | "revealed" | "refused" | 
 export interface MaskedValueProps extends Omit<React.ComponentProps<"span">, "children"> {
   /** The full value, shown once a reveal is allowed. */
   value: React.ReactNode;
+  /** Change when the record or authorization scope changes, even for identical text. */
+  disclosureKey?: string | number;
   /** What shows while hidden: "010-****-5678", "kim***@example.com". Screen readers hear `maskedLabel` instead. */
   masked: React.ReactNode;
   /**
@@ -47,16 +49,16 @@ export interface MaskedValueProps extends Omit<React.ComponentProps<"span">, "ch
  * A personal value (a phone number, an email) hidden until a person asks to see it and the product allows it.
  * A refused reveal says so; the value stays hidden.
  */
-export function MaskedValue({ value, masked, onReveal, maskedLabel, name, onHide, labels, className, ...props }: MaskedValueProps) {
+export function MaskedValue({ value, disclosureKey, masked, onReveal, maskedLabel, name, onHide, labels, className, ...props }: MaskedValueProps) {
   const l = useLabels(allLabels, labels);
   // A grant belongs to one value. Drop it before rendering a replacement, even if the
-  // previous check is still pending. Key the component by record for equal values.
-  const [check, setCheck] = React.useState<{ value: React.ReactNode; state: MaskedValueState }>({ value, state: "hidden" });
-  if (!Object.is(check.value, value)) setCheck({ value, state: "hidden" });
+  // previous check is still pending. Use disclosureKey for equal values.
+  const [check, setCheck] = React.useState<{ value: React.ReactNode; disclosureKey?: string | number; state: MaskedValueState }>({ value, disclosureKey, state: "hidden" });
+  if (!Object.is(check.value, value) || !Object.is(check.disclosureKey, disclosureKey)) setCheck({ value, disclosureKey, state: "hidden" });
   const { state } = check;
 
   const reveal = async () => {
-    const pending = { value, state: "checking" as const };
+    const pending = { value, disclosureKey, state: "checking" as const };
     setCheck(pending);
     let result: MaskedValueState;
     try {
@@ -64,10 +66,10 @@ export function MaskedValue({ value, masked, onReveal, maskedLabel, name, onHide
     } catch {
       result = "failed";
     }
-    setCheck((current) => current === pending ? { value, state: result } : current);
+    setCheck((current) => current === pending ? { value, disclosureKey, state: result } : current);
   };
   const hide = () => {
-    setCheck({ value, state: "hidden" });
+    setCheck({ value, disclosureKey, state: "hidden" });
     onHide?.();
   };
 

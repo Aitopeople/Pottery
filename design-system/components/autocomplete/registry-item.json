@@ -30,12 +30,12 @@
       "capabilities": [
         {
           "id": "autocomplete.suggestions",
-          "search": ["검색어 추천", "추천 검색어", "search suggestions"],
+          "search": ["검색어 추천","추천 검색어","search suggestions","한글 검색 요청","query after composition"],
           "props": ["Autocomplete.filter", "Autocomplete.renderOption", "Autocomplete.status", "Autocomplete.limit", "Autocomplete.isOptionDisabled"],
           "exports": ["Autocomplete"],
           "mode": "built-in",
           "summary": "Offer suggestions while allowing typed text",
-          "caller": "Choose suggestions and whether to request more."
+          "caller": "Choose suggestions and whether to request more. Request remote suggestions after text composition and ignore superseded replies."
         },
         {
           "id": "autocomplete.free-text",
@@ -47,6 +47,7 @@
         }
       ],
       "verificationCases": [
+        {"id":"autocomplete.suggestions.composition","capabilities":["autocomplete.suggestions"],"given":"An isolated component fixture","action":"Compose Korean text, then clear it.","expected":"Queries use completed text without duplication.","evidence":{"kind":"unit","file":"autocomplete.test.tsx","test":"requests suggestions once after composition and follows later edits"}},
         {
           "id": "autocomplete.unit",
           "capabilities": ["autocomplete.suggestions"],

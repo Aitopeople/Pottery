@@ -8,6 +8,8 @@ Provide the masked form and server authorization. Only supply a value the curren
 
 ## Usage
 
+Change `disclosureKey` on record or permission changes even for identical display text. A late grant for the old scope cannot reveal the new one. Masking only controls presentation. Enforce permissions before delivering private data.
+
 - Changing `value` ends the current reveal and invalidates any pending check. Use a stable `key` per record and field so equal values in different records each need permission. Keep React elements passed as `value` stable when their content is unchanged.
 - Use it on back-office screens for personal data a person sees only when they need it: on a member's detail page, in a DescriptionList value.
 - `masked` is what shows while hidden; mask on the server, so the full value reaches the page only when allowed if you can ("010-****-5079"). `maskedLabel` says the same for screen readers ("Hidden, ends in 5079").

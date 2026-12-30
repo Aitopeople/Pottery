@@ -107,3 +107,31 @@ export const ScrollableTabs = {
     </Tabs>;
   },
 };
+
+import { useRef, useState } from "react";
+import { useTabDismiss } from "@/components/ui/tabs-dismiss";
+
+function Documents() {
+  const initial = sample({en:["Notes","Outline","Review"],ko:["메모","목차","검토"]});
+  const [names, setNames] = useState(initial);
+  const [active, setActive] = useState<string | null>(names[0]);
+  const fallback = useRef<HTMLButtonElement>(null);
+  const close = useTabDismiss(names.map(id => ({id})),active,(id,next) => {
+    setNames(names.filter(n=>n!==id));
+    setActive(next);
+  },fallback);
+  return <div className="grid w-full gap-sm">
+    <button ref={fallback} className="justify-self-start text-body-sm text-primary-fg" onClick={()=>{setNames(initial);setActive(initial[0]);}}>
+      {sample({en:"Reset documents",ko:"문서 초기화"})}
+    </button>
+    {active != null && <Tabs value={active} onValueChange={value=>setActive(String(value))}>
+      <TabsList>{names.map(n=><TabsTab key={n} value={n} {...close.tabProps(n)}>{n}</TabsTab>)}</TabsList>
+      {names.map(n=><TabsPanel key={n} value={n}>
+        <button type="button" data-tab-dismiss="" className="p-xs text-body-sm" onClick={()=>close.request(n)}>
+          {sample({en:"Close",ko:"닫기"})} · {n}
+        </button>
+      </TabsPanel>)}
+    </Tabs>}
+  </div>;
+}
+export const Dismissible = { render: () => <Documents /> };

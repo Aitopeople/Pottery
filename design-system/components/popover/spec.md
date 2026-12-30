@@ -8,6 +8,8 @@ Decide the trigger, associated task and return focus. Prefer Dialog for a blocki
 
 ## Usage
 
+Use `portalContainer` to keep a panel in a chosen layer. Set `positionerProps` for side, collision boundaries or an anchor. `align`, `sideOffset` and `fit` remain independent. Inside a dialog, leave dismissal to the active layer.
+
 - Use for short information or small inputs that open on click.
 - For previews that open on hover, use Hover Card. For the name of an icon button, use Tooltip. For a list of actions, use Dropdown Menu.
 - For a task that needs the user's full attention, use Dialog.

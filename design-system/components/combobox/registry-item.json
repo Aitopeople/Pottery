@@ -32,6 +32,7 @@
     "contract": {
       "version": 2,
       "capabilities": [
+        {"id":"combobox.order","search":["선택 항목 우선","선택 항목 상단","selected first"],"exports":["Combobox"],"mode":"built-in","summary":"Promote selected options immediately or on reopening"},
         {"id":"combobox.request","search": ["이전 검색 취소", "cancel stale queries"],"exports":["latestOptions"],"mode":"composable","summary":"Cancel stale searches and ignore late responses"},
         {"id":"combobox.bulk","search": ["검색 결과 전체 선택", "select filtered options"],"exports":["selectionScope"],"mode":"composable","summary":"Select enabled options within a scope"},
         {
@@ -52,6 +53,7 @@
         }
       ],
       "verificationCases": [
+        {"id":"combobox.order-unit","capabilities":["combobox.order"],"given":"Promote selected options immediately or on reopening","action":"Run the referenced test.","expected":"promotes selected options without mutating source order","evidence":{"kind":"unit","file":"combobox.test.tsx","test":"promotes selected options without mutating source order"}},
         {"id":"combobox.request-unit","capabilities":["combobox.request"],"given":"Cancel stale searches and ignore late responses","action":"Run the referenced test.","expected":"publishes only the latest search result","evidence":{"kind":"unit","file":"combobox-request.test.tsx","test":"publishes only the latest search result"}},
         {"id":"combobox.bulk-unit","capabilities":["combobox.bulk"],"given":"Select enabled options within a scope","action":"Run the referenced test.","expected":"preserves disabled and off-page selections","evidence":{"kind":"unit","file":"combobox-selection.test.tsx","test":"preserves disabled and off-page selections"}},
         {

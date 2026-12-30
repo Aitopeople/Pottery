@@ -14,6 +14,7 @@
     "utils"
   ],
   "files": [
+    {"path":"toolbar-batch.ts","target":"toolbar-batch.ts","type":"registry:ui"},
     {
       "path": "toolbar.base-ui.tsx",
       "target": "toolbar.tsx",
@@ -27,19 +28,23 @@
     }
   ],
   "meta": {
+    "features": {
+      "batch":{"files":["toolbar-batch.ts"],"api":["useBatchActions"],"capabilities":["toolbar.batch"],"standalone":{}}},
     "contract": {
       "version": 2,
       "capabilities": [
+        {"id":"toolbar.batch","search":["일괄 작업","선택한 행 작업","batch actions"],"exports":["useBatchActions"],"mode":"composable","summary":"Keep failures selected after a batch operation"},
         {
           "id": "toolbar.controls",
-          "search": ["도구 모음", "Toolbar controls"],
+          "search": ["도구 모음","Toolbar controls","도구 모음 초점","toolbar focus order"],
           "exports": ["Toolbar", "ToolbarButton", "ToolbarGroup", "ToolbarSeparator"],
           "mode": "built-in",
           "summary": "Coordinate keyboard movement between related controls",
-          "caller": "Define the command order, groups and enabled actions."
+          "caller": "Define the command order, groups and enabled actions. Keep one arrow-key group and a reachable entry to additional actions."
         }
       ],
       "verificationCases": [
+        {"id":"toolbar.batch-unit","capabilities":["toolbar.batch"],"given":"Keep failures selected after a batch operation","action":"Run the referenced test.","expected":"retains failed and newly selected records without replaying a batch","evidence":{"kind":"unit","file":"toolbar-batch.test.tsx","test":"retains failed and newly selected records without replaying a batch"}},
         {
           "id": "toolbar.unit",
           "capabilities": ["toolbar.controls"],
@@ -85,7 +90,8 @@
           ]
         }
       ],
-      "examples": []
+      "examples": [
+        {"id":"toolbar.batch-example","capabilities":["toolbar.batch"],"summary":"Keep failures selected after a batch operation","target":"toolbar.stories.tsx::BatchActions"}]
     },
     "owner": "@design-system",
     "maturity": {
@@ -103,8 +109,7 @@
       "Toolbar",
       "ToolbarButton",
       "ToolbarGroup",
-      "ToolbarSeparator"
-    ],
+      "ToolbarSeparator", "useBatchActions"],
     "tokens": [
       "color.primary.subtle",
       "color.primary.fg",

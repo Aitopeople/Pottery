@@ -90,3 +90,13 @@ Size control groups from the space they occupy. Allow long labels to wrap while 
 2. Inspect selected, pending and disabled controls in Button → StateMatrix. Preserve press feedback without motion through primary fill or an inset ring. Block repeated submission while preserving focus and legibility. Pair selection and errors with words or symbols.
 3. Keep the information needed to identify an item and choose the next action together on narrow screens. The caller chooses what to show and in which order. Retain an identifiable scrolling table for column comparison. Label chart series and check state and focus contrast for each brand in both schemes.
 4. Match data, locale, viewport, pointer, text scale and scheme for comparisons. Compare saved and draft themes on one code version. Capture versions from separate installs. Distinguish static loading from a delayed request. Record automated findings, visual differences and human approval separately.
+
+## Composing controls
+
+Choose the input that owns the accessible name, the layer that receives focus and the action that commits the value independently. Preserve drafts through failed saves. A change of record or permission can invalidate previously revealed content even when the displayed text is identical. Use the [composition guide](../docs/plans/independent-controls.ko.md) for the implementation map. Optional features, layouts and local styles remain product decisions.
+
+## Attribute content at its actual scope
+
+Attach an [AI Label](components/ai-label/spec.md) in words to the affected field, cell, passage or region. Keep status separate from authorship and actions. Stop generation signals on completion or cancellation. Distinguish a human edit from the original draft. Opening an explanation never accepts a suggestion. Preserve the edited value while a new candidate is pending. Product owners decide whether to restore, replace, approve or publish.
+
+Use a local LayoutScope for optional medium control density and surface. Preserve explicit sizes and independent touch targets. Pair advisory text with the relevant control. Report real clipboard, upload and batch outcomes.

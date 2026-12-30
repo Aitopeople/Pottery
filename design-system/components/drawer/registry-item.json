@@ -29,10 +29,11 @@
       "capabilities": [
         {
           "id": "drawer.panel",
+          "search": ["하단 패널 복귀","drawer return focus"],
           "exports": ["Drawer", "DrawerTrigger", "DrawerContent", "DrawerTitle", "DrawerDescription", "DrawerClose"],
           "mode": "built-in",
           "summary": "Reveal a dismissible panel from an edge",
-          "caller": "Choose the task, entry point and dismissal policy."
+          "caller": "Choose the task, entry point and dismissal policy. Separate scrolling within the panel from dismissal and return focus to the active view."
         }
       ],
       "verificationCases": [

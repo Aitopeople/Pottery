@@ -81,6 +81,8 @@ export interface ComboboxSingleProps extends ComboboxBaseProps {
 export interface ComboboxMultipleProps extends ComboboxBaseProps {
   /** Pick several options; each shows as a chip in the input. */
   multiple: true;
+  /** Only changes display order. Selected value order stays untouched. */
+  selectionOrder?: "fixed" | "first" | "on-reopen";
   /** Summary while the input is not in focus. */
   renderSummary?: (selected: readonly ComboboxOption[]) => React.ReactNode;
   /** The chosen options' values, in the order they were picked, when controlled. */
@@ -147,6 +149,13 @@ function MultipleCombobox({ options, placeholder, emptyText, labels, unstyled, c
   const l = useLabels(allLabels, labels);
   const [inner, setInner] = React.useState<string[]>(defaultValue ?? []);
   const values = value ?? inner;
+  const [atOpen, snapshot] = React.useState(values);
+  const order = props.selectionOrder === "on-reopen" ? atOpen : props.selectionOrder === "first" ? values : null;
+  const ordered = React.useMemo(() => {
+    if (!order?.length) return options;
+    const picked = new Set(order);
+    return [...options.filter(o => picked.has(o.value)), ...options.filter(o => !picked.has(o.value))];
+  }, [options, order]);
   const [editing, setEditing] = React.useState(false);
   // A chosen value can be missing from `options`: retired, or replaced by the next server search. Keep it,
   // under the last label seen for it.
@@ -159,7 +168,7 @@ function MultipleCombobox({ options, placeholder, emptyText, labels, unstyled, c
   return (
     <BaseCombobox.Root
       multiple
-      items={options}
+      items={ordered}
       value={chosen}
       onValueChange={(next) => {
         const nextValues = (next as ComboboxOption[]).map((o) => o.value);
@@ -173,6 +182,7 @@ function MultipleCombobox({ options, placeholder, emptyText, labels, unstyled, c
       onItemHighlighted={props.onItemHighlighted}
       // Picking several options is the point: keep the list open after each pick.
       onOpenChange={(open, details) => {
+        if (open && props.selectionOrder === "on-reopen") snapshot(values);
         if (!open && details.reason === "item-press") details.cancel();
       }}
       disabled={disabled}

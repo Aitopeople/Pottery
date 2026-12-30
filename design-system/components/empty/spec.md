@@ -10,6 +10,8 @@ Distinguish first use, no matches and cleared data. Supply an appropriate next a
 
 ## Usage
 
+Optional `--with boundary` exposes ErrorBoundary. Render a fallback with a retry control. Use a new key for the next record. Prefer the existing route boundary when it already isolates this region. Event errors and transport failures remain the caller's responsibility.
+
 - Use where a list, table or search result has no data: a new account, a filter with no matches, a cleared inbox.
 - Write both why it is empty (`title`) and what to do next (`description`, and an `action` when there is one).
 - For a Table model, use `feedback({ empty: <Empty title="No matches" /> })` with the feedback module to keep the message inside the table.

@@ -23,3 +23,28 @@ export function FieldDescription({ className, ...props }: WithClass<React.Compon
 export function FieldError({ className, ...props }: WithClass<React.ComponentProps<typeof BaseField.Error>>) {
   return <BaseField.Error className={cn("cn-error", className)} {...props} />;
 }
+
+/** Bind a custom focus target to just the parts rendered by the caller. */
+export function useFieldParts({ id, description, error, describedBy }: {
+  id?: string;
+  description?: boolean;
+  error?: boolean;
+  describedBy?: string;
+} = {}) {
+  const generated = React.useId();
+  const controlId = id ?? generated;
+  const labelId = controlId + "-label";
+  const descriptionId = controlId + "-description";
+  const errorId = controlId + "-error";
+  return {
+    label: { id: labelId, htmlFor: controlId },
+    description: { id: descriptionId },
+    error: { id: errorId },
+    control: {
+      id: controlId,
+      "aria-labelledby": labelId,
+      "aria-describedby": [describedBy, description && descriptionId, error && errorId].filter(Boolean).join(" ") || undefined,
+      "aria-invalid": error || undefined,
+    },
+  };
+}

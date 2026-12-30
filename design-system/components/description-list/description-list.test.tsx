@@ -50,3 +50,8 @@ describe("DescriptionList", () => {
     expect(values[2].textContent).toBe("0");
   });
 });
+
+it("keeps actions with the value and permits a field-specific empty state", () => {
+  render(<DescriptionList><DescriptionItem term="Memo" empty="Unspecified" actions={<button>Edit</button>} /></DescriptionList>);
+  expect(screen.getByRole("button").closest("dd")?.textContent).toContain("Unspecified");
+});

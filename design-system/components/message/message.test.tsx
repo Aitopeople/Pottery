@@ -28,3 +28,9 @@ it("keeps identity independent from placement, portrait and tone", () => {
   expect(container.querySelector("[data-slot=bubble], [data-slot=avatar]")).toBeNull();
   expect(screen.getByText("Notice").parentElement?.className).toContain("items-center");
 });
+
+it("keeps attachments and sources independent of the message bubble", () => {
+  render(<Message bubble={false} attachments={<button>Open</button>} sources={<a href="#notes">Notes</a>}>Answer</Message>);
+  expect(screen.getByRole("button").closest("[data-slot=message-attachments]")).toBeTruthy();
+  expect(screen.getByRole("link").closest("[data-slot=message-sources]")).toBeTruthy();
+});

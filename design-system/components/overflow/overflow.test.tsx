@@ -94,3 +94,14 @@ describe("Overflow", () => {
     expect(screen.queryByRole("group")).toBeNull();
   });
 });
+
+it("preserves caller order while giving a later command priority", async () => {
+  const resize = sizeSimulation();
+  const actions = makeActions(() => {}).map(action => ({ ...action, priority: action.id === "D" ? 1 : 0 }));
+  render(<Overflow label="Tools" actions={actions} />);
+  resize(120);
+  expect(screen.getAllByRole("button").map(b => b.textContent)).toEqual(["A", "D", "More"]);
+  button("More").focus();
+  await userEvent.setup().keyboard("{Enter}");
+  expect((await screen.findByRole("menu")).textContent).toBe("BC");
+});

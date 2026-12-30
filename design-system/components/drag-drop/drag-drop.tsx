@@ -320,3 +320,19 @@ export function DragOverlay({ children, width, height, ref }: {
     </div>
   );
 }
+
+/** Shared immutable ordering for pointer and command moves. Stale IDs preserve the input. */
+export function applyDragMove<T>(zones: Record<string, readonly T[]>, move: DragMove, getId: (item: T) => string) {
+  const { from, to, id, beforeId } = move;
+  if (!Object.hasOwn(zones, from) || !Object.hasOwn(zones, to) || id === beforeId) return zones;
+  const source = zones[from];
+  const index = source.findIndex(item => getId(item) === id);
+  if (index < 0 || (from !== to && zones[to].some(item => getId(item) === id))) return zones;
+  const remaining = source.slice();
+  const [item] = remaining.splice(index, 1);
+  const next = from === to ? remaining : zones[to].slice();
+  const at = beforeId === null ? next.length : next.findIndex(entry => getId(entry) === beforeId);
+  if (at < 0 || (from === to && index === at)) return zones;
+  next.splice(at, 0, item);
+  return { ...zones, [from]: remaining, [to]: next };
+}

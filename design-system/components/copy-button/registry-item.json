@@ -1,0 +1,106 @@
+{
+  "name": "copy-button",
+  "title": "Copy Button",
+  "description": "Copy supplied text and announce the result",
+  "i18n": {
+    "ko": {
+      "description": "텍스트 복사와 성공·실패 안내"
+    }
+  },
+  "registryDependencies": [
+    "utils",
+    "pottery-provider"
+  ],
+  "files": [
+    {
+      "path": "copy-button.tsx",
+      "target": "copy-button.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "copy-button.stories.tsx",
+      "target": "copy-button.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "copy-button.copy",
+          "search": [
+            "복사 버튼",
+            "링크 복사",
+            "copy button"
+          ],
+          "exports": [
+            "CopyButton"
+          ],
+          "mode": "built-in",
+          "summary": "Copy supplied text and announce the result"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "copy-button.copy-unit",
+          "capabilities": [
+            "copy-button.copy"
+          ],
+          "given": "Copy supplied text and announce the result",
+          "action": "Run the referenced test.",
+          "expected": "reports the actual clipboard result and ignores repeat clicks",
+          "evidence": {
+            "kind": "unit",
+            "file": "copy-button.test.tsx",
+            "test": "reports the actual clipboard result and ignores repeat clicks"
+          }
+        }
+      ],
+      "examples": [
+        {
+          "id": "copy-button.copy-example",
+          "capabilities": [
+            "copy-button.copy"
+          ],
+          "summary": "Copy supplied text and announce the result",
+          "target": "copy-button.stories.tsx::Default"
+        }
+      ]
+    },
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "roles": [
+      {
+        "export": "CopyButton",
+        "en": [
+          "copy to clipboard",
+          "copy text"
+        ],
+        "ko": [
+          "복사 버튼",
+          "링크 복사",
+          "클립보드 복사"
+        ],
+        "when": {
+          "en": "Copy an explicit value and announce the result.",
+          "ko": "지정한 값을 복사하고 결과를 안내합니다."
+        }
+      }
+    ],
+    "exports": [
+      "CopyButton"
+    ],
+    "tokens": [
+      "spacing.lg",
+      "spacing.xs",
+      "spacing.3xs",
+      "radius.sm",
+      "color.focus",
+      "color.danger.fg"
+    ],
+    "client": true
+  }
+}

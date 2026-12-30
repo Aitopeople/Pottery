@@ -1,6 +1,6 @@
 # Overflow
 
-Keep actions in priority order and move those that do not fit into a keyboard menu.
+Keep actions in caller order and move those that do not fit into a keyboard menu.
 
 ## Caller decisions
 
@@ -8,7 +8,9 @@ Choose stable IDs, labels, order, availability and handlers. Keep an essential p
 
 ## Usage
 
-Keep the first actions visible as space allows. Move the rest into one menu. Use peer commands only. Each `onSelect` must work as a button and as a menu item. For navigation use links. For a fixed menu use DropdownMenu. Give the group a shrinkable width.
+Assign a larger `priority` to keep an action in the visible prefix of the priority ranking. Ties follow source order. Both visible items and the menu retain the original relative order.
+
+With equal priority keep the first actions visible as space allows. Move the rest into one menu. Use peer commands only. Each `onSelect` must work as a button and as a menu item. For navigation use links. For a fixed menu use DropdownMenu. Give the group a shrinkable width.
 
 ## Variants
 

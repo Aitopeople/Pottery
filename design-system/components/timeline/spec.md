@@ -8,6 +8,8 @@ Decide event order, timestamps, actor names and detail access. Use Stepper for s
 
 ## Usage
 
+Use `order="newest"` (default), `"oldest"` or `"given"`. Null or missing `time` can show `unknownTime` without inventing an instant. Undated events follow sorted dates. Use `timeZone` per event if needed.
+
 - Use it on a detail page for a record's history: an account's changes, an order's steps, a request's replies.
 - Pass a valid `Date` or millisecond timestamp to `time`. Events are written in the PotteryProvider's language and time zone (`timeZone` on an item overrides it), newest first. Ties keep their input order. An invalid timestamp leaves the event at the end without a time.
 - Write each event as a sentence about what happened ("Changed the plan from Free to Pro"), and `actor` as who did it: a person, a team, or "System".
@@ -34,7 +36,7 @@ Anchor a marker to the first line of each event. Wrap the timestamp and actor wi
 
 ## Accessibility
 
-- Role: an `<ol>` named by `label` (`aria-label`); each event is an `<li>`. The order is the sequence, newest first, so the marker and the line are decorative (`aria-hidden`).
+- Role: an `<ol>` named by `label` (`aria-label`); each event is an `<li>`. The chosen order is the sequence, newest first by default, so the marker and the line are decorative (`aria-hidden`).
 - The time is a `<time>` with an ISO `datetime` attribute, read as written on screen.
 - Keyboard: none of its own; a link or button inside an event keeps its own.
 - Built-in text: "No activity yet", or "아직 기록이 없어요" in Korean. Change it with `labels={{ empty }}`.

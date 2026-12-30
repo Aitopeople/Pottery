@@ -77,9 +77,11 @@
         },
         {
           "id": "utils.portal",
+          "search": ["포털 영역 지정","local portal host"],
           "exports": ["RegionPortal"],
           "mode": "built-in",
-          "summary": "Place overlays in a local theme region or on the page"
+          "summary": "Place overlays in a local theme region or on the page",
+          "caller": "Keep the opening region’s theme when moving a panel to a chosen host."
         },
         {
           "id": "utils.image",

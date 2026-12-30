@@ -10,6 +10,8 @@
     "utils"
   ],
   "files": [
+    {"path":"field-count.tsx","target":"field-count.tsx","type":"registry:ui"},
+    {"path":"field-warning.tsx","target":"field-warning.tsx","type":"registry:ui"},
     {
       "path": "field.base-ui.tsx",
       "target": "field.tsx",
@@ -28,9 +30,14 @@
     }
   ],
   "meta": {
+    "features": {
+      "count":{"files":["field-count.tsx"],"api":["FieldCount","countText"],"capabilities":["field.count"],"standalone":{}},
+      "warning":{"files":["field-warning.tsx"],"api":["FieldWarning"],"capabilities":["field.warning"],"standalone":{}}},
     "contract": {
       "version": 2,
       "capabilities": [
+        {"id":"field.count","search":["글자 수","단어 수","character count","word count"],"exports":["FieldCount","countText"],"mode":"composable","summary":"Count text separately from a hard limit"},
+        {"id":"field.warning","search":["비차단 경고","입력 경고","nonblocking warning"],"exports":["FieldWarning"],"mode":"composable","summary":"Offer a warning without blocking submission"},
         {
           "id": "field.feedback",
           "search": ["필드 오류", "field error"],
@@ -38,9 +45,13 @@
           "mode": "built-in",
           "summary": "Associate control, label, description and validity",
           "caller": "Choose a persistent name, supporting text and validation timing."
-        }
+        },
+        {"id":"field.parts","search": ["복합 입력 연결","custom field parts","사용자 입력 연결","label custom controls"],"exports":["useFieldParts"],"mode":"composable","summary":"Connect a custom focus target to its label, help and error","caller":"Render the linked parts and choose which control receives focus."}
       ],
       "verificationCases": [
+        {"id":"field.count-unit","capabilities":["field.count"],"given":"Count text separately from a hard limit","action":"Run the referenced test.","expected":"counts graphemes and words without truncating the draft","evidence":{"kind":"unit","file":"field-feedback.test.tsx","test":"counts graphemes and words without truncating the draft"}},
+        {"id":"field.warning-unit","capabilities":["field.warning"],"given":"Offer a warning without blocking submission","action":"Run the referenced test.","expected":"keeps a warning descriptive and submittable","evidence":{"kind":"unit","file":"field-feedback.test.tsx","test":"keeps a warning descriptive and submittable"}},
+        {"id":"field.linked","capabilities":["field.parts"],"given":"A custom field with help and an error","action":"Clear the error.","expected":"Only mounted descriptions remain linked.","evidence":{"kind":"unit","file":"field.test.tsx","test":"links just the mounted parts to a custom focus target"}},
         {
           "id": "field.unit",
           "capabilities": ["field.feedback"],
@@ -76,7 +87,9 @@
           ]
         }
       ],
-      "examples": []
+      "examples": [
+        {"id":"field.count-example","capabilities":["field.count"],"summary":"Count text separately from a hard limit","target":"field.stories.tsx::Guidance"},
+        {"id":"field.warning-example","capabilities":["field.warning"],"summary":"Offer a warning without blocking submission","target":"field.stories.tsx::Guidance"}]
     },
     "owner": "@design-system",
     "maturity": {
@@ -94,11 +107,11 @@
       "Field",
       "FieldLabel",
       "FieldControl",
+      "useFieldParts",
       "FieldDescription",
       "FieldError",
       "FormValue",
-      "useFormReset"
-    ],
+      "useFormReset", "FieldWarning", "FieldCount", "countText"],
     "tokens": [
       "spacing.2xs",
       "color.danger.fg",

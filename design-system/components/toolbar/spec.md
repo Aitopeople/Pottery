@@ -8,6 +8,10 @@ Define the command order, groups and enabled actions. Use separate form fields f
 
 ## Usage
 
+Add `--with batch` for useBatchActions(scope, ids, onSelectionChange). Switch the action area on count. Pass run an async function returning failed IDs. Catch rejected operations at the call site. Rejection preserves selection. Change scope when switching users, queries or lists. For all matching results use the table query and exclusions on the server instead of enumerating loaded rows.
+
+For extra actions, compose a DropdownMenu trigger with a ToolbarButton. Keep the button in the roving order. Overflow can also be an independent adjacent group with its own entry point.
+
 - Use for a set of tools that act on the same target, such as bulk actions on selected rows or formatting in an editor.
 - Tab moves into the bar and the arrow keys move between tools, so the bar costs one tab stop.
 - For two or three standalone actions, use Button or ButtonGroup. For one choice among options, use ToggleGroup. For many actions, put the rarer ones in a DropdownMenu.

@@ -55,3 +55,13 @@ export const Fit = {
     </Popover>
   ),
 };
+
+import { PopoverClose } from "@/components/ui/popover";
+export const Coachmark = {render:()=> <Popover>
+  <PopoverTrigger render={<Button variant="text" />}>{sample({en:"How pinned views work",ko:"보기 고정 방법"})}</PopoverTrigger>
+  <PopoverContent>
+    <PopoverTitle>{sample({en:"Keep a view handy",ko:"자주 쓰는 보기 고정"})}</PopoverTitle>
+    <PopoverDescription>{sample({en:"Pin a view to keep it at the top of your list.",ko:"보기를 고정하면 목록 맨 위에서 다시 열 수 있습니다."})}</PopoverDescription>
+    <PopoverClose render={<Button size="sm" variant="soft" />}>{sample({en:"Got it",ko:"확인"})}</PopoverClose>
+  </PopoverContent>
+</Popover>};

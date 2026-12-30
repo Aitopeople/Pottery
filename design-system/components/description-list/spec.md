@@ -10,6 +10,8 @@ Define terms, values, their order and missing-value wording. Use Table to compar
 
 ## Usage
 
+`DescriptionItem` keeps `actions` in its value area. Use `empty` for a local fallback, `span="full"` for length and a Wrap of links when values have distinct destinations.
+
 - One term can describe a group. For several contributors, a DescriptionItem can contain a list or a Wrap of links, each keeping a name with its count. Pass null for an absent group so the empty label remains available.
 - Write terms as short nouns ("Email", "Joined"); write values as people read them, through `@/lib/format` for numbers, money and dates.
 - Pass nothing for a value that was never entered: it shows a dash, read as "Not provided". Don't write "N/A" or "-" yourself.

@@ -25,6 +25,7 @@
     "contract": {
       "version": 2,
       "capabilities": [
+        {"id":"file-upload.delta","search":["파일 교체","파일 변경 내역","file delta"],"exports":["FileUpload"],"mode":"built-in","summary":"Report added and removed files separately"},
         {
           "id": "file-upload.files",
           "props": ["FileUpload.files", "FileUpload.onFilesChange", "FileUpload.fileKey", "FileUpload.renderFile", "FileUpload.maxFiles", "FileUpload.maxTotalMB"],
@@ -42,6 +43,7 @@
         }
       ],
       "verificationCases": [
+        {"id":"file-upload.delta-unit","capabilities":["file-upload.delta"],"given":"Report added and removed files separately","action":"Run the referenced test.","expected":"reports replacement and removal without changing the list callback","evidence":{"kind":"unit","file":"file-upload.test.tsx","test":"reports replacement and removal without changing the list callback"}},
         {
           "id": "file-upload.unit",
           "capabilities": ["file-upload.files"],

@@ -10,6 +10,10 @@ PageShell provides a main landmark, responsive content width, gutters and sectio
 
 ## Usage
 
+Add `--with space` for useHeaderSpace. Put its ref on the measured title or command region. width, clippedX and clippedY describe that node without moving content. Use an independent measurement target if changing the layout would change the reading. Keep an expanded state under user control.
+
+`separateHeader={false}` leaves the gap above content to the caller. `sectionGap` continues to space content. Use `closeOnNavigate={false}` or a link predicate to keep local navigation open while changing a subview.
+
 - Use it when what it does fits the page: centred content under a heading, or navigation that folds into a panel. When the page leads with a picture, a map, a player, a conversation or a text, lay it out directly.
 - If the host already provides a `<main>`, use a Container or arrange sections directly.
 - Use `width` for the space the content needs. Override the cap with responsive `maxWidth`. A shared `gutter` accepts automatic padding, tokens and CSS lengths for the header, filters and body. Full width omits automatic body padding. A supplied body gutter still applies.

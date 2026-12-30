@@ -11,6 +11,7 @@
     "utils"
   ],
   "files": [
+    {"path":"section-outline.tsx","target":"section-outline.tsx","type":"registry:ui"},
     {
       "path": "section.tsx",
       "target": "section.tsx",
@@ -23,9 +24,12 @@
     }
   ],
   "meta": {
+    "features": {
+      "outline":{"files":["section-outline.tsx"],"api":["HeadingScope","useHeadingLevel"],"capabilities":["section.outline"],"standalone":{}}},
     "contract": {
       "version": 2,
       "capabilities": [
+        {"id":"section.outline","search":["구역 제목 단계","중첩 제목","nested heading level"],"exports":["HeadingScope","useHeadingLevel"],"mode":"composable","summary":"Derive heading levels only inside deliberate sections"},
         {
           "id": "section.spacing",
           "search": ["섹션 간격", "section spacing"],
@@ -37,6 +41,7 @@
         }
       ],
       "verificationCases": [
+        {"id":"section.outline-unit","capabilities":["section.outline"],"given":"Derive heading levels only inside deliberate sections","action":"Run the referenced test.","expected":"increments deliberate heading scopes and respects explicit overrides","evidence":{"kind":"unit","file":"section-outline.test.tsx","test":"increments deliberate heading scopes and respects explicit overrides"}},
         {"id":"section.inner","capabilities":["section.spacing"],"given":"Group content with configurable section spacing","action":"Run the referenced test.","expected":"Separates outer spacing, local gaps and region semantics","evidence":{"kind":"unit","file":"section.test.tsx","test":"separates outer spacing, local gaps and region semantics"}},
         {
           "id": "section.review-spacing",
@@ -61,6 +66,7 @@
         }
       ],
       "examples": [
+        {"id":"section.outline-example","capabilities":["section.outline"],"summary":"Derive heading levels only inside deliberate sections","target":"section.stories.tsx::DocumentOutline"},
         {"id":"section.example-local","capabilities":["section.spacing"],"summary":"Spacing within a group and between groups","target":"section.stories.tsx::LocalRhythm"},
         {"id":"section.example-site","capabilities":["section.spacing"],"summary":"Independent site header and footer","target":"section.stories.tsx::SiteRegions"}
       ]
@@ -80,8 +86,7 @@
     ],
     "classNameAccepts": {"Section": ["background", "border", "radius", "shadow", "color", "typography", "opacity", "outline", "motion"]},
     "exports": [
-      "Section"
-    ],
+      "Section", "HeadingScope", "useHeadingLevel"],
     "tokens": [
       "spacing.*", "layout.section-gap",
       "layout.page-top",

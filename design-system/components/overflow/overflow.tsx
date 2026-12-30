@@ -11,6 +11,8 @@ export interface OverflowAction {
   label: string;
   disabled?: boolean;
   onSelect: () => void;
+  /** Larger values stay visible first. Display order remains the caller's. */
+  priority?: number;
 }
 
 export interface OverflowProps {
@@ -38,14 +40,15 @@ function visibleCount(widths: number[], width: number, gap: number, more: number
 /** Text actions in a constrained space. Wrap as a fallback when measurement is unavailable. */
 export function Overflow({ label, actions, moreLabel: more, className }: OverflowProps) {
   const moreLabel = useLabels(text, { more }).more;
-  const [count, setCount] = React.useState(Infinity);
+  const [hidden, setHidden] = React.useState<string[]>([]);
   const [open, setOpen] = React.useState(false);
   const row = React.useRef<HTMLDivElement>(null);
   const line = React.useRef<HTMLDivElement>(null);
   const trigger = React.useRef<HTMLButtonElement>(null);
   const restore = React.useRef<{ id?: string } | null>(null);
   const focused = React.useRef<{ element: HTMLElement; id?: string } | null>(null);
-  const menuActions = actions.slice(count);
+  const hiddenIds = new Set(hidden);
+  const menuActions = actions.filter(action => hiddenIds.has(action.id));
   if (!menuActions.length && open) setOpen(false);
 
   React.useLayoutEffect(() => {
@@ -57,19 +60,22 @@ export function Overflow({ label, actions, moreLabel: more, className }: Overflo
       const width = root.getBoundingClientRect().width;
       if (!width || !more) return;
       const gap = parseFloat(getComputedStyle(measure).columnGap) || 0;
-      const next = visibleCount(sizes, width, gap, more);
-      if (next === count) return;
+      const ranked = actions.map((action, i) => ({ action, width: sizes[i] }))
+        .sort((a, b) => (b.action.priority ?? 0) - (a.action.priority ?? 0));
+      const count = visibleCount(ranked.map(item => item.width), width, gap, more);
+      const next = ranked.slice(count).map(item => item.action.id);
+      if (next.length === hidden.length && next.every((id, i) => hidden[i] === id)) return;
       const active = root.ownerDocument.activeElement;
       const id = active?.getAttribute("data-overflow-id");
       // Only transfer focus when the control being used changes its location.
       if (active && root.contains(active)) {
-        if (active === trigger.current && next >= actions.length) restore.current = {};
-        if (id && actions.slice(next).some(a => a.id === id)) restore.current = { id };
+        if (active === trigger.current && !next.length) restore.current = {};
+        if (id && next.includes(id)) restore.current = { id };
       } else if (open && active?.closest('[role="menu"]')?.getAttribute("aria-labelledby") === trigger.current?.id) {
         restore.current = { id: id ?? undefined };
       }
       setOpen(false);
-      setCount(next);
+      setHidden(next);
     };
     update();
     const observer = new ResizeObserver(update);
@@ -77,7 +83,7 @@ export function Overflow({ label, actions, moreLabel: more, className }: Overflo
     observer.observe(measure);
     for (const child of measure.children) observer.observe(child);
     return () => observer.disconnect();
-  }, [actions, count, moreLabel, open]);
+  }, [actions, hidden, moreLabel, open]);
 
   React.useLayoutEffect(() => {
     const root = row.current;
@@ -97,7 +103,7 @@ export function Overflow({ label, actions, moreLabel: more, className }: Overflo
     restore.current = null;
     const buttons = Array.from(row.current?.querySelectorAll<HTMLButtonElement>("button[data-overflow-id]:enabled:not([data-disabled])") ?? []);
     (buttons.find(el => el.dataset.overflowId === id) ?? trigger.current ?? buttons.at(-1))?.focus();
-  }, [count, actions, menuActions.length, open]);
+  }, [hidden, actions, menuActions.length, open]);
 
   if (!actions.length) return null;
   return (
@@ -118,7 +124,7 @@ export function Overflow({ label, actions, moreLabel: more, className }: Overflo
         </div>
       </div>
       <div ref={row} data-slot="overflow-row" className="flex min-w-0 flex-wrap items-center gap-xs">
-        {actions.slice(0, count).map(action => (
+        {actions.filter(action => !hiddenIds.has(action.id)).map(action => (
           <Button key={action.id} data-overflow-id={action.id} type="button" size="sm" variant="secondary"
             disabled={action.disabled} onClick={action.onSelect}>{action.label}</Button>
         ))}

@@ -16,6 +16,9 @@ export interface ErrorSummaryError {
 export interface ErrorSummaryProps extends Omit<React.ComponentProps<"div">, "title" | "children"> {
   /** One entry per invalid field, in the order the fields appear. Empty renders nothing. */
   errors: ErrorSummaryError[];
+  /** Reveal a hidden step or tab. Resolve once the destination can be focused. */
+  revealField?: (id: string) => void | Promise<void>;
+  onRevealError?: (id: string, cause: unknown) => void;
   /** The heading. Defaults to `labels.title`, "There is a problem". */
   title?: React.ReactNode;
   /** Context for this list, such as why the user has been taken back to an earlier step. */
@@ -48,10 +51,12 @@ function focusTarget(target: HTMLElement): HTMLElement {
  * The errors of a submitted form, above the form: it takes focus when it appears, and each message links to
  * its field. Follows the GOV.UK error summary pattern.
  */
-export function ErrorSummary({ errors, title, description, headingLevel = 2, focusKey, labels, className, ...props }: ErrorSummaryProps) {
+export function ErrorSummary({ errors, revealField, onRevealError, title, description, headingLevel = 2, focusKey, labels, className, ...props }: ErrorSummaryProps) {
   const l = useLabels(allLabels, labels);
   const ref = React.useRef<HTMLDivElement>(null);
   const shown = errors.length > 0;
+  const navigation = React.useRef(0);
+  React.useEffect(() => () => { navigation.current++; }, [shown, focusKey]);
 
   React.useEffect(() => {
     if (shown) ref.current?.focus();
@@ -60,12 +65,26 @@ export function ErrorSummary({ errors, title, description, headingLevel = 2, foc
   if (!shown) return null;
   const Heading = headingLevel === 3 ? "h3" : "h2";
 
-  const goTo = (event: React.MouseEvent<HTMLAnchorElement>, id: string) => {
-    const target = document.getElementById(id);
+  const goTo = async (event: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    const link = event.currentTarget;
+    const doc = link.ownerDocument;
+    const attempt = ++navigation.current;
+    if (revealField) {
+      event.preventDefault();
+      try {
+        await revealField(id);
+        await new Promise<void>(done => requestAnimationFrame(() => done()));
+      } catch (cause) {
+        if (attempt === navigation.current && link.isConnected) onRevealError?.(id, cause);
+        return;
+      }
+      if (attempt !== navigation.current || !link.isConnected) return;
+    }
+    const target = doc.getElementById(id);
     if (!target) return; // Let the browser follow the hash.
     event.preventDefault();
     // Bring the field's label into view with it: the label says what the field is.
-    const label = Array.from(document.querySelectorAll("label")).find((l) => l.htmlFor === id) ?? target.closest("fieldset")?.querySelector("legend") ?? target;
+    const label = Array.from(doc.querySelectorAll("label")).find((l) => l.htmlFor === id) ?? target.closest("fieldset")?.querySelector("legend") ?? target;
     label.scrollIntoView?.({ block: "start" });
     focusTarget(target).focus({ preventScroll: true });
   };

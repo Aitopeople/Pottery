@@ -10,6 +10,8 @@ Choose semantic level independently of type size. Use Label for a form control a
 
 ## Usage
 
+Use a native anchor for navigation. Add `--with link` to share Link or linkStyle with a router anchor. Keep href, focus and current location semantics.
+
 - Use `Heading` for section titles, `Text` for paragraphs and supporting copy, and `Code` for identifiers inline in text (an order number, a token name).
 - Heading level (`level`) and size (`size`) are set separately: `level` for document structure, `size` for visual size. A small heading can still be an `h2`.
 - `display-xl` and `display-lg` grow with the window and balance their lines. Use them on any page for what leads it: the title of a landing page, an article or an album, or the one answer on a screen people work in. When text repeats or sits beside controls, check wrapping and access to those controls at large text sizes.

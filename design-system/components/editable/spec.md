@@ -8,6 +8,8 @@ Supply a stable record `key`, label, initial value, validation and save policy. 
 
 ## Usage
 
+`onDraftChange` reports local edits and sends `null` on explicit save or cancellation. Persist by record ID when navigation can unmount the editor. Use a stable record key and honour the save signal.
+
 Edit a single value in place. Choose a form for several related fields. Pass `value` with `onValueChange` or start with `defaultValue`. `validate` returns an error string or undefined. `onSave(next, previous, signal)` resolves before `onValueChange`. Reject to keep the text for retry. `onSave` may apply the new value to `value` itself, for example optimistically; only a value that differs from the draft counts as a conflict. Change the key when switching records, even if they have the same value.
 
 ## Variants

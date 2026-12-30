@@ -23,3 +23,14 @@ export const ResponsiveInsets = {
     </Box>
   ),
 };
+
+import { LayoutScope } from "@/components/ui/box-scope";
+
+export const LocalDensity = { render: () => <div className="grid w-full max-w-sm gap-sm">
+  {(["compact","regular","spacious"] as const).map((density,i)=><LayoutScope key={density} density={density} surface={i===1?"default":"subtle"} className="p-sm">
+    <label className="grid gap-xs text-body-sm">
+      {sample({en:["Compact","Regular","Spacious"],ko:["조밀하게","기본","여유 있게"]})[i]}
+      <input className="h-control-md rounded-sm border border-line-strong bg-surface px-xs" defaultValue={sample({en:"Workshop",ko:"워크숍"})}/>
+    </label>
+  </LayoutScope>)}
+</div> };

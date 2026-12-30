@@ -260,3 +260,8 @@ it("uses the same blocked dates in the popup and native editor", async () => {
   }
   expect(onChange).toHaveBeenCalledWith(new Date(2026, 0, 12));
 });
+
+it("formats the closed date independently of native input", () => {
+  render(<DatePicker defaultValue={new Date(2026,11,9)} formatValue={d=>"day "+d.getDate()} />);
+  expect(screen.getByText("day 9")).toBeTruthy();
+});

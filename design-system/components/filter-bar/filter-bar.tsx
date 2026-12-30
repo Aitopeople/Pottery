@@ -30,6 +30,8 @@ export interface FilterBarProps {
   dirty?: boolean;
   disabled?: boolean;
   pending?: boolean;
+  /** Allow the next draft to change while the previous request is in flight. */
+  editWhilePending?: boolean;
   error?: string;
   onApply?: () => void;
   onReset?: () => void;
@@ -47,7 +49,7 @@ export interface FilterBarProps {
 }
 
 /** The caller owns data, URL and request lifetime. */
-export function FilterBar({ label, children, applied = [], dirty, pending, disabled, error, onApply, onReset, onRemove, actions, as, labels, className, classNames, direction, growFields = true }: FilterBarProps) {
+export function FilterBar({ label, children, applied = [], dirty, pending, editWhilePending, disabled, error, onApply, onReset, onRemove, actions, as, labels, className, classNames, direction, growFields = true }: FilterBarProps) {
   const l = useLabels(text, labels);
   const Root = as ?? (onApply ? "form" : "div");
   const form = Root === "form";
@@ -71,7 +73,7 @@ export function FilterBar({ label, children, applied = [], dirty, pending, disab
         if (!locked) onReset?.();
       } : undefined}>
       <div className={cn("flex min-w-0 flex-wrap gap-sm", vertical ? "flex-col items-stretch" : "items-end", classNames?.row)}>
-        <fieldset ref={fields} tabIndex={-1} aria-label={label} disabled={locked} className={cn("flex min-w-0 flex-wrap items-start gap-sm", !vertical && "grow", growFields && "[:where(&>*)]:grow [:where(&>*)]:min-w-[min(12rem,100%)]", classNames?.fields)}>
+        <fieldset ref={fields} tabIndex={-1} aria-label={label} disabled={disabled || (pending && !editWhilePending)} className={cn("flex min-w-0 flex-wrap items-start gap-sm", !vertical && "grow", growFields && "[:where(&>*)]:grow [:where(&>*)]:min-w-[min(12rem,100%)]", classNames?.fields)}>
           {children}
         </fieldset>
         {(actions !== undefined ? actions != null && actions !== false : !!(onReset || onApply)) &&

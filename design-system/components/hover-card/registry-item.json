@@ -28,10 +28,11 @@
       "capabilities": [
         {
           "id": "hover-card.preview",
+          "search": ["터치 미리보기","touch preview link"],
           "exports": ["HoverCard", "HoverCardTrigger", "HoverCardContent"],
           "mode": "built-in",
           "summary": "Show supporting content on hover or focus",
-          "caller": "Choose supplemental details and where the full destination lives."
+          "caller": "Choose supplemental details and where the full destination lives. Keep a real destination available without hovering."
         }
       ],
       "verificationCases": [

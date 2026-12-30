@@ -221,3 +221,15 @@ Compare the same content and available width in both versions.
 Preview and verify share these checks. A long reading block below six font widths inside a parent at least twelve font widths wide is a warning. Add `data-pottery-reading` to a custom reading region. Grid gaps consuming the entire width and a header covering a dialog button center are errors. A detached indicator or identical computed selected and peer styles is a warning. Check custom pseudo-elements, hover and transitions manually. These checks do not evaluate brand or approve a design.
 
 Installation recovery stores one latest completed operation. Review the current ID after every write. To evaluate two changes, test restore and reapply for the first before starting the second. Keep a separate product snapshot for older states, package versions, host styles and theme files.
+
+## Preview a combination
+
+In **Components → Capabilities**, expand **Preview a combination** (기능 조합 미리보기) for an item with optional feature modules. Select just the modules you need. The command previews installation in your project and includes `--dry-run --json`. Clearing the selection previews the base item. Existing modules remain installed. Use the returned dependency information before applying changes.
+
+For example, open **Patterns → Commands across menus** and choose a Context Menu capability. Select `check` and `submenu` to see `pottery add context-menu --with check,submenu --dry-run --json`. The optional **Choices** example also demonstrates radio items. Its controls do not change the selected installation.
+
+## AI attribution and optional modules
+
+Open Patterns → AI attribution and revision, or use the Korean searches AI 라벨, 생성 근거 and AI 원본 복원. The AI Label examples show attribution within a table cell and an editable draft. The preview uses local sample data. No prompt or draft is transmitted. The label itself has no approval action.
+
+Select a supported feature under Capabilities → Preview a combination. If every selected module can stand alone, a separate checkbox previews just those modules, for example `pottery add ai-label --with only:revision --dry-run --json`. Required helpers still follow the selected code. This neither installs nor removes anything.

@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Autocomplete as BaseAutocomplete } from "@base-ui/react/autocomplete";
 import { useLabels } from "@/components/ui/pottery-provider";
 import { cn, isComposing } from "@/lib/utils";
@@ -21,6 +22,8 @@ export interface AutocompleteProps {
   defaultValue?: string;
   /** Called with the new text on every change: typing, picking an item, clearing. */
   onValueChange?: (value: string) => void;
+  /** User edits for remote queries. IME drafts wait for compositionend. */
+  onQueryChange?: (query: string) => void;
   /** Submits the text under this name in a form. */
   name?: string;
   required?: boolean;
@@ -32,6 +35,8 @@ export interface AutocompleteProps {
 }
 
 export function Autocomplete({ items, placeholder, emptyText, className, disabled, defaultOpen, autoFocus, value, defaultValue, onValueChange, name, required, ...props }: AutocompleteProps) {
+  const composing = useRef(false);
+  const completed = useRef<string | null>(null);
   const l = useLabels(text, { empty: emptyText });
   return (
     <BaseAutocomplete.Root
@@ -48,6 +53,18 @@ export function Autocomplete({ items, placeholder, emptyText, className, disable
     >
       <BaseAutocomplete.Input
         data-slot="autocomplete"
+        onCompositionStart={() => { composing.current = true; completed.current = null; }}
+        onCompositionEnd={event => {
+          composing.current = false;
+          completed.current = event.currentTarget.value;
+          props.onQueryChange?.(completed.current);
+        }}
+        onInput={event => {
+          if (composing.current) return;
+          const next = event.currentTarget.value;
+          if (completed.current !== next) props.onQueryChange?.(next);
+          completed.current = null;
+        }}
         placeholder={placeholder}
         aria-label={props["aria-label"]}
         autoFocus={autoFocus}

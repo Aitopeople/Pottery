@@ -28,14 +28,15 @@
       "capabilities": [
         {
           "id": "pottery-provider.locale",
-          "search": ["언어와 시간대", "Locale and time zone"],
+          "search": ["언어와 시간대","Locale and time zone","문서 언어 변경","follow document language"],
           "exports": ["PotteryProvider", "useFormat", "useLabels", "useLocale", "useTimeZone"],
           "mode": "built-in",
           "summary": "Provide consistent language and time zone to descendants",
-          "caller": "Decide the reader's language and the zone moments are shown in: the product's, or the reader's from their account."
+          "caller": "Decide the reader's language and the zone moments are shown in: the product's, or the reader's from their account. An explicit locale stays fixed while other controls follow changes to the page language."
         }
       ],
       "verificationCases": [
+        {"id":"pottery-provider.locale.composition","capabilities":["pottery-provider.locale"],"given":"An isolated component fixture","action":"Change the page language alongside a fixed provider.","expected":"Only inherited text changes.","evidence":{"kind":"unit","file":"pottery-provider.test.tsx","test":"updates inherited document language while an explicit subtree stays fixed"}},
         {
           "id": "pottery-provider.unit",
           "capabilities": ["pottery-provider.locale"],

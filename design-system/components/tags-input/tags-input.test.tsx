@@ -143,3 +143,12 @@ describe("TagsInput draft on submit", () => {
     expect(onSave).toHaveBeenLastCalledWith([], ["base"]);
   });
 });
+
+it("uses caller identity for pasted tags without rewriting accepted text", async () => {
+  const user = userEvent.setup();
+  const change = vi.fn();
+  render(<TagsInput label="People" tagKey={tag => tag.toLowerCase()} onValueChange={change} />);
+  await user.click(screen.getByRole("textbox"));
+  await user.paste("Ana,ana,Ben");
+  expect(change).toHaveBeenCalledWith(["Ana", "Ben"]);
+});

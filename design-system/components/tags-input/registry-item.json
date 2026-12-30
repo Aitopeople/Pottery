@@ -33,10 +33,11 @@
       "capabilities": [
         {
           "id": "tags-input.tags",
+          "search": ["태그 중복 기준","custom tag identity"],
           "exports": ["TagsInput"],
           "mode": "built-in",
           "summary": "Add and remove tokens with a configurable limit",
-          "caller": "Choose a label, distinct initial strings, optional limit and form name."
+          "caller": "Choose a label, distinct initial strings, optional limit and form name. Choose how to compare tags while keeping accepted spelling intact."
         },
         {
           "id": "tags-input.removal",
@@ -47,6 +48,7 @@
         }
       ],
       "verificationCases": [
+        {"id":"tags-input.tags.composition","capabilities":["tags-input.tags"],"given":"An isolated component fixture","action":"Paste case variants of a name.","expected":"Only the first spelling is accepted.","evidence":{"kind":"unit","file":"tags-input.test.tsx","test":"uses caller identity for pasted tags without rewriting accepted text"}},
         {
           "id": "tags-input.unit",
           "capabilities": ["tags-input.tags"],

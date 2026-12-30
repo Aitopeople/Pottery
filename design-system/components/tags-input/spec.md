@@ -8,6 +8,8 @@ Choose a label, distinct initial strings, optional limit and form name. Set busi
 
 ## Usage
 
+`tagKey={tag => tag.toLowerCase()}` treats case variants as equal while keeping the accepted spelling. The default trims and normalizes Unicode. The same rule applies to typing and paste.
+
 Enter free text as removable entries. Choose Combobox for predefined options. Use `value` with `onValueChange` or `defaultValue`. Accept entries with Enter, comma or Add. A paste with commas, tabs or newlines replaces the selection and adds the resulting terms. Trim ends and compare case-sensitive NFC. A repeated `name` submits accepted terms only. Text still in the field when the form is submitted is added as a tag first. Use MultiValueInput for reviewing a pasted batch of identifiers.
 
 ## Variants

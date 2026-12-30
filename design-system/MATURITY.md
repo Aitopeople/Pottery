@@ -88,7 +88,7 @@ Catalog effects (`design-system/effects/<name>/`) and recipes (`design-system/re
 
 ## Default registry
 
-The current Base UI metadata lists 100 UI components, with 85 at beta and 15 experimental. The three supporting entries are tracked separately. `utils` is stable, while `motion-base` and `effects` are experimental.
+The current Base UI metadata lists 102 UI components, with 85 at beta and 17 experimental. The three supporting entries are tracked separately. `utils` is stable, while `motion-base` and `effects` are experimental.
 
 These counts describe declared API maturity. See the [component map](../docs/component-map.ko.md) for the separate record of implementation improvements. To inspect current gates for one item, run `node ../packages/cli/dist/index.js maturity button` from `design-system` after building the workspace. Use `--all` in place of the name for an inventory decision.
 

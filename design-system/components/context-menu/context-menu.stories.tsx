@@ -1,3 +1,7 @@
+import { useState } from "react";
+import { ContextMenuCheckboxItem } from "@/components/ui/context-menu-check";
+import { ContextMenuRadioGroup, ContextMenuRadioItem } from "@/components/ui/context-menu-radio";
+import { ContextMenuSub, ContextMenuSubTrigger, ContextMenuSubContent } from "@/components/ui/context-menu-submenu";
 import { Button } from "@/components/ui/button";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -61,3 +65,43 @@ export const Open = {
 export const Disabled = {
   render: () => <Example open disabled />,
 };
+
+function ViewOptions() {
+  const [grid, setGrid] = useState(true);
+  const [period, setPeriod] = useState("day");
+  const [zoom, setZoom] = useState("100%");
+  const labels = sample({
+    en: { view: "View", grid: "Grid", period: "Period", day: "Day", week: "Week", zoom: "Zoom", hidden: "Grid off" },
+    ko: { view: "보기", grid: "격자", period: "기간", day: "일", week: "주", zoom: "확대", hidden: "격자 숨김" },
+  });
+  const commands = (
+    <>
+      <ContextMenuCheckboxItem checked={grid} onCheckedChange={setGrid}>{labels.grid}</ContextMenuCheckboxItem>
+      <ContextMenuRadioGroup value={period} onValueChange={setPeriod} aria-label={labels.period}>
+        <ContextMenuRadioItem value="day">{labels.day}</ContextMenuRadioItem>
+        <ContextMenuRadioItem value="week">{labels.week}</ContextMenuRadioItem>
+      </ContextMenuRadioGroup>
+      <ContextMenuSub>
+        <ContextMenuSubTrigger>{labels.zoom}</ContextMenuSubTrigger>
+        <ContextMenuSubContent>
+          {["100%", "150%"].map(value => <ContextMenuItem key={value} onClick={() => setZoom(value)}>{value}</ContextMenuItem>)}
+        </ContextMenuSubContent>
+      </ContextMenuSub>
+    </>
+  );
+  const status = <output>{grid ? labels.grid : labels.hidden} · {period === "day" ? labels.day : labels.week} · {zoom}</output>;
+  return (
+    <div className="flex flex-wrap items-center gap-sm">
+      <ContextMenu>
+        <ContextMenuTrigger>{status}</ContextMenuTrigger>
+        <ContextMenuContent>{commands}</ContextMenuContent>
+      </ContextMenu>
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="secondary" />}>{labels.view}</DropdownMenuTrigger>
+        <DropdownMenuContent>{commands}</DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+}
+
+export const Choices = { render: () => <ViewOptions /> };

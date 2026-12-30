@@ -10,6 +10,8 @@ Choose clock format, permitted times, time zone meaning and precision. Use DateP
 
 ## Usage
 
+Use `id` for an error link to the group and `aria-describedby` for supporting text. The value is a local clock reading. Combine it with a calendar date and explicit zone in product code, including how to handle ambiguous or skipped times.
+
 - Use for a time of day in a form: a pickup time, an opening hour, when a notice goes out.
 - For a date and a time together, put a Date Picker and a Time Field side by side. For a duration (2 h 30 min) use Number Field; for a few fixed slots people scan, use Select or Radio Group.
 - `value` is `"HH:mm"` on a 24-hour clock ("09:05", "21:30") whatever the clock shown, or `null`; `onChange` receives it once every part is filled, and `null` when a part is cleared. Without `value` the field keeps its own state. `name` submits the same text in a form, `required` blocks submitting until every part is filled, and resetting the form brings back `defaultValue`.

@@ -1,0 +1,222 @@
+{
+  "name": "ai-label",
+  "title": "AI Label",
+  "description": "Attribution, explanation and review of generated content",
+  "i18n": {
+    "ko": {
+      "description": "AI 생성 표시, 근거 설명과 초안 검토"
+    }
+  },
+  "registryDependencies": [
+    "utils",
+    "pottery-provider",
+    "popover",
+    "button",
+    "input",
+    "table"
+  ],
+  "files": [
+    {
+      "path": "ai-label-revision.ts",
+      "target": "ai-label-revision.ts",
+      "type": "registry:ui"
+    },
+    {
+      "path": "ai-label-explanation.tsx",
+      "target": "ai-label-explanation.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "ai-label.tsx",
+      "target": "ai-label.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "ai-label.stories.tsx",
+      "target": "ai-label.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "features": {
+      "explanation": {
+        "files": [
+          "ai-label-explanation.tsx"
+        ],
+        "api": [
+          "AIExplanation"
+        ],
+        "capabilities": [
+          "ai-label.explanation"
+        ],
+        "standalone": {}
+      },
+      "revision": {
+        "files": [
+          "ai-label-revision.ts"
+        ],
+        "api": [
+          "useAIRevision"
+        ],
+        "capabilities": [
+          "ai-label.revision"
+        ],
+        "standalone": {}
+      }
+    },
+    "contract": {
+      "version": 2,
+      "capabilities": [
+        {
+          "id": "ai-label.label",
+          "search": [
+            "AI 생성 표시",
+            "AI 라벨",
+            "AI label",
+            "AI disclosure"
+          ],
+          "exports": [
+            "AILabel"
+          ],
+          "mode": "built-in",
+          "summary": "Identify generated, assisted or edited content in words"
+        },
+        {
+          "id": "ai-label.explanation",
+          "search": [
+            "AI 설명",
+            "생성 근거",
+            "AI explanation"
+          ],
+          "exports": [
+            "AIExplanation"
+          ],
+          "mode": "composable",
+          "summary": "Open an explanation without changing the value"
+        },
+        {
+          "id": "ai-label.revision",
+          "search": [
+            "AI 원본 복원",
+            "재생성",
+            "AI 초안",
+            "restore AI draft"
+          ],
+          "exports": [
+            "useAIRevision"
+          ],
+          "mode": "composable",
+          "summary": "Keep a draft while reviewing a new suggestion"
+        }
+      ],
+      "verificationCases": [
+        {
+          "id": "ai-label.label-unit",
+          "capabilities": [
+            "ai-label.label"
+          ],
+          "given": "Identify generated, assisted or edited content in words",
+          "action": "Run the referenced test.",
+          "expected": "keeps localized attribution visible without controls",
+          "evidence": {
+            "kind": "unit",
+            "file": "ai-label.test.tsx",
+            "test": "keeps localized attribution visible without controls"
+          }
+        },
+        {
+          "id": "ai-label.explanation-unit",
+          "capabilities": [
+            "ai-label.explanation"
+          ],
+          "given": "Open an explanation without changing the value",
+          "action": "Run the referenced test.",
+          "expected": "returns focus to the disclosure without submitting",
+          "evidence": {
+            "kind": "unit",
+            "file": "ai-label.test.tsx",
+            "test": "returns focus to the disclosure without submitting"
+          }
+        },
+        {
+          "id": "ai-label.revision-unit",
+          "capabilities": [
+            "ai-label.revision"
+          ],
+          "given": "Keep a draft while reviewing a new suggestion",
+          "action": "Run the referenced test.",
+          "expected": "keeps edits until acceptance and rejects superseded results",
+          "evidence": {
+            "kind": "unit",
+            "file": "ai-label.test.tsx",
+            "test": "keeps edits until acceptance and rejects superseded results"
+          }
+        }
+      ],
+      "examples": [
+        {
+          "id": "ai-label.label-example",
+          "capabilities": [
+            "ai-label.label"
+          ],
+          "summary": "Identify generated, assisted or edited content in words",
+          "target": "ai-label.stories.tsx::Default"
+        },
+        {
+          "id": "ai-label.explanation-example",
+          "capabilities": [
+            "ai-label.explanation"
+          ],
+          "summary": "Open an explanation without changing the value",
+          "target": "ai-label.stories.tsx::Attribution"
+        },
+        {
+          "id": "ai-label.revision-example",
+          "capabilities": [
+            "ai-label.revision"
+          ],
+          "summary": "Keep a draft while reviewing a new suggestion",
+          "target": "ai-label.stories.tsx::Revisions"
+        }
+      ]
+    },
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "roles": [
+      {
+        "export": "AILabel",
+        "en": [
+          "disclose AI origin",
+          "generated by AI"
+        ],
+        "ko": [
+          "AI 라벨",
+          "AI 생성 표시",
+          "인공지능 생성 고지"
+        ],
+        "when": {
+          "en": "Identify the part generated by AI. Keep approval separate.",
+          "ko": "AI가 생성한 부분을 표시하고 승인은 별도 동작으로 둡니다."
+        }
+      }
+    ],
+    "exports": [
+      "AILabel",
+      "AIExplanation",
+      "useAIRevision"
+    ],
+    "tokens": [
+      "text.label-sm",
+      "spacing.2xs",
+      "spacing.3xs",
+      "radius.sm",
+      "color.primary.subtle",
+      "color.primary.fg",
+      "color.fg.subtle",
+      "color.focus"
+    ],
+    "client": true
+  }
+}

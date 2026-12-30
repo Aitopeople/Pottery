@@ -7,7 +7,7 @@ export default { title: "Actions/Overflow", component: Overflow };
 const name = () => sample({ en: "View actions", ko: "보기 작업" });
 const more = () => sample({ en: "More", ko: "더보기" });
 
-function Example({ label, moreLabel }: { label: string; moreLabel: string }) {
+function Example({ label, moreLabel, preferDownload = false }: { label: string; moreLabel: string; preferDownload?: boolean }) {
   const [last, setLast] = React.useState("");
   const labels = sample({
     en: { copy: "Copy link", rename: "Rename", share: "Share", download: "Download", history: "Version history" },
@@ -16,7 +16,7 @@ function Example({ label, moreLabel }: { label: string; moreLabel: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-xs">
       <Overflow label={label} moreLabel={moreLabel} actions={Object.entries(labels).map(([id, text]) => ({
-        id, label: text, disabled: id === "share", onSelect: () => setLast(text),
+        id, label: text, priority: preferDownload && id === "download" ? 1 : 0, disabled: id === "share", onSelect: () => setLast(text),
       }))} />
       <span role="status" className="text-body-sm text-fg wrap-anywhere">{last}</span>
     </div>
@@ -24,9 +24,9 @@ function Example({ label, moreLabel }: { label: string; moreLabel: string }) {
 }
 
 export const Default = {
-  args: { label: name(), moreLabel: more() },
+  args: { label: name(), moreLabel: more(), preferDownload: false },
   tags: ["narrow", "reflow", "density-aware"],
-  render: (args: { label: string; moreLabel: string }) => <Example {...args} />,
+  render: (args: { label: string; moreLabel: string; preferDownload: boolean }) => <Example {...args} />,
 };
 
 export const Open = {

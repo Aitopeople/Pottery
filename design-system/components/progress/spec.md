@@ -10,6 +10,8 @@ Choose the task name and whether completion is known. Use Meter for a value that
 
 ## Usage
 
+Set max and formatValue for real units. Attach status and statusText to explain an active, successful or failed operation. Use null while the amount is unknown.
+
 - Use for a task that runs for a while and reports how far it has got: uploading files, printing invoices in bulk, importing rows.
 - Always pass `label`: it is the bar's visible and accessible name, and the percentage shows next to it.
 - Pass `value={null}` while the amount is not known yet; switch to a number as soon as it is.

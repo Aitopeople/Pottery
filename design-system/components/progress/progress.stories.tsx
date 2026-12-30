@@ -15,3 +15,5 @@ export const Indeterminate = { args: { value: null, label: sample({ en: "Prepari
 export const Complete = { args: { value: 100 } };
 /** No visible label: `aria-label` names the bar. */
 export const BarOnly = { args: { label: undefined, "aria-label": sample({ en: "File upload", ko: "파일 업로드" }) } };
+
+export const Transfer = { render: () => <Progress label={sample({en:"Transfer",ko:"전송"})} value={32} max={80} formatValue={(v,total)=>v+" / "+total+" MB"} /> };

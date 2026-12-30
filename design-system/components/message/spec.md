@@ -8,6 +8,8 @@ Choose align independently of the speaker. Set avatar, header and actions separa
 
 ## Usage
 
+Use `attachments`, `sources` and `actions` independently, including with `bubble={false}`. Preserve content identity when an answer streams in parts.
+
 Existing from values are optional shortcuts. Provide a name or header when the speaker changes.
 
 ## Variants
